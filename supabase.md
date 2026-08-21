@@ -1,4 +1,4 @@
-# Guía de Supabase CLI y Base de Datos (Protocolo para Agentes de IA)
+# Guía de Supabase CLI y Base de Datos (Protocolo para Agentes)
 
 Este documento detalla el protocolo paso a paso para que un **Agente de IA** configure, vincule y opere la infraestructura de **Supabase** en el proyecto **PRISMA**, solicitando la intervención del usuario únicamente cuando se requieran credenciales interactivas o acciones externas.
 
