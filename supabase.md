@@ -1,176 +1,154 @@
-# Guía de Supabase para el Proyecto PRISMA
+# Guía de Supabase CLI y Base de Datos (Protocolo para Agentes de IA)
 
-Este documento detalla la configuración, arquitectura y comandos de Supabase CLI utilizados en el proyecto **PRISMA**, facilitando el desarrollo tanto local como en la nube para todo el equipo.
-
----
-
-## 1. Credenciales y Parámetros del Proyecto
-
-Estan en el .env, si no se tienen pedirlas
+Este documento detalla el protocolo paso a paso para que un **Agente de IA** configure, vincule y opere la infraestructura de **Supabase** en el proyecto **PRISMA**, solicitando la intervención del usuario únicamente cuando se requieran credenciales interactivas o acciones externas.
 
 ---
 
-## 2. Requisitos Previos e Instalación
+## Parámetros del Proyecto PRISMA
 
-Para desarrollar localmente y ejecutar los comandos de Supabase CLI, cada miembro del equipo debe contar con lo siguiente:
+Estan en el .env
 
-1. **Docker Desktop:** Necesario si se desea ejecutar el entorno completo de Supabase de manera local.
-   - **Descarga:** [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-   - **En Windows:** Asegurarse de habilitar el backend de **WSL 2** (Windows Subsystem for Linux) durante la instalación.
-   - **Estado:** Docker Desktop debe estar iniciado y en ejecución (ícono de la ballena en verde) al utilizar comandos que inicien contenedores (`supabase start`).
-2. **Node.js:** Versión 18 o superior recomendada ([nodejs.org](https://nodejs.org/)).
-3. **Supabase CLI:** No requiere instalación global obligatoria; se puede ejecutar directamente mediante `npx supabase <comando>`.
+## Matriz de Responsabilidades (Agente vs. Usuario)
+
+| Acción / Comando | Ejecutor | Motivo / Requisito |
+| :--- | :--- | :--- |
+| `npx supabase login` | 👤 **Usuario** | Requiere interacción en navegador web o copiado de token personal de Supabase. |
+| Abrir Docker Desktop | 👤 **Usuario** | Requiere iniciar el ejecutable de Docker en el sistema operativo del usuario. |
+| Ingreso de DB Password | 👤 **Usuario** | Clave privada de la base de datos de PostgreSQL solicitada durante `link`. |
+| `npx supabase init` | 🤖 **Agente de IA** | Puede ejecutarse de forma 100% autónoma en terminal. |
+| `npx supabase link` | 🤖 **Agente + Usuario** | El agente inicia el comando; si pide contraseña, la solicita al usuario. |
+| `npx supabase db pull` | 🤖 **Agente de IA** | Descarga automática del esquema remoto a migraciones locales. |
+| `npx supabase gen types` | 🤖 **Agente de IA** | Generación automática de interfaces TypeScript en `src/types/`. |
+| `npx supabase functions serve/deploy` | 🤖 **Agente de IA** | Ejecución y despliegue autónomo de Edge Functions serverless. |
 
 ---
 
-## 3. Primeros Pasos y Vinculación con el Proyecto Remoto
+## Flujo Operativo Paso a Paso para el Agente
 
-### Paso 1: Autenticación en Supabase CLI
-Ejecutar el login para autenticar la terminal con tu cuenta de Supabase:
-```bash
-npx supabase login
 ```
-*(Se abrirá el navegador o te solicitará un Access Token generado desde tu cuenta en el Dashboard de Supabase).*
+   [Paso 1: Login] ──(Pedir al usuario)──> [Paso 2: Init Local] ──(Agente)──>
+   [Paso 3: Link Proyecto] ──(Agente/Usuario)──> [Paso 4: Pull Esquema] ──(Agente)──>
+   [Paso 5: Generar Tipos TS] ──(Agente)──> [Paso 6: Entorno Docker / Edge Functions]
+```
 
-### Paso 2: Inicializar la Configuración Local (una sola vez por repositorio)
-Si aún no existe la carpeta `supabase/`, inicializarla con:
+---
+
+### Paso 1: Autenticación en Supabase CLI (Intervención de Usuario)
+
+> **INSTRUCCIÓN PARA EL AGENTE:**  
+> Como el agente no puede completar un login OAuth de navegador por sí mismo, debe solicitar al usuario que ejecute el comando en su propia terminal.
+
+#### Mensaje que el agente debe dar al usuario:
+> *"Por favor, ejecutá el siguiente comando en tu terminal para autenticar tu cuenta de Supabase:  
+> `npx supabase login`  
+> (Te abrirá el navegador para autorizar la CLI o te pedirá un Access Token de Supabase. Avisame cuando hayas completado el login)."*
+
+---
+
+### Paso 2: Inicializar la Configuración Local (Autónomo por el Agente)
+
+> **INSTRUCCIÓN PARA EL AGENTE:**  
+> Verificar si existe la carpeta `supabase/config.toml`. Si no existe, ejecutar:
+
 ```bash
 npx supabase init
 ```
 
-### Paso 3: Vincular con el Proyecto Remoto de PRISMA
-Vincular el proyecto local con el proyecto en la nube usando el Project Ref:
+- **Verificación:** Debe crearse el directorio `supabase/` con `config.toml`.
+
+---
+
+### Paso 3: Vincular el Repositorio con el Proyecto Remoto
+
+> **INSTRUCCIÓN PARA EL AGENTE:**  
+> Ejecutar el comando de vinculación con el Project Ref de PRISMA:
+
 ```bash
-npx supabase link --project-ref ozzsnkwulnjnoztnqelg
+npx supabase link --project-ref xxxxxxx
 ```
-*(Te solicitará ingresar la contraseña de la base de datos de Supabase si es la primera vez que te conectas).*
+
+- **Si la terminal solicita contraseña de la base de datos (`Enter your database password`):**  
+  El agente debe solicitar al usuario: *"Por favor, ingresá la contraseña de la base de datos de Supabase para completar el link".*
+- **Verificación:** El archivo `.temp/project-ref` o la vinculación debe quedar confirmada.
 
 ---
 
-## 4. Estructura de Carpetas del Proyecto Supabase
+### Paso 4: Sincronizar Esquema y Tablas Remotas (db pull)
 
-Una vez configurado, la estructura de archivos en el repositorio sigue este orden:
+> **INSTRUCCIÓN PARA EL AGENTE:**  
+> Descargar la definición de tablas (`Empresa`, `Equipo`, `Ticket`, etc.) desde la nube a las migraciones locales:
 
-```plaintext
-seminario/
-├── supabase/
-│   ├── config.toml         # Configuración general de Supabase CLI (puertos, auth, buckets, etc.)
-│   ├── migrations/         # Archivos de migración SQL (control de versiones de tablas, funciones, RLS)
-│   ├── functions/          # Supabase Edge Functions (TypeScript / Deno) para la Capa de Negocio
-│   │   ├── _shared/        # Código reutilizable entre funciones (validaciones, clientes)
-│   │   └── notificaciones/ # Ejemplo de Edge Function serverless
-│   └── seed.sql            # Datos de prueba para el entorno local
-├── src/
-│   ├── lib/
-│   │   └── supabase.ts     # Cliente Supabase configurado para el Frontend
-│   └── types/
-│       └── database.ts     # Tipos TypeScript generados o definidos para las tablas
-├── .env                    # Variables de entorno locales
-└── .env.example            # Plantilla de variables de entorno
-```
-
----
-
-## 5. Comandos Principales de Supabase CLI
-
-### A. Sincronización de Base de Datos
-
-#### Descargar la estructura de la base de datos remota (Pull)
-Descarga el esquema más reciente creado en la nube hacia tus migraciones locales:
 ```bash
 npx supabase db pull
 ```
-- **Ventaja:** Si se crearon tablas desde la interfaz web de Supabase Studio, este comando las descarga en un archivo de migración local para que todo el equipo las tenga versionadas en Git.
 
-#### Subir cambios locales a producción (Push)
-Aplica las migraciones locales (`supabase/migrations/`) a la base de datos remota en la nube:
-```bash
-npx supabase db push
-```
+- **Verificación:** Debe crearse o actualizarse un archivo SQL dentro de `supabase/migrations/`.
 
-#### Generar Tipos de TypeScript automáticamente
-Genera automáticamente las interfaces TypeScript para todas las tablas, vistas y funciones de la base de datos:
+---
+
+### Paso 5: Generación Automática de Tipos TypeScript
+
+> **INSTRUCCIÓN PARA EL AGENTE:**  
+> Ejecutar la generación de tipos para sincronizar los modelos de TypeScript con las tablas reales de la base de datos:
+
 ```bash
 npx supabase gen types typescript --linked > src/types/database.types.ts
 ```
 
----
-
-### B. Servidor Local y Base de Datos en Docker
-
-#### Iniciar el entorno local completo
-```bash
-npx supabase start
-```
-- Levanta contenedores Docker con PostgreSQL, Auth (GoTrue), Storage, Realtime y un panel de administración local (Supabase Studio).
-- **Studio Local URL:** `http://localhost:54323`
-- **API URL Local:** `http://localhost:54321`
-
-#### Detener el entorno local
-```bash
-npx supabase stop
-```
-- Apaga los contenedores Docker para liberar memoria RAM y recursos de la computadora.
-
-#### Ver el estado de los servicios locales
-```bash
-npx supabase status
-```
+- **Verificación:** Validar que el archivo `src/types/database.types.ts` exista y no contenga errores de sintaxis.
 
 ---
 
-### C. Capa de Negocio: Supabase Edge Functions (Serverless)
+### Paso 6: Entorno Local con Docker (Opcional para Pruebas Offline)
 
-En PRISMA, la lógica de negocio y procesos complejos se implementan mediante **Supabase Edge Functions** (ejecutadas con Deno/TypeScript en el borde de la red):
+Si se requiere levantar una réplica local completa de Supabase:
 
-#### Crear una nueva función
+1. **Verificar Docker:** Comprobar si Docker daemon está respondiendo con `docker info`.
+2. **Si Docker está apagado:** Solicitar al usuario: *"Por favor, abrí Docker Desktop en Windows y asegurate de que el icono esté en verde"*.
+3. **Iniciar servicios locales:**
+   ```bash
+   npx supabase start
+   ```
+   - **Studio Local:** `http://localhost:54323`
+   - **API Local:** `http://localhost:54321`
+4. **Detener servicios al finalizar:**
+   ```bash
+   npx supabase stop
+   ```
+
+---
+
+### Paso 7: Desarrollo y Despliegue de Edge Functions (Serverless)
+
+Para la lógica de negocio de PRISMA (notificaciones, validaciones complejas de mantenimiento):
+
+#### Crear una nueva función:
 ```bash
-npx supabase functions new <nombre-de-la-funcion>
+npx supabase functions new notificaciones
 ```
 
-#### Probar funciones localmente (con Hot-Reloading)
-```bash
-npx supabase functions serve
-```
-Para realizar pruebas sin requerir validación de JWT (ideal para llamadas desde Postman/cURL):
+#### Probar localmente con Hot-Reloading:
 ```bash
 npx supabase functions serve --no-verify-jwt
 ```
 
-#### Desplegar una función a la nube
+#### Desplegar la función a la nube de Supabase:
 ```bash
-npx supabase functions deploy <nombre-de-la-funcion>
-```
-Para desplegar todas las funciones:
-```bash
-npx supabase functions deploy
+npx supabase functions deploy notificaciones
 ```
 
 ---
 
-## 6. Variables de Entorno en el Frontend
+### Paso 8: Diagnóstico de Políticas de Seguridad (Row Level Security - RLS)
 
-Para que la aplicación en React / Vite se conecte con Supabase, el archivo `.env` debe contener:
-
-```env
-VITE_SUPABASE_URL=https://ozzsnkwulnjnoztnqelg.supabase.co
-VITE_SUPABASE_ANON_KEY=sb_publishable_eVNl9L1T00Ng2X3Ry5-DfQ_csxb4ILX
-```
-
-En el código se inicializa el cliente con:
-```typescript
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
-```
-
----
-
-## 7. Buenas Prácticas para el Desarrollo
-
-1. **Row Level Security (RLS):** Toda tabla creada (`empresas`, `equipos`, `ordenes_reparacion`, etc.) debe tener RLS activado (`ALTER TABLE nombre_tabla ENABLE ROW LEVEL SECURITY;`) con sus correspondientes políticas (`CREATE POLICY ...`) según los roles de usuario.
-2. **Migraciones:** No modificar la base de datos directamente en producción sin generar y probar el archivo SQL de migración correspondiente.
-3. **Variables Secretas:** Nunca subir la `service_role` key ni credenciales maestras al repositorio ni exponerlas en variables con prefijo `VITE_`. La `anon_key` / `publishable_key` es la única que debe estar en el cliente.
+> **REGLA DE DIAGNÓSTICO PARA EL AGENTE:**  
+> Si una consulta del frontend como `supabase.from('Empresa').select('*')` devuelve `HTTP 200` pero con `data: []` (0 registros) cuando existen datos en la tabla:
+> 
+> 1. La causa es que **RLS está activo** en PostgreSQL y no tiene una política `SELECT` para el rol público (`anon`).
+> 2. El agente debe informar al usuario cómo crear la política adecuada en Supabase Studio (SQL Editor):
+>    ```sql
+>    CREATE POLICY "Permitir lectura a usuarios"
+>        ON public."Empresa"
+>        FOR SELECT
+>        USING (true);
+>    ```
