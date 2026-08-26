@@ -5,8 +5,9 @@ import estilos from './ModalNuevaEspecialidad.module.css';
 
 interface PropiedadesModalNuevaEspecialidad {
   estaAbierto: boolean;
+  estaGuardando?: boolean;
   alCerrar: () => void;
-  alGuardarEspecialidad: (datosEspecialidad: FormularioNuevaEspecialidad) => void;
+  alGuardarEspecialidad: (datosEspecialidad: FormularioNuevaEspecialidad) => Promise<void> | void;
 }
 
 const estadoInicialEspecialidad: FormularioNuevaEspecialidad = {
@@ -16,6 +17,7 @@ const estadoInicialEspecialidad: FormularioNuevaEspecialidad = {
 
 export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad> = ({
   estaAbierto,
+  estaGuardando = false,
   alCerrar,
   alGuardarEspecialidad,
 }) => {
@@ -28,9 +30,9 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
 
   // Manejador de cambio para input y textarea
   const manejarCambio = (
-    evento: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    eventoCambio: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
-    const { name: nombreCampo, value: valorCampo } = evento.target;
+    const { name: nombreCampo, value: valorCampo } = eventoCambio.target;
     setDatosFormulario((datosAnteriores) => ({
       ...datosAnteriores,
       [nombreCampo]: valorCampo,
@@ -46,7 +48,7 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
   };
 
   // Validar y enviar
-  const manejarEnvio = (eventoSubmit: React.FormEvent<HTMLFormElement>) => {
+  const manejarEnvio = async (eventoSubmit: React.FormEvent<HTMLFormElement>) => {
     eventoSubmit.preventDefault();
 
     const nuevosErrores: Record<string, string> = {};
@@ -62,7 +64,7 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
       return;
     }
 
-    alGuardarEspecialidad(datosFormulario);
+    await alGuardarEspecialidad(datosFormulario);
     setDatosFormulario(estadoInicialEspecialidad);
     setErroresValidacion({});
     alCerrar();
@@ -95,6 +97,7 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
             className={estilos.botonCerrarIcono}
             onClick={manejarCancelar}
             aria-label="Cerrar modal"
+            disabled={estaGuardando}
           >
             <X size={18} />
           </button>
@@ -118,6 +121,7 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
                 placeholder="Nombre"
                 value={datosFormulario.nombre}
                 onChange={manejarCambio}
+                disabled={estaGuardando}
               />
             </div>
             {erroresValidacion.nombre && (
@@ -142,6 +146,7 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
                 placeholder="Descripción de la especialidad"
                 value={datosFormulario.descripcion}
                 onChange={manejarCambio}
+                disabled={estaGuardando}
               />
             </div>
             {erroresValidacion.descripcion && (
@@ -155,15 +160,17 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
               type="button"
               className={estilos.botonCancelar}
               onClick={manejarCancelar}
+              disabled={estaGuardando}
             >
               Cancelar
             </button>
             <button
               type="submit"
               className={estilos.botonCrear}
+              disabled={estaGuardando}
             >
               <Plus size={16} />
-              <span>Crear</span>
+              <span>{estaGuardando ? 'Guardando...' : 'Crear'}</span>
             </button>
           </footer>
         </form>

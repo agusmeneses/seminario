@@ -34,6 +34,17 @@ export interface UsuarioAutorizadoTabla {
   USRAUT_telefono: string | null;
 }
 
+// Definición del modelo de datos de la tabla public."Especialidad"
+export interface EspecialidadTabla {
+  ESP_ID?: number;
+  id?: number | string;
+  ESP_nombre?: string;
+  nombre?: string;
+  ESP_descripcion?: string | null;
+  descripcion?: string | null;
+  EMP_CUIT?: number;
+}
+
 // Interfaz para la inserción de registros en la tabla "Admin"
 export interface AdminInsercion {
   ADM_LEG: number;
@@ -60,6 +71,15 @@ export interface UsuarioAutorizadoInsercion {
   USRAUT_nya: string;
   USRAUT_correo: string;
   USRAUT_telefono?: string | null;
+}
+
+// Interfaz para la inserción de registros en la tabla "Especialidad"
+export interface EspecialidadInsercion {
+  ESP_nombre?: string;
+  nombre?: string;
+  ESP_descripcion?: string | null;
+  descripcion?: string | null;
+  EMP_CUIT?: number;
 }
 
 // Estados posibles para la carga y petición asíncrona de datos
