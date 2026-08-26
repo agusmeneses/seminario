@@ -46,14 +46,40 @@
   transition: all var(--transicion-rapida);
 }
 
-.botonAgregar:hover {
+.botonAgregar:hover:not(:disabled) {
   background-color: var(--color-fondo-boton-agregar-hover);
   border-color: var(--color-primario-brillante);
   transform: translateY(-1px);
 }
 
-.botonAgregar:active {
+.botonAgregar:active:not(:disabled) {
   transform: translateY(0);
+}
+
+.botonAgregar:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  border-color: var(--color-borde-boton-agregar);
+}
+
+/* Envoltorio con animación deslizante entre modos */
+.contenedorAccionAnimada {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-md);
+  animation: animacionDeslizarBoton 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes animacionDeslizarBoton {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 /* Botón Borrar */
@@ -73,8 +99,13 @@
 
 .botonBorrar:hover:not(:disabled) {
   background-color: var(--color-fondo-boton-borrar-hover);
-  border-color: rgba(239, 68, 68, 0.4);
-  color: #fca5a5;
+  border-color: var(--color-primario-brillante);
+  color: var(--color-texto-principal);
+  transform: translateY(-1px);
+}
+
+.botonBorrar:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .botonBorrar:disabled {
@@ -125,8 +156,9 @@
 
 .botonCancelarBorrado:hover {
   background-color: var(--color-fondo-boton-borrar-hover);
-  border-color: var(--color-borde-principal);
+  border-color: var(--color-primario-brillante);
   color: var(--color-texto-principal);
+  transform: translateY(-1px);
 }
 
 .iconoBoton {

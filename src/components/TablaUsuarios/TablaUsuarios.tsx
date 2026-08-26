@@ -77,23 +77,22 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
             <tr className={estilos.filaCabecera}>
               {/* Columna opcional de selección masiva */}
               {modoBorrado && (
-                <th scope="col" className={`${estilos.celdaCabecera} ${estilos.celdaSeleccionCabecera}`}>
-                  <label
+                <th
+                  scope="col"
+                  className={`${estilos.celdaCabecera} ${estilos.celdaSeleccionCabecera}`}
+                  onClick={(eventoCabecera) => {
+                    eventoCabecera.stopPropagation();
+                    if (alAlternarSeleccionarTodos) {
+                      alAlternarSeleccionarTodos();
+                    }
+                  }}
+                >
+                  <div
                     className={estilos.envoltorioCheckbox}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (alAlternarSeleccionarTodos) {
-                        alAlternarSeleccionarTodos();
-                      }
-                    }}
                     title="Seleccionar o deseleccionar todos"
+                    role="checkbox"
+                    aria-checked={todosSeleccionados}
                   >
-                    <input
-                      type="checkbox"
-                      className={estilos.inputCheckboxOculto}
-                      checked={todosSeleccionados}
-                      onChange={() => {}}
-                    />
                     <span
                       className={`${estilos.cajaCheckbox} ${
                         todosSeleccionados ? estilos.cajaCheckboxMarcada : ''
@@ -101,7 +100,7 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                     >
                       {todosSeleccionados && <Check size={12} strokeWidth={3} />}
                     </span>
-                  </label>
+                  </div>
                 </th>
               )}
               <th scope="col" className={estilos.celdaCabecera}>Legajo</th>
@@ -193,22 +192,20 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                   >
                     {/* Checkbox de fila en modo borrado */}
                     {modoBorrado && (
-                      <td className={`${estilos.celdaDato} ${estilos.celdaSeleccionDato}`}>
-                        <label
+                      <td
+                        className={`${estilos.celdaDato} ${estilos.celdaSeleccionDato}`}
+                        onClick={(eventoCelda) => {
+                          eventoCelda.stopPropagation();
+                          if (alAlternarSeleccion) {
+                            alAlternarSeleccion(usuarioElemento.id);
+                          }
+                        }}
+                      >
+                        <div
                           className={estilos.envoltorioCheckbox}
-                          onClick={(eventoLabel) => {
-                            eventoLabel.stopPropagation();
-                            if (alAlternarSeleccion) {
-                              alAlternarSeleccion(usuarioElemento.id);
-                            }
-                          }}
+                          role="checkbox"
+                          aria-checked={estaFilaMarcadaBorrado}
                         >
-                          <input
-                            type="checkbox"
-                            className={estilos.inputCheckboxOculto}
-                            checked={estaFilaMarcadaBorrado}
-                            onChange={() => {}}
-                          />
                           <span
                             className={`${estilos.cajaCheckbox} ${
                               estaFilaMarcadaBorrado ? estilos.cajaCheckboxMarcada : ''
@@ -216,7 +213,7 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                           >
                             {estaFilaMarcadaBorrado && <Check size={12} strokeWidth={3} />}
                           </span>
-                        </label>
+                        </div>
                       </td>
                     )}
                     <td className={estilos.celdaDato}>{usuarioElemento.legajo}</td>

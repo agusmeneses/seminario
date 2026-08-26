@@ -78,11 +78,12 @@
   text-align: center;
 }
 
-/* Filas de datos */
+/* Filas de datos con altura fija e idéntica */
 .filaDato {
   border-bottom: 1px solid var(--color-borde-celda);
   transition: background-color var(--transicion-rapida);
   cursor: pointer;
+  height: 48px;
 }
 
 .filaDato:last-child {
@@ -98,11 +99,13 @@
 }
 
 .celdaDato {
-  padding: var(--espacio-md) var(--espacio-xl);
+  padding: 0 var(--espacio-xl);
   color: var(--color-texto-secundario);
   border-right: 1px solid var(--color-borde-celda);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  height: 48px;
 }
 
 .celdaDato:last-child {
@@ -122,8 +125,10 @@
 
 .celdaAcciones {
   text-align: center;
-  padding: var(--espacio-xs) var(--espacio-sm);
+  padding: 0 var(--espacio-sm);
   width: 48px;
+  vertical-align: middle;
+  height: 48px;
 }
 
 .posicionadorMenu {
@@ -184,13 +189,16 @@
 .celdaSeleccionCabecera {
   width: 48px;
   text-align: center;
-  padding: var(--espacio-lg) var(--espacio-md);
+  padding: 0 var(--espacio-sm);
+  vertical-align: middle;
 }
 
 .celdaSeleccionDato {
   width: 48px;
   text-align: center;
-  padding: var(--espacio-md);
+  padding: 0 var(--espacio-sm);
+  vertical-align: middle;
+  height: 48px;
 }
 
 .envoltorioCheckbox {

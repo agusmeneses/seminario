@@ -28,32 +28,36 @@ export const HeaderSeccion: React.FC<PropiedadesHeaderSeccion> = ({
       <h1 className={estilos.tituloPrincipal}>{titulo}</h1>
 
       <div className={estilos.grupoAcciones}>
-        {/* Botón principal para abrir el modal de creación */}
-        <button
-          type="button"
-          className={estilos.botonAgregar}
-          onClick={alHacerClicAgregar}
-        >
-          <Plus size={18} className={estilos.iconoBoton} />
-          <span>Agregar nuevo</span>
-        </button>
+        {/* Modo normal: Botón principal de creación y botón secundario de borrar */}
+        {!modoBorrado && (
+          <div key="modo-normal" className={estilos.contenedorAccionAnimada}>
+            <button
+              type="button"
+              className={estilos.botonAgregar}
+              onClick={alHacerClicAgregar}
+              title="Agregar nuevo usuario"
+            >
+              <Plus size={18} className={estilos.iconoBoton} />
+              <span>Agregar nuevo</span>
+            </button>
 
-        {/* Modo normal: Botón secundario para activar borrado masivo */}
-        {!modoBorrado && alHacerClicBorrar && (
-          <button
-            type="button"
-            className={estilos.botonBorrar}
-            onClick={alHacerClicBorrar}
-            disabled={deshabilitarBorrar}
-          >
-            <Trash2 size={18} className={estilos.iconoBoton} />
-            <span>Borrar</span>
-          </button>
+            {alHacerClicBorrar && (
+              <button
+                type="button"
+                className={estilos.botonBorrar}
+                onClick={alHacerClicBorrar}
+                disabled={deshabilitarBorrar}
+              >
+                <Trash2 size={18} className={estilos.iconoBoton} />
+                <span>Borrar</span>
+              </button>
+            )}
+          </div>
         )}
 
-        {/* Modo borrado masivo: Botones de Confirmar (Check) y Cancelar (X) */}
+        {/* Modo borrado masivo: Botones de Confirmar (Check) y Cancelar (X) con animación de transición */}
         {modoBorrado && (
-          <>
+          <div key="modo-borrado" className={estilos.contenedorAccionAnimada}>
             {alConfirmarBorradoMasivo && (
               <button
                 type="button"
@@ -80,7 +84,7 @@ export const HeaderSeccion: React.FC<PropiedadesHeaderSeccion> = ({
                 <span>Cancelar</span>
               </button>
             )}
-          </>
+          </div>
         )}
       </div>
     </header>
