@@ -46,14 +46,40 @@
   transition: all var(--transicion-rapida);
 }
 
-.botonAgregar:hover {
+.botonAgregar:hover:not(:disabled) {
   background-color: var(--color-fondo-boton-agregar-hover);
   border-color: var(--color-primario-brillante);
   transform: translateY(-1px);
 }
 
-.botonAgregar:active {
+.botonAgregar:active:not(:disabled) {
   transform: translateY(0);
+}
+
+.botonAgregar:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  border-color: var(--color-borde-boton-agregar);
+}
+
+/* Envoltorio con animación deslizante entre modos */
+.contenedorAccionAnimada {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-md);
+  animation: animacionDeslizarBoton 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes animacionDeslizarBoton {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 /* Botón Borrar */
@@ -73,13 +99,66 @@
 
 .botonBorrar:hover:not(:disabled) {
   background-color: var(--color-fondo-boton-borrar-hover);
-  border-color: rgba(239, 68, 68, 0.4);
-  color: #fca5a5;
+  border-color: var(--color-primario-brillante);
+  color: var(--color-texto-principal);
+  transform: translateY(-1px);
+}
+
+.botonBorrar:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .botonBorrar:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* Botón Confirmar Borrado Masivo (Check) */
+.botonConfirmarBorrado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+  background-color: var(--color-fondo-boton-agregar);
+  border: 1px solid var(--color-borde-boton-agregar);
+  color: var(--color-texto-principal);
+  padding: var(--espacio-md) var(--espacio-xl);
+  border-radius: var(--radio-md);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all var(--transicion-rapida);
+}
+
+.botonConfirmarBorrado:hover:not(:disabled) {
+  background-color: var(--color-fondo-boton-agregar-hover);
+  border-color: var(--color-primario-brillante);
+  transform: translateY(-1px);
+}
+
+.botonConfirmarBorrado:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Botón Cancelar Borrado Masivo (X) */
+.botonCancelarBorrado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+  background-color: var(--color-fondo-boton-borrar);
+  border: 1px solid var(--color-borde-boton-borrar);
+  color: var(--color-texto-secundario);
+  padding: var(--espacio-md) var(--espacio-xl);
+  border-radius: var(--radio-md);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all var(--transicion-rapida);
+}
+
+.botonCancelarBorrado:hover {
+  background-color: var(--color-fondo-boton-borrar-hover);
+  border-color: var(--color-primario-brillante);
+  color: var(--color-texto-principal);
+  transform: translateY(-1px);
 }
 
 .iconoBoton {
@@ -96,7 +175,7 @@
     width: 100%;
   }
 
-  .botonAgregar, .botonBorrar {
+  .botonAgregar, .botonBorrar, .botonConfirmarBorrado, .botonCancelarBorrado {
     flex: 1;
     justify-content: center;
   }
