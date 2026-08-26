@@ -126,13 +126,20 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
   // Manejador para eliminar un solo registro desde el menú contextual
   const manejarEliminarTipoEquipo = async (idEliminar: number) => {
     try {
-      const { error: errorEliminacion } = await supabaseCliente
+      const { data: filasBorradas, error: errorEliminacion } = await supabaseCliente
         .from('Tipo_Equipo')
         .delete()
-        .eq('TEQ_ID', idEliminar);
+        .eq('TEQ_ID', idEliminar)
+        .select();
 
       if (errorEliminacion) {
         throw new Error(`Error al eliminar de Tipo_Equipo: ${errorEliminacion.message}`);
+      }
+
+      if (!filasBorradas || filasBorradas.length === 0) {
+        throw new Error(
+          'Supabase no permitió eliminar el tipo de equipo (0 filas afectadas). Verifique las políticas RLS (Row Level Security) de DELETE para la tabla Tipo_Equipo en Supabase SQL Editor.'
+        );
       }
 
       setListaTiposEquipo((previos) => previos.filter((item) => item.id !== idEliminar));
@@ -188,13 +195,20 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
 
     setEstaEliminando(true);
     try {
-      const { error: errorEliminacion } = await supabaseCliente
+      const { data: filasBorradas, error: errorEliminacion } = await supabaseCliente
         .from('Tipo_Equipo')
         .delete()
-        .in('TEQ_ID', idsSeleccionados);
+        .in('TEQ_ID', idsSeleccionados)
+        .select();
 
       if (errorEliminacion) {
         throw new Error(`Error al realizar eliminación masiva: ${errorEliminacion.message}`);
+      }
+
+      if (!filasBorradas || filasBorradas.length === 0) {
+        throw new Error(
+          'Supabase no permitió la eliminación masiva (0 filas afectadas). Verifique las políticas RLS (Row Level Security) de DELETE para la tabla Tipo_Equipo en Supabase SQL Editor.'
+        );
       }
 
       setListaTiposEquipo((previos) =>
