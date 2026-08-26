@@ -1,0 +1,49 @@
+/* Variables locales del componente PrismaLogo */
+.contenedorLogo {
+  --espacio-gap-logo: 5px;
+  --color-texto-logo: var(--color-texto-principal);
+  --fuente-logo: var(--fuente-titular);
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-gap-logo);
+  user-select: none;
+}
+
+.iconoCubo {
+  display: block;
+  flex-shrink: 0;
+}
+
+.textoMarca {
+  font-family: var(--fuente-logo);
+  color: var(--color-texto-logo);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: normal;
+}
+
+/* Variantes de tamaño */
+.pequeno .iconoCubo {
+  width: 24px;
+  height: 24px;
+}
+.pequeno .textoMarca {
+  font-size: 1.125rem;
+}
+
+.mediano .iconoCubo {
+  width: 39px;
+  height: 38px;
+}
+.mediano .textoMarca {
+  font-size: 25px;
+}
+
+.grande .iconoCubo {
+  width: 64px;
+  height: 64px;
+}
+.grande .textoMarca {
+  font-size: 2.25rem;
+}

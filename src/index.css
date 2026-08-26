@@ -1,17 +1,90 @@
-body {
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+@import url('https://api.fontshare.com/v2/css?f[]=chillax@400,500,600,700&display=swap');
+
+:root {
+  /* Paleta de Colores - Fondos y Superficies */
+  --color-fondo-principal: #070e10;
+  --color-fondo-sidebar: #060b0d;
+  --color-fondo-superficie: #0b1719;
+  --color-fondo-superficie-hover: #102124;
+  --color-fondo-input: #0b1719;
+  --color-fondo-modal: #0b1719;
+  --color-fondo-overlay: rgba(3, 7, 8, 0.75);
+
+  /* Paleta de Colores - Bordes y Líneas */
+  --color-borde-principal: #1b383c;
+  --color-borde-sutil: rgba(45, 122, 122, 0.25);
+  --color-borde-activo: #2d7a7b;
+  --color-borde-input: #1a3539;
+  --color-borde-input-focus: #36a2a2;
+
+  /* Paleta de Colores - Acentos y Primarios */
+  --color-primario: #2d7a7b;
+  --color-primario-hover: #368e8f;
+  --color-primario-activo: #246566;
+  --color-primario-brillante: #3cc2c2;
+  --color-acento-gradiente-inicio: #194f50;
+  --color-acento-gradiente-fin: #3cc2c2;
+
+  /* Paleta de Colores - Textos */
+  --color-texto-principal: #ffffff;
+  --color-texto-secundario: #8ba3a6;
+  --color-texto-atenuado: #5a7376;
+  --color-texto-placeholder: #4a6265;
+  --color-texto-error: #ef4444;
+
+  /* Tipografías */
+  --fuente-titular: 'Chillax', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  --fuente-cuerpo: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Espaciados */
+  --espacio-xs: 4px;
+  --espacio-sm: 8px;
+  --espacio-md: 12px;
+  --espacio-lg: 16px;
+  --espacio-xl: 20px;
+  --espacio-2xl: 24px;
+  --espacio-3xl: 32px;
+  --espacio-4xl: 40px;
+
+  /* Radios de Borde */
+  --radio-sm: 4px;
+  --radio-md: 8px;
+  --radio-lg: 12px;
+  --radio-xl: 16px;
+  --radio-redondo: 9999px;
+
+  /* Sombras y Efectos */
+  --sombra-card: 0 4px 20px rgba(0, 0, 0, 0.4);
+  --sombra-modal: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--color-borde-sutil);
+  --transicion-rapida: 0.15s ease-in-out;
+  --transicion-media: 0.25s ease-in-out;
+}
+
+* {
+  box-sizing: border-box;
   margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    "Open Sans",
-    "Helvetica Neue",
-    sans-serif;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--color-fondo-principal);
+  color: var(--color-texto-principal);
+  font-family: var(--fuente-cuerpo);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+input, select, textarea {
+  font-family: inherit;
+  color: inherit;
 }

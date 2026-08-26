@@ -1,0 +1,12 @@
+// Definición de dominio del modelo TipoEquipo para la interfaz de usuario
+export interface TipoEquipo {
+  id: number;
+  nombre: string;
+  descripcion: string;
+}
+
+// Estructura de datos utilizada en el formulario de creación de un Tipo de Equipo
+export interface FormularioNuevoTipoEquipo {
+  nombre: string;
+  descripcion: string;
+}
