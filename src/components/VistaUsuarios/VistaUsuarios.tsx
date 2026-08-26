@@ -26,7 +26,13 @@ import estilos from './VistaUsuarios.module.css';
 // CUIT por defecto en caso de no existir registros en la tabla Empresa
 const CUIT_EMPRESA_POR_DEFECTO = 20123456789;
 
-export const VistaUsuarios: React.FC = () => {
+interface PropiedadesVistaUsuarios {
+  alCambiarSeccionGlobal?: (seccion: TipoSeccionSidebar) => void;
+}
+
+export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
+  alCambiarSeccionGlobal,
+}) => {
   // Estado para la sección activa de la barra lateral
   const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('usuarios');
 
@@ -440,12 +446,19 @@ export const VistaUsuarios: React.FC = () => {
     }
   };
 
+  const manejarCambioSeccion = (seccion: TipoSeccionSidebar) => {
+    setSeccionActiva(seccion);
+    if (alCambiarSeccionGlobal) {
+      alCambiarSeccionGlobal(seccion);
+    }
+  };
+
   return (
     <div className={estilos.contenedorPrincipal}>
       {/* Barra lateral de navegación */}
       <Sidebar
         seccionActiva={seccionActiva}
-        alCambiarSeccion={(seccionSeleccionada) => setSeccionActiva(seccionSeleccionada)}
+        alCambiarSeccion={manejarCambioSeccion}
         nombreUsuario="Maria Fernanda Sosa"
         rolUsuario="Administrador"
         inicialesUsuario="MS"
