@@ -10,6 +10,7 @@ interface PropiedadesHeaderSeccion {
   modoBorrado?: boolean;
   alConfirmarBorradoMasivo?: () => void;
   alCancelarBorradoMasivo?: () => void;
+  deshabilitarConfirmar?: boolean;
 }
 
 export const HeaderSeccion: React.FC<PropiedadesHeaderSeccion> = ({
@@ -20,6 +21,7 @@ export const HeaderSeccion: React.FC<PropiedadesHeaderSeccion> = ({
   modoBorrado = false,
   alConfirmarBorradoMasivo,
   alCancelarBorradoMasivo,
+  deshabilitarConfirmar = false,
 }) => {
   return (
     <header className={estilos.cabeceraSeccion}>
@@ -27,12 +29,13 @@ export const HeaderSeccion: React.FC<PropiedadesHeaderSeccion> = ({
 
       <div className={estilos.grupoAcciones}>
         {modoBorrado ? (
-          <div className={estilos.contenedorAccionAnimada}>
+          <div key="modo-borrado" className={estilos.contenedorAccionAnimada}>
             <button
               type="button"
               className={estilos.botonConfirmarBorrado}
               onClick={alConfirmarBorradoMasivo}
-              title="Confirmar eliminación masiva"
+              disabled={deshabilitarConfirmar}
+              title="Confirmar eliminación de elementos seleccionados"
             >
               <Check size={16} className={estilos.iconoBoton} />
               <span>Confirmar</span>
@@ -49,8 +52,7 @@ export const HeaderSeccion: React.FC<PropiedadesHeaderSeccion> = ({
             </button>
           </div>
         ) : (
-          <>
-            {/* Botón principal para abrir el modal de creación */}
+          <div key="modo-normal" className={estilos.contenedorAccionAnimada}>
             <button
               type="button"
               className={estilos.botonAgregar}
@@ -60,7 +62,6 @@ export const HeaderSeccion: React.FC<PropiedadesHeaderSeccion> = ({
               <span>Agregar nuevo</span>
             </button>
 
-            {/* Botón secundario para activar el modo de borrado */}
             {alHacerClicBorrar && (
               <button
                 type="button"
@@ -72,7 +73,7 @@ export const HeaderSeccion: React.FC<PropiedadesHeaderSeccion> = ({
                 <span>Borrar</span>
               </button>
             )}
-          </>
+          </div>
         )}
       </div>
     </header>

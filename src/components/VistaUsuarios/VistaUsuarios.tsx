@@ -38,13 +38,14 @@ export const VistaUsuarios: React.FC = () => {
   // Estados de control de interfaz de usuario
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   // Estados para búsqueda y filtrado por rol
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
   const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>('Todos');
 
-  // Estados de visibilidad de las ventanas modales
+  // Estados de visibilidad de ventanas modales
   const [modalUsuarioAbierto, setModalUsuarioAbierto] = useState<boolean>(false);
   const [modalEspecialidadAbierto, setModalEspecialidadAbierto] = useState<boolean>(false);
 
@@ -273,7 +274,7 @@ export const VistaUsuarios: React.FC = () => {
     console.info('Nueva especialidad registrada:', datosEspecialidad);
   };
 
-  // Eliminación física del registro en la tabla correspondiente de Supabase
+  // Eliminación directa de un único usuario (desde el menú desplegable de 3 puntitos)
   const manejarEliminarUsuario = async (identificadorUsuarioEliminar: string) => {
     const usuarioObjetivo = listaUsuarios.find(
       (usuarioActual) => usuarioActual.id === identificadorUsuarioEliminar
@@ -319,11 +320,15 @@ export const VistaUsuarios: React.FC = () => {
         }
       }
 
-      // Actualización inmediata del estado local
+      // Actualización del estado local
       setListaUsuarios((usuariosPrevios) =>
         usuariosPrevios.filter(
           (usuarioActual) => usuarioActual.id !== identificadorUsuarioEliminar
         )
+      );
+
+      setIdsSeleccionados((idsPrevios) =>
+        idsPrevios.filter((idItem) => idItem !== identificadorUsuarioEliminar)
       );
 
       if (usuarioSeleccionado?.id === identificadorUsuarioEliminar) {
@@ -339,53 +344,100 @@ export const VistaUsuarios: React.FC = () => {
     }
   };
 
-  // Manejador para alternar el modo de borrado masivo
-  const manejarAlternarModoBorrado = () => {
-    setModoBorrado((previo) => !previo);
+  // Manejo del modo borrado masivo
+  const manejarActivarModoBorrado = () => {
+    setModoBorrado(true);
     setIdsSeleccionados([]);
   };
 
-  // Manejador para alternar la selección individual de un usuario por ID
-  const manejarAlternarSeleccion = (idUsuario: string) => {
-    setIdsSeleccionados((previos) =>
-      previos.includes(idUsuario)
-        ? previos.filter((id) => id !== idUsuario)
-        : [...previos, idUsuario]
+  const manejarCancelarBorradoMasivo = () => {
+    setModoBorrado(false);
+    setIdsSeleccionados([]);
+  };
+
+  const manejarAlternarSeleccion = (identificadorUsuario: string) => {
+    setIdsSeleccionados((idsPrevios) =>
+      idsPrevios.includes(identificadorUsuario)
+        ? idsPrevios.filter((idItem) => idItem !== identificadorUsuario)
+        : [...idsPrevios, identificadorUsuario]
     );
   };
 
-  // Manejador para seleccionar o deseleccionar todos los usuarios filtrados
   const manejarAlternarSeleccionarTodos = () => {
-    if (idsSeleccionados.length === usuariosFiltrados.length) {
+    const todosVisiblesSeleccionados =
+      usuariosFiltrados.length > 0 &&
+      usuariosFiltrados.every((usuarioItem) =>
+        idsSeleccionados.includes(usuarioItem.id)
+      );
+
+    if (todosVisiblesSeleccionados) {
       setIdsSeleccionados([]);
     } else {
-      setIdsSeleccionados(usuariosFiltrados.map((u) => u.id));
+      setIdsSeleccionados(usuariosFiltrados.map((usuarioItem) => usuarioItem.id));
     }
   };
 
-  // Manejador para confirmar la eliminación masiva de los usuarios seleccionados
+  // Confirmar la eliminación masiva de todos los usuarios chequeados
   const manejarConfirmarBorradoMasivo = async () => {
     if (idsSeleccionados.length === 0) {
-      setModoBorrado(false);
       return;
     }
 
+    setEstaEliminando(true);
     try {
-      for (const idBorrar of idsSeleccionados) {
-        await manejarEliminarUsuario(idBorrar);
-      }
-    } catch (err) {
-      console.error('Error al realizar borrado masivo:', err);
-    } finally {
-      setIdsSeleccionados([]);
-      setModoBorrado(false);
-    }
-  };
+      const usuariosABorrar = listaUsuarios.filter((u) =>
+        idsSeleccionados.includes(u.id)
+      );
 
-  // Manejador para cancelar el modo de borrado masivo
-  const manejarCancelarBorradoMasivo = () => {
-    setIdsSeleccionados([]);
-    setModoBorrado(false);
+      for (const usuarioActual of usuariosABorrar) {
+        const legajoNumerico = Number(usuarioActual.legajo);
+        const cuitEmpresaObjetivo = usuarioActual.cuitEmpresa || cuitEmpresaActual;
+
+        if (usuarioActual.tipo === 'Administrador') {
+          await supabaseCliente
+            .from('Admin')
+            .delete()
+            .eq('ADM_LEG', legajoNumerico)
+            .eq('EMP_CUIT', cuitEmpresaObjetivo);
+        } else if (usuarioActual.tipo === 'Técnico') {
+          await supabaseCliente
+            .from('Tecnico')
+            .delete()
+            .eq('TEC_LEG', legajoNumerico)
+            .eq('EMP_CUIT', cuitEmpresaObjetivo);
+        } else {
+          await supabaseCliente
+            .from('Usuario_Autorizado')
+            .delete()
+            .eq('USRAUT_LEG', legajoNumerico)
+            .eq('EMP_CUIT', cuitEmpresaObjetivo);
+        }
+      }
+
+      // Actualizar estado local removiendo todos los borrados
+      setListaUsuarios((usuariosPrevios) =>
+        usuariosPrevios.filter(
+          (usuarioItem) => !idsSeleccionados.includes(usuarioItem.id)
+        )
+      );
+
+      if (usuarioSeleccionado && idsSeleccionados.includes(usuarioSeleccionado.id)) {
+        setUsuarioSeleccionado(null);
+      }
+
+      // Salir del modo de borrado masivo
+      setModoBorrado(false);
+      setIdsSeleccionados([]);
+    } catch (errorCapturado: unknown) {
+      const descripcionError =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : 'Error durante la eliminación masiva en Supabase.';
+      console.error(descripcionError);
+      alert(descripcionError);
+    } finally {
+      setEstaEliminando(false);
+    }
   };
 
   return (
@@ -406,10 +458,11 @@ export const VistaUsuarios: React.FC = () => {
           <HeaderSeccion
             titulo="Usuarios"
             alHacerClicAgregar={() => setModalUsuarioAbierto(true)}
-            alHacerClicBorrar={manejarAlternarModoBorrado}
+            alHacerClicBorrar={manejarActivarModoBorrado}
             modoBorrado={modoBorrado}
             alConfirmarBorradoMasivo={manejarConfirmarBorradoMasivo}
             alCancelarBorradoMasivo={manejarCancelarBorradoMasivo}
+            deshabilitarConfirmar={idsSeleccionados.length === 0 || estaEliminando}
           />
 
           {/* Cuadrícula de tarjetas métricas dinámicas */}
@@ -423,7 +476,7 @@ export const VistaUsuarios: React.FC = () => {
             alCambiarFiltroRol={(nuevoRol) => setFiltroRol(nuevoRol)}
           />
 
-          {/* Tabla conectada a Supabase con estados visuales */}
+          {/* Tabla conectada a Supabase con checkboxes para borrado masivo */}
           <TablaUsuarios
             usuarios={usuariosFiltrados}
             estaCargando={estaCargando}

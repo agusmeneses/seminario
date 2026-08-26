@@ -76,7 +76,7 @@
   text-align: center;
 }
 
-/* Filas de datos */
+/* Filas de datos con altura fija e idéntica */
 .filaDato {
   background-color: var(--color-de-fondo, #040f10);
   border-bottom: 1px solid var(--color-secundario, #226d70);

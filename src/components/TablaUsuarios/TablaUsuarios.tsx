@@ -33,8 +33,10 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
   // Control de estado para el identificador de la fila cuyo menú contextual se encuentra abierto
   const [identificadorMenuAbierto, setIdentificadorMenuAbierto] = useState<string | null>(null);
 
+  // Comprueba si todas las filas actualmente visibles están seleccionadas
   const todosSeleccionados =
-    usuarios.length > 0 && idsSeleccionados.length === usuarios.length;
+    usuarios.length > 0 &&
+    usuarios.every((usuarioItem) => idsSeleccionados.includes(usuarioItem.id));
 
   // Alterna la visibilidad del menú contextual de una fila específica
   const manejarAlternarMenu = (eventoClick: React.MouseEvent, identificadorFila: string) => {
@@ -77,31 +79,27 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                 <th
                   scope="col"
                   className={`${estilos.celdaCabecera} ${estilos.celdaSeleccionCabecera}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (alAlternarSeleccionarTodos) alAlternarSeleccionarTodos();
+                  onClick={(eventoCabecera) => {
+                    eventoCabecera.stopPropagation();
+                    if (alAlternarSeleccionarTodos) {
+                      alAlternarSeleccionarTodos();
+                    }
                   }}
                 >
-                  <label
+                  <div
                     className={estilos.envoltorioCheckbox}
-                    onClick={(e) => e.stopPropagation()}
+                    title="Seleccionar o deseleccionar todos"
+                    role="checkbox"
+                    aria-checked={todosSeleccionados}
                   >
-                    <input
-                      type="checkbox"
-                      className={estilos.inputCheckboxOculto}
-                      checked={todosSeleccionados}
-                      onChange={() => {
-                        if (alAlternarSeleccionarTodos) alAlternarSeleccionarTodos();
-                      }}
-                    />
-                    <div
+                    <span
                       className={`${estilos.cajaCheckbox} ${
                         todosSeleccionados ? estilos.cajaCheckboxMarcada : ''
                       }`}
                     >
                       {todosSeleccionados && <Check size={12} strokeWidth={3} />}
-                    </div>
-                  </label>
+                    </span>
+                  </div>
                 </th>
               )}
               <th scope="col" className={estilos.celdaCabecera}>Legajo</th>
@@ -172,51 +170,49 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
             {!estaCargando && !mensajeError && usuarios.length > 0 && (
               usuarios.map((usuarioElemento) => {
                 const estaFilaSeleccionada = usuarioSeleccionadoId === usuarioElemento.id;
+                const estaFilaMarcadaBorrado = idsSeleccionados.includes(usuarioElemento.id);
                 const estaMenuAbierto = identificadorMenuAbierto === usuarioElemento.id;
-                const estaMarcadoBorrado = idsSeleccionados.includes(usuarioElemento.id);
 
                 return (
                   <tr
                     key={usuarioElemento.id}
                     className={`${estilos.filaDato} ${
-                      estaFilaSeleccionada || estaMarcadoBorrado ? estilos.filaSeleccionada : ''
+                      estaFilaSeleccionada || estaFilaMarcadaBorrado ? estilos.filaSeleccionada : ''
                     }`}
                     onClick={() => {
                       if (modoBorrado) {
-                        if (alAlternarSeleccion) alAlternarSeleccion(usuarioElemento.id);
+                        if (alAlternarSeleccion) {
+                          alAlternarSeleccion(usuarioElemento.id);
+                        }
                       } else if (alSeleccionarUsuario) {
                         alSeleccionarUsuario(usuarioElemento);
                       }
                     }}
                   >
+                    {/* Checkbox de fila en modo borrado */}
                     {modoBorrado && (
                       <td
                         className={`${estilos.celdaDato} ${estilos.celdaSeleccionDato}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (alAlternarSeleccion) alAlternarSeleccion(usuarioElemento.id);
+                        onClick={(eventoCelda) => {
+                          eventoCelda.stopPropagation();
+                          if (alAlternarSeleccion) {
+                            alAlternarSeleccion(usuarioElemento.id);
+                          }
                         }}
                       >
-                        <label
+                        <div
                           className={estilos.envoltorioCheckbox}
-                          onClick={(e) => e.stopPropagation()}
+                          role="checkbox"
+                          aria-checked={estaFilaMarcadaBorrado}
                         >
-                          <input
-                            type="checkbox"
-                            className={estilos.inputCheckboxOculto}
-                            checked={estaMarcadoBorrado}
-                            onChange={() => {
-                              if (alAlternarSeleccion) alAlternarSeleccion(usuarioElemento.id);
-                            }}
-                          />
-                          <div
+                          <span
                             className={`${estilos.cajaCheckbox} ${
-                              estaMarcadoBorrado ? estilos.cajaCheckboxMarcada : ''
+                              estaFilaMarcadaBorrado ? estilos.cajaCheckboxMarcada : ''
                             }`}
                           >
-                            {estaMarcadoBorrado && <Check size={12} strokeWidth={3} />}
-                          </div>
-                        </label>
+                            {estaFilaMarcadaBorrado && <Check size={12} strokeWidth={3} />}
+                          </span>
+                        </div>
                       </td>
                     )}
                     <td className={estilos.celdaDato}>{usuarioElemento.legajo}</td>
