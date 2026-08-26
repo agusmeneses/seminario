@@ -22,6 +22,7 @@ export interface FormularioNuevoUsuario {
   legajo: string;
   telefono: string;
   tipo: RolUsuario;
+  especialidadId?: string;
 }
 
 // Estructura para el formulario de creación de especialidad

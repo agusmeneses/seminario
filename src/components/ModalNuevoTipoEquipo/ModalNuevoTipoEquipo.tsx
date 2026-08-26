@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Tag, FileText, Plus, X } from 'lucide-react';
+import { Tag, FileText, Plus } from 'lucide-react';
 import { FormularioNuevoTipoEquipo } from '../../types/tipoEquipo';
 import estilos from './ModalNuevoTipoEquipo.module.css';
 
@@ -57,11 +57,11 @@ export const ModalNuevoTipoEquipo: React.FC<PropiedadesModalNuevoTipoEquipo> = (
     if (!datosFormulario.nombre.trim()) {
       nuevosErrores.nombre = 'El nombre del tipo de equipo es obligatorio.';
     } else if (datosFormulario.nombre.trim().length > 120) {
-      nuevosErrores.nombre = 'El nombre no puede superar los 120 caracteres.';
+      nuevosErrores.nombre = 'Máximo 120 caracteres.';
     }
 
     if (datosFormulario.descripcion.trim().length > 500) {
-      nuevosErrores.descripcion = 'La descripción no puede superar los 500 caracteres.';
+      nuevosErrores.descripcion = 'Máximo 500 caracteres.';
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -90,97 +90,88 @@ export const ModalNuevoTipoEquipo: React.FC<PropiedadesModalNuevoTipoEquipo> = (
       onClick={manejarCancelar}
     >
       <div
-        className={estilos.tarjetaModal}
+        className={estilos.formulario}
         onClick={(eventoClickTarjeta) => eventoClickTarjeta.stopPropagation()}
       >
         {/* Cabecera */}
-        <header className={estilos.cabeceraModal}>
-          <h2 id="tituloModalNuevoTipoEquipo" className={estilos.tituloModal}>
+        <div className={estilos.header}>
+          <div id="tituloModalNuevoTipoEquipo" className={estilos.title}>
             Nuevo tipo de equipo
-          </h2>
-          <button
-            type="button"
-            className={estilos.botonCerrarIcono}
-            onClick={manejarCancelar}
-            aria-label="Cerrar modal"
-          >
-            <X size={18} />
-          </button>
-        </header>
+          </div>
+        </div>
 
         {/* Formulario */}
-        <form onSubmit={manejarEnvio} className={estilos.formularioModal} noValidate>
+        <form onSubmit={manejarEnvio} className={estilos.formContent} noValidate>
           {/* Campo: Nombre */}
-          <div className={estilos.grupoCampo}>
-            <label htmlFor="inputNombreTipoEquipo" className={estilos.etiquetaCampo}>
-              Nombre <span className={estilos.asteriscoObligatorio}>*</span>
-            </label>
-            <div className={estilos.envoltorioInput}>
-              <Tag size={16} className={estilos.iconoCampo} aria-hidden="true" />
+          <div className={estilos.field}>
+            <p className={estilos.label}>
+              <span className={estilos.labelText}>Nombre </span>
+              <span className={estilos.required}>*</span>
+              {erroresValidacion.nombre && (
+                <span className={estilos.validationText}> ({erroresValidacion.nombre})</span>
+              )}
+            </p>
+            <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`}>
+              <Tag size={14} className={estilos.iconoInput} />
               <input
                 id="inputNombreTipoEquipo"
                 name="nombre"
                 type="text"
                 maxLength={120}
-                className={`${estilos.inputTexto} ${
-                  erroresValidacion.nombre ? estilos.inputConError : ''
-                }`}
+                className={estilos.inputElemento}
                 placeholder="Nombre"
                 value={datosFormulario.nombre}
                 onChange={manejarCambio}
                 disabled={estaGuardando}
               />
             </div>
-            {erroresValidacion.nombre && (
-              <span className={estilos.mensajeError}>{erroresValidacion.nombre}</span>
-            )}
           </div>
 
           {/* Campo: Descripción */}
-          <div className={estilos.grupoCampo}>
-            <label htmlFor="textareaDescripcionTipoEquipo" className={estilos.etiquetaCampo}>
-              Descripción
-            </label>
-            <div className={estilos.envoltorioTextarea}>
-              <FileText size={16} className={estilos.iconoCampoTextarea} aria-hidden="true" />
+          <div className={estilos.field}>
+            <p className={estilos.label}>
+              <span className={estilos.labelText}>Descripción </span>
+              {erroresValidacion.descripcion && (
+                <span className={estilos.validationText}> ({erroresValidacion.descripcion})</span>
+              )}
+            </p>
+            <div className={`${estilos.textareaContenedor} ${erroresValidacion.descripcion ? estilos.inputConError : ''}`}>
+              <FileText size={14} className={estilos.iconoInputTextarea} />
               <textarea
                 id="textareaDescripcionTipoEquipo"
                 name="descripcion"
                 rows={4}
                 maxLength={500}
-                className={`${estilos.textarea} ${
-                  erroresValidacion.descripcion ? estilos.inputConError : ''
-                }`}
-                placeholder="Descripción de lo especialidad o tipo de equipo"
+                className={estilos.textareaElemento}
+                placeholder="Descripción del tipo de equipo"
                 value={datosFormulario.descripcion}
                 onChange={manejarCambio}
                 disabled={estaGuardando}
               />
             </div>
-            {erroresValidacion.descripcion && (
-              <span className={estilos.mensajeError}>{erroresValidacion.descripcion}</span>
-            )}
           </div>
 
-          {/* Pie de botones */}
-          <footer className={estilos.pieAccionesModal}>
+          {/* Footer del Modal */}
+          <div className={estilos.footer}>
             <button
               type="button"
-              className={estilos.botonCancelar}
+              className={estilos.cancelButton}
               onClick={manejarCancelar}
               disabled={estaGuardando}
             >
-              Cancelar
+              <div className={estilos.buttonText}>Cancelar</div>
             </button>
             <button
               type="submit"
-              className={estilos.botonCrear}
+              className={estilos.createButton}
               disabled={estaGuardando}
             >
-              <Plus size={16} />
-              <span>{estaGuardando ? 'Guardando...' : 'Crear'}</span>
+              <Plus size={14} className={estilos.createIcon} />
+              <div className={estilos.createText}>
+                {estaGuardando ? 'Guardando...' : 'Crear'}
+              </div>
             </button>
-          </footer>
+          </div>
         </form>
       </div>
     </div>
@@ -188,3 +179,4 @@ export const ModalNuevoTipoEquipo: React.FC<PropiedadesModalNuevoTipoEquipo> = (
 };
 
 export default ModalNuevoTipoEquipo;
+

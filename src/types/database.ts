@@ -93,5 +93,18 @@ export interface ProveedorInsercion {
   PROV_direccion?: string | null;
 }
 
+// Definición del modelo de datos de la tabla public."Especialidad"
+export interface EspecialidadTabla {
+  ESP_ID: number;
+  ESP_nombre: string;
+  ESP_descripcion: string | null;
+}
+
+export interface EspecialidadInsercion {
+  ESP_nombre: string;
+  ESP_descripcion?: string | null;
+}
+
 // Estados posibles para la carga y petición asíncrona de datos
 export type EstadoCarga = 'inactivo' | 'cargando' | 'exitoso' | 'error';
+
