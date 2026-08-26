@@ -24,9 +24,15 @@ import {
 import estilos from './VistaUsuarios.module.css';
 
 // CUIT por defecto en caso de no existir registros en la tabla Empresa
-const CUIT_EMPRESA_POR_DEFECTO = 20123456789;
+const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
 
-export const VistaUsuarios: React.FC = () => {
+interface PropiedadesVistaUsuarios {
+  alCambiarSeccionGlobal?: (seccion: TipoSeccionSidebar) => void;
+}
+
+export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
+  alCambiarSeccionGlobal,
+}) => {
   // Estado para la sección activa de la barra lateral
   const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('usuarios');
 
@@ -286,38 +292,68 @@ export const VistaUsuarios: React.FC = () => {
 
     try {
       const legajoNumerico = Number(usuarioObjetivo.legajo);
-      const cuitEmpresaObjetivo = usuarioObjetivo.cuitEmpresa || cuitEmpresaActual;
+      let fueBorradoCorrectamente = false;
 
       if (usuarioObjetivo.tipo === 'Administrador') {
-        const { error: errorEliminacion } = await supabaseCliente
+        let consultaDelete = supabaseCliente
           .from('Admin')
           .delete()
-          .eq('ADM_LEG', legajoNumerico)
-          .eq('EMP_CUIT', cuitEmpresaObjetivo);
+          .eq('ADM_LEG', legajoNumerico);
+
+        if (usuarioObjetivo.cuitEmpresa) {
+          consultaDelete = consultaDelete.eq('EMP_CUIT', usuarioObjetivo.cuitEmpresa);
+        }
+
+        const { data: filasBorradas, error: errorEliminacion } = await consultaDelete.select();
 
         if (errorEliminacion) {
           throw new Error(`Error al eliminar Administrador: ${errorEliminacion.message}`);
         }
+        if (filasBorradas && filasBorradas.length > 0) {
+          fueBorradoCorrectamente = true;
+        }
       } else if (usuarioObjetivo.tipo === 'Técnico') {
-        const { error: errorEliminacion } = await supabaseCliente
+        let consultaDelete = supabaseCliente
           .from('Tecnico')
           .delete()
-          .eq('TEC_LEG', legajoNumerico)
-          .eq('EMP_CUIT', cuitEmpresaObjetivo);
+          .eq('TEC_LEG', legajoNumerico);
+
+        if (usuarioObjetivo.cuitEmpresa) {
+          consultaDelete = consultaDelete.eq('EMP_CUIT', usuarioObjetivo.cuitEmpresa);
+        }
+
+        const { data: filasBorradas, error: errorEliminacion } = await consultaDelete.select();
 
         if (errorEliminacion) {
           throw new Error(`Error al eliminar Técnico: ${errorEliminacion.message}`);
         }
+        if (filasBorradas && filasBorradas.length > 0) {
+          fueBorradoCorrectamente = true;
+        }
       } else {
-        const { error: errorEliminacion } = await supabaseCliente
+        let consultaDelete = supabaseCliente
           .from('Usuario_Autorizado')
           .delete()
-          .eq('USRAUT_LEG', legajoNumerico)
-          .eq('EMP_CUIT', cuitEmpresaObjetivo);
+          .eq('USRAUT_LEG', legajoNumerico);
+
+        if (usuarioObjetivo.cuitEmpresa) {
+          consultaDelete = consultaDelete.eq('EMP_CUIT', usuarioObjetivo.cuitEmpresa);
+        }
+
+        const { data: filasBorradas, error: errorEliminacion } = await consultaDelete.select();
 
         if (errorEliminacion) {
           throw new Error(`Error al eliminar Usuario Autorizado: ${errorEliminacion.message}`);
         }
+        if (filasBorradas && filasBorradas.length > 0) {
+          fueBorradoCorrectamente = true;
+        }
+      }
+
+      if (!fueBorradoCorrectamente) {
+        throw new Error(
+          'Supabase no permitió eliminar el usuario (0 filas afectadas). Verifique las políticas RLS (Row Level Security) de DELETE en el editor de SQL de Supabase.'
+        );
       }
 
       // Actualización del estado local
@@ -389,29 +425,54 @@ export const VistaUsuarios: React.FC = () => {
         idsSeleccionados.includes(u.id)
       );
 
+      let totalFilasBorradas = 0;
+
       for (const usuarioActual of usuariosABorrar) {
         const legajoNumerico = Number(usuarioActual.legajo);
-        const cuitEmpresaObjetivo = usuarioActual.cuitEmpresa || cuitEmpresaActual;
 
         if (usuarioActual.tipo === 'Administrador') {
-          await supabaseCliente
+          let consultaDelete = supabaseCliente
             .from('Admin')
             .delete()
-            .eq('ADM_LEG', legajoNumerico)
-            .eq('EMP_CUIT', cuitEmpresaObjetivo);
+            .eq('ADM_LEG', legajoNumerico);
+
+          if (usuarioActual.cuitEmpresa) {
+            consultaDelete = consultaDelete.eq('EMP_CUIT', usuarioActual.cuitEmpresa);
+          }
+
+          const { data } = await consultaDelete.select();
+          if (data && data.length > 0) totalFilasBorradas += data.length;
         } else if (usuarioActual.tipo === 'Técnico') {
-          await supabaseCliente
+          let consultaDelete = supabaseCliente
             .from('Tecnico')
             .delete()
-            .eq('TEC_LEG', legajoNumerico)
-            .eq('EMP_CUIT', cuitEmpresaObjetivo);
+            .eq('TEC_LEG', legajoNumerico);
+
+          if (usuarioActual.cuitEmpresa) {
+            consultaDelete = consultaDelete.eq('EMP_CUIT', usuarioActual.cuitEmpresa);
+          }
+
+          const { data } = await consultaDelete.select();
+          if (data && data.length > 0) totalFilasBorradas += data.length;
         } else {
-          await supabaseCliente
+          let consultaDelete = supabaseCliente
             .from('Usuario_Autorizado')
             .delete()
-            .eq('USRAUT_LEG', legajoNumerico)
-            .eq('EMP_CUIT', cuitEmpresaObjetivo);
+            .eq('USRAUT_LEG', legajoNumerico);
+
+          if (usuarioActual.cuitEmpresa) {
+            consultaDelete = consultaDelete.eq('EMP_CUIT', usuarioActual.cuitEmpresa);
+          }
+
+          const { data } = await consultaDelete.select();
+          if (data && data.length > 0) totalFilasBorradas += data.length;
         }
+      }
+
+      if (totalFilasBorradas === 0) {
+        throw new Error(
+          'Supabase no permitió la eliminación masiva (0 filas afectadas). Verifique las políticas RLS (Row Level Security) de DELETE en el editor de SQL de Supabase.'
+        );
       }
 
       // Actualizar estado local removiendo todos los borrados
@@ -440,12 +501,19 @@ export const VistaUsuarios: React.FC = () => {
     }
   };
 
+  const manejarCambioSeccion = (seccion: TipoSeccionSidebar) => {
+    setSeccionActiva(seccion);
+    if (alCambiarSeccionGlobal) {
+      alCambiarSeccionGlobal(seccion);
+    }
+  };
+
   return (
     <div className={estilos.contenedorPrincipal}>
       {/* Barra lateral de navegación */}
       <Sidebar
         seccionActiva={seccionActiva}
-        alCambiarSeccion={(seccionSeleccionada) => setSeccionActiva(seccionSeleccionada)}
+        alCambiarSeccion={manejarCambioSeccion}
         nombreUsuario="Maria Fernanda Sosa"
         rolUsuario="Administrador"
         inicialesUsuario="MS"
