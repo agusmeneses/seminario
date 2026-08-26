@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MoreVertical, MapPin, AlertCircle, RefreshCw, Check } from 'lucide-react';
+import { MoreVertical, MapPin, AlertCircle, RefreshCw, Check, Trash2 } from 'lucide-react';
 import { Ubicacion } from '../../types/ubicacion';
 import estilos from './TablaUbicaciones.module.css';
 
@@ -23,7 +23,6 @@ export const TablaUbicaciones: React.FC<PropiedadesTablaUbicaciones> = ({
   mensajeError = null,
   alReintentar,
   ubicacionSeleccionadaId,
-  alSeleccionarUbicacion,
   alEliminarUbicacion,
   modoBorrado = false,
   idsSeleccionados = [],
@@ -173,11 +172,12 @@ export const TablaUbicaciones: React.FC<PropiedadesTablaUbicaciones> = ({
             {!estaCargando &&
               !mensajeError &&
               ubicaciones.length > 0 &&
-              ubicaciones.map((ubicacionItem) => {
+              ubicaciones.map((ubicacionItem, posicionIndice) => {
                 const estaFilaSeleccionada =
-                  ubicacionSeleccionadaId === ubicacionItem.id;
-                const estaFilaMarcadaBorrado = idsSeleccionados.includes(ubicacionItem.id);
+                  modoBorrado && ubicacionSeleccionadaId === ubicacionItem.id;
+                const estaFilaMarcadaBorrado = modoBorrado && idsSeleccionados.includes(ubicacionItem.id);
                 const estaMenuAbierto = identificadorMenuAbierto === ubicacionItem.id;
+                const esUltimasFilas = posicionIndice >= ubicaciones.length - 2 && ubicaciones.length > 2;
 
                 return (
                   <tr
@@ -188,12 +188,8 @@ export const TablaUbicaciones: React.FC<PropiedadesTablaUbicaciones> = ({
                         : ''
                     }`}
                     onClick={() => {
-                      if (modoBorrado) {
-                        if (alAlternarSeleccion) {
-                          alAlternarSeleccion(ubicacionItem.id);
-                        }
-                      } else if (alSeleccionarUbicacion) {
-                        alSeleccionarUbicacion(ubicacionItem);
+                      if (modoBorrado && alAlternarSeleccion) {
+                        alAlternarSeleccion(ubicacionItem.id);
                       }
                     }}
                   >
@@ -249,7 +245,12 @@ export const TablaUbicaciones: React.FC<PropiedadesTablaUbicaciones> = ({
                         </button>
 
                         {estaMenuAbierto && (
-                          <div className={estilos.menuDesplegable} role="menu">
+                          <div
+                            className={`${estilos.menuDesplegable} ${
+                              esUltimasFilas ? estilos.menuDesplegableArriba : ''
+                            }`}
+                            role="menu"
+                          >
                             <button
                               type="button"
                               role="menuitem"
@@ -258,6 +259,7 @@ export const TablaUbicaciones: React.FC<PropiedadesTablaUbicaciones> = ({
                                 manejarAccionEliminar(eventoClickOpcion, ubicacionItem.id)
                               }
                             >
+                              <Trash2 size={13} style={{ marginRight: 6 }} />
                               Eliminar ubicación
                             </button>
                           </div>

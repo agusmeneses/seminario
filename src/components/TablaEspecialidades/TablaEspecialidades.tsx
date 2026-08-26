@@ -27,7 +27,6 @@ export const TablaEspecialidades: React.FC<PropiedadesTablaEspecialidades> = ({
   mensajeError = null,
   alReintentar,
   especialidadSeleccionadaId,
-  alSeleccionarEspecialidad,
   alEliminarEspecialidad,
   alEditarEspecialidad,
   modoBorrado = false,
@@ -218,12 +217,13 @@ export const TablaEspecialidades: React.FC<PropiedadesTablaEspecialidades> = ({
             {!estaCargando &&
               !mensajeError &&
               especialidades.length > 0 &&
-              especialidades.map((especialidadItem) => {
+              especialidades.map((especialidadItem, posicionIndice) => {
                 const estaFilaSeleccionada =
-                  especialidadSeleccionadaId === especialidadItem.id;
-                const estaFilaMarcadaBorrado = idsSeleccionados.includes(especialidadItem.id);
+                  modoBorrado && especialidadSeleccionadaId === especialidadItem.id;
+                const estaFilaMarcadaBorrado = modoBorrado && idsSeleccionados.includes(especialidadItem.id);
                 const estaMenuAbierto = identificadorMenuAbierto === especialidadItem.id;
                 const estaEditandoFila = idFilaEditando === especialidadItem.id;
+                const esUltimasFilas = posicionIndice >= especialidades.length - 2 && especialidades.length > 2;
 
                 return (
                   <tr
@@ -235,12 +235,8 @@ export const TablaEspecialidades: React.FC<PropiedadesTablaEspecialidades> = ({
                     }`}
                     onClick={() => {
                       if (estaEditandoFila) return;
-                      if (modoBorrado) {
-                        if (alAlternarSeleccion) {
-                          alAlternarSeleccion(especialidadItem.id);
-                        }
-                      } else if (alSeleccionarEspecialidad) {
-                        alSeleccionarEspecialidad(especialidadItem);
+                      if (modoBorrado && alAlternarSeleccion) {
+                        alAlternarSeleccion(especialidadItem.id);
                       }
                     }}
                   >
@@ -353,7 +349,12 @@ export const TablaEspecialidades: React.FC<PropiedadesTablaEspecialidades> = ({
                           </button>
 
                           {estaMenuAbierto && (
-                            <div className={estilos.menuDesplegable} role="menu">
+                            <div
+                              className={`${estilos.menuDesplegable} ${
+                                esUltimasFilas ? estilos.menuDesplegableArriba : ''
+                              }`}
+                              role="menu"
+                            >
                               <button
                                 type="button"
                                 role="menuitem"
