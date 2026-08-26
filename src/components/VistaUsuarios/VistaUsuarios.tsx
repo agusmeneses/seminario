@@ -48,6 +48,10 @@ export const VistaUsuarios: React.FC = () => {
   const [modalUsuarioAbierto, setModalUsuarioAbierto] = useState<boolean>(false);
   const [modalEspecialidadAbierto, setModalEspecialidadAbierto] = useState<boolean>(false);
 
+  // Estados para el modo de borrado masivo
+  const [modoBorrado, setModoBorrado] = useState<boolean>(false);
+  const [idsSeleccionados, setIdsSeleccionados] = useState<string[]>([]);
+
   // Función para obtener la lista unificada de usuarios desde las tablas de Supabase
   const cargarUsuariosDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -335,11 +339,53 @@ export const VistaUsuarios: React.FC = () => {
     }
   };
 
-  // Eliminación del usuario actualmente seleccionado en la fila
-  const manejarBorrarSeleccionado = async () => {
-    if (usuarioSeleccionado) {
-      await manejarEliminarUsuario(usuarioSeleccionado.id);
+  // Manejador para alternar el modo de borrado masivo
+  const manejarAlternarModoBorrado = () => {
+    setModoBorrado((previo) => !previo);
+    setIdsSeleccionados([]);
+  };
+
+  // Manejador para alternar la selección individual de un usuario por ID
+  const manejarAlternarSeleccion = (idUsuario: string) => {
+    setIdsSeleccionados((previos) =>
+      previos.includes(idUsuario)
+        ? previos.filter((id) => id !== idUsuario)
+        : [...previos, idUsuario]
+    );
+  };
+
+  // Manejador para seleccionar o deseleccionar todos los usuarios filtrados
+  const manejarAlternarSeleccionarTodos = () => {
+    if (idsSeleccionados.length === usuariosFiltrados.length) {
+      setIdsSeleccionados([]);
+    } else {
+      setIdsSeleccionados(usuariosFiltrados.map((u) => u.id));
     }
+  };
+
+  // Manejador para confirmar la eliminación masiva de los usuarios seleccionados
+  const manejarConfirmarBorradoMasivo = async () => {
+    if (idsSeleccionados.length === 0) {
+      setModoBorrado(false);
+      return;
+    }
+
+    try {
+      for (const idBorrar of idsSeleccionados) {
+        await manejarEliminarUsuario(idBorrar);
+      }
+    } catch (err) {
+      console.error('Error al realizar borrado masivo:', err);
+    } finally {
+      setIdsSeleccionados([]);
+      setModoBorrado(false);
+    }
+  };
+
+  // Manejador para cancelar el modo de borrado masivo
+  const manejarCancelarBorradoMasivo = () => {
+    setIdsSeleccionados([]);
+    setModoBorrado(false);
   };
 
   return (
@@ -360,8 +406,10 @@ export const VistaUsuarios: React.FC = () => {
           <HeaderSeccion
             titulo="Usuarios"
             alHacerClicAgregar={() => setModalUsuarioAbierto(true)}
-            alHacerClicBorrar={manejarBorrarSeleccionado}
-            deshabilitarBorrar={!usuarioSeleccionado}
+            alHacerClicBorrar={manejarAlternarModoBorrado}
+            modoBorrado={modoBorrado}
+            alConfirmarBorradoMasivo={manejarConfirmarBorradoMasivo}
+            alCancelarBorradoMasivo={manejarCancelarBorradoMasivo}
           />
 
           {/* Cuadrícula de tarjetas métricas dinámicas */}
@@ -388,6 +436,10 @@ export const VistaUsuarios: React.FC = () => {
               );
             }}
             alEliminarUsuario={manejarEliminarUsuario}
+            modoBorrado={modoBorrado}
+            idsSeleccionados={idsSeleccionados}
+            alAlternarSeleccion={manejarAlternarSeleccion}
+            alAlternarSeleccionarTodos={manejarAlternarSeleccionarTodos}
           />
         </div>
       </main>

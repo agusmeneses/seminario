@@ -14,21 +14,26 @@
   flex-direction: column;
   min-width: 0;
   overflow-y: auto;
-  padding: var(--espacio-3xl) var(--espacio-4xl);
+  padding: var(--espacio-xl) var(--espacio-2xl);
+  box-sizing: border-box;
 }
 
 .envoltorioContenido {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-2xl);
-  max-width: 1300px;
+  gap: var(--espacio-lg);
+  max-width: 1200px;
   width: 100%;
   margin: 0 auto;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
   .areaContenido {
-    padding: var(--espacio-2xl) var(--espacio-xl);
+    padding: var(--espacio-lg) var(--espacio-xl);
+  }
+
+  .envoltorioContenido {
+    gap: var(--espacio-md);
   }
 }
 
@@ -38,6 +43,6 @@
   }
 
   .areaContenido {
-    padding: var(--espacio-lg) var(--espacio-md);
+    padding: var(--espacio-md) var(--espacio-sm);
   }
 }

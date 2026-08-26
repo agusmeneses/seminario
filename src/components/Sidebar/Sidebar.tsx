@@ -1,4 +1,4 @@
-import { Users, Award, Monitor, LucideIcon } from 'lucide-react';
+import { User, Briefcase, Monitor, LucideIcon } from 'lucide-react';
 import { PrismaLogo } from '../PrismaLogo/PrismaLogo';
 import estilos from './Sidebar.module.css';
 
@@ -28,12 +28,12 @@ export const Sidebar: React.FC<PropiedadesSidebar> = ({
     {
       id: 'usuarios',
       etiqueta: 'Usuarios',
-      Icono: Users,
+      Icono: User,
     },
     {
       id: 'especialidades',
       etiqueta: 'Especialidades',
-      Icono: Award,
+      Icono: Briefcase,
     },
     {
       id: 'equipos',

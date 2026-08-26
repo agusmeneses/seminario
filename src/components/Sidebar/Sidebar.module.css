@@ -1,43 +1,60 @@
-/* Variables locales del Sidebar */
+/* Estilos exactos del Panel Lateral exportados de Figma */
 .sidebar {
-  --ancho-sidebar: 260px;
-  --color-fondo-sidebar-local: var(--color-fondo-sidebar);
-  --color-borde-sidebar: var(--color-borde-sutil);
-  --color-item-hover: rgba(45, 122, 122, 0.15);
-  --color-item-activo-bg: rgba(45, 122, 122, 0.22);
-  --color-item-activo-borde: var(--color-primario);
-  --color-avatar-fondo: #38a5a5;
-  --color-avatar-texto: #061113;
-
-  width: var(--ancho-sidebar);
-  height: 100vh;
-  position: sticky;
-  top: 0;
-  background-color: var(--color-fondo-sidebar-local);
-  border-right: 1px solid var(--color-borde-sidebar);
+  align-items: flex-start;
+  background: linear-gradient(
+    129deg,
+    rgba(6, 12, 13, 1) 18%,
+    rgba(8, 41, 43, 1) 75%
+  );
+  border-color: var(--color-secundario, #226d70);
+  border-radius: 0px 8px 8px 0px;
+  border-right-style: solid;
+  border-right-width: 1px;
   display: flex;
   flex-direction: column;
-  padding: var(--espacio-2xl) var(--espacio-lg);
+  gap: 20px;
+  min-height: 100vh;
+  overflow: hidden;
+  padding: 30px 20px 15px;
+  position: sticky;
+  top: 0;
+  width: 227px;
   flex-shrink: 0;
   box-sizing: border-box;
+  z-index: 100;
 }
 
 .cabeceraLogo {
-  padding: var(--espacio-sm) var(--espacio-sm) var(--espacio-3xl) var(--espacio-sm);
-  display: flex;
   align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 5px;
+  position: relative;
+  width: 100%;
 }
 
 .navegacion {
+  align-items: flex-start;
+  align-self: stretch;
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  flex-grow: 1;
+  justify-content: space-between;
+  position: relative;
+  width: 100%;
 }
 
 .listaNavegacion {
-  list-style: none;
+  align-items: flex-start;
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
-  gap: var(--espacio-sm);
-  padding: 0;
+  gap: 5px;
+  padding: 15px 0px;
+  position: relative;
+  width: 100%;
+  list-style: none;
   margin: 0;
 }
 
@@ -46,88 +63,151 @@
 }
 
 .botonNavegacion {
-  width: 100%;
-  display: flex;
   align-items: center;
-  gap: var(--espacio-md);
-  padding: var(--espacio-md) var(--espacio-lg);
-  border-radius: var(--radio-md);
-  color: var(--color-texto-secundario);
-  font-size: 0.95rem;
-  font-weight: 400;
-  text-decoration: none;
-  transition: all var(--transicion-rapida);
-  border: 1px solid transparent;
+  align-self: stretch;
+  background-color: transparent;
+  border-color: transparent;
+  border-left-style: solid;
+  border-left-width: 3px;
+  border-radius: 5px;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 10px;
+  overflow: hidden;
+  padding: 8px 10px;
+  position: relative;
+  width: 100%;
+  cursor: pointer;
   text-align: left;
+  transition: all 0.2s ease-in-out;
+  border-top: none;
+  border-right: none;
+  border-bottom: none;
 }
 
 .botonNavegacion:hover {
-  background-color: var(--color-item-hover);
-  color: var(--color-texto-principal);
+  background-color: rgba(18, 54, 56, 0.22);
 }
 
 .botonActivo {
-  background-color: var(--color-item-activo-bg);
-  border-color: var(--color-item-activo-borde);
-  color: var(--color-texto-principal);
-  font-weight: 500;
+  background-color: #12363857;
+  border-left-color: #65b6b0;
 }
 
 .iconoNav {
+  aspect-ratio: 1;
+  height: 15px;
+  width: 15px;
   flex-shrink: 0;
-  color: inherit;
+  color: #ffffff;
 }
 
 .etiquetaNav {
+  color: #ffffff;
   font-family: var(--fuente-cuerpo);
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: normal;
+  margin-top: -3px;
+  position: relative;
+  width: fit-content;
+}
+
+.botonActivo .etiquetaNav {
+  font-weight: 500;
 }
 
 .pieUsuario {
+  align-items: flex-start;
+  align-self: stretch;
+  border-color: var(--color-secundario, #226d70);
+  border-top-style: solid;
+  border-top-width: 1px;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0px 0px;
+  position: relative;
+  width: 100%;
   margin-top: auto;
-  padding-top: var(--espacio-xl);
-  border-top: 1px solid var(--color-borde-sutil);
 }
 
 .tarjetaUsuario {
-  display: flex;
   align-items: center;
-  gap: var(--espacio-md);
-  padding: var(--espacio-xs) var(--espacio-xs);
+  align-self: stretch;
+  border-color: transparent;
+  border-left-style: solid;
+  border-left-width: 3px;
+  border-radius: 5px;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 10px;
+  overflow: hidden;
+  padding: 8px 5px;
+  position: relative;
+  width: 100%;
 }
 
 .avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radio-redondo);
-  background-color: var(--color-avatar-fondo);
-  color: var(--color-avatar-texto);
-  display: flex;
   align-items: center;
+  background: linear-gradient(
+    148deg,
+    rgba(25, 90, 91, 1) 0%,
+    rgba(102, 183, 177, 1) 100%
+  );
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 30px;
   justify-content: center;
-  font-weight: 600;
-  font-size: 0.875rem;
+  overflow: hidden;
+  padding: 5px;
+  position: relative;
+  width: 30px;
   flex-shrink: 0;
-  letter-spacing: 0.5px;
+  color: #ffffff;
+  font-family: var(--fuente-titular);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
 }
 
 .informacionUsuario {
+  align-items: flex-start;
   display: flex;
   flex-direction: column;
+  position: relative;
+  width: 124px;
   min-width: 0;
 }
 
 .nombreUsuario {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-texto-principal);
+  align-self: stretch;
+  color: #ffffff;
+  font-family: var(--fuente-titular);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: normal;
+  margin-top: -1px;
+  position: relative;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .rolUsuario {
-  font-size: 0.75rem;
-  color: var(--color-texto-atenuado);
+  align-self: stretch;
+  color: #a0a0a0;
+  font-family: var(--fuente-cuerpo);
+  font-size: 8px;
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: normal;
+  position: relative;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
