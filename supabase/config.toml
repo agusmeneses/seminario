@@ -1,5 +1,5 @@
 # Configuración de Supabase CLI para el proyecto PRISMA
-project_id = "ozzsnkwulnjnoztnqelg"
+project_id = ""
 
 [api]
 enabled = true
