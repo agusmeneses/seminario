@@ -45,6 +45,22 @@ export interface EspecialidadTabla {
   EMP_CUIT?: number;
 }
 
+// Definición del modelo de datos de la tabla public."Tipo_Equipo"
+export interface TipoEquipoTabla {
+  TEQ_ID: number;
+  TEQ_nombre: string;
+  TEQ_descripcion: string | null;
+}
+
+// Definición del modelo de datos de la tabla public."Proveedor"
+export interface ProveedorTabla {
+  PROV_CUIT: number;
+  PROV_nombre: string;
+  PROV_correo: string;
+  PROV_telefono: string | null;
+  PROV_direccion: string | null;
+}
+
 // Interfaz para la inserción de registros en la tabla "Admin"
 export interface AdminInsercion {
   ADM_LEG: number;
@@ -80,6 +96,21 @@ export interface EspecialidadInsercion {
   ESP_descripcion?: string | null;
   descripcion?: string | null;
   EMP_CUIT?: number;
+}
+
+// Interfaz para la inserción de registros en la tabla "Tipo_Equipo"
+export interface TipoEquipoInsercion {
+  TEQ_nombre: string;
+  TEQ_descripcion?: string | null;
+}
+
+// Interfaz para la inserción de registros en la tabla "Proveedor"
+export interface ProveedorInsercion {
+  PROV_CUIT?: number;
+  PROV_nombre: string;
+  PROV_correo: string;
+  PROV_telefono?: string | null;
+  PROV_direccion?: string | null;
 }
 
 // Estados posibles para la carga y petición asíncrona de datos

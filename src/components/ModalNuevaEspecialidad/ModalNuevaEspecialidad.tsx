@@ -47,16 +47,22 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
     }
   };
 
-  // Validar y enviar
+  // Validar y enviar los datos de la nueva especialidad
   const manejarEnvio = async (eventoSubmit: React.FormEvent<HTMLFormElement>) => {
     eventoSubmit.preventDefault();
 
     const nuevosErrores: Record<string, string> = {};
+
     if (!datosFormulario.nombre.trim()) {
       nuevosErrores.nombre = 'El nombre de la especialidad es obligatorio.';
+    } else if (datosFormulario.nombre.trim().length > 120) {
+      nuevosErrores.nombre = 'El nombre de la especialidad no puede superar los 120 caracteres.';
     }
+
     if (!datosFormulario.descripcion.trim()) {
       nuevosErrores.descripcion = 'La descripción es obligatoria.';
+    } else if (datosFormulario.descripcion.trim().length > 500) {
+      nuevosErrores.descripcion = 'La descripción no puede superar los 500 caracteres.';
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -115,10 +121,11 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
                 id="inputNombreEspecialidad"
                 name="nombre"
                 type="text"
+                maxLength={120}
                 className={`${estilos.inputTexto} ${
                   erroresValidacion.nombre ? estilos.inputConError : ''
                 }`}
-                placeholder="Nombre"
+                placeholder="Nombre de la especialidad"
                 value={datosFormulario.nombre}
                 onChange={manejarCambio}
                 disabled={estaGuardando}
@@ -140,6 +147,7 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
                 id="textareaDescripcion"
                 name="descripcion"
                 rows={4}
+                maxLength={500}
                 className={`${estilos.textarea} ${
                   erroresValidacion.descripcion ? estilos.inputConError : ''
                 }`}

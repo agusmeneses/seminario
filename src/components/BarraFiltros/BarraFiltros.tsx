@@ -32,7 +32,7 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
     <section className={estilos.contenedorFiltros} aria-label="Filtros y búsqueda de usuarios">
       {/* Campo de búsqueda con icono */}
       <div className={estilos.envoltorioBusqueda}>
-        <Search size={18} className={estilos.iconoBusqueda} aria-hidden="true" />
+        <Search size={15} className={estilos.iconoBusqueda} aria-hidden="true" />
         <input
           type="text"
           className={estilos.inputBusqueda}

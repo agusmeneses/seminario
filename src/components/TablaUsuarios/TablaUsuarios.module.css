@@ -1,27 +1,20 @@
-/* Variables locales de la tabla */
+/* Estilos exactos de Tabla/Lista exportados de Figma */
 .contenedorTabla {
-  --color-fondo-tabla: var(--color-fondo-superficie);
-  --color-borde-celda: var(--color-borde-sutil);
-  --color-fila-hover: rgba(45, 122, 122, 0.12);
-  --color-fila-seleccionada: rgba(45, 122, 122, 0.2);
-  --color-menu-fondo: #0c181a;
-  --color-menu-borde: var(--color-borde-principal);
-  --radio-tabla: var(--radio-lg);
-
   width: 100%;
-  background-color: var(--color-fondo-tabla);
-  border: 1px solid var(--color-borde-celda);
-  border-radius: var(--radio-tabla);
+  background-color: var(--color-de-fondo, #040f10);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  height: fit-content;
 }
 
 .envoltorioScroll {
   width: 100%;
   overflow-x: auto;
-  max-height: calc(100vh - 340px);
-  min-height: 280px;
+  height: auto;
+  max-height: calc(100vh - 260px);
 }
 
 /* Estilos de la barra de desplazamiento */
@@ -31,42 +24,47 @@
 }
 
 .envoltorioScroll::-webkit-scrollbar-track {
-  background: var(--color-fondo-principal);
+  background: var(--color-de-fondo, #040f10);
 }
 
 .envoltorioScroll::-webkit-scrollbar-thumb {
-  background: var(--color-borde-principal);
-  border-radius: var(--radio-sm);
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
 }
 
 .envoltorioScroll::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primario);
+  background: #65b6b0;
 }
 
 .tablaPrincipal {
   width: 100%;
   border-collapse: collapse;
-  text-align: left;
-  font-size: 0.875rem;
+  text-align: center;
+  font-size: 12px;
 }
 
-/* Cabecera */
+/* Cabecera de la lista */
 .filaCabecera {
-  border-bottom: 1px solid var(--color-borde-celda);
-  background-color: rgba(6, 15, 17, 0.6);
   position: sticky;
   top: 0;
   z-index: 2;
+  border-bottom: 1px solid var(--color-secundario, #226d70);
 }
 
 .celdaCabecera {
-  padding: var(--espacio-lg) var(--espacio-xl);
-  font-family: var(--fuente-cuerpo);
+  padding: 10px;
+  font-family: var(--fuente-titular);
+  font-size: 12px;
   font-weight: 500;
-  color: var(--color-texto-principal);
+  color: #ffffff;
   white-space: nowrap;
-  letter-spacing: 0.2px;
-  border-right: 1px solid var(--color-borde-celda);
+  letter-spacing: 0;
+  border-right: 1px solid var(--color-secundario, #226d70);
+  text-align: center;
+  vertical-align: middle;
+  background-color: rgba(26, 76, 78, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .celdaCabecera:last-child {
@@ -74,13 +72,15 @@
 }
 
 .celdaAccionesCabecera {
-  width: 48px;
+  width: 30px;
   text-align: center;
 }
 
-/* Filas de datos */
+/* Filas de datos con altura fija e idéntica */
 .filaDato {
-  border-bottom: 1px solid var(--color-borde-celda);
+  background-color: var(--color-de-fondo, #040f10);
+  border-bottom: 1px solid var(--color-secundario, #226d70);
+  height: 38px;
   transition: background-color var(--transicion-rapida);
   cursor: pointer;
 }
@@ -90,19 +90,25 @@
 }
 
 .filaDato:hover {
-  background-color: var(--color-fila-hover);
+  background-color: rgba(18, 54, 56, 0.4);
 }
 
 .filaSeleccionada {
-  background-color: var(--color-fila-seleccionada);
+  background-color: rgba(26, 76, 78, 0.5);
 }
 
 .celdaDato {
-  padding: var(--espacio-md) var(--espacio-xl);
-  color: var(--color-texto-secundario);
-  border-right: 1px solid var(--color-borde-celda);
+  padding: 5px 10px;
+  height: 37px;
+  color: #ffffff;
+  font-family: var(--fuente-cuerpo);
+  font-size: 12px;
+  font-weight: 300;
+  border-right: 1px solid var(--color-secundario, #226d70);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  text-align: center;
 }
 
 .celdaDato:last-child {
@@ -110,8 +116,8 @@
 }
 
 .celdaNombre {
-  color: var(--color-texto-principal);
-  font-weight: 500;
+  color: #ffffff;
+  font-weight: 400;
 }
 
 .celdaCorreo {
@@ -122,8 +128,10 @@
 
 .celdaAcciones {
   text-align: center;
-  padding: var(--espacio-xs) var(--espacio-sm);
-  width: 48px;
+  padding: 5px 10px;
+  width: 30px;
+  height: 37px;
+  vertical-align: middle;
 }
 
 .posicionadorMenu {
@@ -132,9 +140,9 @@
 }
 
 .botonMenuAcciones {
-  padding: var(--espacio-sm);
-  border-radius: var(--radio-sm);
-  color: var(--color-texto-atenuado);
+  padding: 4px;
+  border-radius: 4px;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -145,8 +153,8 @@
 }
 
 .botonMenuAcciones:hover {
-  color: var(--color-texto-principal);
-  background-color: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
 /* Menú desplegable contextual */
@@ -154,8 +162,8 @@
   position: absolute;
   right: 0;
   top: 100%;
-  background-color: var(--color-menu-fondo);
-  border: 1px solid var(--color-menu-borde);
+  background-color: #0c181a;
+  border: 1px solid var(--color-secundario, #226d70);
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-card);
   padding: var(--espacio-xs);
@@ -168,7 +176,7 @@
   padding: var(--espacio-sm) var(--espacio-md);
   text-align: left;
   font-size: 0.8rem;
-  color: var(--color-texto-error);
+  color: #ffffff;
   border-radius: var(--radio-sm);
   background: transparent;
   border: none;
@@ -177,7 +185,65 @@
 }
 
 .opcionMenuEliminar:hover {
-  background-color: rgba(239, 68, 68, 0.15);
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Columna y Checkboxes personalizados para modo de borrado masivo */
+.celdaSeleccionCabecera {
+  width: 30px;
+  text-align: center;
+  padding: 5px;
+  vertical-align: middle;
+}
+
+.celdaSeleccionDato {
+  width: 30px;
+  text-align: center;
+  padding: 5px;
+  vertical-align: middle;
+  height: 37px;
+}
+
+.envoltorioCheckbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  height: 18px;
+  vertical-align: middle;
+}
+
+.inputCheckboxOculto {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.cajaCheckbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1.5px solid var(--color-secundario, #226d70);
+  background-color: #040f10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transicion-rapida);
+  color: transparent;
+}
+
+.envoltorioCheckbox:hover .cajaCheckbox {
+  border-color: #65b6b0;
+}
+
+.cajaCheckboxMarcada {
+  background-color: var(--color-primario, #1a4c4e);
+  border-color: #65b6b0;
+  color: #ffffff;
 }
 
 /* Estado de carga */
@@ -198,13 +264,13 @@
   width: 36px;
   height: 36px;
   border: 3px solid rgba(45, 122, 122, 0.2);
-  border-top-color: var(--color-primario);
+  border-top-color: #65b6b0;
   border-radius: 50%;
   animation: animacionGiro 0.8s linear infinite;
 }
 
 .textoCarga {
-  color: var(--color-texto-principal);
+  color: #ffffff;
   font-size: 0.95rem;
   font-weight: 500;
 }
@@ -260,7 +326,7 @@
   padding: var(--espacio-sm) var(--espacio-lg);
   background-color: rgba(45, 122, 122, 0.25);
   border: 1px solid var(--color-primario);
-  color: var(--color-primario);
+  color: #65b6b0;
   border-radius: var(--radio-sm);
   font-size: 0.875rem;
   font-weight: 500;
@@ -270,7 +336,7 @@
 
 .botonReintentar:hover {
   background-color: var(--color-primario);
-  color: #060f11;
+  color: #ffffff;
 }
 
 /* Estado vacío */
@@ -292,7 +358,7 @@
 }
 
 .textoEstadoVacio {
-  color: var(--color-texto-principal);
+  color: #ffffff;
   font-size: 1rem;
   font-weight: 500;
 }

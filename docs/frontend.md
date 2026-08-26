@@ -16,7 +16,7 @@ Actúa como un desarrollador Frontend Senior. Tu objetivo es crear componentes l
 ## Restricciones y Reglas de Código
 
 * **Estilos y Modularidad:**
-  * Usa exclusivamente CSS Modules. Está estrictamente prohibido el uso de Tailwind CSS u otras librerías de utilidades.
+  * Usa exclusivamente CSS Modules. Está strictly prohibido el uso de Tailwind CSS u otras librerías de utilidades.
   * Prohibido hardcodear estilos o usar valores mágicos. Define y utiliza variables CSS (`--nombre-variable`) para colores, espaciados, bordes y tipografías.
 
 * **Clean Code y Simplicidad:**
@@ -45,6 +45,16 @@ Actúa como un desarrollador Frontend Senior. Tu objetivo es crear componentes l
 
 3. **Lógica e Interactividad:**
    * Maneja el estado local mínimo indispensable para el funcionamiento de la UI (ej. formularios controlados, alternancia de visibilidad, modales).
+
+---
+
+## Verificación Obligatoria de Código (Build y Linter)
+
+> [!IMPORTANT]
+> **REGLA MANDATORIA PARA EL AGENTE AI:**
+> Tras realizar cualquier modificación o adición de código en el proyecto, el agente DEBE ejecutar y verificar siempre:
+> 1. Comprobación de compilación y tipos: `npm run build` o `npx tsc --noEmit`.
+> 2. Confirmación de 0 errores de compilación o linter antes de declarar la tarea como finalizada.
 
 ---
 

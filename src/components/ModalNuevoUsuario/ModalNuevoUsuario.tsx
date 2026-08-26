@@ -58,19 +58,37 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
 
     const nuevosErrores: Record<string, string> = {};
 
+    // 1. Validar Nombre y Apellido (máximo 60 letras/caracteres)
     if (!datosFormulario.nombre.trim()) {
       nuevosErrores.nombre = 'El nombre y apellido es obligatorio.';
+    } else if (datosFormulario.nombre.trim().length > 60) {
+      nuevosErrores.nombre = 'El nombre y apellido no puede superar los 60 caracteres.';
     }
+
+    // 2. Validar Correo Electrónico (máximo 60 caracteres y formato válido)
+    const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!datosFormulario.correo.trim()) {
       nuevosErrores.correo = 'El correo electrónico es obligatorio.';
+    } else if (datosFormulario.correo.trim().length > 60) {
+      nuevosErrores.correo = 'El correo electrónico no puede superar los 60 caracteres.';
+    } else if (!regexEmail.test(datosFormulario.correo.trim())) {
+      nuevosErrores.correo = 'Ingrese un correo electrónico válido.';
     }
+
+    // 3. Validar Legajo (estrictamente numérico)
     if (!datosFormulario.legajo.trim()) {
       nuevosErrores.legajo = 'El número de legajo es obligatorio.';
-    } else if (isNaN(Number(datosFormulario.legajo))) {
-      nuevosErrores.legajo = 'El legajo debe ser un valor numérico.';
+    } else if (!/^\d+$/.test(datosFormulario.legajo.trim())) {
+      nuevosErrores.legajo = 'El legajo debe ser numérico.';
     }
+
+    // 4. Validar Teléfono (estrictamente numérico)
     if (!datosFormulario.telefono.trim()) {
       nuevosErrores.telefono = 'El teléfono es obligatorio.';
+    } else if (!/^[0-9\s+-]+$/.test(datosFormulario.telefono.trim())) {
+      nuevosErrores.telefono = 'El teléfono debe ser numérico.';
+    } else if (datosFormulario.telefono.trim().length > 20) {
+      nuevosErrores.telefono = 'El teléfono no puede superar los 20 caracteres.';
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -131,6 +149,7 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
                 id="inputNombre"
                 name="nombre"
                 type="text"
+                maxLength={60}
                 className={`${estilos.inputTexto} ${
                   erroresValidacion.nombre ? estilos.inputConError : ''
                 }`}
@@ -156,6 +175,7 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
                 id="inputCorreo"
                 name="correo"
                 type="email"
+                maxLength={60}
                 className={`${estilos.inputTexto} ${
                   erroresValidacion.correo ? estilos.inputConError : ''
                 }`}
@@ -183,6 +203,8 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
                   id="inputLegajo"
                   name="legajo"
                   type="text"
+                  inputMode="numeric"
+                  maxLength={12}
                   className={`${estilos.inputTexto} ${
                     erroresValidacion.legajo ? estilos.inputConError : ''
                   }`}
@@ -208,6 +230,8 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
                   id="inputTelefono"
                   name="telefono"
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={20}
                   className={`${estilos.inputTexto} ${
                     erroresValidacion.telefono ? estilos.inputConError : ''
                   }`}
