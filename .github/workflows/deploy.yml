@@ -13,10 +13,27 @@ concurrency:
 jobs:
   deploy-to-vercel:
     runs-on: ubuntu-latest
-    timeout-minutes: 5 # Evita que se cuelgue si falta alguna credencial
+    timeout-minutes: 15
     steps:
       - name: Checkout del código
         uses: actions/checkout@v4
+
+      - name: Verificar que los Secrets estén configurados
+        run: |
+          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
+            echo "❌ ERROR: VERCEL_TOKEN no está configurado en GitHub Secrets"
+            echo "  Ir a: https://github.com/agusmeneses/seminario/settings/secrets/actions"
+            exit 1
+          fi
+          if [ -z "${{ secrets.VERCEL_ORG_ID }}" ]; then
+            echo "❌ ERROR: VERCEL_ORG_ID no está configurado en GitHub Secrets"
+            exit 1
+          fi
+          if [ -z "${{ secrets.VERCEL_PROJECT_ID }}" ]; then
+            echo "❌ ERROR: VERCEL_PROJECT_ID no está configurado en GitHub Secrets"
+            exit 1
+          fi
+          echo "✅ Todos los Secrets están configurados correctamente"
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
@@ -28,15 +45,14 @@ jobs:
         run: npm ci || npm install
 
       - name: Crear configuración de enlace local de Vercel (.vercel/project.json)
-        # Esto evita que Vercel CLI haga preguntas interactivas en la consola
         run: |
           mkdir -p .vercel
-          cat <<EOF > .vercel/project.json
-          {
-            "projectId": "${{ secrets.VERCEL_PROJECT_ID }}",
-            "orgId": "${{ secrets.VERCEL_ORG_ID }}"
-          }
-          EOF
+          printf '{\n  "projectId": "%s",\n  "orgId": "%s"\n}\n' \
+            "${{ secrets.VERCEL_PROJECT_ID }}" \
+            "${{ secrets.VERCEL_ORG_ID }}" \
+            > .vercel/project.json
+          echo "project.json generado:"
+          cat .vercel/project.json
 
       - name: Descargar variables de entorno de Vercel
         env:
