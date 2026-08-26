@@ -27,7 +27,7 @@ import estilos from './VistaUsuarios.module.css';
 const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
 
 interface PropiedadesVistaUsuarios {
-  alCambiarSeccionGlobal?: (seccion: TipoSeccionSidebar) => void;
+  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionSidebar) => void;
 }
 
 export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({

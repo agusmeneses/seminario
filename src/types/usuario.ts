@@ -15,6 +15,14 @@ export interface Usuario {
   cuitEmpresa?: number;
 }
 
+// Modelo principal de datos de una Especialidad para la capa de presentación
+export interface Especialidad {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  cuitEmpresa?: number;
+}
+
 // Estructura para el formulario de creación de usuario
 export interface FormularioNuevoUsuario {
   nombre: string;

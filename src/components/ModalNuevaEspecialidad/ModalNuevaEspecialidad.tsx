@@ -1,26 +1,35 @@
-import React, { useState } from 'react';
-import { Tag, FileText, Plus } from 'lucide-react';
-import { FormularioNuevaEspecialidad } from '../../types/usuario';
-import estilos from './ModalNuevaEspecialidad.module.css';
+import React, { useState } from "react";
+import { Tag, FileText, Plus } from "lucide-react";
+import { FormularioNuevaEspecialidad } from "../../types/usuario";
+import estilos from "./ModalNuevaEspecialidad.module.css";
 
 interface PropiedadesModalNuevaEspecialidad {
   estaAbierto: boolean;
+  estaGuardando?: boolean;
   alCerrar: () => void;
-  alGuardarEspecialidad: (datosEspecialidad: FormularioNuevaEspecialidad) => void;
+  alGuardarEspecialidad: (
+    datosEspecialidad: FormularioNuevaEspecialidad,
+  ) => Promise<void> | void;
 }
 
 const estadoInicialEspecialidad: FormularioNuevaEspecialidad = {
-  nombre: '',
-  descripcion: '',
+  nombre: "",
+  descripcion: "",
 };
 
-export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad> = ({
+export const ModalNuevaEspecialidad: React.FC<
+  PropiedadesModalNuevaEspecialidad
+> = ({
   estaAbierto,
+  estaGuardando = false,
   alCerrar,
   alGuardarEspecialidad,
 }) => {
-  const [datosFormulario, setDatosFormulario] = useState<FormularioNuevaEspecialidad>(estadoInicialEspecialidad);
-  const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
+  const [datosFormulario, setDatosFormulario] =
+    useState<FormularioNuevaEspecialidad>(estadoInicialEspecialidad);
+  const [erroresValidacion, setErroresValidacion] = useState<
+    Record<string, string>
+  >({});
 
   if (!estaAbierto) {
     return null;
@@ -28,9 +37,9 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
 
   // Manejador de cambio para input y textarea
   const manejarCambio = (
-    evento: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    eventoCambio: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
-    const { name: nombreCampo, value: valorCampo } = evento.target;
+    const { name: nombreCampo, value: valorCampo } = eventoCambio.target;
     setDatosFormulario((datosAnteriores) => ({
       ...datosAnteriores,
       [nombreCampo]: valorCampo,
@@ -46,21 +55,23 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
   };
 
   // Validar y enviar los datos de la nueva especialidad
-  const manejarEnvio = (eventoSubmit: React.FormEvent<HTMLFormElement>) => {
+  const manejarEnvio = async (
+    eventoSubmit: React.FormEvent<HTMLFormElement>,
+  ) => {
     eventoSubmit.preventDefault();
 
     const nuevosErrores: Record<string, string> = {};
 
     if (!datosFormulario.nombre.trim()) {
-      nuevosErrores.nombre = 'El nombre de la especialidad es obligatorio.';
+      nuevosErrores.nombre = "El nombre de la especialidad es obligatorio.";
     } else if (datosFormulario.nombre.trim().length > 120) {
-      nuevosErrores.nombre = 'Máximo 120 caracteres.';
+      nuevosErrores.nombre = "Máximo 120 caracteres.";
     }
 
     if (!datosFormulario.descripcion.trim()) {
-      nuevosErrores.descripcion = 'La descripción es obligatoria.';
+      nuevosErrores.descripcion = "La descripción es obligatoria.";
     } else if (datosFormulario.descripcion.trim().length > 500) {
-      nuevosErrores.descripcion = 'Máximo 500 caracteres.';
+      nuevosErrores.descripcion = "Máximo 500 caracteres.";
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -68,7 +79,7 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
       return;
     }
 
-    alGuardarEspecialidad(datosFormulario);
+    await alGuardarEspecialidad(datosFormulario);
     setDatosFormulario(estadoInicialEspecialidad);
     setErroresValidacion({});
     alCerrar();
@@ -100,17 +111,26 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
         </div>
 
         {/* Formulario */}
-        <form onSubmit={manejarEnvio} className={estilos.formContent} noValidate>
+        <form
+          onSubmit={manejarEnvio}
+          className={estilos.formContent}
+          noValidate
+        >
           {/* Campo: Nombre */}
           <div className={estilos.field}>
             <p className={estilos.label}>
               <span className={estilos.labelText}>Nombre </span>
               <span className={estilos.required}>*</span>
               {erroresValidacion.nombre && (
-                <span className={estilos.validationText}> ({erroresValidacion.nombre})</span>
+                <span className={estilos.validationText}>
+                  {" "}
+                  ({erroresValidacion.nombre})
+                </span>
               )}
             </p>
-            <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`}>
+            <div
+              className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ""}`}
+            >
               <Tag size={14} className={estilos.iconoInput} />
               <input
                 id="inputNombreEspecialidad"
@@ -121,6 +141,7 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
                 placeholder="Nombre de la especialidad"
                 value={datosFormulario.nombre}
                 onChange={manejarCambio}
+                disabled={estaGuardando}
               />
             </div>
           </div>
@@ -131,10 +152,15 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
               <span className={estilos.labelText}>Descripción </span>
               <span className={estilos.required}>*</span>
               {erroresValidacion.descripcion && (
-                <span className={estilos.validationText}> ({erroresValidacion.descripcion})</span>
+                <span className={estilos.validationText}>
+                  {" "}
+                  ({erroresValidacion.descripcion})
+                </span>
               )}
             </p>
-            <div className={`${estilos.textareaContenedor} ${erroresValidacion.descripcion ? estilos.inputConError : ''}`}>
+            <div
+              className={`${estilos.textareaContenedor} ${erroresValidacion.descripcion ? estilos.inputConError : ""}`}
+            >
               <FileText size={14} className={estilos.iconoInputTextarea} />
               <textarea
                 id="textareaDescripcion"
@@ -145,6 +171,7 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
                 placeholder="Descripción de la especialidad"
                 value={datosFormulario.descripcion}
                 onChange={manejarCambio}
+                disabled={estaGuardando}
               />
             </div>
           </div>
@@ -155,15 +182,19 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
               type="button"
               className={estilos.cancelButton}
               onClick={manejarCancelar}
+              disabled={estaGuardando}
             >
               <div className={estilos.buttonText}>Cancelar</div>
             </button>
             <button
               type="submit"
               className={estilos.createButton}
+              disabled={estaGuardando}
             >
               <Plus size={14} className={estilos.createIcon} />
-              <div className={estilos.createText}>Crear</div>
+              <div className={estilos.createText}>
+                {estaGuardando ? "Guardando..." : "Crear"}
+              </div>
             </button>
           </div>
         </form>
@@ -173,4 +204,3 @@ export const ModalNuevaEspecialidad: React.FC<PropiedadesModalNuevaEspecialidad>
 };
 
 export default ModalNuevaEspecialidad;
-
