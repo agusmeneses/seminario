@@ -6,7 +6,9 @@ on:
       - main
   workflow_dispatch:
 
-# Sin bloque de concurrency: cada push a main dispara su propio run de forma independiente
+concurrency:
+  group: deploy-main
+  cancel-in-progress: true
 
 jobs:
   deploy-to-vercel:
