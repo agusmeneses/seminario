@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { MoreVertical, UserX, AlertCircle, RefreshCw, Check } from 'lucide-react';
-import { Usuario } from '../../types/usuario';
+import { MoreVertical, UserX, AlertCircle, RefreshCw, Check, X, Edit2, Trash2 } from 'lucide-react';
+import { Usuario, RolUsuario } from '../../types/usuario';
 import estilos from './TablaUsuarios.module.css';
 
 interface PropiedadesTablaUsuarios {
@@ -11,6 +11,7 @@ interface PropiedadesTablaUsuarios {
   usuarioSeleccionadoId?: string | null;
   alSeleccionarUsuario?: (usuarioSeleccionado: Usuario) => void;
   alEliminarUsuario?: (identificadorUsuario: string) => void;
+  alEditarUsuario?: (usuarioOriginal: Usuario, datosEditados: Partial<Usuario>) => Promise<void> | void;
   modoBorrado?: boolean;
   idsSeleccionados?: string[];
   alAlternarSeleccion?: (identificadorUsuario: string) => void;
@@ -25,6 +26,7 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
   usuarioSeleccionadoId,
   alSeleccionarUsuario,
   alEliminarUsuario,
+  alEditarUsuario,
   modoBorrado = false,
   idsSeleccionados = [],
   alAlternarSeleccion,
@@ -32,6 +34,22 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
 }) => {
   // Control de estado para el identificador de la fila cuyo menú contextual se encuentra abierto
   const [identificadorMenuAbierto, setIdentificadorMenuAbierto] = useState<string | null>(null);
+
+  // Estado para la edición inline de filas
+  const [idFilaEditando, setIdFilaEditando] = useState<string | null>(null);
+  const [datosEdicion, setDatosEdicion] = useState<{
+    legajo: string;
+    nombre: string;
+    tipo: RolUsuario;
+    correo: string;
+    telefono: string;
+  }>({
+    legajo: '',
+    nombre: '',
+    tipo: 'Usuario autorizado',
+    correo: '',
+    telefono: '',
+  });
 
   // Comprueba si todas las filas actualmente visibles están seleccionadas
   const todosSeleccionados =
@@ -44,6 +62,41 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
     setIdentificadorMenuAbierto((identificadorPrevio) =>
       identificadorPrevio === identificadorFila ? null : identificadorFila
     );
+  };
+
+  // Inicia el modo edición inline para una fila
+  const manejarIniciarEdicion = (eventoClick: React.MouseEvent, usuario: Usuario) => {
+    eventoClick.stopPropagation();
+    setIdentificadorMenuAbierto(null);
+    setIdFilaEditando(usuario.id);
+    setDatosEdicion({
+      legajo: usuario.legajo,
+      nombre: usuario.nombre,
+      tipo: usuario.tipo,
+      correo: usuario.correo,
+      telefono: usuario.telefono === 'Sin teléfono' ? '' : usuario.telefono,
+    });
+  };
+
+  // Guarda los cambios realizados en el modo edición inline
+  const manejarGuardarEdicion = async (eventoClick: React.MouseEvent, usuarioOriginal: Usuario) => {
+    eventoClick.stopPropagation();
+    if (alEditarUsuario) {
+      await alEditarUsuario(usuarioOriginal, {
+        legajo: datosEdicion.legajo.trim(),
+        nombre: datosEdicion.nombre.trim(),
+        tipo: datosEdicion.tipo,
+        correo: datosEdicion.correo.trim(),
+        telefono: datosEdicion.telefono.trim(),
+      });
+    }
+    setIdFilaEditando(null);
+  };
+
+  // Cancela la edición inline sin guardar
+  const manejarCancelarEdicion = (eventoClick: React.MouseEvent) => {
+    eventoClick.stopPropagation();
+    setIdFilaEditando(null);
   };
 
   // Ejecuta la eliminación de un usuario seleccionado desde el menú contextual
@@ -172,14 +225,18 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                 const estaFilaSeleccionada = usuarioSeleccionadoId === usuarioElemento.id;
                 const estaFilaMarcadaBorrado = idsSeleccionados.includes(usuarioElemento.id);
                 const estaMenuAbierto = identificadorMenuAbierto === usuarioElemento.id;
+                const estaEditandoFila = idFilaEditando === usuarioElemento.id;
 
                 return (
                   <tr
                     key={usuarioElemento.id}
                     className={`${estilos.filaDato} ${
-                      estaFilaSeleccionada || estaFilaMarcadaBorrado ? estilos.filaSeleccionada : ''
+                      estaFilaSeleccionada || estaFilaMarcadaBorrado || estaEditandoFila
+                        ? estilos.filaSeleccionada
+                        : ''
                     }`}
                     onClick={() => {
+                      if (estaEditandoFila) return;
                       if (modoBorrado) {
                         if (alAlternarSeleccion) {
                           alAlternarSeleccion(usuarioElemento.id);
@@ -215,44 +272,148 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                         </div>
                       </td>
                     )}
-                    <td className={estilos.celdaDato}>{usuarioElemento.legajo}</td>
-                    <td className={`${estilos.celdaDato} ${estilos.celdaNombre}`}>
-                      {usuarioElemento.nombre}
-                    </td>
-                    <td className={estilos.celdaDato}>{usuarioElemento.tipo}</td>
-                    <td className={`${estilos.celdaDato} ${estilos.celdaCorreo}`}>
-                      {usuarioElemento.correo}
-                    </td>
-                    <td className={estilos.celdaDato}>{usuarioElemento.telefono}</td>
-                    <td className={`${estilos.celdaDato} ${estilos.celdaAcciones}`}>
-                      <div className={estilos.posicionadorMenu}>
-                        <button
-                          type="button"
-                          className={estilos.botonMenuAcciones}
-                          aria-label={`Acciones para ${usuarioElemento.nombre}`}
-                          aria-expanded={estaMenuAbierto}
-                          onClick={(eventoClickBoton) =>
-                            manejarAlternarMenu(eventoClickBoton, usuarioElemento.id)
+                    {/* Celda Legajo */}
+                    <td className={estilos.celdaDato}>
+                      {estaEditandoFila ? (
+                        <input
+                          type="text"
+                          className={estilos.inputEditarInline}
+                          value={datosEdicion.legajo}
+                          onChange={(e) =>
+                            setDatosEdicion((prev) => ({ ...prev, legajo: e.target.value }))
                           }
-                        >
-                          <MoreVertical size={16} />
-                        </button>
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      ) : (
+                        usuarioElemento.legajo
+                      )}
+                    </td>
+                    {/* Celda Nombre */}
+                    <td className={`${estilos.celdaDato} ${estilos.celdaNombre}`}>
+                      {estaEditandoFila ? (
+                        <input
+                          type="text"
+                          className={estilos.inputEditarInline}
+                          value={datosEdicion.nombre}
+                          onChange={(e) =>
+                            setDatosEdicion((prev) => ({ ...prev, nombre: e.target.value }))
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      ) : (
+                        usuarioElemento.nombre
+                      )}
+                    </td>
+                    {/* Celda Tipo (bloqueada durante edición) */}
+                    <td className={estilos.celdaDato}>
+                      {estaEditandoFila ? (
+                        <input
+                          type="text"
+                          disabled
+                          className={`${estilos.inputEditarInline} ${estilos.inputEditarDisabled}`}
+                          value={usuarioElemento.tipo}
+                          title="El tipo de usuario no se puede modificar durante la edición"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      ) : (
+                        usuarioElemento.tipo
+                      )}
+                    </td>
+                    {/* Celda Correo */}
+                    <td className={`${estilos.celdaDato} ${estilos.celdaCorreo}`}>
+                      {estaEditandoFila ? (
+                        <input
+                          type="email"
+                          className={estilos.inputEditarInline}
+                          value={datosEdicion.correo}
+                          onChange={(e) =>
+                            setDatosEdicion((prev) => ({ ...prev, correo: e.target.value }))
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      ) : (
+                        usuarioElemento.correo
+                      )}
+                    </td>
+                    {/* Celda Teléfono */}
+                    <td className={estilos.celdaDato}>
+                      {estaEditandoFila ? (
+                        <input
+                          type="text"
+                          className={estilos.inputEditarInline}
+                          value={datosEdicion.telefono}
+                          onChange={(e) =>
+                            setDatosEdicion((prev) => ({ ...prev, telefono: e.target.value }))
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      ) : (
+                        usuarioElemento.telefono
+                      )}
+                    </td>
+                    {/* Celda Acciones */}
+                    <td className={`${estilos.celdaDato} ${estilos.celdaAcciones}`}>
+                      {estaEditandoFila ? (
+                        <div className={estilos.contenedorAccionesEdicion}>
+                          <button
+                            type="button"
+                            className={estilos.botonGuardarFila}
+                            title="Guardar cambios"
+                            onClick={(e) => manejarGuardarEdicion(e, usuarioElemento)}
+                          >
+                            <Check size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className={estilos.botonCancelarFila}
+                            title="Cancelar edición"
+                            onClick={manejarCancelarEdicion}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className={estilos.posicionadorMenu}>
+                          <button
+                            type="button"
+                            className={estilos.botonMenuAcciones}
+                            aria-label={`Acciones para ${usuarioElemento.nombre}`}
+                            aria-expanded={estaMenuAbierto}
+                            onClick={(eventoClickBoton) =>
+                              manejarAlternarMenu(eventoClickBoton, usuarioElemento.id)
+                            }
+                          >
+                            <MoreVertical size={16} />
+                          </button>
 
-                        {estaMenuAbierto && (
-                          <div className={estilos.menuDesplegable} role="menu">
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className={estilos.opcionMenuEliminar}
-                              onClick={(eventoClickOpcion) =>
-                                manejarAccionEliminar(eventoClickOpcion, usuarioElemento.id)
-                              }
-                            >
-                              Eliminar usuario
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                          {estaMenuAbierto && (
+                            <div className={estilos.menuDesplegable} role="menu">
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className={estilos.opcionMenuEditar}
+                                onClick={(eventoClickOpcion) =>
+                                  manejarIniciarEdicion(eventoClickOpcion, usuarioElemento)
+                                }
+                              >
+                                <Edit2 size={13} style={{ marginRight: 6 }} />
+                                Editar usuario
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className={estilos.opcionMenuEliminar}
+                                onClick={(eventoClickOpcion) =>
+                                  manejarAccionEliminar(eventoClickOpcion, usuarioElemento.id)
+                                }
+                              >
+                                <Trash2 size={13} style={{ marginRight: 6 }} />
+                                Eliminar usuario
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
@@ -266,3 +427,4 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
 };
 
 export default TablaUsuarios;
+

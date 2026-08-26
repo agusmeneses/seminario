@@ -380,6 +380,122 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
     }
   };
 
+  // Editar un usuario existente en Supabase (soporta actualización o cambio de tabla si cambió de Rol)
+  const manejarEditarUsuario = async (
+    usuarioOriginal: Usuario,
+    datosEditados: Partial<Usuario>
+  ) => {
+    setEstaGuardando(true);
+    try {
+      const legajoOriginalNum = Number(usuarioOriginal.legajo);
+      const legajoNuevoNum = Number(datosEditados.legajo || usuarioOriginal.legajo);
+      const cuitEmpresa = usuarioOriginal.cuitEmpresa || cuitEmpresaActual;
+      const nuevoTipo = datosEditados.tipo || usuarioOriginal.tipo;
+
+      const nombreNuevo = (datosEditados.nombre || usuarioOriginal.nombre).trim();
+      const correoNuevo = (datosEditados.correo || usuarioOriginal.correo).trim();
+      const telefonoNuevo = (
+        datosEditados.telefono !== undefined ? datosEditados.telefono : usuarioOriginal.telefono
+      ).trim();
+
+      // Si el rol/tipo cambió (ej. de Administrador a Técnico):
+      if (usuarioOriginal.tipo !== nuevoTipo) {
+        // 1. Eliminar de la tabla del rol anterior
+        if (usuarioOriginal.tipo === 'Administrador') {
+          await supabaseCliente.from('Admin').delete().eq('ADM_LEG', legajoOriginalNum);
+        } else if (usuarioOriginal.tipo === 'Técnico') {
+          await supabaseCliente.from('Tecnico').delete().eq('TEC_LEG', legajoOriginalNum);
+        } else {
+          await supabaseCliente.from('Usuario_Autorizado').delete().eq('USRAUT_LEG', legajoOriginalNum);
+        }
+
+        // 2. Insertar en la tabla del nuevo rol
+        if (nuevoTipo === 'Administrador') {
+          const { error } = await supabaseCliente.from('Admin').insert([
+            {
+              ADM_LEG: legajoNuevoNum,
+              EMP_CUIT: cuitEmpresa,
+              ADM_nya: nombreNuevo,
+              ADM_correo: correoNuevo,
+              ADM_telefono: telefonoNuevo || null,
+            },
+          ]);
+          if (error) throw new Error(`Error al mover a Administrador: ${error.message}`);
+        } else if (nuevoTipo === 'Técnico') {
+          const { error } = await supabaseCliente.from('Tecnico').insert([
+            {
+              TEC_LEG: legajoNuevoNum,
+              EMP_CUIT: cuitEmpresa,
+              TEC_nya: nombreNuevo,
+              TEC_correo: correoNuevo,
+              TEC_telefono: telefonoNuevo || null,
+              TEC_estaDisponible: true,
+            },
+          ]);
+          if (error) throw new Error(`Error al mover a Técnico: ${error.message}`);
+        } else {
+          const { error } = await supabaseCliente.from('Usuario_Autorizado').insert([
+            {
+              USRAUT_LEG: legajoNuevoNum,
+              EMP_CUIT: cuitEmpresa,
+              USRAUT_nya: nombreNuevo,
+              USRAUT_correo: correoNuevo,
+              USRAUT_telefono: telefonoNuevo || null,
+            },
+          ]);
+          if (error) throw new Error(`Error al mover a Usuario Autorizado: ${error.message}`);
+        }
+      } else {
+        // Mismo rol: hacer UPDATE
+        if (nuevoTipo === 'Administrador') {
+          const { error } = await supabaseCliente
+            .from('Admin')
+            .update({
+              ADM_LEG: legajoNuevoNum,
+              ADM_nya: nombreNuevo,
+              ADM_correo: correoNuevo,
+              ADM_telefono: telefonoNuevo || null,
+            })
+            .eq('ADM_LEG', legajoOriginalNum);
+          if (error) throw new Error(`Error al actualizar Administrador: ${error.message}`);
+        } else if (nuevoTipo === 'Técnico') {
+          const { error } = await supabaseCliente
+            .from('Tecnico')
+            .update({
+              TEC_LEG: legajoNuevoNum,
+              TEC_nya: nombreNuevo,
+              TEC_correo: correoNuevo,
+              TEC_telefono: telefonoNuevo || null,
+            })
+            .eq('TEC_LEG', legajoOriginalNum);
+          if (error) throw new Error(`Error al actualizar Técnico: ${error.message}`);
+        } else {
+          const { error } = await supabaseCliente
+            .from('Usuario_Autorizado')
+            .update({
+              USRAUT_LEG: legajoNuevoNum,
+              USRAUT_nya: nombreNuevo,
+              USRAUT_correo: correoNuevo,
+              USRAUT_telefono: telefonoNuevo || null,
+            })
+            .eq('USRAUT_LEG', legajoOriginalNum);
+          if (error) throw new Error(`Error al actualizar Usuario Autorizado: ${error.message}`);
+        }
+      }
+
+      await cargarUsuariosDesdeSupabase();
+    } catch (errorCapturado: unknown) {
+      const descripcionError =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : 'Error al actualizar el usuario en Supabase.';
+      console.error(descripcionError);
+      alert(descripcionError);
+    } finally {
+      setEstaGuardando(false);
+    }
+  };
+
   // Manejo del modo borrado masivo
   const manejarActivarModoBorrado = () => {
     setModoBorrado(true);
@@ -557,6 +673,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
               );
             }}
             alEliminarUsuario={manejarEliminarUsuario}
+            alEditarUsuario={manejarEditarUsuario}
             modoBorrado={modoBorrado}
             idsSeleccionados={idsSeleccionados}
             alAlternarSeleccion={manejarAlternarSeleccion}

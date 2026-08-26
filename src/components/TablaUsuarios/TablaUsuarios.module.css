@@ -171,6 +171,26 @@
   min-width: 140px;
 }
 
+.opcionMenuEditar {
+  width: 100%;
+  padding: var(--espacio-sm) var(--espacio-md);
+  text-align: left;
+  font-size: 0.8rem;
+  color: #ffffff;
+  border-radius: var(--radio-sm);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  transition: background-color var(--transicion-rapida);
+}
+
+.opcionMenuEditar:hover {
+  background-color: rgba(60, 194, 194, 0.15);
+  color: #3cc2c2;
+}
+
 .opcionMenuEliminar {
   width: 100%;
   padding: var(--espacio-sm) var(--espacio-md);
@@ -181,14 +201,108 @@
   background: transparent;
   border: none;
   cursor: pointer;
+  display: flex;
+  align-items: center;
   transition: background-color var(--transicion-rapida);
 }
 
 .opcionMenuEliminar:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #f87171;
 }
 
-/* Columna y Checkboxes personalizados para modo de borrado masivo */
+/* Edición Inline en Filas */
+.inputEditarInline {
+  background: rgba(4, 15, 16, 0.9);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 4px;
+  color: #ffffff;
+  font-family: var(--fuente-cuerpo);
+  font-size: 11px;
+  padding: 4px 6px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inputEditarInline:focus {
+  border-color: #3cc2c2;
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.2);
+}
+
+.inputEditarDisabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: rgba(10, 25, 28, 0.5);
+  border-color: rgba(34, 109, 112, 0.4);
+}
+
+.selectEditarInline {
+  background: rgba(4, 15, 16, 0.9);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 4px;
+  color: #ffffff;
+  font-family: var(--fuente-cuerpo);
+  font-size: 11px;
+  padding: 4px 4px;
+  width: 100%;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.selectEditarInline:focus {
+  border-color: #3cc2c2;
+}
+
+.selectEditarInline option {
+  background-color: #071214;
+  color: #ffffff;
+}
+
+/* Botones de Confirmación (Check) y Cancelación (X) en Edición */
+.contenedorAccionesEdicion {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+}
+
+.botonGuardarFila {
+  background: rgba(60, 194, 194, 0.15);
+  border: 1px solid #3cc2c2;
+  color: #3cc2c2;
+  border-radius: 4px;
+  padding: 3px 5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.botonGuardarFila:hover {
+  background-color: rgba(60, 194, 194, 0.35);
+  transform: scale(1.05);
+}
+
+.botonCancelarFila {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid #ef4444;
+  color: #ef4444;
+  border-radius: 4px;
+  padding: 3px 5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.botonCancelarFila:hover {
+  background-color: rgba(239, 68, 68, 0.35);
+  transform: scale(1.05);
+}
 .celdaSeleccionCabecera {
   width: 30px;
   text-align: center;
