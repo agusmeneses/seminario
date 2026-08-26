@@ -1,0 +1,103 @@
+/* Variables locales de la cabecera */
+.cabeceraSeccion {
+  --color-fondo-boton-agregar: #143538;
+  --color-borde-boton-agregar: #2d7a7b;
+  --color-fondo-boton-agregar-hover: #1b494d;
+  --color-fondo-boton-borrar: #0c181a;
+  --color-borde-boton-borrar: var(--color-borde-sutil);
+  --color-fondo-boton-borrar-hover: #142427;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding-bottom: var(--espacio-lg);
+  flex-wrap: wrap;
+  gap: var(--espacio-md);
+}
+
+.tituloPrincipal {
+  font-family: var(--fuente-titular);
+  font-size: 2rem;
+  font-weight: 500;
+  color: var(--color-texto-principal);
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+.grupoAcciones {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-md);
+}
+
+/* Botón Agregar Nuevo */
+.botonAgregar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+  background-color: var(--color-fondo-boton-agregar);
+  border: 1px solid var(--color-borde-boton-agregar);
+  color: var(--color-texto-principal);
+  padding: var(--espacio-md) var(--espacio-xl);
+  border-radius: var(--radio-md);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all var(--transicion-rapida);
+}
+
+.botonAgregar:hover {
+  background-color: var(--color-fondo-boton-agregar-hover);
+  border-color: var(--color-primario-brillante);
+  transform: translateY(-1px);
+}
+
+.botonAgregar:active {
+  transform: translateY(0);
+}
+
+/* Botón Borrar */
+.botonBorrar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+  background-color: var(--color-fondo-boton-borrar);
+  border: 1px solid var(--color-borde-boton-borrar);
+  color: var(--color-texto-principal);
+  padding: var(--espacio-md) var(--espacio-xl);
+  border-radius: var(--radio-md);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all var(--transicion-rapida);
+}
+
+.botonBorrar:hover:not(:disabled) {
+  background-color: var(--color-fondo-boton-borrar-hover);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.botonBorrar:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.iconoBoton {
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .cabeceraSeccion {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .grupoAcciones {
+    width: 100%;
+  }
+
+  .botonAgregar, .botonBorrar {
+    flex: 1;
+    justify-content: center;
+  }
+}

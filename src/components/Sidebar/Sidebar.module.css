@@ -1,0 +1,134 @@
+/* Variables locales del Sidebar */
+.sidebar {
+  --ancho-sidebar: 260px;
+  --color-fondo-sidebar-local: var(--color-fondo-sidebar);
+  --color-borde-sidebar: var(--color-borde-sutil);
+  --color-item-hover: rgba(45, 122, 122, 0.15);
+  --color-item-activo-bg: rgba(45, 122, 122, 0.22);
+  --color-item-activo-borde: var(--color-primario);
+  --color-avatar-fondo: #38a5a5;
+  --color-avatar-texto: #061113;
+
+  width: var(--ancho-sidebar);
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  background-color: var(--color-fondo-sidebar-local);
+  border-right: 1px solid var(--color-borde-sidebar);
+  display: flex;
+  flex-direction: column;
+  padding: var(--espacio-2xl) var(--espacio-lg);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.cabeceraLogo {
+  padding: var(--espacio-sm) var(--espacio-sm) var(--espacio-3xl) var(--espacio-sm);
+  display: flex;
+  align-items: center;
+}
+
+.navegacion {
+  flex: 1;
+}
+
+.listaNavegacion {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-sm);
+  padding: 0;
+  margin: 0;
+}
+
+.itemNavegacion {
+  width: 100%;
+}
+
+.botonNavegacion {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-md);
+  padding: var(--espacio-md) var(--espacio-lg);
+  border-radius: var(--radio-md);
+  color: var(--color-texto-secundario);
+  font-size: 0.95rem;
+  font-weight: 400;
+  text-decoration: none;
+  transition: all var(--transicion-rapida);
+  border: 1px solid transparent;
+  text-align: left;
+}
+
+.botonNavegacion:hover {
+  background-color: var(--color-item-hover);
+  color: var(--color-texto-principal);
+}
+
+.botonActivo {
+  background-color: var(--color-item-activo-bg);
+  border-color: var(--color-item-activo-borde);
+  color: var(--color-texto-principal);
+  font-weight: 500;
+}
+
+.iconoNav {
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.etiquetaNav {
+  font-family: var(--fuente-cuerpo);
+}
+
+.pieUsuario {
+  margin-top: auto;
+  padding-top: var(--espacio-xl);
+  border-top: 1px solid var(--color-borde-sutil);
+}
+
+.tarjetaUsuario {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-md);
+  padding: var(--espacio-xs) var(--espacio-xs);
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radio-redondo);
+  background-color: var(--color-avatar-fondo);
+  color: var(--color-avatar-texto);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.875rem;
+  flex-shrink: 0;
+  letter-spacing: 0.5px;
+}
+
+.informacionUsuario {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nombreUsuario {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-texto-principal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rolUsuario {
+  font-size: 0.75rem;
+  color: var(--color-texto-atenuado);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

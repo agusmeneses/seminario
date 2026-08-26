@@ -1,0 +1,216 @@
+/* Variables locales de la tabla */
+.contenedorTabla {
+  --color-fondo-tabla: var(--color-fondo-superficie);
+  --color-borde-celda: var(--color-borde-sutil);
+  --color-fila-hover: rgba(45, 122, 122, 0.12);
+  --color-fila-seleccionada: rgba(45, 122, 122, 0.2);
+  --color-menu-fondo: #0c181a;
+  --color-menu-borde: var(--color-borde-principal);
+  --radio-tabla: var(--radio-lg);
+
+  width: 100%;
+  background-color: var(--color-fondo-tabla);
+  border: 1px solid var(--color-borde-celda);
+  border-radius: var(--radio-tabla);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.envoltorioScroll {
+  width: 100%;
+  overflow-x: auto;
+  max-height: calc(100vh - 340px);
+  min-height: 280px;
+}
+
+/* Estilos de la barra de desplazamiento */
+.envoltorioScroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.envoltorioScroll::-webkit-scrollbar-track {
+  background: var(--color-fondo-principal);
+}
+
+.envoltorioScroll::-webkit-scrollbar-thumb {
+  background: var(--color-borde-principal);
+  border-radius: var(--radio-sm);
+}
+
+.envoltorioScroll::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario);
+}
+
+.tablaPrincipal {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+/* Cabecera */
+.filaCabecera {
+  border-bottom: 1px solid var(--color-borde-celda);
+  background-color: rgba(6, 15, 17, 0.6);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.celdaCabecera {
+  padding: var(--espacio-lg) var(--espacio-xl);
+  font-family: var(--fuente-cuerpo);
+  font-weight: 500;
+  color: var(--color-texto-principal);
+  white-space: nowrap;
+  letter-spacing: 0.2px;
+  border-right: 1px solid var(--color-borde-celda);
+}
+
+.celdaCabecera:last-child {
+  border-right: none;
+}
+
+.celdaAccionesCabecera {
+  width: 48px;
+  text-align: center;
+}
+
+/* Filas de datos */
+.filaDato {
+  border-bottom: 1px solid var(--color-borde-celda);
+  transition: background-color var(--transicion-rapida);
+  cursor: pointer;
+}
+
+.filaDato:last-child {
+  border-bottom: none;
+}
+
+.filaDato:hover {
+  background-color: var(--color-fila-hover);
+}
+
+.filaSeleccionada {
+  background-color: var(--color-fila-seleccionada);
+}
+
+.celdaDato {
+  padding: var(--espacio-md) var(--espacio-xl);
+  color: var(--color-texto-secundario);
+  border-right: 1px solid var(--color-borde-celda);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.celdaDato:last-child {
+  border-right: none;
+}
+
+.celdaNombre {
+  color: var(--color-texto-principal);
+  font-weight: 500;
+}
+
+.celdaCorreo {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.celdaAcciones {
+  text-align: center;
+  padding: var(--espacio-xs) var(--espacio-sm);
+  width: 48px;
+}
+
+.posicionadorMenu {
+  position: relative;
+  display: inline-flex;
+}
+
+.botonMenuAcciones {
+  padding: var(--espacio-sm);
+  border-radius: var(--radio-sm);
+  color: var(--color-texto-atenuado);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transicion-rapida);
+}
+
+.botonMenuAcciones:hover {
+  color: var(--color-texto-principal);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Menú desplegable contextual */
+.menuDesplegable {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  background-color: var(--color-menu-fondo);
+  border: 1px solid var(--color-menu-borde);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-card);
+  padding: var(--espacio-xs);
+  z-index: 10;
+  min-width: 140px;
+}
+
+.opcionMenuEliminar {
+  width: 100%;
+  padding: var(--espacio-sm) var(--espacio-md);
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--color-texto-error);
+  border-radius: var(--radio-sm);
+  transition: background-color var(--transicion-rapida);
+}
+
+.opcionMenuEliminar:hover {
+  background-color: rgba(239, 68, 68, 0.15);
+}
+
+/* Estado vacío */
+.celdaVacia {
+  padding: var(--espacio-4xl) var(--espacio-xl);
+  text-align: center;
+}
+
+.contenedorEstadoVacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-sm);
+}
+
+.iconoVacio {
+  color: var(--color-texto-atenuado);
+}
+
+.textoEstadoVacio {
+  color: var(--color-texto-principal);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.subtextoEstadoVacio {
+  color: var(--color-texto-atenuado);
+  font-size: 0.85rem;
+}
+
+.textoOcultoAccesibilidad {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
