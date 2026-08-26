@@ -1,43 +1,51 @@
-import React from 'react';
-import { MoreVertical, UserX } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { MoreVertical, UserX, AlertCircle, RefreshCw } from 'lucide-react';
 import { Usuario } from '../../types/usuario';
 import estilos from './TablaUsuarios.module.css';
 
 interface PropiedadesTablaUsuarios {
   usuarios: Usuario[];
+  estaCargando?: boolean;
+  mensajeError?: string | null;
+  alReintentar?: () => void;
   usuarioSeleccionadoId?: string | null;
-  alSeleccionarUsuario?: (usuario: Usuario) => void;
-  alEliminarUsuario?: (idUsuario: string) => void;
+  alSeleccionarUsuario?: (usuarioSeleccionado: Usuario) => void;
+  alEliminarUsuario?: (identificadorUsuario: string) => void;
 }
 
 export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
   usuarios,
+  estaCargando = false,
+  mensajeError = null,
+  alReintentar,
   usuarioSeleccionadoId,
   alSeleccionarUsuario,
   alEliminarUsuario,
 }) => {
-  // Estado local para controlar el menú de acciones abierto en una fila específica
-  const [menuAbiertoId, setMenuAbiertoId] = React.useState<string | null>(null);
+  // Control de estado para el identificador de la fila cuyo menú contextual se encuentra abierto
+  const [identificadorMenuAbierto, setIdentificadorMenuAbierto] = useState<string | null>(null);
 
-  // Manejador para alternar la visibilidad del menú contextual de una fila
-  const manejarAlternarMenu = (evento: React.MouseEvent, idFila: string) => {
-    evento.stopPropagation();
-    setMenuAbiertoId((idAnterior) => (idAnterior === idFila ? null : idFila));
+  // Alterna la visibilidad del menú contextual de una fila específica
+  const manejarAlternarMenu = (eventoClick: React.MouseEvent, identificadorFila: string) => {
+    eventoClick.stopPropagation();
+    setIdentificadorMenuAbierto((identificadorPrevio) =>
+      identificadorPrevio === identificadorFila ? null : identificadorFila
+    );
   };
 
-  // Manejador para ejecutar la eliminación de un usuario
-  const manejarAccionEliminar = (evento: React.MouseEvent, idUsuario: string) => {
-    evento.stopPropagation();
-    setMenuAbiertoId(null);
+  // Ejecuta la eliminación de un usuario seleccionado desde el menú contextual
+  const manejarAccionEliminar = (eventoClick: React.MouseEvent, identificadorUsuario: string) => {
+    eventoClick.stopPropagation();
+    setIdentificadorMenuAbierto(null);
     if (alEliminarUsuario) {
-      alEliminarUsuario(idUsuario);
+      alEliminarUsuario(identificadorUsuario);
     }
   };
 
-  // Cerrar el menú si se hace clic fuera
-  React.useEffect(() => {
+  // Cierra cualquier menú contextual abierto al hacer clic fuera del mismo
+  useEffect(() => {
     const manejarClickFuera = () => {
-      setMenuAbiertoId(null);
+      setIdentificadorMenuAbierto(null);
     };
 
     window.addEventListener('click', manejarClickFuera);
@@ -63,44 +71,92 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
             </tr>
           </thead>
           <tbody>
-            {usuarios.length === 0 ? (
+            {/* Estado 1: Cargando datos desde Supabase */}
+            {estaCargando && (
+              <tr>
+                <td colSpan={6} className={estilos.celdaCarga}>
+                  <div className={estilos.contenedorCarga}>
+                    <div className={estilos.spinnerCarga} role="status" aria-label="Cargando..." />
+                    <p className={estilos.textoCarga}>Cargando usuarios desde Supabase...</p>
+                    <span className={estilos.subtextoCarga}>
+                      Consultando las tablas de administración, técnicos y usuarios autorizados.
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            )}
+
+            {/* Estado 2: Error en la conexión o consulta a la base de datos */}
+            {!estaCargando && mensajeError && (
+              <tr>
+                <td colSpan={6} className={estilos.celdaError}>
+                  <div className={estilos.contenedorError}>
+                    <AlertCircle size={36} className={estilos.iconoError} />
+                    <p className={estilos.textoError}>Error al cargar la información</p>
+                    <span className={estilos.descripcionError}>{mensajeError}</span>
+                    {alReintentar && (
+                      <button
+                        type="button"
+                        className={estilos.botonReintentar}
+                        onClick={alReintentar}
+                      >
+                        <RefreshCw size={15} />
+                        <span>Reintentar conexión</span>
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            )}
+
+            {/* Estado 3: Lista vacía o sin coincidencias */}
+            {!estaCargando && !mensajeError && usuarios.length === 0 && (
               <tr>
                 <td colSpan={6} className={estilos.celdaVacia}>
                   <div className={estilos.contenedorEstadoVacio}>
                     <UserX size={32} className={estilos.iconoVacio} />
                     <p className={estilos.textoEstadoVacio}>No se encontraron usuarios</p>
                     <span className={estilos.subtextoEstadoVacio}>
-                      Intenta ajustar los filtros de búsqueda o agrega un nuevo usuario.
+                      No hay registros en la base de datos o no coinciden con los filtros aplicados.
                     </span>
                   </div>
                 </td>
               </tr>
-            ) : (
-              usuarios.map((usuario) => {
-                const estaFilaSeleccionada = usuarioSeleccionadoId === usuario.id;
-                const estaMenuAbierto = menuAbiertoId === usuario.id;
+            )}
+
+            {/* Estado 4: Renderizado de registros obtenidos con éxito */}
+            {!estaCargando && !mensajeError && usuarios.length > 0 && (
+              usuarios.map((usuarioElemento) => {
+                const estaFilaSeleccionada = usuarioSeleccionadoId === usuarioElemento.id;
+                const estaMenuAbierto = identificadorMenuAbierto === usuarioElemento.id;
 
                 return (
                   <tr
-                    key={usuario.id}
+                    key={usuarioElemento.id}
                     className={`${estilos.filaDato} ${
                       estaFilaSeleccionada ? estilos.filaSeleccionada : ''
                     }`}
-                    onClick={() => alSeleccionarUsuario && alSeleccionarUsuario(usuario)}
+                    onClick={() => alSeleccionarUsuario && alSeleccionarUsuario(usuarioElemento)}
                   >
-                    <td className={estilos.celdaDato}>{usuario.legajo}</td>
-                    <td className={`${estilos.celdaDato} ${estilos.celdaNombre}`}>{usuario.nombre}</td>
-                    <td className={estilos.celdaDato}>{usuario.tipo}</td>
-                    <td className={`${estilos.celdaDato} ${estilos.celdaCorreo}`}>{usuario.correo}</td>
-                    <td className={estilos.celdaDato}>{usuario.telefono}</td>
+                    <td className={estilos.celdaDato}>{usuarioElemento.legajo}</td>
+                    <td className={`${estilos.celdaDato} ${estilos.celdaNombre}`}>
+                      {usuarioElemento.nombre}
+                    </td>
+                    <td className={estilos.celdaDato}>{usuarioElemento.tipo}</td>
+                    <td className={`${estilos.celdaDato} ${estilos.celdaCorreo}`}>
+                      {usuarioElemento.correo}
+                    </td>
+                    <td className={estilos.celdaDato}>{usuarioElemento.telefono}</td>
                     <td className={`${estilos.celdaDato} ${estilos.celdaAcciones}`}>
                       <div className={estilos.posicionadorMenu}>
                         <button
                           type="button"
                           className={estilos.botonMenuAcciones}
-                          aria-label={`Acciones para ${usuario.nombre}`}
+                          aria-label={`Acciones para ${usuarioElemento.nombre}`}
                           aria-expanded={estaMenuAbierto}
-                          onClick={(eventoClick) => manejarAlternarMenu(eventoClick, usuario.id)}
+                          onClick={(eventoClickBoton) =>
+                            manejarAlternarMenu(eventoClickBoton, usuarioElemento.id)
+                          }
                         >
                           <MoreVertical size={16} />
                         </button>
@@ -111,7 +167,9 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                               type="button"
                               role="menuitem"
                               className={estilos.opcionMenuEliminar}
-                              onClick={(eventoClick) => manejarAccionEliminar(eventoClick, usuario.id)}
+                              onClick={(eventoClickOpcion) =>
+                                manejarAccionEliminar(eventoClickOpcion, usuarioElemento.id)
+                              }
                             >
                               Eliminar usuario
                             </button>

@@ -1,10 +1,10 @@
-// Tipos de roles disponibles en la plataforma
+// Tipos de roles disponibles en la plataforma según las tablas de la base de datos
 export type RolUsuario = 'Administrador' | 'Técnico' | 'Usuario autorizado';
 
 // Opciones de filtro para la tabla de usuarios
 export type TipoFiltroRol = 'Todos' | RolUsuario;
 
-// Modelo principal de datos de un Usuario
+// Modelo principal de datos de un Usuario para la capa de presentación
 export interface Usuario {
   id: string;
   legajo: string;
@@ -12,6 +12,7 @@ export interface Usuario {
   tipo: RolUsuario;
   correo: string;
   telefono: string;
+  cuitEmpresa?: number;
 }
 
 // Estructura para el formulario de creación de usuario

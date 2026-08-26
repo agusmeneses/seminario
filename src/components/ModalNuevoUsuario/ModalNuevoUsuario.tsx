@@ -5,8 +5,9 @@ import estilos from './ModalNuevoUsuario.module.css';
 
 interface PropiedadesModalNuevoUsuario {
   estaAbierto: boolean;
+  estaGuardando?: boolean;
   alCerrar: () => void;
-  alGuardarUsuario: (datosUsuario: FormularioNuevoUsuario) => void;
+  alGuardarUsuario: (datosUsuario: FormularioNuevoUsuario) => Promise<void> | void;
 }
 
 const estadoInicialFormulario: FormularioNuevoUsuario = {
@@ -19,28 +20,29 @@ const estadoInicialFormulario: FormularioNuevoUsuario = {
 
 export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
   estaAbierto,
+  estaGuardando = false,
   alCerrar,
   alGuardarUsuario,
 }) => {
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevoUsuario>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
 
-  // Si no está abierto, no renderizar nada
+  // Si el modal no está activo, no se renderiza en el DOM
   if (!estaAbierto) {
     return null;
   }
 
   // Manejador genérico para la actualización de campos del formulario
   const manejarCambioInput = (
-    evento: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    eventoCambio: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
-    const { name: nombreCampo, value: valorCampo } = evento.target;
+    const { name: nombreCampo, value: valorCampo } = eventoCambio.target;
     setDatosFormulario((datosAnteriores) => ({
       ...datosAnteriores,
       [nombreCampo]: valorCampo,
     }));
 
-    // Limpiar mensaje de error del campo modificado si existía
+    // Limpiar mensaje de error del campo modificado si existía previamente
     if (erroresValidacion[nombreCampo]) {
       setErroresValidacion((erroresAnteriores) => {
         const nuevosErrores = { ...erroresAnteriores };
@@ -50,8 +52,8 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
     }
   };
 
-  // Validar y enviar los datos del nuevo usuario
-  const manejarEnvio = (eventoSubmit: React.FormEvent<HTMLFormElement>) => {
+  // Validar campos y enviar los datos del nuevo usuario a la base de datos
+  const manejarEnvio = async (eventoSubmit: React.FormEvent<HTMLFormElement>) => {
     eventoSubmit.preventDefault();
 
     const nuevosErrores: Record<string, string> = {};
@@ -64,6 +66,8 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
     }
     if (!datosFormulario.legajo.trim()) {
       nuevosErrores.legajo = 'El número de legajo es obligatorio.';
+    } else if (isNaN(Number(datosFormulario.legajo))) {
+      nuevosErrores.legajo = 'El legajo debe ser un valor numérico.';
     }
     if (!datosFormulario.telefono.trim()) {
       nuevosErrores.telefono = 'El teléfono es obligatorio.';
@@ -74,13 +78,13 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
       return;
     }
 
-    alGuardarUsuario(datosFormulario);
+    await alGuardarUsuario(datosFormulario);
     setDatosFormulario(estadoInicialFormulario);
     setErroresValidacion({});
     alCerrar();
   };
 
-  // Cancelar y limpiar formulario
+  // Cancelar y limpiar los campos del formulario
   const manejarCancelar = () => {
     setDatosFormulario(estadoInicialFormulario);
     setErroresValidacion({});
@@ -133,6 +137,7 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
                 placeholder="Nombre Apellido"
                 value={datosFormulario.nombre}
                 onChange={manejarCambioInput}
+                disabled={estaGuardando}
               />
             </div>
             {erroresValidacion.nombre && (
@@ -157,6 +162,7 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
                 placeholder="nombre@gmail.com"
                 value={datosFormulario.correo}
                 onChange={manejarCambioInput}
+                disabled={estaGuardando}
               />
             </div>
             {erroresValidacion.correo && (
@@ -183,6 +189,7 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
                   placeholder="000000"
                   value={datosFormulario.legajo}
                   onChange={manejarCambioInput}
+                  disabled={estaGuardando}
                 />
               </div>
               {erroresValidacion.legajo && (
@@ -207,6 +214,7 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
                   placeholder="3790 00000"
                   value={datosFormulario.telefono}
                   onChange={manejarCambioInput}
+                  disabled={estaGuardando}
                 />
               </div>
               {erroresValidacion.telefono && (
@@ -228,6 +236,7 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
                 className={estilos.selectDesplegable}
                 value={datosFormulario.tipo}
                 onChange={manejarCambioInput}
+                disabled={estaGuardando}
               >
                 <option value="Administrador">Administrador</option>
                 <option value="Técnico">Técnico</option>
@@ -243,15 +252,17 @@ export const ModalNuevoUsuario: React.FC<PropiedadesModalNuevoUsuario> = ({
               type="button"
               className={estilos.botonCancelar}
               onClick={manejarCancelar}
+              disabled={estaGuardando}
             >
               Cancelar
             </button>
             <button
               type="submit"
               className={estilos.botonCrear}
+              disabled={estaGuardando}
             >
               <Plus size={16} />
-              <span>Crear</span>
+              <span>{estaGuardando ? 'Guardando...' : 'Crear'}</span>
             </button>
           </footer>
         </form>
