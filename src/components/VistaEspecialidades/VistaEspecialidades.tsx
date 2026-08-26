@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Search, MoreVertical, Tag, AlertCircle, RefreshCw } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Sidebar, TipoSeccionSidebar } from '../Sidebar/Sidebar';
 import { HeaderSeccion } from '../HeaderSeccion/HeaderSeccion';
+import { TablaEspecialidades } from '../TablaEspecialidades/TablaEspecialidades';
 import { ModalNuevaEspecialidad } from '../ModalNuevaEspecialidad/ModalNuevaEspecialidad';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { EspecialidadTabla, EmpresaTabla } from '../../types/database';
@@ -29,14 +30,18 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
   // Estados de la interfaz de usuario
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
   const [mensajeDeError, setMensajeDeError] = useState<string | null>(null);
 
-  // Estados de búsqueda y menú contextual
+  // Búsqueda
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  const [identificadorMenuAbierto, setIdentificadorMenuAbierto] = useState<string | null>(null);
 
-  // Estado de visibilidad para el modal de creación de nueva especialidad
+  // Modal de creación
   const [modalEspecialidadAbierto, setModalEspecialidadAbierto] = useState<boolean>(false);
+
+  // Borrado masivo
+  const [modoBorrado, setModoBorrado] = useState<boolean>(false);
+  const [idsSeleccionados, setIdsSeleccionados] = useState<string[]>([]);
 
   // Carga de especialidades y datos de empresa desde Supabase
   const cargarEspecialidadesDesdeSupabase = useCallback(async () => {
@@ -44,26 +49,22 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
     setMensajeDeError(null);
 
     try {
-      // Consultas concurrentes a la tabla Especialidad y Empresa
       const [respuestaEspecialidades, respuestaEmpresas] = await Promise.all([
-        supabaseCliente.from('Especialidad').select('*'),
+        supabaseCliente.from('Especialidad').select('*').order('ESP_ID', { ascending: true }),
         supabaseCliente.from('Empresa').select('*').limit(1),
       ]);
 
-      // Verificación de existencia de CUIT de empresa asociada
       const listaEmpresas = (respuestaEmpresas.data as EmpresaTabla[]) || [];
       if (listaEmpresas.length > 0 && listaEmpresas[0].EMP_CUIT) {
         setCuitEmpresaActual(listaEmpresas[0].EMP_CUIT);
       }
 
-      // Si ocurre un error al consultar la tabla Especialidad
       if (respuestaEspecialidades.error) {
         throw new Error(
           `Error al consultar tabla Especialidad: ${respuestaEspecialidades.error.message}`
         );
       }
 
-      // Mapeo seguro de los registros obtenidos
       const datosObtenidos = (respuestaEspecialidades.data as EspecialidadTabla[]) || [];
       const especialidadesMapeadas: Especialidad[] = datosObtenidos.map(
         (registroEspecialidad, posicionIndice) => ({
@@ -97,24 +98,11 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
     }
   }, []);
 
-  // Carga inicial al montar el componente
   useEffect(() => {
     cargarEspecialidadesDesdeSupabase();
   }, [cargarEspecialidadesDesdeSupabase]);
 
-  // Cierre del menú contextual al hacer clic fuera
-  useEffect(() => {
-    const manejarClickGlobal = () => {
-      setIdentificadorMenuAbierto(null);
-    };
-
-    window.addEventListener('click', manejarClickGlobal);
-    return () => {
-      window.removeEventListener('click', manejarClickGlobal);
-    };
-  }, []);
-
-  // Filtrado reactivo de especialidades según el término de búsqueda ingresado
+  // Filtrado reactivo de especialidades
   const especialidadesFiltradas = useMemo(() => {
     const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
     if (!busquedaNormalizada) {
@@ -136,12 +124,7 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
     });
   }, [listaEspecialidades, terminoBusqueda]);
 
-  // Manejador para el cambio en el campo de texto de búsqueda
-  const manejarCambioBusqueda = (eventoCambio: React.ChangeEvent<HTMLInputElement>) => {
-    setTerminoBusqueda(eventoCambio.target.value);
-  };
-
-  // Creación de una nueva especialidad e inserción en Supabase
+  // Creación de una nueva especialidad
   const manejarCrearEspecialidad = async (datosEspecialidad: FormularioNuevaEspecialidad) => {
     setEstaGuardando(true);
     try {
@@ -150,7 +133,7 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
         .insert([
           {
             ESP_nombre: datosEspecialidad.nombre.trim(),
-            ESP_descripcion: datosEspecialidad.descripcion.trim(),
+            ESP_descripcion: datosEspecialidad.descripcion.trim() || null,
             EMP_CUIT: cuitEmpresaActual,
           },
         ]);
@@ -159,7 +142,6 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
         throw new Error(`Error al insertar Especialidad: ${errorInsercion.message}`);
       }
 
-      // Recarga de los registros actualizados desde la base de datos
       await cargarEspecialidadesDesdeSupabase();
       setModalEspecialidadAbierto(false);
     } catch (errorCapturado: unknown) {
@@ -174,32 +156,37 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
     }
   };
 
-  // Eliminación física de una especialidad en Supabase
+  // Eliminación individual
   const manejarEliminarEspecialidad = async (identificadorEspecialidad: string) => {
     try {
       const idNumerico = Number(identificadorEspecialidad);
 
-      // Eliminación en Supabase usando la columna correspondiente
-      const { error: errorEliminacion } = isNaN(idNumerico)
+      const { data: filasBorradas, error: errorEliminacion } = isNaN(idNumerico)
         ? await supabaseCliente
             .from('Especialidad')
             .delete()
             .eq('id', identificadorEspecialidad)
+            .select()
         : await supabaseCliente
             .from('Especialidad')
             .delete()
-            .eq('ESP_ID', idNumerico);
+            .eq('ESP_ID', idNumerico)
+            .select();
 
       if (errorEliminacion) {
         throw new Error(`Error al eliminar Especialidad: ${errorEliminacion.message}`);
       }
 
-      // Actualización inmediata del estado local
-      setListaEspecialidades((especialidadesPrevias) =>
-        especialidadesPrevias.filter(
-          (especialidadActual) => especialidadActual.id !== identificadorEspecialidad
-        )
+      if (!filasBorradas || filasBorradas.length === 0) {
+        throw new Error(
+          'Supabase no permitió eliminar la especialidad (0 filas afectadas). Verifique las políticas RLS en Supabase SQL Editor.'
+        );
+      }
+
+      setListaEspecialidades((previas) =>
+        previas.filter((item) => item.id !== identificadorEspecialidad)
       );
+      setIdsSeleccionados((previos) => previos.filter((id) => id !== identificadorEspecialidad));
 
       if (especialidadSeleccionada?.id === identificadorEspecialidad) {
         setEspecialidadSeleccionada(null);
@@ -214,49 +201,104 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
     }
   };
 
-  // Eliminación del elemento actualmente seleccionado
-  const manejarBorrarSeleccionado = async () => {
-    if (especialidadSeleccionada) {
-      await manejarEliminarEspecialidad(especialidadSeleccionada.id);
+  // Activar modo borrado masivo
+  const manejarActivarModoBorrado = () => {
+    setModoBorrado(true);
+    setIdsSeleccionados([]);
+  };
+
+  // Cancelar borrado masivo
+  const manejarCancelarBorradoMasivo = () => {
+    setModoBorrado(false);
+    setIdsSeleccionados([]);
+  };
+
+  // Alternar selección individual en borrado masivo
+  const manejarAlternarSeleccion = (id: string) => {
+    setIdsSeleccionados((previos) =>
+      previos.includes(id) ? previos.filter((item) => item !== id) : [...previos, id]
+    );
+  };
+
+  // Alternar selección de todas las filas en borrado masivo
+  const manejarAlternarSeleccionarTodos = () => {
+    if (idsSeleccionados.length === especialidadesFiltradas.length) {
+      setIdsSeleccionados([]);
+    } else {
+      setIdsSeleccionados(especialidadesFiltradas.map((item) => item.id));
     }
   };
 
-  // Alterna la selección de una fila
-  const manejarSeleccionarFila = (especialidadClickeada: Especialidad) => {
-    setEspecialidadSeleccionada((especialidadPrevia) =>
-      especialidadPrevia?.id === especialidadClickeada.id ? null : especialidadClickeada
+  // Confirmar borrado masivo
+  const manejarConfirmarBorradoMasivo = async () => {
+    if (idsSeleccionados.length === 0) return;
+
+    const confirmacion = window.confirm(
+      `¿Está seguro de que desea eliminar ${idsSeleccionados.length} especialidad(es)?`
     );
+    if (!confirmacion) return;
+
+    setEstaEliminando(true);
+    try {
+      const idsNumericos = idsSeleccionados.map((id) => Number(id)).filter((id) => !isNaN(id));
+
+      const { data: filasBorradas, error: errorEliminacion } = idsNumericos.length > 0
+        ? await supabaseCliente
+            .from('Especialidad')
+            .delete()
+            .in('ESP_ID', idsNumericos)
+            .select()
+        : await supabaseCliente
+            .from('Especialidad')
+            .delete()
+            .in('id', idsSeleccionados)
+            .select();
+
+      if (errorEliminacion) {
+        throw new Error(`Error al eliminar especialidades: ${errorEliminacion.message}`);
+      }
+
+      if (!filasBorradas || filasBorradas.length === 0) {
+        throw new Error(
+          'Supabase no permitió la eliminación masiva (0 filas afectadas). Verifique las políticas RLS en Supabase SQL Editor.'
+        );
+      }
+
+      setListaEspecialidades((previas) =>
+        previas.filter((item) => !idsSeleccionados.includes(item.id))
+      );
+
+      if (
+        especialidadSeleccionada &&
+        idsSeleccionados.includes(especialidadSeleccionada.id)
+      ) {
+        setEspecialidadSeleccionada(null);
+      }
+
+      setModoBorrado(false);
+      setIdsSeleccionados([]);
+    } catch (errorCapturado: unknown) {
+      const descripcionError =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : 'Error durante el borrado masivo en Supabase.';
+      console.error(descripcionError);
+      alert(descripcionError);
+    } finally {
+      setEstaEliminando(false);
+    }
   };
 
-  // Alterna el menú desplegable contextual de una fila
-  const manejarAlternarMenu = (eventoClick: React.MouseEvent, identificadorFila: string) => {
-    eventoClick.stopPropagation();
-    setIdentificadorMenuAbierto((identificadorPrevio) =>
-      identificadorPrevio === identificadorFila ? null : identificadorFila
-    );
-  };
-
-  // Ejecuta la opción de eliminar desde el menú desplegable
-  const manejarAccionMenuEliminar = (
-    eventoClick: React.MouseEvent,
-    identificadorObjetivo: string
-  ) => {
-    eventoClick.stopPropagation();
-    setIdentificadorMenuAbierto(null);
-    manejarEliminarEspecialidad(identificadorObjetivo);
-  };
-
-  // Manejador del cambio de sección desde la barra lateral
-  const manejarCambioSeccion = (seccionSeleccionada: TipoSeccionSidebar) => {
-    setSeccionActiva(seccionSeleccionada);
+  const manejarCambioSeccion = (seccion: TipoSeccionSidebar) => {
+    setSeccionActiva(seccion);
     if (alCambiarSeccionGlobal) {
-      alCambiarSeccionGlobal(seccionSeleccionada);
+      alCambiarSeccionGlobal(seccion);
     }
   };
 
   return (
     <div className={estilos.contenedorPrincipal}>
-      {/* Barra lateral de navegación reutilizada del catálogo */}
+      {/* Barra lateral */}
       <Sidebar
         seccionActiva={seccionActiva}
         alCambiarSeccion={manejarCambioSeccion}
@@ -265,175 +307,55 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
         inicialesUsuario="MS"
       />
 
-      {/* Contenedor principal semántico */}
+      {/* Contenido principal */}
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          {/* Cabecera de la sección con título y botones de acción */}
+          {/* Cabecera de la sección */}
           <HeaderSeccion
             titulo="Especialidades"
             alHacerClicAgregar={() => setModalEspecialidadAbierto(true)}
-            alHacerClicBorrar={manejarBorrarSeleccionado}
-            deshabilitarBorrar={!especialidadSeleccionada}
+            alHacerClicBorrar={manejarActivarModoBorrado}
+            modoBorrado={modoBorrado}
+            alConfirmarBorradoMasivo={manejarConfirmarBorradoMasivo}
+            alCancelarBorradoMasivo={manejarCancelarBorradoMasivo}
+            deshabilitarConfirmar={idsSeleccionados.length === 0 || estaEliminando}
           />
 
-          {/* Sección de búsqueda */}
-          <section className={estilos.seccionFiltros} aria-label="Búsqueda de especialidades">
-            <div className={estilos.envoltorioBusqueda}>
-              <Search size={18} className={estilos.iconoBusqueda} aria-hidden="true" />
-              <input
-                type="text"
-                className={estilos.inputBusqueda}
-                placeholder="Buscar"
-                value={terminoBusqueda}
-                onChange={manejarCambioBusqueda}
-                aria-label="Buscar especialidades por identificador, nombre o descripción"
-              />
-            </div>
-          </section>
+          {/* Campo de búsqueda */}
+          <div className={estilos.envoltorioBusqueda}>
+            <Search size={15} className={estilos.iconoBusqueda} aria-hidden="true" />
+            <input
+              type="text"
+              className={estilos.inputBusqueda}
+              placeholder="Buscar"
+              value={terminoBusqueda}
+              onChange={(e) => setTerminoBusqueda(e.target.value)}
+              aria-label="Buscar especialidad por nombre o descripción"
+            />
+          </div>
 
-          {/* Tabla de visualización de datos de Especialidades */}
-          <section className={estilos.contenedorTabla} aria-label="Tabla de especialidades">
-            <div className={estilos.envoltorioScroll}>
-              <table className={estilos.tablaPrincipal}>
-                <thead>
-                  <tr className={estilos.filaCabecera}>
-                    <th scope="col" className={`${estilos.celdaCabecera} ${estilos.celdaCabeceraId}`}>
-                      Id
-                    </th>
-                    <th scope="col" className={`${estilos.celdaCabecera} ${estilos.celdaCabeceraNombre}`}>
-                      Nombre
-                    </th>
-                    <th scope="col" className={estilos.celdaCabecera}>
-                      Descripción
-                    </th>
-                    <th scope="col" className={`${estilos.celdaCabecera} ${estilos.celdaAccionesCabecera}`}>
-                      <span className={estilos.textoOcultoAccesibilidad}>Acciones</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {/* Estado 1: Cargando datos desde Supabase */}
-                  {estaCargando && (
-                    <tr>
-                      <td colSpan={4} className={estilos.celdaCarga}>
-                        <div className={estilos.contenedorCarga}>
-                          <div className={estilos.spinnerCarga} role="status" aria-label="Cargando..." />
-                          <p className={estilos.textoCarga}>Cargando especialidades...</p>
-                          <span className={estilos.subtextoCarga}>
-                            Obteniendo registros desde la base de datos de Supabase.
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-
-                  {/* Estado 2: Error de conexión o consulta */}
-                  {!estaCargando && mensajeDeError && (
-                    <tr>
-                      <td colSpan={4} className={estilos.celdaError}>
-                        <div className={estilos.contenedorError}>
-                          <AlertCircle size={36} className={estilos.iconoError} />
-                          <p className={estilos.textoError}>Error al cargar la información</p>
-                          <span className={estilos.descripcionError}>{mensajeDeError}</span>
-                          <button
-                            type="button"
-                            className={estilos.botonReintentar}
-                            onClick={cargarEspecialidadesDesdeSupabase}
-                          >
-                            <RefreshCw size={15} />
-                            <span>Reintentar conexión</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-
-                  {/* Estado 3: Lista vacía o sin coincidencias de búsqueda */}
-                  {!estaCargando && !mensajeDeError && especialidadesFiltradas.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className={estilos.celdaVacia}>
-                        <div className={estilos.contenedorEstadoVacio}>
-                          <Tag size={32} className={estilos.iconoVacio} />
-                          <p className={estilos.textoEstadoVacio}>No se encontraron especialidades</p>
-                          <span className={estilos.subtextoEstadoVacio}>
-                            No hay registros disponibles o no coinciden con la búsqueda.
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-
-                  {/* Estado 4: Filas de datos de especialidades */}
-                  {!estaCargando &&
-                    !mensajeDeError &&
-                    especialidadesFiltradas.length > 0 &&
-                    especialidadesFiltradas.map((especialidadElemento) => {
-                      const estaFilaSeleccionada =
-                        especialidadSeleccionada?.id === especialidadElemento.id;
-                      const estaMenuAbierto =
-                        identificadorMenuAbierto === especialidadElemento.id;
-
-                      return (
-                        <tr
-                          key={especialidadElemento.id}
-                          className={`${estilos.filaDato} ${
-                            estaFilaSeleccionada ? estilos.filaSeleccionada : ''
-                          }`}
-                          onClick={() => manejarSeleccionarFila(especialidadElemento)}
-                        >
-                          <td className={`${estilos.celdaDato} ${estilos.celdaId}`}>
-                            {especialidadElemento.id}
-                          </td>
-                          <td className={`${estilos.celdaDato} ${estilos.celdaNombre}`}>
-                            {especialidadElemento.nombre}
-                          </td>
-                          <td className={`${estilos.celdaDato} ${estilos.celdaDescripcion}`}>
-                            {especialidadElemento.descripcion}
-                          </td>
-                          <td className={`${estilos.celdaDato} ${estilos.celdaAcciones}`}>
-                            <div className={estilos.posicionadorMenu}>
-                              <button
-                                type="button"
-                                className={estilos.botonMenuAcciones}
-                                aria-label={`Acciones para ${especialidadElemento.nombre}`}
-                                aria-expanded={estaMenuAbierto}
-                                onClick={(eventoClickBoton) =>
-                                  manejarAlternarMenu(eventoClickBoton, especialidadElemento.id)
-                                }
-                              >
-                                <MoreVertical size={16} />
-                              </button>
-
-                              {estaMenuAbierto && (
-                                <div className={estilos.menuDesplegable} role="menu">
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    className={estilos.opcionMenuEliminar}
-                                    onClick={(eventoClickOpcion) =>
-                                      manejarAccionMenuEliminar(
-                                        eventoClickOpcion,
-                                        especialidadElemento.id
-                                      )
-                                    }
-                                  >
-                                    Eliminar especialidad
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          {/* Tabla de Especialidades */}
+          <TablaEspecialidades
+            especialidades={especialidadesFiltradas}
+            estaCargando={estaCargando}
+            mensajeError={mensajeDeError}
+            alReintentar={cargarEspecialidadesDesdeSupabase}
+            especialidadSeleccionadaId={especialidadSeleccionada?.id}
+            alSeleccionarEspecialidad={(itemClickeado) => {
+              setEspecialidadSeleccionada((previo) =>
+                previo?.id === itemClickeado.id ? null : itemClickeado
+              );
+            }}
+            alEliminarEspecialidad={manejarEliminarEspecialidad}
+            modoBorrado={modoBorrado}
+            idsSeleccionados={idsSeleccionados}
+            alAlternarSeleccion={manejarAlternarSeleccion}
+            alAlternarSeleccionarTodos={manejarAlternarSeleccionarTodos}
+          />
         </div>
       </main>
 
-      {/* Ventana modal para creación de nueva especialidad */}
+      {/* Modal para creación de nueva especialidad */}
       <ModalNuevaEspecialidad
         estaAbierto={modalEspecialidadAbierto}
         estaGuardando={estaGuardando}
