@@ -168,7 +168,7 @@
   padding: var(--espacio-sm) var(--espacio-md);
   text-align: left;
   font-size: 0.8rem;
-  color: var(--color-texto-error);
+  color: var(--color-texto-principal);
   border-radius: var(--radio-sm);
   background: transparent;
   border: none;
@@ -177,7 +177,60 @@
 }
 
 .opcionMenuEliminar:hover {
-  background-color: rgba(239, 68, 68, 0.15);
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Columna y Checkboxes personalizados para modo de borrado masivo */
+.celdaSeleccionCabecera {
+  width: 48px;
+  text-align: center;
+  padding: var(--espacio-lg) var(--espacio-md);
+}
+
+.celdaSeleccionDato {
+  width: 48px;
+  text-align: center;
+  padding: var(--espacio-md);
+}
+
+.envoltorioCheckbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+}
+
+.inputCheckboxOculto {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.cajaCheckbox {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radio-sm);
+  border: 1.5px solid var(--color-borde-principal);
+  background-color: #071214;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transicion-rapida);
+  color: transparent;
+}
+
+.envoltorioCheckbox:hover .cajaCheckbox {
+  border-color: var(--color-primario-brillante);
+}
+
+.cajaCheckboxMarcada {
+  background-color: var(--color-primario);
+  border-color: var(--color-primario-brillante);
+  color: #ffffff;
 }
 
 /* Estado de carga */

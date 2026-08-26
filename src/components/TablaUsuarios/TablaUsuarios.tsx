@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MoreVertical, UserX, AlertCircle, RefreshCw } from 'lucide-react';
+import { MoreVertical, UserX, AlertCircle, RefreshCw, Check } from 'lucide-react';
 import { Usuario } from '../../types/usuario';
 import estilos from './TablaUsuarios.module.css';
 
@@ -11,6 +11,10 @@ interface PropiedadesTablaUsuarios {
   usuarioSeleccionadoId?: string | null;
   alSeleccionarUsuario?: (usuarioSeleccionado: Usuario) => void;
   alEliminarUsuario?: (identificadorUsuario: string) => void;
+  modoBorrado?: boolean;
+  idsSeleccionados?: string[];
+  alAlternarSeleccion?: (identificadorUsuario: string) => void;
+  alAlternarSeleccionarTodos?: () => void;
 }
 
 export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
@@ -21,9 +25,18 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
   usuarioSeleccionadoId,
   alSeleccionarUsuario,
   alEliminarUsuario,
+  modoBorrado = false,
+  idsSeleccionados = [],
+  alAlternarSeleccion,
+  alAlternarSeleccionarTodos,
 }) => {
   // Control de estado para el identificador de la fila cuyo menú contextual se encuentra abierto
   const [identificadorMenuAbierto, setIdentificadorMenuAbierto] = useState<string | null>(null);
+
+  // Comprueba si todas las filas actualmente visibles están seleccionadas
+  const todosSeleccionados =
+    usuarios.length > 0 &&
+    usuarios.every((usuarioItem) => idsSeleccionados.includes(usuarioItem.id));
 
   // Alterna la visibilidad del menú contextual de una fila específica
   const manejarAlternarMenu = (eventoClick: React.MouseEvent, identificadorFila: string) => {
@@ -54,12 +67,43 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
     };
   }, []);
 
+  const totalColumnas = modoBorrado ? 7 : 6;
+
   return (
     <section className={estilos.contenedorTabla} aria-label="Tabla de usuarios registrados">
       <div className={estilos.envoltorioScroll}>
         <table className={estilos.tablaPrincipal}>
           <thead>
             <tr className={estilos.filaCabecera}>
+              {/* Columna opcional de selección masiva */}
+              {modoBorrado && (
+                <th scope="col" className={`${estilos.celdaCabecera} ${estilos.celdaSeleccionCabecera}`}>
+                  <label
+                    className={estilos.envoltorioCheckbox}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (alAlternarSeleccionarTodos) {
+                        alAlternarSeleccionarTodos();
+                      }
+                    }}
+                    title="Seleccionar o deseleccionar todos"
+                  >
+                    <input
+                      type="checkbox"
+                      className={estilos.inputCheckboxOculto}
+                      checked={todosSeleccionados}
+                      onChange={() => {}}
+                    />
+                    <span
+                      className={`${estilos.cajaCheckbox} ${
+                        todosSeleccionados ? estilos.cajaCheckboxMarcada : ''
+                      }`}
+                    >
+                      {todosSeleccionados && <Check size={12} strokeWidth={3} />}
+                    </span>
+                  </label>
+                </th>
+              )}
               <th scope="col" className={estilos.celdaCabecera}>Legajo</th>
               <th scope="col" className={estilos.celdaCabecera}>Nombre</th>
               <th scope="col" className={estilos.celdaCabecera}>Tipo</th>
@@ -74,7 +118,7 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
             {/* Estado 1: Cargando datos desde Supabase */}
             {estaCargando && (
               <tr>
-                <td colSpan={6} className={estilos.celdaCarga}>
+                <td colSpan={totalColumnas} className={estilos.celdaCarga}>
                   <div className={estilos.contenedorCarga}>
                     <div className={estilos.spinnerCarga} role="status" aria-label="Cargando..." />
                     <p className={estilos.textoCarga}>Cargando usuarios desde Supabase...</p>
@@ -89,7 +133,7 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
             {/* Estado 2: Error en la conexión o consulta a la base de datos */}
             {!estaCargando && mensajeError && (
               <tr>
-                <td colSpan={6} className={estilos.celdaError}>
+                <td colSpan={totalColumnas} className={estilos.celdaError}>
                   <div className={estilos.contenedorError}>
                     <AlertCircle size={36} className={estilos.iconoError} />
                     <p className={estilos.textoError}>Error al cargar la información</p>
@@ -112,7 +156,7 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
             {/* Estado 3: Lista vacía o sin coincidencias */}
             {!estaCargando && !mensajeError && usuarios.length === 0 && (
               <tr>
-                <td colSpan={6} className={estilos.celdaVacia}>
+                <td colSpan={totalColumnas} className={estilos.celdaVacia}>
                   <div className={estilos.contenedorEstadoVacio}>
                     <UserX size={32} className={estilos.iconoVacio} />
                     <p className={estilos.textoEstadoVacio}>No se encontraron usuarios</p>
@@ -128,16 +172,53 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
             {!estaCargando && !mensajeError && usuarios.length > 0 && (
               usuarios.map((usuarioElemento) => {
                 const estaFilaSeleccionada = usuarioSeleccionadoId === usuarioElemento.id;
+                const estaFilaMarcadaBorrado = idsSeleccionados.includes(usuarioElemento.id);
                 const estaMenuAbierto = identificadorMenuAbierto === usuarioElemento.id;
 
                 return (
                   <tr
                     key={usuarioElemento.id}
                     className={`${estilos.filaDato} ${
-                      estaFilaSeleccionada ? estilos.filaSeleccionada : ''
+                      estaFilaSeleccionada || estaFilaMarcadaBorrado ? estilos.filaSeleccionada : ''
                     }`}
-                    onClick={() => alSeleccionarUsuario && alSeleccionarUsuario(usuarioElemento)}
+                    onClick={() => {
+                      if (modoBorrado) {
+                        if (alAlternarSeleccion) {
+                          alAlternarSeleccion(usuarioElemento.id);
+                        }
+                      } else if (alSeleccionarUsuario) {
+                        alSeleccionarUsuario(usuarioElemento);
+                      }
+                    }}
                   >
+                    {/* Checkbox de fila en modo borrado */}
+                    {modoBorrado && (
+                      <td className={`${estilos.celdaDato} ${estilos.celdaSeleccionDato}`}>
+                        <label
+                          className={estilos.envoltorioCheckbox}
+                          onClick={(eventoLabel) => {
+                            eventoLabel.stopPropagation();
+                            if (alAlternarSeleccion) {
+                              alAlternarSeleccion(usuarioElemento.id);
+                            }
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            className={estilos.inputCheckboxOculto}
+                            checked={estaFilaMarcadaBorrado}
+                            onChange={() => {}}
+                          />
+                          <span
+                            className={`${estilos.cajaCheckbox} ${
+                              estaFilaMarcadaBorrado ? estilos.cajaCheckboxMarcada : ''
+                            }`}
+                          >
+                            {estaFilaMarcadaBorrado && <Check size={12} strokeWidth={3} />}
+                          </span>
+                        </label>
+                      </td>
+                    )}
                     <td className={estilos.celdaDato}>{usuarioElemento.legajo}</td>
                     <td className={`${estilos.celdaDato} ${estilos.celdaNombre}`}>
                       {usuarioElemento.nombre}
