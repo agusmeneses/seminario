@@ -24,7 +24,6 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
   mensajeError = null,
   alReintentar,
   usuarioSeleccionadoId,
-  alSeleccionarUsuario,
   alEliminarUsuario,
   alEditarUsuario,
   modoBorrado = false,
@@ -221,11 +220,12 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
 
             {/* Estado 4: Renderizado de registros obtenidos con éxito */}
             {!estaCargando && !mensajeError && usuarios.length > 0 && (
-              usuarios.map((usuarioElemento) => {
-                const estaFilaSeleccionada = usuarioSeleccionadoId === usuarioElemento.id;
-                const estaFilaMarcadaBorrado = idsSeleccionados.includes(usuarioElemento.id);
+              usuarios.map((usuarioElemento, posicionIndice) => {
+                const estaFilaSeleccionada = modoBorrado && usuarioSeleccionadoId === usuarioElemento.id;
+                const estaFilaMarcadaBorrado = modoBorrado && idsSeleccionados.includes(usuarioElemento.id);
                 const estaMenuAbierto = identificadorMenuAbierto === usuarioElemento.id;
                 const estaEditandoFila = idFilaEditando === usuarioElemento.id;
+                const esUltimasFilas = posicionIndice >= usuarios.length - 2 && usuarios.length > 2;
 
                 return (
                   <tr
@@ -237,12 +237,8 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                     }`}
                     onClick={() => {
                       if (estaEditandoFila) return;
-                      if (modoBorrado) {
-                        if (alAlternarSeleccion) {
-                          alAlternarSeleccion(usuarioElemento.id);
-                        }
-                      } else if (alSeleccionarUsuario) {
-                        alSeleccionarUsuario(usuarioElemento);
+                      if (modoBorrado && alAlternarSeleccion) {
+                        alAlternarSeleccion(usuarioElemento.id);
                       }
                     }}
                   >
@@ -387,18 +383,12 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                           </button>
 
                           {estaMenuAbierto && (
-                            <div className={estilos.menuDesplegable} role="menu">
-                              <button
-                                type="button"
-                                role="menuitem"
-                                className={estilos.opcionMenuEditar}
-                                onClick={(eventoClickOpcion) =>
-                                  manejarIniciarEdicion(eventoClickOpcion, usuarioElemento)
-                                }
-                              >
-                                <Edit2 size={13} style={{ marginRight: 6 }} />
-                                Editar usuario
-                              </button>
+                            <div
+                              className={`${estilos.menuDesplegable} ${
+                                esUltimasFilas ? estilos.menuDesplegableArriba : ''
+                              }`}
+                              role="menu"
+                            >
                               <button
                                 type="button"
                                 role="menuitem"
@@ -409,6 +399,17 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                               >
                                 <Trash2 size={13} style={{ marginRight: 6 }} />
                                 Eliminar usuario
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className={estilos.opcionMenuEditar}
+                                onClick={(eventoClickOpcion) =>
+                                  manejarIniciarEdicion(eventoClickOpcion, usuarioElemento)
+                                }
+                              >
+                                <Edit2 size={13} style={{ marginRight: 6 }} />
+                                Editar usuario
                               </button>
                             </div>
                           )}

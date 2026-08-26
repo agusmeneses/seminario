@@ -1,0 +1,390 @@
+/* Estilos de la tabla de Ubicaciones */
+.contenedorTabla {
+  width: 100%;
+  background-color: var(--color-fondo-superficie, #0b1719);
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 8px);
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  height: fit-content;
+  position: relative;
+}
+
+.envoltorioScroll {
+  width: 100%;
+  overflow: visible;
+  height: auto;
+}
+
+/* Estilos de la barra de desplazamiento */
+.envoltorioScroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.envoltorioScroll::-webkit-scrollbar-track {
+  background: var(--color-fondo-principal, #070e10);
+}
+
+.envoltorioScroll::-webkit-scrollbar-thumb {
+  background: var(--color-borde-principal, #1b383c);
+  border-radius: 4px;
+}
+
+.envoltorioScroll::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #3cc2c2);
+}
+
+.tablaPrincipal {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 12px;
+}
+
+/* Cabecera de la lista */
+.filaCabecera {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--color-borde-principal, #1b383c);
+}
+
+.celdaCabecera {
+  padding: 10px;
+  font-family: var(--fuente-titular);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+  white-space: nowrap;
+  letter-spacing: 0;
+  border-right: 1px solid var(--color-borde-principal, #1b383c);
+  text-align: center;
+  vertical-align: middle;
+  background-color: rgba(26, 76, 78, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.celdaCabecera:last-child {
+  border-right: none;
+}
+
+.celdaAccionesCabecera {
+  width: 30px;
+  text-align: center;
+}
+
+/* Filas de datos con altura fija */
+.filaDato {
+  background-color: var(--color-fondo-superficie, #0b1719);
+  border-bottom: 1px solid var(--color-borde-principal, #1b383c);
+  height: 38px;
+  transition: background-color var(--transicion-rapida);
+  cursor: default;
+}
+
+.filaDato:last-child {
+  border-bottom: none;
+}
+
+.filaDato:hover {
+  background-color: var(--color-fondo-superficie-hover, #102124);
+}
+
+.filaSeleccionada {
+  background-color: rgba(45, 122, 123, 0.25);
+}
+
+.celdaDato {
+  padding: 5px 10px;
+  height: 37px;
+  color: var(--color-texto-principal, #ffffff);
+  font-family: var(--fuente-cuerpo);
+  font-size: 12px;
+  font-weight: 300;
+  border-right: 1px solid var(--color-borde-principal, #1b383c);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  text-align: center;
+}
+
+.celdaDato:last-child {
+  border-right: none;
+}
+
+.celdaId {
+  width: 80px;
+  font-weight: 400;
+}
+
+.celdaEdificio {
+  color: var(--color-texto-principal, #ffffff);
+  font-weight: 400;
+  min-width: 140px;
+}
+
+.celdaPiso {
+  min-width: 100px;
+}
+
+.celdaOficina {
+  min-width: 100px;
+}
+
+.celdaAcciones {
+  text-align: center;
+  padding: 5px 10px;
+  width: 30px;
+  height: 37px;
+  vertical-align: middle;
+}
+
+.posicionadorMenu {
+  position: relative;
+  display: inline-flex;
+}
+
+.botonMenuAcciones {
+  padding: 4px;
+  border-radius: 4px;
+  color: var(--color-texto-principal, #ffffff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transicion-rapida);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.botonMenuAcciones:hover {
+  color: var(--color-texto-principal, #ffffff);
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Menú desplegable contextual */
+.menuDesplegable {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  background-color: var(--color-fondo-modal, #0b1719);
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 8px);
+  box-shadow: var(--sombra-card);
+  padding: var(--espacio-xs);
+  z-index: 100;
+  min-width: 160px;
+}
+
+.menuDesplegableArriba {
+  top: auto;
+  bottom: 100%;
+  margin-bottom: 4px;
+}
+
+.opcionMenuEliminar {
+  width: 100%;
+  padding: var(--espacio-sm) var(--espacio-md);
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--color-texto-principal, #ffffff);
+  border-radius: var(--radio-sm, 4px);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  transition: background-color var(--transicion-rapida);
+}
+
+.opcionMenuEliminar:hover {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: var(--color-texto-error, #ef4444);
+}
+
+/* Columna y Checkboxes personalizados para modo de borrado masivo */
+.celdaSeleccionCabecera {
+  width: 30px;
+  text-align: center;
+  padding: 5px;
+  vertical-align: middle;
+}
+
+.celdaSeleccionDato {
+  width: 30px;
+  text-align: center;
+  padding: 5px;
+  vertical-align: middle;
+  height: 37px;
+}
+
+.envoltorioCheckbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  height: 18px;
+  vertical-align: middle;
+}
+
+.cajaCheckbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1.5px solid var(--color-borde-principal, #1b383c);
+  background-color: var(--color-fondo-principal, #070e10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transicion-rapida);
+  color: transparent;
+}
+
+.envoltorioCheckbox:hover .cajaCheckbox {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.cajaCheckboxMarcada {
+  background-color: var(--color-primario, #2d7a7b);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  color: var(--color-texto-principal, #ffffff);
+}
+
+/* Estado de carga */
+.celdaCarga {
+  padding: var(--espacio-4xl) var(--espacio-xl);
+  text-align: center;
+}
+
+.contenedorCarga {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-md);
+}
+
+.spinnerCarga {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(45, 122, 122, 0.2);
+  border-top-color: var(--color-primario-brillante, #3cc2c2);
+  border-radius: 50%;
+  animation: animacionGiro 0.8s linear infinite;
+}
+
+.textoCarga {
+  color: var(--color-texto-principal, #ffffff);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.subtextoCarga {
+  color: var(--color-texto-atenuado);
+  font-size: 0.85rem;
+}
+
+@keyframes animacionGiro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Estado de error */
+.celdaError {
+  padding: var(--espacio-4xl) var(--espacio-xl);
+  text-align: center;
+}
+
+.contenedorError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-sm);
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.iconoError {
+  color: var(--color-texto-error);
+}
+
+.textoError {
+  color: var(--color-texto-error);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.descripcionError {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.botonReintentar {
+  margin-top: var(--espacio-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-xs);
+  padding: var(--espacio-sm) var(--espacio-lg);
+  background-color: rgba(45, 122, 122, 0.25);
+  border: 1px solid var(--color-primario);
+  color: var(--color-primario-brillante, #3cc2c2);
+  border-radius: var(--radio-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonReintentar:hover {
+  background-color: var(--color-primario);
+  color: var(--color-texto-principal, #ffffff);
+}
+
+/* Estado vacío */
+.celdaVacia {
+  padding: var(--espacio-4xl) var(--espacio-xl);
+  text-align: center;
+}
+
+.contenedorEstadoVacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-sm);
+}
+
+.iconoVacio {
+  color: var(--color-texto-atenuado);
+}
+
+.textoEstadoVacio {
+  color: var(--color-texto-principal, #ffffff);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.subtextoEstadoVacio {
+  color: var(--color-texto-atenuado);
+  font-size: 0.85rem;
+}
+
+.textoOcultoAccesibilidad {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}

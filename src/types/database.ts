@@ -113,6 +113,28 @@ export interface ProveedorInsercion {
   PROV_direccion?: string | null;
 }
 
+// Definición del modelo de datos de la tabla public."Ubicacion"
+export interface UbicacionTabla {
+  UBI_ID: number;
+  UBI_piso: number;
+  UBI_oficina: number;
+  ED_ID: number;
+}
+
+// Definición del modelo de datos de la tabla public."Edificio"
+export interface EdificioTabla {
+  ED_ID: number;
+  ED_direccion: string;
+  EMP_CUIT: number;
+}
+
+// Interfaz para la inserción de registros en la tabla "Ubicacion"
+export interface UbicacionInsercion {
+  UBI_piso: number;
+  UBI_oficina: number;
+  ED_ID: number;
+}
+
 // Estados posibles para la carga y petición asíncrona de datos
 export type EstadoCarga = 'inactivo' | 'cargando' | 'exitoso' | 'error';
 

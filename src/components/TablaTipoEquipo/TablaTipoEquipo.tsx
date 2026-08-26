@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MoreVertical, Layers, AlertCircle, RefreshCw, Check } from 'lucide-react';
+import { MoreVertical, Layers, AlertCircle, RefreshCw, Check, Trash2 } from 'lucide-react';
 import { TipoEquipo } from '../../types/tipoEquipo';
 import estilos from './TablaTipoEquipo.module.css';
 
@@ -23,7 +23,6 @@ export const TablaTipoEquipo: React.FC<PropiedadesTablaTipoEquipo> = ({
   mensajeError = null,
   alReintentar,
   tipoEquipoSeleccionadoId,
-  alSeleccionarTipoEquipo,
   alEliminarTipoEquipo,
   modoBorrado = false,
   idsSeleccionados = [],
@@ -170,11 +169,12 @@ export const TablaTipoEquipo: React.FC<PropiedadesTablaTipoEquipo> = ({
             {!estaCargando &&
               !mensajeError &&
               tiposEquipo.length > 0 &&
-              tiposEquipo.map((tipoEquipoItem) => {
+              tiposEquipo.map((tipoEquipoItem, posicionIndice) => {
                 const estaFilaSeleccionada =
-                  tipoEquipoSeleccionadoId === tipoEquipoItem.id;
-                const estaFilaMarcadaBorrado = idsSeleccionados.includes(tipoEquipoItem.id);
+                  modoBorrado && tipoEquipoSeleccionadoId === tipoEquipoItem.id;
+                const estaFilaMarcadaBorrado = modoBorrado && idsSeleccionados.includes(tipoEquipoItem.id);
                 const estaMenuAbierto = identificadorMenuAbierto === tipoEquipoItem.id;
+                const esUltimasFilas = posicionIndice >= tiposEquipo.length - 2 && tiposEquipo.length > 2;
 
                 return (
                   <tr
@@ -185,12 +185,8 @@ export const TablaTipoEquipo: React.FC<PropiedadesTablaTipoEquipo> = ({
                         : ''
                     }`}
                     onClick={() => {
-                      if (modoBorrado) {
-                        if (alAlternarSeleccion) {
-                          alAlternarSeleccion(tipoEquipoItem.id);
-                        }
-                      } else if (alSeleccionarTipoEquipo) {
-                        alSeleccionarTipoEquipo(tipoEquipoItem);
+                      if (modoBorrado && alAlternarSeleccion) {
+                        alAlternarSeleccion(tipoEquipoItem.id);
                       }
                     }}
                   >
@@ -243,7 +239,12 @@ export const TablaTipoEquipo: React.FC<PropiedadesTablaTipoEquipo> = ({
                         </button>
 
                         {estaMenuAbierto && (
-                          <div className={estilos.menuDesplegable} role="menu">
+                          <div
+                            className={`${estilos.menuDesplegable} ${
+                              esUltimasFilas ? estilos.menuDesplegableArriba : ''
+                            }`}
+                            role="menu"
+                          >
                             <button
                               type="button"
                               role="menuitem"
@@ -252,6 +253,7 @@ export const TablaTipoEquipo: React.FC<PropiedadesTablaTipoEquipo> = ({
                                 manejarAccionEliminar(eventoClickOpcion, tipoEquipoItem.id)
                               }
                             >
+                              <Trash2 size={13} style={{ marginRight: 6 }} />
                               Eliminar tipo de equipo
                             </button>
                           </div>

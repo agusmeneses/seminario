@@ -4,17 +4,17 @@
   background-color: var(--color-de-fondo, #040f10);
   border: 1px solid var(--color-secundario, #226d70);
   border-radius: 5px;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   height: fit-content;
+  position: relative;
 }
 
 .envoltorioScroll {
   width: 100%;
-  overflow-x: auto;
+  overflow: visible;
   height: auto;
-  max-height: calc(100vh - 260px);
 }
 
 /* Estilos de la barra de desplazamiento */
@@ -82,7 +82,7 @@
   border-bottom: 1px solid var(--color-secundario, #226d70);
   height: 38px;
   transition: background-color var(--transicion-rapida);
-  cursor: pointer;
+  cursor: default;
 }
 
 .filaDato:last-child {
@@ -167,30 +167,17 @@
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-card);
   padding: var(--espacio-xs);
-  z-index: 10;
+  z-index: 100;
   min-width: 140px;
 }
 
-.opcionMenuEditar {
-  width: 100%;
-  padding: var(--espacio-sm) var(--espacio-md);
-  text-align: left;
-  font-size: 0.8rem;
-  color: #ffffff;
-  border-radius: var(--radio-sm);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  transition: background-color var(--transicion-rapida);
+.menuDesplegableArriba {
+  top: auto;
+  bottom: 100%;
+  margin-bottom: 4px;
 }
 
-.opcionMenuEditar:hover {
-  background-color: rgba(60, 194, 194, 0.15);
-  color: #3cc2c2;
-}
-
+.opcionMenuEditar,
 .opcionMenuEliminar {
   width: 100%;
   padding: var(--espacio-sm) var(--espacio-md);
@@ -206,9 +193,10 @@
   transition: background-color var(--transicion-rapida);
 }
 
+.opcionMenuEditar:hover,
 .opcionMenuEliminar:hover {
-  background-color: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
 }
 
 /* Edición Inline en Filas */

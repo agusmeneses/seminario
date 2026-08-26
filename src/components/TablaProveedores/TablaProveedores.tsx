@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MoreVertical, Truck, AlertCircle, RefreshCw, Check } from 'lucide-react';
+import { MoreVertical, Truck, AlertCircle, RefreshCw, Check, Trash2 } from 'lucide-react';
 import { Proveedor } from '../../types/proveedor';
 import estilos from './TablaProveedores.module.css';
 
@@ -23,7 +23,6 @@ export const TablaProveedores: React.FC<PropiedadesTablaProveedores> = ({
   mensajeError = null,
   alReintentar,
   proveedorSeleccionadoCuit,
-  alSeleccionarProveedor,
   alEliminarProveedor,
   modoBorrado = false,
   idsSeleccionados = [],
@@ -176,11 +175,12 @@ export const TablaProveedores: React.FC<PropiedadesTablaProveedores> = ({
             {!estaCargando &&
               !mensajeError &&
               proveedores.length > 0 &&
-              proveedores.map((proveedorItem) => {
+              proveedores.map((proveedorItem, posicionIndice) => {
                 const estaFilaSeleccionada =
-                  proveedorSeleccionadoCuit === proveedorItem.cuit;
-                const estaFilaMarcadaBorrado = idsSeleccionados.includes(proveedorItem.cuit);
+                  modoBorrado && proveedorSeleccionadoCuit === proveedorItem.cuit;
+                const estaFilaMarcadaBorrado = modoBorrado && idsSeleccionados.includes(proveedorItem.cuit);
                 const estaMenuAbierto = identificadorMenuAbierto === proveedorItem.cuit;
+                const esUltimasFilas = posicionIndice >= proveedores.length - 2 && proveedores.length > 2;
 
                 return (
                   <tr
@@ -191,12 +191,8 @@ export const TablaProveedores: React.FC<PropiedadesTablaProveedores> = ({
                         : ''
                     }`}
                     onClick={() => {
-                      if (modoBorrado) {
-                        if (alAlternarSeleccion) {
-                          alAlternarSeleccion(proveedorItem.cuit);
-                        }
-                      } else if (alSeleccionarProveedor) {
-                        alSeleccionarProveedor(proveedorItem);
+                      if (modoBorrado && alAlternarSeleccion) {
+                        alAlternarSeleccion(proveedorItem.cuit);
                       }
                     }}
                   >
@@ -255,7 +251,12 @@ export const TablaProveedores: React.FC<PropiedadesTablaProveedores> = ({
                         </button>
 
                         {estaMenuAbierto && (
-                          <div className={estilos.menuDesplegable} role="menu">
+                          <div
+                            className={`${estilos.menuDesplegable} ${
+                              esUltimasFilas ? estilos.menuDesplegableArriba : ''
+                            }`}
+                            role="menu"
+                          >
                             <button
                               type="button"
                               role="menuitem"
@@ -264,6 +265,7 @@ export const TablaProveedores: React.FC<PropiedadesTablaProveedores> = ({
                                 manejarAccionEliminar(eventoClickOpcion, proveedorItem.cuit)
                               }
                             >
+                              <Trash2 size={13} style={{ marginRight: 6 }} />
                               Eliminar proveedor
                             </button>
                           </div>
