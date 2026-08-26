@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MoreVertical, Tag, AlertCircle, RefreshCw, Check } from 'lucide-react';
+import { MoreVertical, Tag, AlertCircle, RefreshCw, Check, X, Edit2, Trash2 } from 'lucide-react';
 import { Especialidad } from '../../types/usuario';
 import estilos from './TablaEspecialidades.module.css';
 
@@ -11,6 +11,10 @@ interface PropiedadesTablaEspecialidades {
   especialidadSeleccionadaId?: string | null;
   alSeleccionarEspecialidad?: (especialidadSeleccionada: Especialidad) => void;
   alEliminarEspecialidad?: (idEspecialidad: string) => void;
+  alEditarEspecialidad?: (
+    especialidadOriginal: Especialidad,
+    datosEditados: Partial<Especialidad>
+  ) => Promise<void> | void;
   modoBorrado?: boolean;
   idsSeleccionados?: string[];
   alAlternarSeleccion?: (idEspecialidad: string) => void;
@@ -25,12 +29,25 @@ export const TablaEspecialidades: React.FC<PropiedadesTablaEspecialidades> = ({
   especialidadSeleccionadaId,
   alSeleccionarEspecialidad,
   alEliminarEspecialidad,
+  alEditarEspecialidad,
   modoBorrado = false,
   idsSeleccionados = [],
   alAlternarSeleccion,
   alAlternarSeleccionarTodos,
 }) => {
   const [identificadorMenuAbierto, setIdentificadorMenuAbierto] = useState<string | null>(null);
+
+  // Estado para la edición inline de filas
+  const [idFilaEditando, setIdFilaEditando] = useState<string | null>(null);
+  const [datosEdicion, setDatosEdicion] = useState<{
+    id: string;
+    nombre: string;
+    descripcion: string;
+  }>({
+    id: '',
+    nombre: '',
+    descripcion: '',
+  });
 
   const todosSeleccionados =
     especialidades.length > 0 &&
@@ -39,6 +56,37 @@ export const TablaEspecialidades: React.FC<PropiedadesTablaEspecialidades> = ({
   const manejarAlternarMenu = (eventoClick: React.MouseEvent, idFila: string) => {
     eventoClick.stopPropagation();
     setIdentificadorMenuAbierto((previo) => (previo === idFila ? null : idFila));
+  };
+
+  const manejarIniciarEdicion = (eventoClick: React.MouseEvent, especialidad: Especialidad) => {
+    eventoClick.stopPropagation();
+    setIdentificadorMenuAbierto(null);
+    setIdFilaEditando(especialidad.id);
+    setDatosEdicion({
+      id: especialidad.id,
+      nombre: especialidad.nombre,
+      descripcion: especialidad.descripcion === 'Sin descripción' ? '' : especialidad.descripcion,
+    });
+  };
+
+  const manejarGuardarEdicion = async (
+    eventoClick: React.MouseEvent,
+    especialidadOriginal: Especialidad
+  ) => {
+    eventoClick.stopPropagation();
+    if (alEditarEspecialidad) {
+      await alEditarEspecialidad(especialidadOriginal, {
+        id: datosEdicion.id.trim(),
+        nombre: datosEdicion.nombre.trim(),
+        descripcion: datosEdicion.descripcion.trim(),
+      });
+    }
+    setIdFilaEditando(null);
+  };
+
+  const manejarCancelarEdicion = (eventoClick: React.MouseEvent) => {
+    eventoClick.stopPropagation();
+    setIdFilaEditando(null);
   };
 
   const manejarAccionEliminar = (eventoClick: React.MouseEvent, idEspecialidad: string) => {
@@ -175,16 +223,18 @@ export const TablaEspecialidades: React.FC<PropiedadesTablaEspecialidades> = ({
                   especialidadSeleccionadaId === especialidadItem.id;
                 const estaFilaMarcadaBorrado = idsSeleccionados.includes(especialidadItem.id);
                 const estaMenuAbierto = identificadorMenuAbierto === especialidadItem.id;
+                const estaEditandoFila = idFilaEditando === especialidadItem.id;
 
                 return (
                   <tr
                     key={especialidadItem.id}
                     className={`${estilos.filaDato} ${
-                      estaFilaSeleccionada || estaFilaMarcadaBorrado
+                      estaFilaSeleccionada || estaFilaMarcadaBorrado || estaEditandoFila
                         ? estilos.filaSeleccionada
                         : ''
                     }`}
                     onClick={() => {
+                      if (estaEditandoFila) return;
                       if (modoBorrado) {
                         if (alAlternarSeleccion) {
                           alAlternarSeleccion(especialidadItem.id);
@@ -219,44 +269,117 @@ export const TablaEspecialidades: React.FC<PropiedadesTablaEspecialidades> = ({
                         </div>
                       </td>
                     )}
+                    {/* Celda ID */}
                     <td className={`${estilos.celdaDato} ${estilos.celdaId}`}>
-                      {especialidadItem.id}
-                    </td>
-                    <td className={`${estilos.celdaDato} ${estilos.celdaNombre}`}>
-                      {especialidadItem.nombre}
-                    </td>
-                    <td className={`${estilos.celdaDato} ${estilos.celdaDescripcion}`}>
-                      {especialidadItem.descripcion || '-'}
-                    </td>
-                    <td className={`${estilos.celdaDato} ${estilos.celdaAcciones}`}>
-                      <div className={estilos.posicionadorMenu}>
-                        <button
-                          type="button"
-                          className={estilos.botonMenuAcciones}
-                          aria-label={`Acciones para ${especialidadItem.nombre}`}
-                          aria-expanded={estaMenuAbierto}
-                          onClick={(eventoClickBoton) =>
-                            manejarAlternarMenu(eventoClickBoton, especialidadItem.id)
+                      {estaEditandoFila ? (
+                        <input
+                          type="text"
+                          className={estilos.inputEditarInline}
+                          value={datosEdicion.id}
+                          onChange={(e) =>
+                            setDatosEdicion((prev) => ({ ...prev, id: e.target.value }))
                           }
-                        >
-                          <MoreVertical size={16} />
-                        </button>
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      ) : (
+                        especialidadItem.id
+                      )}
+                    </td>
+                    {/* Celda Nombre */}
+                    <td className={`${estilos.celdaDato} ${estilos.celdaNombre}`}>
+                      {estaEditandoFila ? (
+                        <input
+                          type="text"
+                          className={estilos.inputEditarInline}
+                          value={datosEdicion.nombre}
+                          onChange={(e) =>
+                            setDatosEdicion((prev) => ({ ...prev, nombre: e.target.value }))
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      ) : (
+                        especialidadItem.nombre
+                      )}
+                    </td>
+                    {/* Celda Descripción */}
+                    <td className={`${estilos.celdaDato} ${estilos.celdaDescripcion}`}>
+                      {estaEditandoFila ? (
+                        <input
+                          type="text"
+                          className={estilos.inputEditarInline}
+                          value={datosEdicion.descripcion}
+                          onChange={(e) =>
+                            setDatosEdicion((prev) => ({ ...prev, descripcion: e.target.value }))
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      ) : (
+                        especialidadItem.descripcion || '-'
+                      )}
+                    </td>
+                    {/* Celda Acciones */}
+                    <td className={`${estilos.celdaDato} ${estilos.celdaAcciones}`}>
+                      {estaEditandoFila ? (
+                        <div className={estilos.contenedorAccionesEdicion}>
+                          <button
+                            type="button"
+                            className={estilos.botonGuardarFila}
+                            title="Guardar cambios"
+                            onClick={(e) => manejarGuardarEdicion(e, especialidadItem)}
+                          >
+                            <Check size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className={estilos.botonCancelarFila}
+                            title="Cancelar edición"
+                            onClick={manejarCancelarEdicion}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className={estilos.posicionadorMenu}>
+                          <button
+                            type="button"
+                            className={estilos.botonMenuAcciones}
+                            aria-label={`Acciones para ${especialidadItem.nombre}`}
+                            aria-expanded={estaMenuAbierto}
+                            onClick={(eventoClickBoton) =>
+                              manejarAlternarMenu(eventoClickBoton, especialidadItem.id)
+                            }
+                          >
+                            <MoreVertical size={16} />
+                          </button>
 
-                        {estaMenuAbierto && (
-                          <div className={estilos.menuDesplegable} role="menu">
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className={estilos.opcionMenuEliminar}
-                              onClick={(eventoClickOpcion) =>
-                                manejarAccionEliminar(eventoClickOpcion, especialidadItem.id)
-                              }
-                            >
-                              Eliminar especialidad
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                          {estaMenuAbierto && (
+                            <div className={estilos.menuDesplegable} role="menu">
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className={estilos.opcionMenuEliminar}
+                                onClick={(eventoClickOpcion) =>
+                                  manejarAccionEliminar(eventoClickOpcion, especialidadItem.id)
+                                }
+                              >
+                                <Trash2 size={13} style={{ marginRight: 6 }} />
+                                Eliminar especialidad
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className={estilos.opcionMenuEditar}
+                                onClick={(eventoClickOpcion) =>
+                                  manejarIniciarEdicion(eventoClickOpcion, especialidadItem)
+                                }
+                              >
+                                <Edit2 size={13} style={{ marginRight: 6 }} />
+                                Editar especialidad
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );

@@ -391,17 +391,6 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                               <button
                                 type="button"
                                 role="menuitem"
-                                className={estilos.opcionMenuEditar}
-                                onClick={(eventoClickOpcion) =>
-                                  manejarIniciarEdicion(eventoClickOpcion, usuarioElemento)
-                                }
-                              >
-                                <Edit2 size={13} style={{ marginRight: 6 }} />
-                                Editar usuario
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
                                 className={estilos.opcionMenuEliminar}
                                 onClick={(eventoClickOpcion) =>
                                   manejarAccionEliminar(eventoClickOpcion, usuarioElemento.id)
@@ -409,6 +398,17 @@ export const TablaUsuarios: React.FC<PropiedadesTablaUsuarios> = ({
                               >
                                 <Trash2 size={13} style={{ marginRight: 6 }} />
                                 Eliminar usuario
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className={estilos.opcionMenuEditar}
+                                onClick={(eventoClickOpcion) =>
+                                  manejarIniciarEdicion(eventoClickOpcion, usuarioElemento)
+                                }
+                              >
+                                <Edit2 size={13} style={{ marginRight: 6 }} />
+                                Editar usuario
                               </button>
                             </div>
                           )}

@@ -171,26 +171,7 @@
   min-width: 140px;
 }
 
-.opcionMenuEditar {
-  width: 100%;
-  padding: var(--espacio-sm) var(--espacio-md);
-  text-align: left;
-  font-size: 0.8rem;
-  color: #ffffff;
-  border-radius: var(--radio-sm);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  transition: background-color var(--transicion-rapida);
-}
-
-.opcionMenuEditar:hover {
-  background-color: rgba(60, 194, 194, 0.15);
-  color: #3cc2c2;
-}
-
+.opcionMenuEditar,
 .opcionMenuEliminar {
   width: 100%;
   padding: var(--espacio-sm) var(--espacio-md);
@@ -206,9 +187,10 @@
   transition: background-color var(--transicion-rapida);
 }
 
+.opcionMenuEditar:hover,
 .opcionMenuEliminar:hover {
-  background-color: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
 }
 
 /* Edición Inline en Filas */
