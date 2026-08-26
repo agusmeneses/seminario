@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Sidebar, TipoSeccionSidebar } from '../Sidebar/Sidebar';
 import { HeaderSeccion } from '../HeaderSeccion/HeaderSeccion';
 import { TarjetasMetricas } from '../TarjetasMetricas/TarjetasMetricas';
@@ -6,8 +6,16 @@ import { BarraFiltros } from '../BarraFiltros/BarraFiltros';
 import { TablaUsuarios } from '../TablaUsuarios/TablaUsuarios';
 import { ModalNuevoUsuario } from '../ModalNuevoUsuario/ModalNuevoUsuario';
 import { ModalNuevaEspecialidad } from '../ModalNuevaEspecialidad/ModalNuevaEspecialidad';
+import { supabaseCliente } from '../../lib/supabaseCliente';
+import {
+  AdminTabla,
+  TecnicoTabla,
+  UsuarioAutorizadoTabla,
+  EmpresaTabla,
+} from '../../types/database';
 import {
   Usuario,
+  RolUsuario,
   TipoFiltroRol,
   FormularioNuevoUsuario,
   FormularioNuevaEspecialidad,
@@ -15,91 +23,138 @@ import {
 } from '../../types/usuario';
 import estilos from './VistaUsuarios.module.css';
 
-// Datos iniciales de demostración según el diseño de Figma
-const usuariosIniciales: Usuario[] = [
-  {
-    id: '1',
-    legajo: '26779',
-    nombre: 'Maria Fernanda Sosa',
-    tipo: 'Administrador',
-    correo: 'mariafernandasosa@empresa.com',
-    telefono: '3794056344',
-  },
-  {
-    id: '2',
-    legajo: '26780',
-    nombre: 'Carlos Eduardo Benítez',
-    tipo: 'Administrador',
-    correo: 'carlos.benitez@empresa.com',
-    telefono: '3794112233',
-  },
-  {
-    id: '3',
-    legajo: '26781',
-    nombre: 'Luciana Gómez',
-    tipo: 'Técnico',
-    correo: 'luciana.gomez@empresa.com',
-    telefono: '3794334455',
-  },
-  {
-    id: '4',
-    legajo: '26782',
-    nombre: 'Juan Pablo Morales',
-    tipo: 'Técnico',
-    correo: 'juan.morales@empresa.com',
-    telefono: '3794556677',
-  },
-  {
-    id: '5',
-    legajo: '26783',
-    nombre: 'Valeria Soledad Rivas',
-    tipo: 'Técnico',
-    correo: 'valeria.rivas@empresa.com',
-    telefono: '3794778899',
-  },
-  {
-    id: '6',
-    legajo: '26784',
-    nombre: 'Martín Alejandro Romero',
-    tipo: 'Usuario autorizado',
-    correo: 'martin.romero@empresa.com',
-    telefono: '3794990011',
-  },
-  {
-    id: '7',
-    legajo: '26785',
-    nombre: 'Camila Belén Álvarez',
-    tipo: 'Usuario autorizado',
-    correo: 'camila.alvarez@empresa.com',
-    telefono: '3794223344',
-  },
-  {
-    id: '8',
-    legajo: '26786',
-    nombre: 'Federico Daniel Paz',
-    tipo: 'Usuario autorizado',
-    correo: 'federico.paz@empresa.com',
-    telefono: '3794667788',
-  },
-];
+// CUIT por defecto en caso de no existir registros en la tabla Empresa
+const CUIT_EMPRESA_POR_DEFECTO = 20123456789;
 
 export const VistaUsuarios: React.FC = () => {
-  // Estado principal de navegación
+  // Estado para la sección activa de la barra lateral
   const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('usuarios');
 
-  // Estados de gestión de usuarios
-  const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>(usuariosIniciales);
+  // Estados de datos obtenidos de Supabase
+  const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
   const [usuarioSeleccionado, setUsuarioSeleccionado] = useState<Usuario | null>(null);
+  const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(CUIT_EMPRESA_POR_DEFECTO);
 
-  // Estados de filtros
+  // Estados de control de interfaz de usuario
+  const [estaCargando, setEstaCargando] = useState<boolean>(true);
+  const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
+  const [mensajeError, setMensajeError] = useState<string | null>(null);
+
+  // Estados para búsqueda y filtrado por rol
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
   const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>('Todos');
 
-  // Estados de visibilidad de modales
+  // Estados de visibilidad de las ventanas modales
   const [modalUsuarioAbierto, setModalUsuarioAbierto] = useState<boolean>(false);
   const [modalEspecialidadAbierto, setModalEspecialidadAbierto] = useState<boolean>(false);
 
-  // Cálculo dinámico de métricas estadísticas
+  // Función para obtener la lista unificada de usuarios desde las tablas de Supabase
+  const cargarUsuariosDesdeSupabase = useCallback(async () => {
+    setEstaCargando(true);
+    setMensajeError(null);
+
+    try {
+      // Consulta concurrente a las tres tablas de roles y la tabla de Empresa
+      const [
+        respuestaAdministradores,
+        respuestaTecnicos,
+        respuestaAutorizados,
+        respuestaEmpresas,
+      ] = await Promise.all([
+        supabaseCliente.from('Admin').select('*'),
+        supabaseCliente.from('Tecnico').select('*'),
+        supabaseCliente.from('Usuario_Autorizado').select('*'),
+        supabaseCliente.from('Empresa').select('*').limit(1),
+      ]);
+
+      // Verificación de errores en las consultas
+      if (respuestaAdministradores.error) {
+        throw new Error(
+          `Error al consultar tabla Admin: ${respuestaAdministradores.error.message}`
+        );
+      }
+      if (respuestaTecnicos.error) {
+        throw new Error(
+          `Error al consultar tabla Tecnico: ${respuestaTecnicos.error.message}`
+        );
+      }
+      if (respuestaAutorizados.error) {
+        throw new Error(
+          `Error al consultar tabla Usuario_Autorizado: ${respuestaAutorizados.error.message}`
+        );
+      }
+
+      // Asignación del CUIT de la empresa si existe en la base de datos
+      const listaEmpresasObtenidas = (respuestaEmpresas.data as EmpresaTabla[]) || [];
+      if (listaEmpresasObtenidas.length > 0 && listaEmpresasObtenidas[0].EMP_CUIT) {
+        setCuitEmpresaActual(listaEmpresasObtenidas[0].EMP_CUIT);
+      }
+
+      // Mapeo y transformación de registros de Administradores
+      const administradoresMapeados: Usuario[] = (
+        (respuestaAdministradores.data as AdminTabla[]) || []
+      ).map((registroAdmin) => ({
+        id: `admin-${registroAdmin.ADM_LEG}-${registroAdmin.EMP_CUIT}`,
+        legajo: String(registroAdmin.ADM_LEG),
+        nombre: registroAdmin.ADM_nya,
+        tipo: 'Administrador' as RolUsuario,
+        correo: registroAdmin.ADM_correo,
+        telefono: registroAdmin.ADM_telefono || 'Sin teléfono',
+        cuitEmpresa: registroAdmin.EMP_CUIT,
+      }));
+
+      // Mapeo y transformación de registros de Técnicos
+      const tecnicosMapeados: Usuario[] = (
+        (respuestaTecnicos.data as TecnicoTabla[]) || []
+      ).map((registroTecnico) => ({
+        id: `tecnico-${registroTecnico.TEC_LEG}-${registroTecnico.EMP_CUIT}`,
+        legajo: String(registroTecnico.TEC_LEG),
+        nombre: registroTecnico.TEC_nya,
+        tipo: 'Técnico' as RolUsuario,
+        correo: registroTecnico.TEC_correo,
+        telefono: registroTecnico.TEC_telefono || 'Sin teléfono',
+        cuitEmpresa: registroTecnico.EMP_CUIT,
+      }));
+
+      // Mapeo y transformación de registros de Usuarios Autorizados
+      const autorizadosMapeados: Usuario[] = (
+        (respuestaAutorizados.data as UsuarioAutorizadoTabla[]) || []
+      ).map((registroAutorizado) => ({
+        id: `autorizado-${registroAutorizado.USRAUT_LEG}-${registroAutorizado.EMP_CUIT}`,
+        legajo: String(registroAutorizado.USRAUT_LEG),
+        nombre: registroAutorizado.USRAUT_nya,
+        tipo: 'Usuario autorizado' as RolUsuario,
+        correo: registroAutorizado.USRAUT_correo,
+        telefono: registroAutorizado.USRAUT_telefono || 'Sin teléfono',
+        cuitEmpresa: registroAutorizado.EMP_CUIT,
+      }));
+
+      // Combinación y ordenamiento de todos los usuarios
+      const todosLosUsuarios: Usuario[] = [
+        ...administradoresMapeados,
+        ...tecnicosMapeados,
+        ...autorizadosMapeados,
+      ];
+
+      setListaUsuarios(todosLosUsuarios);
+    } catch (errorCapturado: unknown) {
+      const descripcionError =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : 'Ocurrió un error inesperado al conectar con Supabase.';
+      console.error('Error al cargar datos desde Supabase:', descripcionError);
+      setMensajeError(descripcionError);
+    } finally {
+      setEstaCargando(false);
+    }
+  }, []);
+
+  // Carga inicial de datos al montar el componente
+  useEffect(() => {
+    cargarUsuariosDesdeSupabase();
+  }, [cargarUsuariosDesdeSupabase]);
+
+  // Cálculo dinámico de métricas basado en los usuarios reales en memoria
   const metricas: MetricasUsuarios = useMemo(() => {
     const administradores = listaUsuarios.filter(
       (usuarioActual) => usuarioActual.tipo === 'Administrador'
@@ -119,7 +174,7 @@ export const VistaUsuarios: React.FC = () => {
     };
   }, [listaUsuarios]);
 
-  // Filtrado de usuarios según búsqueda y rol seleccionado
+  // Filtrado de usuarios según el texto de búsqueda y el rol seleccionado
   const usuariosFiltrados = useMemo(() => {
     return listaUsuarios.filter((usuarioActual) => {
       const coincideRol =
@@ -137,34 +192,153 @@ export const VistaUsuarios: React.FC = () => {
     });
   }, [listaUsuarios, filtroRol, terminoBusqueda]);
 
-  // Manejador para agregar un nuevo usuario
-  const manejarCrearUsuario = (nuevoUsuario: FormularioNuevoUsuario) => {
-    const usuarioCreado: Usuario = {
-      id: Date.now().toString(),
-      ...nuevoUsuario,
-    };
-    setListaUsuarios((usuariosAnteriores) => [usuarioCreado, ...usuariosAnteriores]);
-  };
+  // Inserción de un nuevo usuario en la tabla correspondiente de Supabase
+  const manejarCrearUsuario = async (nuevoUsuario: FormularioNuevoUsuario) => {
+    setEstaGuardando(true);
+    try {
+      const legajoNumerico = Number(nuevoUsuario.legajo);
+      const cuitDestino = cuitEmpresaActual;
 
-  // Manejador para agregar una nueva especialidad
-  const manejarCrearEspecialidad = (datosEspecialidad: FormularioNuevaEspecialidad) => {
-    console.info('Nueva especialidad registrada con éxito:', datosEspecialidad);
-  };
+      if (nuevoUsuario.tipo === 'Administrador') {
+        const { error: errorInsercion } = await supabaseCliente
+          .from('Admin')
+          .insert([
+            {
+              ADM_LEG: legajoNumerico,
+              EMP_CUIT: cuitDestino,
+              ADM_nya: nuevoUsuario.nombre,
+              ADM_correo: nuevoUsuario.correo,
+              ADM_telefono: nuevoUsuario.telefono || null,
+            },
+          ]);
 
-  // Manejador para eliminar usuario por ID
-  const manejarEliminarUsuario = (idUsuarioEliminar: string) => {
-    setListaUsuarios((usuariosAnteriores) =>
-      usuariosAnteriores.filter((usuarioActual) => usuarioActual.id !== idUsuarioEliminar)
-    );
-    if (usuarioSeleccionado?.id === idUsuarioEliminar) {
-      setUsuarioSeleccionado(null);
+        if (errorInsercion) {
+          throw new Error(`Error al insertar Administrador: ${errorInsercion.message}`);
+        }
+      } else if (nuevoUsuario.tipo === 'Técnico') {
+        const { error: errorInsercion } = await supabaseCliente
+          .from('Tecnico')
+          .insert([
+            {
+              TEC_LEG: legajoNumerico,
+              EMP_CUIT: cuitDestino,
+              TEC_nya: nuevoUsuario.nombre,
+              TEC_correo: nuevoUsuario.correo,
+              TEC_telefono: nuevoUsuario.telefono || null,
+              TEC_estaDisponible: true,
+            },
+          ]);
+
+        if (errorInsercion) {
+          throw new Error(`Error al insertar Técnico: ${errorInsercion.message}`);
+        }
+      } else {
+        const { error: errorInsercion } = await supabaseCliente
+          .from('Usuario_Autorizado')
+          .insert([
+            {
+              USRAUT_LEG: legajoNumerico,
+              EMP_CUIT: cuitDestino,
+              USRAUT_nya: nuevoUsuario.nombre,
+              USRAUT_correo: nuevoUsuario.correo,
+              USRAUT_telefono: nuevoUsuario.telefono || null,
+            },
+          ]);
+
+        if (errorInsercion) {
+          throw new Error(`Error al insertar Usuario Autorizado: ${errorInsercion.message}`);
+        }
+      }
+
+      // Recarga automática de la lista desde la base de datos
+      await cargarUsuariosDesdeSupabase();
+    } catch (errorCapturado: unknown) {
+      const descripcionError =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : 'Error al registrar el nuevo usuario en Supabase.';
+      console.error(descripcionError);
+      alert(descripcionError);
+    } finally {
+      setEstaGuardando(false);
     }
   };
 
-  // Manejador para borrar el usuario actualmente seleccionado
-  const manejarBorrarSeleccionado = () => {
+  // Creación de especialidad (reservado para futura integración)
+  const manejarCrearEspecialidad = (datosEspecialidad: FormularioNuevaEspecialidad) => {
+    console.info('Nueva especialidad registrada:', datosEspecialidad);
+  };
+
+  // Eliminación física del registro en la tabla correspondiente de Supabase
+  const manejarEliminarUsuario = async (identificadorUsuarioEliminar: string) => {
+    const usuarioObjetivo = listaUsuarios.find(
+      (usuarioActual) => usuarioActual.id === identificadorUsuarioEliminar
+    );
+
+    if (!usuarioObjetivo) {
+      return;
+    }
+
+    try {
+      const legajoNumerico = Number(usuarioObjetivo.legajo);
+      const cuitEmpresaObjetivo = usuarioObjetivo.cuitEmpresa || cuitEmpresaActual;
+
+      if (usuarioObjetivo.tipo === 'Administrador') {
+        const { error: errorEliminacion } = await supabaseCliente
+          .from('Admin')
+          .delete()
+          .eq('ADM_LEG', legajoNumerico)
+          .eq('EMP_CUIT', cuitEmpresaObjetivo);
+
+        if (errorEliminacion) {
+          throw new Error(`Error al eliminar Administrador: ${errorEliminacion.message}`);
+        }
+      } else if (usuarioObjetivo.tipo === 'Técnico') {
+        const { error: errorEliminacion } = await supabaseCliente
+          .from('Tecnico')
+          .delete()
+          .eq('TEC_LEG', legajoNumerico)
+          .eq('EMP_CUIT', cuitEmpresaObjetivo);
+
+        if (errorEliminacion) {
+          throw new Error(`Error al eliminar Técnico: ${errorEliminacion.message}`);
+        }
+      } else {
+        const { error: errorEliminacion } = await supabaseCliente
+          .from('Usuario_Autorizado')
+          .delete()
+          .eq('USRAUT_LEG', legajoNumerico)
+          .eq('EMP_CUIT', cuitEmpresaObjetivo);
+
+        if (errorEliminacion) {
+          throw new Error(`Error al eliminar Usuario Autorizado: ${errorEliminacion.message}`);
+        }
+      }
+
+      // Actualización inmediata del estado local
+      setListaUsuarios((usuariosPrevios) =>
+        usuariosPrevios.filter(
+          (usuarioActual) => usuarioActual.id !== identificadorUsuarioEliminar
+        )
+      );
+
+      if (usuarioSeleccionado?.id === identificadorUsuarioEliminar) {
+        setUsuarioSeleccionado(null);
+      }
+    } catch (errorCapturado: unknown) {
+      const descripcionError =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : 'Error al eliminar el usuario de Supabase.';
+      console.error(descripcionError);
+      alert(descripcionError);
+    }
+  };
+
+  // Eliminación del usuario actualmente seleccionado en la fila
+  const manejarBorrarSeleccionado = async () => {
     if (usuarioSeleccionado) {
-      manejarEliminarUsuario(usuarioSeleccionado.id);
+      await manejarEliminarUsuario(usuarioSeleccionado.id);
     }
   };
 
@@ -190,7 +364,7 @@ export const VistaUsuarios: React.FC = () => {
             deshabilitarBorrar={!usuarioSeleccionado}
           />
 
-          {/* Cuadrícula de tarjetas métricas */}
+          {/* Cuadrícula de tarjetas métricas dinámicas */}
           <TarjetasMetricas metricas={metricas} />
 
           {/* Barra de búsqueda y selector de rol */}
@@ -201,9 +375,12 @@ export const VistaUsuarios: React.FC = () => {
             alCambiarFiltroRol={(nuevoRol) => setFiltroRol(nuevoRol)}
           />
 
-          {/* Tabla de visualización de usuarios */}
+          {/* Tabla conectada a Supabase con estados visuales */}
           <TablaUsuarios
             usuarios={usuariosFiltrados}
+            estaCargando={estaCargando}
+            mensajeError={mensajeError}
+            alReintentar={cargarUsuariosDesdeSupabase}
             usuarioSeleccionadoId={usuarioSeleccionado?.id}
             alSeleccionarUsuario={(usuarioClickeado) => {
               setUsuarioSeleccionado((usuarioPrevio) =>
@@ -215,9 +392,10 @@ export const VistaUsuarios: React.FC = () => {
         </div>
       </main>
 
-      {/* Modal para crear nuevo usuario */}
+      {/* Modal para crear nuevo usuario en la base de datos */}
       <ModalNuevoUsuario
         estaAbierto={modalUsuarioAbierto}
+        estaGuardando={estaGuardando}
         alCerrar={() => setModalUsuarioAbierto(false)}
         alGuardarUsuario={manejarCrearUsuario}
       />

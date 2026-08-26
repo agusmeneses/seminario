@@ -139,6 +139,9 @@
   align-items: center;
   justify-content: center;
   transition: all var(--transicion-rapida);
+  background: transparent;
+  border: none;
+  cursor: pointer;
 }
 
 .botonMenuAcciones:hover {
@@ -167,11 +170,107 @@
   font-size: 0.8rem;
   color: var(--color-texto-error);
   border-radius: var(--radio-sm);
+  background: transparent;
+  border: none;
+  cursor: pointer;
   transition: background-color var(--transicion-rapida);
 }
 
 .opcionMenuEliminar:hover {
   background-color: rgba(239, 68, 68, 0.15);
+}
+
+/* Estado de carga */
+.celdaCarga {
+  padding: var(--espacio-4xl) var(--espacio-xl);
+  text-align: center;
+}
+
+.contenedorCarga {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-md);
+}
+
+.spinnerCarga {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(45, 122, 122, 0.2);
+  border-top-color: var(--color-primario);
+  border-radius: 50%;
+  animation: animacionGiro 0.8s linear infinite;
+}
+
+.textoCarga {
+  color: var(--color-texto-principal);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.subtextoCarga {
+  color: var(--color-texto-atenuado);
+  font-size: 0.85rem;
+}
+
+@keyframes animacionGiro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Estado de error */
+.celdaError {
+  padding: var(--espacio-4xl) var(--espacio-xl);
+  text-align: center;
+}
+
+.contenedorError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-sm);
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.iconoError {
+  color: var(--color-texto-error);
+}
+
+.textoError {
+  color: var(--color-texto-error);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.descripcionError {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.botonReintentar {
+  margin-top: var(--espacio-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-xs);
+  padding: var(--espacio-sm) var(--espacio-lg);
+  background-color: rgba(45, 122, 122, 0.25);
+  border: 1px solid var(--color-primario);
+  color: var(--color-primario);
+  border-radius: var(--radio-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonReintentar:hover {
+  background-color: var(--color-primario);
+  color: #060f11;
 }
 
 /* Estado vacío */
