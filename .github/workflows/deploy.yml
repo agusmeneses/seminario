@@ -6,9 +6,7 @@ on:
       - main
   workflow_dispatch:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+# Sin bloque de concurrency: cada push a main dispara su propio run de forma independiente
 
 jobs:
   deploy-to-vercel:
