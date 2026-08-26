@@ -103,16 +103,14 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
   const manejarCrearProveedor = async (nuevoProveedor: FormularioNuevoProveedor) => {
     setEstaGuardando(true);
     try {
+      const cuitNumerico = Number(nuevoProveedor.cuit.trim());
       const objetoInsert: ProveedorInsercion = {
+        PROV_CUIT: cuitNumerico,
         PROV_nombre: nuevoProveedor.nombre.trim(),
         PROV_correo: nuevoProveedor.correo.trim(),
         PROV_telefono: nuevoProveedor.telefono.trim() || null,
         PROV_direccion: nuevoProveedor.direccion.trim() || null,
       };
-
-      if (nuevoProveedor.cuit.trim()) {
-        objetoInsert.PROV_CUIT = Number(nuevoProveedor.cuit.trim());
-      }
 
       const { error: errorInsercion } = await supabaseCliente
         .from('Proveedor')
