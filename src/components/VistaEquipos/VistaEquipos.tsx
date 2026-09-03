@@ -4,6 +4,7 @@ import { Sidebar, TipoSeccionSidebar } from '../Sidebar/Sidebar';
 import { HeaderSeccion } from '../HeaderSeccion/HeaderSeccion';
 import { TablaEquipos } from '../TablaEquipos/TablaEquipos';
 import { ModalNuevoEquipo } from '../ModalNuevoEquipo/ModalNuevoEquipo';
+import { ModalEditarEquipo } from '../ModalEditarEquipo/ModalEditarEquipo';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { EquipoTabla, TipoEquipoTabla, ProveedorTabla, UbicacionTabla } from '../../types/database';
 import { Equipo, FormularioNuevoEquipo } from '../../types/equipo';
@@ -33,6 +34,10 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+
+  // Modal de edición de equipos
+  const [modalEditarAbierto, setModalEditarAbierto] = useState<boolean>(false);
+  const [equipoAEditar, setEquipoAEditar] = useState<Equipo | null>(null);
 
   const [modoBorrado, setModoBorrado] = useState<boolean>(false);
   const [idsSeleccionados, setIdsSeleccionados] = useState<number[]>([]);
@@ -146,6 +151,43 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
       await cargarDatos();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al registrar el equipo.';
+      console.error(msg);
+      alert(msg);
+    } finally {
+      setEstaGuardando(false);
+    }
+  };
+
+  const manejarAbrirModalEditar = (equipo: Equipo) => {
+    setEquipoAEditar(equipo);
+    setModalEditarAbierto(true);
+  };
+
+  const manejarGuardarEdicionEquipo = async (id: number, datos: FormularioNuevoEquipo) => {
+    setEstaGuardando(true);
+    try {
+      const { error } = await supabaseCliente
+        .from('Equipo')
+        .update({
+          EQP_nombre: datos.nombre.trim(),
+          EQP_modelo: datos.modelo.trim(),
+          EQP_marca: datos.marca.trim() || null,
+          TEQ_ID: Number(datos.teqId),
+          PROV_CUIT: Number(datos.provCuit),
+          UBI_ID: Number(datos.ubiId),
+          EQP_fecha_compra: datos.fechaCompra,
+          EQP_fecha_venc_garantia: datos.fechaVencGarantia || null,
+          EQP_validez_garantia: datos.validezGarantia,
+          EQP_tipo_garantia: datos.tipoGarantia ? Number(datos.tipoGarantia) : 1,
+        })
+        .eq('EQP_ID', id);
+
+      if (error) throw new Error(`Error al actualizar equipo: ${error.message}`);
+      await cargarDatos();
+      setModalEditarAbierto(false);
+      setEquipoAEditar(null);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error al actualizar el equipo.';
       console.error(msg);
       alert(msg);
     } finally {
@@ -267,6 +309,7 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
             mensajeError={mensajeError}
             alReintentar={cargarDatos}
             alEliminarEquipo={manejarEliminarEquipo}
+            alEditarEquipo={manejarAbrirModalEditar}
             modoBorrado={modoBorrado}
             idsSeleccionados={idsSeleccionados}
             alAlternarSeleccion={manejarAlternarSeleccion}
@@ -280,6 +323,20 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
         estaGuardando={estaGuardando}
         alCerrar={() => setModalAbierto(false)}
         alGuardarEquipo={manejarCrearEquipo}
+        tiposEquipo={tiposEquipo}
+        proveedores={proveedores}
+        ubicaciones={ubicaciones}
+      />
+
+      <ModalEditarEquipo
+        estaAbierto={modalEditarAbierto}
+        estaGuardando={estaGuardando}
+        equipo={equipoAEditar}
+        alCerrar={() => {
+          setModalEditarAbierto(false);
+          setEquipoAEditar(null);
+        }}
+        alGuardarCambios={manejarGuardarEdicionEquipo}
         tiposEquipo={tiposEquipo}
         proveedores={proveedores}
         ubicaciones={ubicaciones}

@@ -1,5 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
-import { MoreVertical, Layers, AlertCircle, RefreshCw, Check, Trash2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { MoreVertical, Layers, AlertCircle, RefreshCw, Check, Trash2, Edit2 } from 'lucide-react';
 import { Equipo } from '../../types/equipo';
 import { TipoEquipo } from '../../types/tipoEquipo';
 import { Proveedor } from '../../types/proveedor';
@@ -15,6 +15,7 @@ interface PropiedadesTablaEquipos {
   mensajeError?: string | null;
   alReintentar?: () => void;
   alEliminarEquipo?: (idEquipo: number) => void;
+  alEditarEquipo?: (equipo: Equipo) => void;
   modoBorrado?: boolean;
   idsSeleccionados?: number[];
   alAlternarSeleccion?: (idEquipo: number) => void;
@@ -30,6 +31,7 @@ export const TablaEquipos: React.FC<PropiedadesTablaEquipos> = ({
   mensajeError = null,
   alReintentar,
   alEliminarEquipo,
+  alEditarEquipo,
   modoBorrado = false,
   idsSeleccionados = [],
   alAlternarSeleccion,
@@ -61,6 +63,14 @@ export const TablaEquipos: React.FC<PropiedadesTablaEquipos> = ({
   const manejarAlternarMenu = (e: React.MouseEvent, idFila: number) => {
     e.stopPropagation();
     setIdentificadorMenuAbierto((prev) => (prev === idFila ? null : idFila));
+  };
+
+  const manejarAccionEditar = (e: React.MouseEvent, item: Equipo) => {
+    e.stopPropagation();
+    setIdentificadorMenuAbierto(null);
+    if (alEditarEquipo) {
+      alEditarEquipo(item);
+    }
   };
 
   const manejarAccionEliminar = (e: React.MouseEvent, idEquipo: number) => {
@@ -209,6 +219,15 @@ export const TablaEquipos: React.FC<PropiedadesTablaEquipos> = ({
                             className={`${estilos.menuDesplegable} ${esUltimas ? estilos.menuDesplegableArriba : ''}`}
                             role="menu"
                           >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className={estilos.opcionMenuEditar}
+                              onClick={(e) => manejarAccionEditar(e, item)}
+                            >
+                              <Edit2 size={13} style={{ marginRight: 6 }} />
+                              Editar equipo
+                            </button>
                             <button
                               type="button"
                               role="menuitem"

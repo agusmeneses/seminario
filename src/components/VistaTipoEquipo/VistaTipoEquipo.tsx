@@ -4,6 +4,7 @@ import { Sidebar, TipoSeccionSidebar } from '../Sidebar/Sidebar';
 import { HeaderSeccion } from '../HeaderSeccion/HeaderSeccion';
 import { TablaTipoEquipo } from '../TablaTipoEquipo/TablaTipoEquipo';
 import { ModalNuevoTipoEquipo } from '../ModalNuevoTipoEquipo/ModalNuevoTipoEquipo';
+import { ModalEditarTipoEquipo } from '../ModalEditarTipoEquipo/ModalEditarTipoEquipo';
 import { ModalConfirmacion } from '../ModalConfirmacion/ModalConfirmacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { TipoEquipoTabla } from '../../types/database';
@@ -35,6 +36,10 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
 
   // Modal de creación
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+
+  // Modal de edición (HU-17)
+  const [modalEditarAbierto, setModalEditarAbierto] = useState<boolean>(false);
+  const [tipoEquipoAEditar, setTipoEquipoAEditar] = useState<TipoEquipo | null>(null);
 
   // Alerta de confirmación para edición con equipos asociados (Escenario 2)
   const [alertaConfirmacionAbierta, setAlertaConfirmacionAbierta] = useState<boolean>(false);
@@ -174,17 +179,23 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
     }
   };
 
-  // Manejador invocado al editar un tipo de equipo
-  const manejarEditarTipoEquipo = async (
-    tipoOriginal: TipoEquipo,
-    datosEditados: { nombre: string; descripcion: string }
+  // Abre el modal de edición para el tipo de equipo seleccionado
+  const manejarAbrirModalEditar = (tipo: TipoEquipo) => {
+    setTipoEquipoAEditar(tipo);
+    setModalEditarAbierto(true);
+  };
+
+  // Manejador invocado desde el modal al confirmar guardar cambios
+  const manejarGuardarEdicionModal = async (
+    id: number,
+    datosEditados: FormularioNuevoTipoEquipo
   ) => {
     try {
       // Escenario 2: Consultar si existen equipos asociados a este tipo
       const { count, error } = await supabaseCliente
         .from('Equipo')
         .select('EQP_ID', { count: 'exact', head: true })
-        .eq('TEQ_ID', tipoOriginal.id);
+        .eq('TEQ_ID', id);
 
       if (error) {
         console.warn('Advertencia al consultar tabla Equipo:', error.message);
@@ -192,10 +203,11 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
 
       const cantidadAsociados = count ?? 0;
 
-      // Si tiene equipos asociados, despliega la alerta y el usuario debe elegir si confirmar o cancelar
+      // Si tiene equipos asociados, cierra el modal de edición y despliega la alerta
       if (cantidadAsociados > 0) {
+        setModalEditarAbierto(false);
         setEdicionPendiente({
-          id: tipoOriginal.id,
+          id,
           datos: datosEditados,
           equiposAfectados: cantidadAsociados,
         });
@@ -204,7 +216,9 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
       }
 
       // Escenario 1: Sin equipos asociados, el cambio aplica directamente
-      await ejecutarModificacionTipoEquipo(tipoOriginal.id, datosEditados);
+      await ejecutarModificacionTipoEquipo(id, datosEditados);
+      setModalEditarAbierto(false);
+      setTipoEquipoAEditar(null);
     } catch (errorCapturado: unknown) {
       const descripcionError =
         errorCapturado instanceof Error
@@ -219,6 +233,7 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
     if (edicionPendiente) {
       await ejecutarModificacionTipoEquipo(edicionPendiente.id, edicionPendiente.datos);
       setEdicionPendiente(null);
+      setTipoEquipoAEditar(null);
     }
     setAlertaConfirmacionAbierta(false);
   };
@@ -399,7 +414,7 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
               );
             }}
             alEliminarTipoEquipo={manejarEliminarTipoEquipo}
-            alEditarTipoEquipo={manejarEditarTipoEquipo}
+            alEditarTipoEquipo={manejarAbrirModalEditar}
             modoBorrado={modoBorrado}
             idsSeleccionados={idsSeleccionados}
             alAlternarSeleccion={manejarAlternarSeleccion}
@@ -414,6 +429,18 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
         estaGuardando={estaGuardando}
         alCerrar={() => setModalAbierto(false)}
         alGuardarTipoEquipo={manejarCrearTipoEquipo}
+      />
+
+      {/* Modal para modificar tipo de equipo (HU-17) */}
+      <ModalEditarTipoEquipo
+        estaAbierto={modalEditarAbierto}
+        estaGuardando={estaGuardando}
+        tipoEquipo={tipoEquipoAEditar}
+        alCerrar={() => {
+          setModalEditarAbierto(false);
+          setTipoEquipoAEditar(null);
+        }}
+        alGuardarCambios={manejarGuardarEdicionModal}
       />
 
       {/* Alerta de confirmación para edición con equipos asociados (Escenario 2) */}
