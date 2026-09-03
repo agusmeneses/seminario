@@ -1,0 +1,175 @@
+﻿.overlayBackdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(3, 7, 8, 0.75);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1100;
+  animation: animacionAparecer 0.2s ease-out;
+}
+
+@keyframes animacionAparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.tarjeta {
+  background: linear-gradient(335deg, rgba(6, 17, 19, 1) 13%, rgba(12, 66, 69, 1) 84%);
+  border: 1px solid rgba(34, 109, 112, 1);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  animation: animacionSubir 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+@keyframes animacionSubir {
+  from { transform: translateY(12px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 15px 12px;
+  border-bottom: 1px solid rgba(34, 109, 112, 1);
+  position: relative;
+}
+
+.iconoContenedor {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.iconoAdvertencia {
+  background-color: rgba(234, 179, 8, 0.15);
+  color: #eab308;
+  border: 1px solid rgba(234, 179, 8, 0.3);
+}
+
+.iconoPeligro {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.headerTexto {
+  flex: 1;
+}
+
+.titulo {
+  color: #ffffff;
+  font-family: "Chillax-Medium", "Chillax", "Poppins", Helvetica, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: normal;
+}
+
+.botonCerrar {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.botonCerrar:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.cuerpo {
+  padding: 16px 15px;
+}
+
+.mensaje {
+  color: rgba(255, 255, 255, 0.8);
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.footer {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 12px 15px;
+  border-top: 1px solid rgba(34, 109, 112, 1);
+}
+
+.botonCancelar {
+  align-items: center;
+  background: transparent;
+  border: 1px solid rgba(34, 109, 112, 1);
+  border-radius: 5px;
+  color: #ffffff;
+  cursor: pointer;
+  font-family: "Chillax-Medium", "Chillax", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 6px 14px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.botonCancelar:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: #3cc2c2;
+}
+
+.botonConfirmar {
+  align-items: center;
+  border: 1px solid;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: "Chillax-Medium", "Chillax", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 6px 14px;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.botonConfirmarAdvertencia {
+  background: linear-gradient(137deg, rgba(180, 130, 0, 1) 0%, rgba(140, 95, 0, 1) 83%);
+  border-color: rgba(234, 179, 8, 0.5);
+  color: #ffffff;
+}
+
+.botonConfirmarPeligro {
+  background: linear-gradient(137deg, rgba(185, 50, 50, 1) 0%, rgba(140, 30, 30, 1) 83%);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #ffffff;
+}
+
+.botonConfirmar:hover:not(:disabled) {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.botonConfirmar:disabled,
+.botonCancelar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { VistaUsuarios } from './components/VistaUsuarios/VistaUsuarios';
 import { VistaEspecialidades } from './components/VistaEspecialidades/VistaEspecialidades';
 import { VistaTipoEquipo } from './components/VistaTipoEquipo/VistaTipoEquipo';
+import { VistaEquipos } from './components/VistaEquipos/VistaEquipos';
 import { VistaProveedores } from './components/VistaProveedores/VistaProveedores';
 import { VistaUbicaciones } from './components/VistaUbicaciones/VistaUbicaciones';
 import { TipoSeccionSidebar } from './components/Sidebar/Sidebar';
@@ -21,6 +22,14 @@ export const App: React.FC = () => {
   if (seccionActiva === 'equipos') {
     return (
       <VistaTipoEquipo
+        alCambiarSeccionGlobal={(nuevaSeccion) => setSeccionActiva(nuevaSeccion)}
+      />
+    );
+  }
+
+  if (seccionActiva === 'equipos_gestion') {
+    return (
+      <VistaEquipos
         alCambiarSeccionGlobal={(nuevaSeccion) => setSeccionActiva(nuevaSeccion)}
       />
     );

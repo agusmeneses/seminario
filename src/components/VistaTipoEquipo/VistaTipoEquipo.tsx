@@ -4,6 +4,7 @@ import { Sidebar, TipoSeccionSidebar } from '../Sidebar/Sidebar';
 import { HeaderSeccion } from '../HeaderSeccion/HeaderSeccion';
 import { TablaTipoEquipo } from '../TablaTipoEquipo/TablaTipoEquipo';
 import { ModalNuevoTipoEquipo } from '../ModalNuevoTipoEquipo/ModalNuevoTipoEquipo';
+import { ModalConfirmacion } from '../ModalConfirmacion/ModalConfirmacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { TipoEquipoTabla } from '../../types/database';
 import { TipoEquipo, FormularioNuevoTipoEquipo } from '../../types/tipoEquipo';
@@ -34,6 +35,14 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
 
   // Modal de creación
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+
+  // Alerta de confirmación para edición con equipos asociados (Escenario 2)
+  const [alertaConfirmacionAbierta, setAlertaConfirmacionAbierta] = useState<boolean>(false);
+  const [edicionPendiente, setEdicionPendiente] = useState<{
+    id: number;
+    datos: { nombre: string; descripcion: string };
+    equiposAfectados: number;
+  } | null>(null);
 
   // Borrado masivo
   const [modoBorrado, setModoBorrado] = useState<boolean>(false);
@@ -121,6 +130,102 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
     } finally {
       setEstaGuardando(false);
     }
+  };
+
+  // Ejecuta la actualización en Supabase (Escenario 1 y tras confirmación de Escenario 2)
+  const ejecutarModificacionTipoEquipo = async (
+    id: number,
+    datos: { nombre: string; descripcion: string }
+  ) => {
+    try {
+      const { error: errorModificacion } = await supabaseCliente
+        .from('Tipo_Equipo')
+        .update({
+          TEQ_nombre: datos.nombre.trim(),
+          TEQ_descripcion: datos.descripcion.trim() || null,
+        })
+        .eq('TEQ_ID', id);
+
+      if (errorModificacion) {
+        throw new Error(`Error al actualizar Tipo_Equipo: ${errorModificacion.message}`);
+      }
+
+      // Aplica el cambio para todos los registros futuros
+      setListaTiposEquipo((previos) =>
+        previos.map((item) =>
+          item.id === id
+            ? { ...item, nombre: datos.nombre.trim(), descripcion: datos.descripcion.trim() }
+            : item
+        )
+      );
+
+      if (tipoEquipoSeleccionado?.id === id) {
+        setTipoEquipoSeleccionado((previo) =>
+          previo ? { ...previo, nombre: datos.nombre.trim(), descripcion: datos.descripcion.trim() } : null
+        );
+      }
+    } catch (errorCapturado: unknown) {
+      const descripcionError =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : 'Error al actualizar el tipo de equipo.';
+      console.error(descripcionError);
+      alert(descripcionError);
+    }
+  };
+
+  // Manejador invocado al editar un tipo de equipo
+  const manejarEditarTipoEquipo = async (
+    tipoOriginal: TipoEquipo,
+    datosEditados: { nombre: string; descripcion: string }
+  ) => {
+    try {
+      // Escenario 2: Consultar si existen equipos asociados a este tipo
+      const { count, error } = await supabaseCliente
+        .from('Equipo')
+        .select('EQP_ID', { count: 'exact', head: true })
+        .eq('TEQ_ID', tipoOriginal.id);
+
+      if (error) {
+        console.warn('Advertencia al consultar tabla Equipo:', error.message);
+      }
+
+      const cantidadAsociados = count ?? 0;
+
+      // Si tiene equipos asociados, despliega la alerta y el usuario debe elegir si confirmar o cancelar
+      if (cantidadAsociados > 0) {
+        setEdicionPendiente({
+          id: tipoOriginal.id,
+          datos: datosEditados,
+          equiposAfectados: cantidadAsociados,
+        });
+        setAlertaConfirmacionAbierta(true);
+        return;
+      }
+
+      // Escenario 1: Sin equipos asociados, el cambio aplica directamente
+      await ejecutarModificacionTipoEquipo(tipoOriginal.id, datosEditados);
+    } catch (errorCapturado: unknown) {
+      const descripcionError =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : 'Error al procesar la edición del tipo de equipo.';
+      console.error(descripcionError);
+      alert(descripcionError);
+    }
+  };
+
+  const manejarConfirmarAlertaEdicion = async () => {
+    if (edicionPendiente) {
+      await ejecutarModificacionTipoEquipo(edicionPendiente.id, edicionPendiente.datos);
+      setEdicionPendiente(null);
+    }
+    setAlertaConfirmacionAbierta(false);
+  };
+
+  const manejarCancelarAlertaEdicion = () => {
+    setEdicionPendiente(null);
+    setAlertaConfirmacionAbierta(false);
   };
 
   // Manejador para eliminar un solo registro desde el menú contextual
@@ -294,6 +399,7 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
               );
             }}
             alEliminarTipoEquipo={manejarEliminarTipoEquipo}
+            alEditarTipoEquipo={manejarEditarTipoEquipo}
             modoBorrado={modoBorrado}
             idsSeleccionados={idsSeleccionados}
             alAlternarSeleccion={manejarAlternarSeleccion}
@@ -308,6 +414,20 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
         estaGuardando={estaGuardando}
         alCerrar={() => setModalAbierto(false)}
         alGuardarTipoEquipo={manejarCrearTipoEquipo}
+      />
+
+      {/* Alerta de confirmación para edición con equipos asociados (Escenario 2) */}
+      <ModalConfirmacion
+        estaAbierto={alertaConfirmacionAbierta}
+        titulo="Advertencia: Equipos asociados"
+        mensaje={`Este tipo de equipo tiene ${
+          edicionPendiente?.equiposAfectados ?? 1
+        } equipo(s) asociado(s). Modificar su nombre actualizará la clasificación para todos los registros. ¿Deseas confirmar la modificación o cancelar?`}
+        textoConfirmar="Confirmar"
+        textoCancelar="Cancelar"
+        alConfirmar={manejarConfirmarAlertaEdicion}
+        alCancelar={manejarCancelarAlertaEdicion}
+        variante="advertencia"
       />
     </div>
   );

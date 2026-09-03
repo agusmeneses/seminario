@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MoreVertical, Layers, AlertCircle, RefreshCw, Check, Trash2 } from 'lucide-react';
+import { MoreVertical, Layers, AlertCircle, RefreshCw, Check, Trash2, Edit2, X } from 'lucide-react';
 import { TipoEquipo } from '../../types/tipoEquipo';
 import estilos from './TablaTipoEquipo.module.css';
 
@@ -11,6 +11,10 @@ interface PropiedadesTablaTipoEquipo {
   tipoEquipoSeleccionadoId?: number | null;
   alSeleccionarTipoEquipo?: (tipoEquipoSeleccionado: TipoEquipo) => void;
   alEliminarTipoEquipo?: (idTipoEquipo: number) => void;
+  alEditarTipoEquipo?: (
+    tipoEquipoOriginal: TipoEquipo,
+    datosEditados: { nombre: string; descripcion: string }
+  ) => Promise<void> | void;
   modoBorrado?: boolean;
   idsSeleccionados?: number[];
   alAlternarSeleccion?: (idTipoEquipo: number) => void;
@@ -24,12 +28,24 @@ export const TablaTipoEquipo: React.FC<PropiedadesTablaTipoEquipo> = ({
   alReintentar,
   tipoEquipoSeleccionadoId,
   alEliminarTipoEquipo,
+  alEditarTipoEquipo,
   modoBorrado = false,
   idsSeleccionados = [],
   alAlternarSeleccion,
   alAlternarSeleccionarTodos,
 }) => {
   const [identificadorMenuAbierto, setIdentificadorMenuAbierto] = useState<number | null>(null);
+
+  // Estado para la edición inline de fila
+  const [idFilaEditando, setIdFilaEditando] = useState<number | null>(null);
+  const [datosEdicion, setDatosEdicion] = useState<{
+    nombre: string;
+    descripcion: string;
+  }>({
+    nombre: '',
+    descripcion: '',
+  });
+  const [errorNombre, setErrorNombre] = useState<string | null>(null);
 
   const todosSeleccionados =
     tiposEquipo.length > 0 &&
@@ -38,6 +54,46 @@ export const TablaTipoEquipo: React.FC<PropiedadesTablaTipoEquipo> = ({
   const manejarAlternarMenu = (eventoClick: React.MouseEvent, idFila: number) => {
     eventoClick.stopPropagation();
     setIdentificadorMenuAbierto((previo) => (previo === idFila ? null : idFila));
+  };
+
+  const manejarIniciarEdicion = (eventoClick: React.MouseEvent, item: TipoEquipo) => {
+    eventoClick.stopPropagation();
+    setIdentificadorMenuAbierto(null);
+    setIdFilaEditando(item.id);
+    setDatosEdicion({
+      nombre: item.nombre,
+      descripcion: item.descripcion,
+    });
+    setErrorNombre(null);
+  };
+
+  const manejarGuardarEdicion = async (
+    eventoClick: React.MouseEvent,
+    tipoEquipoOriginal: TipoEquipo
+  ) => {
+    eventoClick.stopPropagation();
+
+    // Escenario 3: Intento de borrar atributo esencial
+    const nombreLimpio = datosEdicion.nombre.trim();
+    if (!nombreLimpio) {
+      setErrorNombre('El nombre es un atributo obligatorio de sistema y no puede eliminarse.');
+      return;
+    }
+
+    if (alEditarTipoEquipo) {
+      await alEditarTipoEquipo(tipoEquipoOriginal, {
+        nombre: nombreLimpio,
+        descripcion: datosEdicion.descripcion.trim(),
+      });
+    }
+    setIdFilaEditando(null);
+    setErrorNombre(null);
+  };
+
+  const manejarCancelarEdicion = (eventoClick: React.MouseEvent) => {
+    eventoClick.stopPropagation();
+    setIdFilaEditando(null);
+    setErrorNombre(null);
   };
 
   const manejarAccionEliminar = (eventoClick: React.MouseEvent, idTipoEquipo: number) => {
@@ -174,17 +230,19 @@ export const TablaTipoEquipo: React.FC<PropiedadesTablaTipoEquipo> = ({
                   modoBorrado && tipoEquipoSeleccionadoId === tipoEquipoItem.id;
                 const estaFilaMarcadaBorrado = modoBorrado && idsSeleccionados.includes(tipoEquipoItem.id);
                 const estaMenuAbierto = identificadorMenuAbierto === tipoEquipoItem.id;
+                const estaEditandoFila = idFilaEditando === tipoEquipoItem.id;
                 const esUltimasFilas = posicionIndice >= tiposEquipo.length - 2 && tiposEquipo.length > 2;
 
                 return (
                   <tr
                     key={tipoEquipoItem.id}
                     className={`${estilos.filaDato} ${
-                      estaFilaSeleccionada || estaFilaMarcadaBorrado
+                      estaFilaSeleccionada || estaFilaMarcadaBorrado || estaEditandoFila
                         ? estilos.filaSeleccionada
                         : ''
                     }`}
                     onClick={() => {
+                      if (estaEditandoFila) return;
                       if (modoBorrado && alAlternarSeleccion) {
                         alAlternarSeleccion(tipoEquipoItem.id);
                       }
@@ -219,46 +277,131 @@ export const TablaTipoEquipo: React.FC<PropiedadesTablaTipoEquipo> = ({
                       {tipoEquipoItem.id}
                     </td>
                     <td className={`${estilos.celdaDato} ${estilos.celdaNombre}`}>
-                      {tipoEquipoItem.nombre}
+                      {estaEditandoFila ? (
+                        <div className={estilos.contenedorInputEdicion}>
+                          <input
+                            type="text"
+                            className={`${estilos.inputEditarInline} ${
+                              errorNombre ? estilos.inputConErrorInline : ''
+                            }`}
+                            value={datosEdicion.nombre}
+                            onChange={(e) => {
+                              setDatosEdicion((prev) => ({ ...prev, nombre: e.target.value }));
+                              if (errorNombre && e.target.value.trim()) {
+                                setErrorNombre(null);
+                              }
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                manejarGuardarEdicion(e as unknown as React.MouseEvent, tipoEquipoItem);
+                              } else if (e.key === 'Escape') {
+                                manejarCancelarEdicion(e as unknown as React.MouseEvent);
+                              }
+                            }}
+                            placeholder="Nombre obligatorio"
+                            autoFocus
+                          />
+                          {errorNombre && (
+                            <span className={estilos.mensajeErrorInline} role="alert">
+                              {errorNombre}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        tipoEquipoItem.nombre
+                      )}
                     </td>
                     <td className={`${estilos.celdaDato} ${estilos.celdaDescripcion}`}>
-                      {tipoEquipoItem.descripcion || '-'}
+                      {estaEditandoFila ? (
+                        <input
+                          type="text"
+                          className={estilos.inputEditarInline}
+                          value={datosEdicion.descripcion}
+                          onChange={(e) =>
+                            setDatosEdicion((prev) => ({ ...prev, descripcion: e.target.value }))
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              manejarGuardarEdicion(e as unknown as React.MouseEvent, tipoEquipoItem);
+                            } else if (e.key === 'Escape') {
+                              manejarCancelarEdicion(e as unknown as React.MouseEvent);
+                            }
+                          }}
+                          placeholder="Descripción (opcional)"
+                        />
+                      ) : (
+                        tipoEquipoItem.descripcion || '-'
+                      )}
                     </td>
                     <td className={`${estilos.celdaDato} ${estilos.celdaAcciones}`}>
-                      <div className={estilos.posicionadorMenu}>
-                        <button
-                          type="button"
-                          className={estilos.botonMenuAcciones}
-                          aria-label={`Acciones para ${tipoEquipoItem.nombre}`}
-                          aria-expanded={estaMenuAbierto}
-                          onClick={(eventoClickBoton) =>
-                            manejarAlternarMenu(eventoClickBoton, tipoEquipoItem.id)
-                          }
-                        >
-                          <MoreVertical size={16} />
-                        </button>
-
-                        {estaMenuAbierto && (
-                          <div
-                            className={`${estilos.menuDesplegable} ${
-                              esUltimasFilas ? estilos.menuDesplegableArriba : ''
-                            }`}
-                            role="menu"
+                      {estaEditandoFila ? (
+                        <div className={estilos.contenedorAccionesEdicion}>
+                          <button
+                            type="button"
+                            className={estilos.botonGuardarFila}
+                            title="Guardar cambios"
+                            onClick={(e) => manejarGuardarEdicion(e, tipoEquipoItem)}
                           >
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className={estilos.opcionMenuEliminar}
-                              onClick={(eventoClickOpcion) =>
-                                manejarAccionEliminar(eventoClickOpcion, tipoEquipoItem.id)
-                              }
+                            <Check size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className={estilos.botonCancelarFila}
+                            title="Cancelar edición"
+                            onClick={manejarCancelarEdicion}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className={estilos.posicionadorMenu}>
+                          <button
+                            type="button"
+                            className={estilos.botonMenuAcciones}
+                            aria-label={`Acciones para ${tipoEquipoItem.nombre}`}
+                            aria-expanded={estaMenuAbierto}
+                            onClick={(eventoClickBoton) =>
+                              manejarAlternarMenu(eventoClickBoton, tipoEquipoItem.id)
+                            }
+                          >
+                            <MoreVertical size={16} />
+                          </button>
+
+                          {estaMenuAbierto && (
+                            <div
+                              className={`${estilos.menuDesplegable} ${
+                                esUltimasFilas ? estilos.menuDesplegableArriba : ''
+                              }`}
+                              role="menu"
                             >
-                              <Trash2 size={13} style={{ marginRight: 6 }} />
-                              Eliminar tipo de equipo
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className={estilos.opcionMenuEditar}
+                                onClick={(eventoClickOpcion) =>
+                                  manejarIniciarEdicion(eventoClickOpcion, tipoEquipoItem)
+                                }
+                              >
+                                <Edit2 size={13} style={{ marginRight: 6 }} />
+                                Editar tipo de equipo
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className={estilos.opcionMenuEliminar}
+                                onClick={(eventoClickOpcion) =>
+                                  manejarAccionEliminar(eventoClickOpcion, tipoEquipoItem.id)
+                                }
+                              >
+                                <Trash2 size={13} style={{ marginRight: 6 }} />
+                                Eliminar tipo de equipo
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );

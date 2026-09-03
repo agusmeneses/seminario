@@ -50,6 +50,25 @@ export interface TipoEquipoTabla {
   TEQ_ID: number;
   TEQ_nombre: string;
   TEQ_descripcion: string | null;
+  TEQ_activo?: boolean;
+}
+
+// Definición del modelo de datos de la tabla public."Equipo"
+export interface EquipoTabla {
+  EQP_ID: number;
+  UBI_ID: number;
+  TEQ_ID: number;
+  PROV_CUIT: number;
+  EQP_nombre: string;
+  EQP_modelo: string;
+  EQP_marca: string | null;
+  EQP_prioridad: number | null;
+  EQP_estado: number | null;
+  EQP_tipo_garantia: number | null;
+  EQP_fecha_compra: string;
+  EQP_fecha_venc_garantia: string | null;
+  EQP_validez_garantia: boolean;
+  EQP_activo: boolean;
 }
 
 // Definición del modelo de datos de la tabla public."Proveedor"
@@ -102,6 +121,22 @@ export interface EspecialidadInsercion {
 export interface TipoEquipoInsercion {
   TEQ_nombre: string;
   TEQ_descripcion?: string | null;
+}
+
+// Interfaz para la inserción de registros en la tabla "Equipo"
+export interface EquipoInsercion {
+  UBI_ID: number;
+  TEQ_ID: number;
+  PROV_CUIT: number;
+  EQP_nombre: string;
+  EQP_modelo: string;
+  EQP_marca?: string | null;
+  EQP_prioridad?: number | null;
+  EQP_estado?: number | null;
+  EQP_tipo_garantia?: number | null;
+  EQP_fecha_compra: string;
+  EQP_fecha_venc_garantia?: string | null;
+  EQP_validez_garantia?: boolean;
 }
 
 // Interfaz para la inserción de registros en la tabla "Proveedor"
