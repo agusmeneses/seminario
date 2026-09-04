@@ -41,12 +41,13 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
   const [modalEditarAbierto, setModalEditarAbierto] = useState<boolean>(false);
   const [tipoEquipoAEditar, setTipoEquipoAEditar] = useState<TipoEquipo | null>(null);
 
-  // Alerta de confirmación para edición con equipos asociados (Escenario 2)
-  const [alertaConfirmacionAbierta, setAlertaConfirmacionAbierta] = useState<boolean>(false);
-  const [edicionPendiente, setEdicionPendiente] = useState<{
-    id: number;
-    datos: { nombre: string; descripcion: string };
-    equiposAfectados: number;
+  // Alerta de confirmación global para tipos con equipos asociados (edición y eliminación)
+  const [configuracionAlerta, setConfiguracionAlerta] = useState<{
+    titulo: string;
+    mensaje: string;
+    textoConfirmar: string;
+    variante: 'advertencia' | 'peligro';
+    accionConfirmar: () => Promise<void> | void;
   } | null>(null);
 
   // Borrado masivo
@@ -206,12 +207,16 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
       // Si tiene equipos asociados, cierra el modal de edición y despliega la alerta
       if (cantidadAsociados > 0) {
         setModalEditarAbierto(false);
-        setEdicionPendiente({
-          id,
-          datos: datosEditados,
-          equiposAfectados: cantidadAsociados,
+        setConfiguracionAlerta({
+          titulo: 'Advertencia: Equipos asociados',
+          mensaje: `Este tipo de equipo tiene ${cantidadAsociados} equipo(s) asociado(s). Modificar su nombre actualizará la clasificación para todos los registros. ¿Deseas confirmar la modificación o cancelar?`,
+          textoConfirmar: 'Confirmar',
+          variante: 'advertencia',
+          accionConfirmar: async () => {
+            await ejecutarModificacionTipoEquipo(id, datosEditados);
+            setTipoEquipoAEditar(null);
+          },
         });
-        setAlertaConfirmacionAbierta(true);
         return;
       }
 
@@ -229,23 +234,20 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
     }
   };
 
-  const manejarConfirmarAlertaEdicion = async () => {
-    if (edicionPendiente) {
-      await ejecutarModificacionTipoEquipo(edicionPendiente.id, edicionPendiente.datos);
-      setEdicionPendiente(null);
-      setTipoEquipoAEditar(null);
-    }
-    setAlertaConfirmacionAbierta(false);
-  };
-
-  const manejarCancelarAlertaEdicion = () => {
-    setEdicionPendiente(null);
-    setAlertaConfirmacionAbierta(false);
-  };
-
-  // Manejador para eliminar un solo registro desde el menú contextual
-  const manejarEliminarTipoEquipo = async (idEliminar: number) => {
+  // Ejecuta la eliminación individual en Supabase (con o sin borrado de equipos asociados)
+  const ejecutarEliminacionTipoEquipo = async (idEliminar: number, borrarEquiposAsociados = false) => {
     try {
+      if (borrarEquiposAsociados) {
+        const { error: errorHijos } = await supabaseCliente
+          .from('Equipo')
+          .delete()
+          .eq('TEQ_ID', idEliminar);
+
+        if (errorHijos) {
+          throw new Error(`Error al eliminar equipos vinculados: ${errorHijos.message}`);
+        }
+      }
+
       const { data: filasBorradas, error: errorEliminacion } = await supabaseCliente
         .from('Tipo_Equipo')
         .delete()
@@ -278,6 +280,43 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
     }
   };
 
+  // Manejador para eliminar un solo registro desde el menú contextual
+  const manejarEliminarTipoEquipo = async (idEliminar: number) => {
+    try {
+      // Verificar si tiene equipos asociados
+      const { count, error } = await supabaseCliente
+        .from('Equipo')
+        .select('EQP_ID', { count: 'exact', head: true })
+        .eq('TEQ_ID', idEliminar);
+
+      if (error) {
+        console.warn('Advertencia al consultar tabla Equipo:', error.message);
+      }
+
+      const cantidadAsociados = count ?? 0;
+
+      // Si tiene equipos asociados, despliega la alerta de confirmación
+      if (cantidadAsociados > 0) {
+        setConfiguracionAlerta({
+          titulo: 'Advertencia: Equipos asociados',
+          mensaje: `Este tipo de equipo tiene ${cantidadAsociados} equipo(s) asociado(s). Si confirmas, se eliminarán también los equipos vinculados. ¿Deseas confirmar la eliminación o cancelar?`,
+          textoConfirmar: 'Eliminar',
+          variante: 'peligro',
+          accionConfirmar: async () => {
+            await ejecutarEliminacionTipoEquipo(idEliminar, true);
+          },
+        });
+        return;
+      }
+
+      await ejecutarEliminacionTipoEquipo(idEliminar, false);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error al procesar la eliminación.';
+      console.error(msg);
+      alert(msg);
+    }
+  };
+
   // Manejo de modo de borrado masivo
   const manejarActivarModoBorrado = () => {
     setModoBorrado(true);
@@ -307,14 +346,21 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
     }
   };
 
-  // Confirmar eliminación masiva en Supabase
-  const manejarConfirmarBorradoMasivo = async () => {
-    if (idsSeleccionados.length === 0) {
-      return;
-    }
-
+  // Ejecuta la eliminación masiva (con o sin borrado de equipos asociados)
+  const ejecutarBorradoMasivo = async (borrarEquiposAsociados = false) => {
     setEstaEliminando(true);
     try {
+      if (borrarEquiposAsociados) {
+        const { error: errorHijos } = await supabaseCliente
+          .from('Equipo')
+          .delete()
+          .in('TEQ_ID', idsSeleccionados);
+
+        if (errorHijos) {
+          throw new Error(`Error al eliminar equipos vinculados: ${errorHijos.message}`);
+        }
+      }
+
       const { data: filasBorradas, error: errorEliminacion } = await supabaseCliente
         .from('Tipo_Equipo')
         .delete()
@@ -353,6 +399,46 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
       alert(descripcionError);
     } finally {
       setEstaEliminando(false);
+    }
+  };
+
+  // Confirmar eliminación masiva en Supabase
+  const manejarConfirmarBorradoMasivo = async () => {
+    if (idsSeleccionados.length === 0) {
+      return;
+    }
+
+    try {
+      // Verificar si alguno de los tipos seleccionados tiene equipos asociados
+      const { count, error } = await supabaseCliente
+        .from('Equipo')
+        .select('EQP_ID', { count: 'exact', head: true })
+        .in('TEQ_ID', idsSeleccionados);
+
+      if (error) {
+        console.warn('Advertencia al consultar tabla Equipo:', error.message);
+      }
+
+      const cantidadAsociados = count ?? 0;
+
+      if (cantidadAsociados > 0) {
+        setConfiguracionAlerta({
+          titulo: 'Advertencia: Equipos asociados',
+          mensaje: `Los tipos de equipo seleccionados tienen ${cantidadAsociados} equipo(s) asociado(s). Si confirmas, se eliminarán también los equipos vinculados. ¿Deseas confirmar la eliminación o cancelar?`,
+          textoConfirmar: 'Eliminar todos',
+          variante: 'peligro',
+          accionConfirmar: async () => {
+            await ejecutarBorradoMasivo(true);
+          },
+        });
+        return;
+      }
+
+      await ejecutarBorradoMasivo(false);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error al verificar equipos asociados.';
+      console.error(msg);
+      alert(msg);
     }
   };
 
@@ -443,18 +529,24 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
         alGuardarCambios={manejarGuardarEdicionModal}
       />
 
-      {/* Alerta de confirmación para edición con equipos asociados (Escenario 2) */}
+      {/* Alerta de confirmación global para edición o eliminación con equipos asociados */}
       <ModalConfirmacion
-        estaAbierto={alertaConfirmacionAbierta}
-        titulo="Advertencia: Equipos asociados"
-        mensaje={`Este tipo de equipo tiene ${
-          edicionPendiente?.equiposAfectados ?? 1
-        } equipo(s) asociado(s). Modificar su nombre actualizará la clasificación para todos los registros. ¿Deseas confirmar la modificación o cancelar?`}
-        textoConfirmar="Confirmar"
+        estaAbierto={configuracionAlerta !== null}
+        titulo={configuracionAlerta?.titulo ?? 'Advertencia'}
+        mensaje={configuracionAlerta?.mensaje ?? ''}
+        textoConfirmar={configuracionAlerta?.textoConfirmar ?? 'Confirmar'}
         textoCancelar="Cancelar"
-        alConfirmar={manejarConfirmarAlertaEdicion}
-        alCancelar={manejarCancelarAlertaEdicion}
-        variante="advertencia"
+        alConfirmar={async () => {
+          if (configuracionAlerta) {
+            const accion = configuracionAlerta.accionConfirmar;
+            setConfiguracionAlerta(null);
+            await accion();
+          }
+        }}
+        alCancelar={() => {
+          setConfiguracionAlerta(null);
+        }}
+        variante={configuracionAlerta?.variante ?? 'advertencia'}
       />
     </div>
   );
