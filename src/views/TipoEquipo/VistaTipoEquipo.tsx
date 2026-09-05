@@ -1,0 +1,214 @@
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Tag } from 'lucide-react';
+import { Sidebar, TipoSeccionSidebar } from '../../components/Sidebar';
+import { HeaderSeccion } from '../../components/HeaderSeccion';
+import { DataTable, ColumnaDataTable } from '../../components/DataTable';
+import { BarraFiltros } from '../../components/BarraFiltros';
+import { FormularioTipoEquipo } from './FormularioTipoEquipo';
+import { supabaseCliente } from '../../lib/supabaseCliente';
+import { TipoEquipoTabla } from '../../types/database';
+import { TipoEquipo, FormularioNuevoTipoEquipo } from '../../types/tipoEquipo';
+import estilos from './VistaTipoEquipo.module.css';
+
+interface PropiedadesVistaTipoEquipo {
+  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionSidebar) => void;
+}
+
+export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
+  alCambiarSeccionGlobal,
+}) => {
+  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('equipos');
+
+  const [listaTiposEquipo, setListaTiposEquipo] = useState<TipoEquipo[]>([]);
+  const [estaCargando, setEstaCargando] = useState<boolean>(true);
+  const [mensajeError, setMensajeError] = useState<string | null>(null);
+
+  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
+  
+  const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
+  const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+  const [tipoEquipoEditando, setTipoEquipoEditando] = useState<TipoEquipo | null>(null);
+
+  const cargarTiposEquipoDesdeSupabase = useCallback(async () => {
+    setEstaCargando(true);
+    setMensajeError(null);
+
+    try {
+      const { data, error } = await supabaseCliente
+        .from('Tipo_Equipo')
+        .select('*')
+        .order('TEQ_ID', { ascending: true });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      const registrosMapeados: TipoEquipo[] = ((data as TipoEquipoTabla[]) || []).map(
+        (registro) => ({
+          id: Number(registro.TEQ_ID),
+          nombre: registro.TEQ_nombre,
+          descripcion: registro.TEQ_descripcion || 'Sin descripción',
+        })
+      );
+
+      setListaTiposEquipo(registrosMapeados);
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error ? errorCapturado.message : 'Error inesperado';
+      console.error(desc);
+      setMensajeError(desc);
+    } finally {
+      setEstaCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarTiposEquipoDesdeSupabase();
+  }, [cargarTiposEquipoDesdeSupabase]);
+
+  const tiposEquipoFiltrados = useMemo(() => {
+    const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
+    if (!busquedaNormalizada) return listaTiposEquipo;
+
+    return listaTiposEquipo.filter((item) => {
+      return (
+        item.nombre.toLowerCase().includes(busquedaNormalizada) ||
+        item.descripcion.toLowerCase().includes(busquedaNormalizada) ||
+        String(item.id).includes(busquedaNormalizada)
+      );
+    });
+  }, [listaTiposEquipo, terminoBusqueda]);
+
+  const manejarGuardarTipoEquipo = async (datos: FormularioNuevoTipoEquipo) => {
+    setEstaGuardando(true);
+    try {
+      if (tipoEquipoEditando) {
+        // UPDATE
+        const { error } = await supabaseCliente
+          .from('Tipo_Equipo')
+          .update({
+            TEQ_nombre: datos.nombre.trim(),
+            TEQ_descripcion: datos.descripcion.trim() || null,
+          })
+          .eq('TEQ_ID', Number(tipoEquipoEditando.id));
+
+        if (error) throw new Error(error.message);
+      } else {
+        // INSERT
+        const { error } = await supabaseCliente.from('Tipo_Equipo').insert([
+          {
+            TEQ_nombre: datos.nombre.trim(),
+            TEQ_descripcion: datos.descripcion.trim() || null,
+          },
+        ]);
+        if (error) throw new Error(error.message);
+      }
+
+      await cargarTiposEquipoDesdeSupabase();
+      setModalAbierto(false);
+      setTipoEquipoEditando(null);
+    } catch (err: unknown) {
+      const desc = err instanceof Error ? err.message : 'Error al guardar tipo de equipo.';
+      console.error(desc);
+      alert(desc);
+    } finally {
+      setEstaGuardando(false);
+    }
+  };
+
+  const manejarEliminarTipoEquipo = async (tipoEquipo: TipoEquipo) => {
+    if (!window.confirm(`¿Seguro que quieres eliminar "${tipoEquipo.nombre}"?`)) return;
+
+    try {
+      const { data, error } = await supabaseCliente
+        .from('Tipo_Equipo')
+        .delete()
+        .eq('TEQ_ID', Number(tipoEquipo.id))
+        .select();
+
+      if (error) throw new Error(error.message);
+      if (!data || data.length === 0) {
+        throw new Error('Supabase no permitió la eliminación (verifica RLS o FKs).');
+      }
+
+      setListaTiposEquipo((previos) => previos.filter((item) => item.id !== tipoEquipo.id));
+    } catch (err: unknown) {
+      const desc = err instanceof Error ? err.message : 'Error al eliminar.';
+      console.error(desc);
+      alert(desc);
+    }
+  };
+
+  const abrirModalCrear = () => {
+    setTipoEquipoEditando(null);
+    setModalAbierto(true);
+  };
+
+  const abrirModalEditar = (tipoEquipo: TipoEquipo) => {
+    setTipoEquipoEditando(tipoEquipo);
+    setModalAbierto(true);
+  };
+
+  const columnas: ColumnaDataTable<TipoEquipo>[] = [
+    { clave: 'id', titulo: 'ID' },
+    { clave: 'nombre', titulo: 'Nombre del tipo' },
+    { clave: 'descripcion', titulo: 'Descripción' },
+  ];
+
+  const datosFormularioIniciales: Partial<FormularioNuevoTipoEquipo> | undefined = tipoEquipoEditando
+    ? {
+        nombre: tipoEquipoEditando.nombre,
+        descripcion: tipoEquipoEditando.descripcion !== 'Sin descripción' ? tipoEquipoEditando.descripcion : '',
+      }
+    : undefined;
+
+  return (
+    <div className={estilos.contenedorPrincipal}>
+      <Sidebar
+        seccionActiva={seccionActiva}
+        alCambiarSeccion={(s) => {
+          setSeccionActiva(s);
+          if (alCambiarSeccionGlobal) alCambiarSeccionGlobal(s);
+        }}
+      />
+      
+      <main className={estilos.areaContenido}>
+        <div className={estilos.envoltorioContenido}>
+          <HeaderSeccion
+            titulo="Tipos de Equipo"
+            alHacerClicAgregar={abrirModalCrear}
+          />
+          
+          <BarraFiltros
+            terminoBusqueda={terminoBusqueda}
+            alCambiarBusqueda={setTerminoBusqueda}
+            placeholderBusqueda="Buscar por nombre o descripción..."
+          />
+          
+          <DataTable
+            filas={tiposEquipoFiltrados}
+            obtenerIdFila={(t) => String(t.id)}
+            columnas={columnas}
+            estaCargando={estaCargando}
+            mensajeError={mensajeError}
+            alReintentar={cargarTiposEquipoDesdeSupabase}
+            alEditar={abrirModalEditar}
+            alEliminar={manejarEliminarTipoEquipo}
+            textoVacio="No se encontraron tipos de equipo"
+            subtextoVacio="Agrega un nuevo tipo de equipo para comenzar."
+            iconoVacio={<Tag size={32} />}
+          />
+        </div>
+      </main>
+
+      <FormularioTipoEquipo
+        estaAbierto={modalAbierto}
+        alCerrar={() => setModalAbierto(false)}
+        alGuardar={manejarGuardarTipoEquipo}
+        estaGuardando={estaGuardando}
+        datosIniciales={datosFormularioIniciales}
+      />
+    </div>
+  );
+};
+
+export default VistaTipoEquipo;

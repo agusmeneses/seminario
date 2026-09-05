@@ -1,0 +1,311 @@
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { UserX } from 'lucide-react';
+import { Sidebar, TipoSeccionSidebar } from '../../components/Sidebar';
+import { HeaderSeccion } from '../../components/HeaderSeccion';
+import { TarjetasMetricas } from '../../components/TarjetasMetricas';
+import { BarraFiltros } from '../../components/BarraFiltros';
+import { DataTable, ColumnaDataTable } from '../../components/DataTable';
+import { FormularioUsuario } from './FormularioUsuario';
+import { supabaseCliente } from '../../lib/supabaseCliente';
+import {
+  AdminTabla,
+  TecnicoTabla,
+  UsuarioAutorizadoTabla,
+  EmpresaTabla,
+} from '../../types/database';
+import {
+  Usuario,
+  RolUsuario,
+  TipoFiltroRol,
+  FormularioNuevoUsuario,
+} from '../../types/usuario';
+import estilos from './VistaUsuarios.module.css';
+
+const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
+
+interface PropiedadesVistaUsuarios {
+  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionSidebar) => void;
+}
+
+export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
+  alCambiarSeccionGlobal,
+}) => {
+  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('usuarios');
+  const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
+  const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(CUIT_EMPRESA_POR_DEFECTO);
+
+  const [estaCargando, setEstaCargando] = useState<boolean>(true);
+  const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
+  const [mensajeError, setMensajeError] = useState<string | null>(null);
+
+  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
+  const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>('Todos');
+
+  const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+  const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
+
+  const cargarUsuariosDesdeSupabase = useCallback(async () => {
+    setEstaCargando(true);
+    setMensajeError(null);
+
+    try {
+      const [
+        respuestaAdministradores,
+        respuestaTecnicos,
+        respuestaAutorizados,
+        respuestaEmpresas,
+      ] = await Promise.all([
+        supabaseCliente.from('Admin').select('*'),
+        supabaseCliente.from('Tecnico').select('*'),
+        supabaseCliente.from('Usuario_Autorizado').select('*'),
+        supabaseCliente.from('Empresa').select('*').limit(1),
+      ]);
+
+      if (respuestaAdministradores.error) throw new Error(respuestaAdministradores.error.message);
+      if (respuestaTecnicos.error) throw new Error(respuestaTecnicos.error.message);
+      if (respuestaAutorizados.error) throw new Error(respuestaAutorizados.error.message);
+
+      const listaEmpresasObtenidas = (respuestaEmpresas.data as EmpresaTabla[]) || [];
+      if (listaEmpresasObtenidas.length > 0 && listaEmpresasObtenidas[0].EMP_CUIT) {
+        setCuitEmpresaActual(listaEmpresasObtenidas[0].EMP_CUIT);
+      }
+
+      const administradoresMapeados: Usuario[] = (
+        (respuestaAdministradores.data as AdminTabla[]) || []
+      ).map((registro) => ({
+        id: `admin-${registro.ADM_LEG}-${registro.EMP_CUIT}`,
+        legajo: String(registro.ADM_LEG),
+        nombre: registro.ADM_nya,
+        tipo: 'Administrador' as RolUsuario,
+        correo: registro.ADM_correo,
+        telefono: registro.ADM_telefono || 'Sin teléfono',
+        cuitEmpresa: registro.EMP_CUIT,
+      }));
+
+      const tecnicosMapeados: Usuario[] = (
+        (respuestaTecnicos.data as TecnicoTabla[]) || []
+      ).map((registro) => ({
+        id: `tecnico-${registro.TEC_LEG}-${registro.EMP_CUIT}`,
+        legajo: String(registro.TEC_LEG),
+        nombre: registro.TEC_nya,
+        tipo: 'Técnico' as RolUsuario,
+        correo: registro.TEC_correo,
+        telefono: registro.TEC_telefono || 'Sin teléfono',
+        cuitEmpresa: registro.EMP_CUIT,
+      }));
+
+      const autorizadosMapeados: Usuario[] = (
+        (respuestaAutorizados.data as UsuarioAutorizadoTabla[]) || []
+      ).map((registro) => ({
+        id: `autorizado-${registro.USRAUT_LEG}-${registro.EMP_CUIT}`,
+        legajo: String(registro.USRAUT_LEG),
+        nombre: registro.USRAUT_nya,
+        tipo: 'Usuario autorizado' as RolUsuario,
+        correo: registro.USRAUT_correo,
+        telefono: registro.USRAUT_telefono || 'Sin teléfono',
+        cuitEmpresa: registro.EMP_CUIT,
+      }));
+
+      const todosLosUsuarios: Usuario[] = [
+        ...administradoresMapeados,
+        ...tecnicosMapeados,
+        ...autorizadosMapeados,
+      ];
+
+      setListaUsuarios(todosLosUsuarios);
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error ? errorCapturado.message : 'Error inesperado';
+      console.error('Error:', desc);
+      setMensajeError(desc);
+    } finally {
+      setEstaCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarUsuariosDesdeSupabase();
+  }, [cargarUsuariosDesdeSupabase]);
+
+  const metricasArray = useMemo(() => {
+    const administradores = listaUsuarios.filter((u) => u.tipo === 'Administrador').length;
+    const tecnicos = listaUsuarios.filter((u) => u.tipo === 'Técnico').length;
+    const autorizados = listaUsuarios.filter((u) => u.tipo === 'Usuario autorizado').length;
+
+    return [
+      { id: 'totales', valor: listaUsuarios.length, titulo: 'Usuarios totales' },
+      { id: 'administradores', valor: administradores, titulo: 'Administradores' },
+      { id: 'tecnicos', valor: tecnicos, titulo: 'Técnicos' },
+      { id: 'autorizados', valor: autorizados, titulo: 'Usuarios autorizados' },
+    ];
+  }, [listaUsuarios]);
+
+  const usuariosFiltrados = useMemo(() => {
+    return listaUsuarios.filter((usuarioActual) => {
+      const coincideRol = filtroRol === 'Todos' || usuarioActual.tipo === filtroRol;
+      const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
+      const coincideBusqueda =
+        busquedaNormalizada === '' ||
+        usuarioActual.nombre.toLowerCase().includes(busquedaNormalizada) ||
+        usuarioActual.correo.toLowerCase().includes(busquedaNormalizada) ||
+        usuarioActual.legajo.toLowerCase().includes(busquedaNormalizada) ||
+        usuarioActual.telefono.toLowerCase().includes(busquedaNormalizada);
+
+      return coincideRol && coincideBusqueda;
+    });
+  }, [listaUsuarios, filtroRol, terminoBusqueda]);
+
+  const manejarGuardarUsuario = async (datos: FormularioNuevoUsuario) => {
+    setEstaGuardando(true);
+    try {
+      const legajoNumerico = Number(datos.legajo);
+      const cuitDestino = cuitEmpresaActual;
+
+      if (usuarioEditando) {
+        // EDICIÓN
+        const legajoOriginalNum = Number(usuarioEditando.legajo);
+        if (usuarioEditando.tipo !== datos.tipo) {
+          // Cambió de rol: borrar del anterior e insertar en el nuevo
+          if (usuarioEditando.tipo === 'Administrador') await supabaseCliente.from('Admin').delete().eq('ADM_LEG', legajoOriginalNum);
+          else if (usuarioEditando.tipo === 'Técnico') await supabaseCliente.from('Tecnico').delete().eq('TEC_LEG', legajoOriginalNum);
+          else await supabaseCliente.from('Usuario_Autorizado').delete().eq('USRAUT_LEG', legajoOriginalNum);
+
+          if (datos.tipo === 'Administrador') {
+            await supabaseCliente.from('Admin').insert([{ ADM_LEG: legajoNumerico, EMP_CUIT: cuitDestino, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }]);
+          } else if (datos.tipo === 'Técnico') {
+            await supabaseCliente.from('Tecnico').insert([{ TEC_LEG: legajoNumerico, EMP_CUIT: cuitDestino, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null, TEC_estaDisponible: true }]);
+          } else {
+            await supabaseCliente.from('Usuario_Autorizado').insert([{ USRAUT_LEG: legajoNumerico, EMP_CUIT: cuitDestino, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }]);
+          }
+        } else {
+          // Mismo rol: UPDATE
+          if (datos.tipo === 'Administrador') {
+            await supabaseCliente.from('Admin').update({ ADM_LEG: legajoNumerico, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }).eq('ADM_LEG', legajoOriginalNum);
+          } else if (datos.tipo === 'Técnico') {
+            await supabaseCliente.from('Tecnico').update({ TEC_LEG: legajoNumerico, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null }).eq('TEC_LEG', legajoOriginalNum);
+          } else {
+            await supabaseCliente.from('Usuario_Autorizado').update({ USRAUT_LEG: legajoNumerico, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }).eq('USRAUT_LEG', legajoOriginalNum);
+          }
+        }
+      } else {
+        // CREACIÓN
+        if (datos.tipo === 'Administrador') {
+          await supabaseCliente.from('Admin').insert([{ ADM_LEG: legajoNumerico, EMP_CUIT: cuitDestino, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }]);
+        } else if (datos.tipo === 'Técnico') {
+          await supabaseCliente.from('Tecnico').insert([{ TEC_LEG: legajoNumerico, EMP_CUIT: cuitDestino, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null, TEC_estaDisponible: true }]);
+        } else {
+          await supabaseCliente.from('Usuario_Autorizado').insert([{ USRAUT_LEG: legajoNumerico, EMP_CUIT: cuitDestino, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }]);
+        }
+      }
+
+      await cargarUsuariosDesdeSupabase();
+      setModalAbierto(false);
+      setUsuarioEditando(null);
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error ? errorCapturado.message : 'Error al guardar.';
+      console.error(desc);
+      alert(desc);
+    } finally {
+      setEstaGuardando(false);
+    }
+  };
+
+  const manejarEliminarUsuario = async (usuario: Usuario) => {
+    if (!window.confirm(`¿Estás seguro de que quieres eliminar a ${usuario.nombre}?`)) return;
+    try {
+      const legajoNumerico = Number(usuario.legajo);
+      if (usuario.tipo === 'Administrador') {
+        await supabaseCliente.from('Admin').delete().eq('ADM_LEG', legajoNumerico);
+      } else if (usuario.tipo === 'Técnico') {
+        await supabaseCliente.from('Tecnico').delete().eq('TEC_LEG', legajoNumerico);
+      } else {
+        await supabaseCliente.from('Usuario_Autorizado').delete().eq('USRAUT_LEG', legajoNumerico);
+      }
+      setListaUsuarios((previos) => previos.filter((u) => u.id !== usuario.id));
+    } catch (err: unknown) {
+      const desc = err instanceof Error ? err.message : 'Error al eliminar.';
+      console.error(desc);
+      alert(desc);
+    }
+  };
+
+  const abrirModalCrear = () => {
+    setUsuarioEditando(null);
+    setModalAbierto(true);
+  };
+
+  const abrirModalEditar = (usuario: Usuario) => {
+    setUsuarioEditando(usuario);
+    setModalAbierto(true);
+  };
+
+  const columnas: ColumnaDataTable<Usuario>[] = [
+    { clave: 'legajo', titulo: 'Legajo' },
+    { clave: 'nombre', titulo: 'Nombre y apellido', claseCelda: estilos.celdaNombre },
+    { clave: 'tipo', titulo: 'Tipo de usuario' },
+    { clave: 'correo', titulo: 'Correo electrónico', claseCelda: estilos.celdaCorreo },
+    { clave: 'telefono', titulo: 'Teléfono' },
+  ];
+
+  const datosFormularioIniciales: Partial<FormularioNuevoUsuario> | undefined = usuarioEditando
+    ? {
+        nombre: usuarioEditando.nombre,
+        correo: usuarioEditando.correo,
+        legajo: usuarioEditando.legajo,
+        telefono: usuarioEditando.telefono !== 'Sin teléfono' ? usuarioEditando.telefono : '',
+        tipo: usuarioEditando.tipo,
+        // especialidadId se buscaría si fuera necesario, pero la estructura simplificada lo ignora por ahora
+      }
+    : undefined;
+
+  return (
+    <div className={estilos.contenedorPrincipal}>
+      <Sidebar
+        seccionActiva={seccionActiva}
+        alCambiarSeccion={(s) => {
+          setSeccionActiva(s);
+          if (alCambiarSeccionGlobal) alCambiarSeccionGlobal(s);
+        }}
+      />
+      <main className={estilos.areaContenido}>
+        <div className={estilos.envoltorioContenido}>
+          <HeaderSeccion
+            titulo="Usuarios"
+            alHacerClicAgregar={abrirModalCrear}
+          />
+          <TarjetasMetricas metricas={metricasArray} />
+          <BarraFiltros
+            terminoBusqueda={terminoBusqueda}
+            alCambiarBusqueda={setTerminoBusqueda}
+            filtroActivo={filtroRol}
+            opcionesFiltro={['Todos', 'Administrador', 'Técnico', 'Usuario autorizado']}
+            alCambiarFiltro={(nuevoRol) => setFiltroRol(nuevoRol as TipoFiltroRol)}
+            placeholderBusqueda="Buscar usuarios..."
+          />
+          <DataTable
+            filas={usuariosFiltrados}
+            obtenerIdFila={(u) => u.id}
+            columnas={columnas}
+            estaCargando={estaCargando}
+            mensajeError={mensajeError}
+            alReintentar={cargarUsuariosDesdeSupabase}
+            alEditar={abrirModalEditar}
+            alEliminar={manejarEliminarUsuario}
+            textoVacio="No se encontraron usuarios"
+            subtextoVacio="Intenta cambiar los filtros o agrega un usuario nuevo."
+            iconoVacio={<UserX size={32} />}
+          />
+        </div>
+      </main>
+
+      <FormularioUsuario
+        estaAbierto={modalAbierto}
+        alCerrar={() => setModalAbierto(false)}
+        alGuardar={manejarGuardarUsuario}
+        estaGuardando={estaGuardando}
+        datosIniciales={datosFormularioIniciales}
+      />
+    </div>
+  );
+};
+
+export default VistaUsuarios;
