@@ -25,7 +25,7 @@ export interface PropiedadesDataTable<T> {
 
   // Textos personalizables
   textoCargando?: string;
-  subtextoCargando?: string;
+
   textoVacio?: string;
   subtextoVacio?: string;
   iconoVacio?: React.ReactNode;
@@ -44,7 +44,7 @@ export function Tabla<T>({
   mensajeError = null,
   alReintentar,
   textoCargando = 'Cargando datos...',
-  subtextoCargando = 'Consultando la base de datos.',
+
   textoVacio = 'No se encontraron registros',
   subtextoVacio = 'No hay registros disponibles o no coinciden con la búsqueda.',
   iconoVacio,
@@ -88,7 +88,7 @@ export function Tabla<T>({
                   <div className={estilos.contenedorCarga}>
                     <CuboAnimado modo="cargando" size={48} />
                     <p className={estilos.textoCarga}>{textoCargando}</p>
-                    <span className={estilos.subtextoCarga}>{subtextoCargando}</span>
+
                   </div>
                 </td>
               </tr>

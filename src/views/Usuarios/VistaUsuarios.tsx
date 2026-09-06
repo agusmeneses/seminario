@@ -39,7 +39,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>('Todos');
+  const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>('Administrador');
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
@@ -141,7 +141,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
 
   const usuariosFiltrados = useMemo(() => {
     return listaUsuarios.filter((usuarioActual) => {
-      const coincideRol = filtroRol === 'Todos' || usuarioActual.tipo === filtroRol;
+      const coincideRol = usuarioActual.tipo === filtroRol;
       const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
       const coincideBusqueda =
         busquedaNormalizada === '' ||
@@ -276,7 +276,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             filtroActivo={filtroRol}
-            opcionesFiltro={['Todos', 'Administrador', 'Técnico', 'Usuario autorizado']}
+            opcionesFiltro={['Administrador', 'Técnico', 'Usuario autorizado']}
             alCambiarFiltro={(nuevoRol) => setFiltroRol(nuevoRol as TipoFiltroRol)}
             placeholderBusqueda="Buscar usuarios..."
             alHacerClicAgregar={abrirModalCrear}

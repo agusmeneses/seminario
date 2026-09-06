@@ -18,27 +18,10 @@
   height: auto;
 }
 
-.envoltorioScroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.envoltorioScroll::-webkit-scrollbar-track {
-  background: var(--color-de-fondo, #040f10);
-}
-
-.envoltorioScroll::-webkit-scrollbar-thumb {
-  background: var(--color-secundario, #226d70);
-  border-radius: 4px;
-}
-
-.envoltorioScroll::-webkit-scrollbar-thumb:hover {
-  background: #65b6b0;
-}
-
 .tablaPrincipal {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   text-align: center;
   font-size: 12px;
 }
@@ -48,7 +31,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  border-bottom: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px 5px 0 0;
 }
 
 .celdaCabecera {
@@ -58,13 +41,11 @@
   font-weight: 500;
   color: #ffffff;
   white-space: nowrap;
-  letter-spacing: 0;
   border-right: 1px solid var(--color-secundario, #226d70);
+  border-bottom: 1px solid var(--color-secundario, #226d70);
   text-align: center;
   vertical-align: middle;
   background-color: rgba(26, 76, 78, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .celdaCabecera:last-child {
@@ -74,19 +55,15 @@
 .celdaAccionesCabecera {
   width: 70px;
   text-align: center;
+  border-bottom: 1px solid var(--color-secundario, #226d70);
 }
 
 /* Filas de datos */
 .filaDato {
   background-color: var(--color-de-fondo, #040f10);
-  border-bottom: 1px solid var(--color-secundario, #226d70);
   height: 38px;
   transition: background-color var(--transicion-rapida);
   cursor: default;
-}
-
-.filaDato:last-child {
-  border-bottom: none;
 }
 
 .filaDato:hover {
@@ -102,6 +79,7 @@
   font-size: 12px;
   font-weight: 300;
   border-right: 1px solid var(--color-secundario, #226d70);
+  border-bottom: 1px solid var(--color-secundario, #226d70);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   vertical-align: middle;
@@ -112,6 +90,20 @@
   border-right: none;
 }
 
+.filaDato:last-child .celdaDato,
+.filaDato:last-child .celdaAcciones {
+  border-bottom: none;
+}
+
+.filaDato:last-child .celdaDato:first-child {
+  border-bottom-left-radius: 5px;
+}
+
+.filaDato:last-child .celdaAcciones,
+.filaDato:last-child .celdaDato:last-child {
+  border-bottom-right-radius: 5px;
+}
+
 /* Columna de acciones */
 .celdaAcciones {
   text-align: center;
@@ -119,6 +111,7 @@
   width: 70px;
   height: 37px;
   vertical-align: middle;
+  border-bottom: 1px solid var(--color-secundario, #226d70);
 }
 
 .contenedorAccionesFila {
@@ -151,7 +144,7 @@
 }
 
 .botonEliminar {
-  color: #8b8b8b;
+  color: #65b6b0;
 }
 
 .botonEliminar:hover {

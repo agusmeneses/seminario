@@ -9,13 +9,17 @@
   color: white;
   border: none;
   border-radius: var(--radio-md);
-  padding: 6px;
+  padding: 8px;
   cursor: pointer;
   transition: background-position var(--transicion-media);
 }
 
 .botonAccion:hover {
+  padding: 7px;
   background-position: right center;
+  border: 1px solid;
+  border-color: var(--color-pestana-activa-borde);
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.15);
 }
 
 .contenedorIcono {

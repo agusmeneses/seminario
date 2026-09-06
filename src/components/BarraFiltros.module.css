@@ -1,6 +1,6 @@
 /* Variables locales de la barra de filtros */
 .contenedorFiltros {
-  --ancho-busqueda: 280px;
+  --ancho-busqueda: 320px;
   --color-fondo-control: var(--color-fondo-superficie);
   --color-borde-control: var(--color-borde-sutil);
   --color-borde-control-focus: var(--color-primario-brillante);
@@ -67,7 +67,7 @@
   background-color: var(--color-fondo-control);
   border: 1px solid var(--color-borde-control);
   border-radius: var(--radio-md);
-  padding: 3px;
+  padding: 0px;
   gap: 2px;
 }
 
@@ -87,10 +87,19 @@
 }
 
 .botonPestanaActivo {
-  background-color: var(--color-pestana-activa-bg);
+  background: linear-gradient(to right, #08292b, #1c5052, #08292b);
+  background-size: 200% auto;
   border-color: var(--color-pestana-activa-borde);
   color: var(--color-texto-principal);
   font-weight: 500;
+  transition:
+    background-position var(--transicion-media),
+    border-color var(--transicion-rapida),
+    color var(--transicion-rapida);
+}
+
+.botonPestanaActivo:hover {
+  background-position: right center;
 }
 
 /* Responsividad para pantallas pequeñas */

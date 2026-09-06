@@ -5,24 +5,70 @@
   --color-fondo-boton-agregar-hover: #1b494d;
   --color-fondo-boton-borrar: #0c181a;
   --color-borde-boton-borrar: var(--color-borde-sutil);
-  --color-fondo-boton-borrar-hover: #142427;
-
   display: flex;
   justify-content: space-between;
   align-items: center;
-  width: 100%;
-  padding-bottom: 4px;
-  flex-wrap: wrap;
-  gap: var(--espacio-md);
+  margin-top: 20px;
 }
 
 .tituloPrincipal {
-  font-family: var(--fuente-titular);
-  font-size: 1.4rem;
-  font-weight: 500;
-  color: var(--color-texto-principal);
-  letter-spacing: -0.3px;
+  font-family: var(--fuente-titular, "Inter", sans-serif);
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--color-texto-principal, #333333);
   margin: 0;
+}
+
+.contenedorUsuario {
+  display: flex;
+  align-items: center;
+}
+
+.tarjetaUsuario {
+  align-items: center;
+  border-radius: 8px;
+  display: flex;
+  gap: 12px;
+  padding: 6px 16px 6px 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.avatar {
+  align-items: center;
+  background: linear-gradient(
+    148deg,
+    rgba(25, 90, 91, 1) 0%,
+    rgba(102, 183, 177, 1) 100%
+  );
+  border-radius: 20px;
+  display: flex;
+  height: 35px;
+  justify-content: center;
+  width: 35px;
+  color: #ffffff;
+  font-family: var(--fuente-titular, "Inter", sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.informacionUsuario {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+}
+
+.nombreUsuario {
+  color: var(--color-texto-principal, #333333);
+  font-family: var(--fuente-titular, "Inter", sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.rolUsuario {
+  color: var(--color-texto-secundario, #666666);
+  font-family: var(--fuente-cuerpo, "Roboto", sans-serif);
+  font-size: 11px;
 }
 
 .grupoAcciones {
@@ -175,7 +221,10 @@
     width: 100%;
   }
 
-  .botonAgregar, .botonBorrar, .botonConfirmarBorrado, .botonCancelarBorrado {
+  .botonAgregar,
+  .botonBorrar,
+  .botonConfirmarBorrado,
+  .botonCancelarBorrado {
     flex: 1;
     justify-content: center;
   }

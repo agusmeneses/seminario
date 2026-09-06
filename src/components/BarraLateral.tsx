@@ -7,17 +7,11 @@ export type TipoSeccionBarraLateral = 'usuarios' | 'especialidades' | 'equipos' 
 interface PropiedadesBarraLateral {
   seccionActiva: TipoSeccionBarraLateral;
   alCambiarSeccion: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
-  nombreUsuario?: string;
-  rolUsuario?: string;
-  inicialesUsuario?: string;
 }
 
 export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
   seccionActiva,
   alCambiarSeccion,
-  nombreUsuario = 'Maria Fernanda Sosa',
-  rolUsuario = 'Administrador',
-  inicialesUsuario = 'MS',
 }) => {
   // Lista de opciones de navegación del menú lateral
   const elementosNavegacion: Array<{
@@ -85,18 +79,6 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
         </ul>
       </nav>
 
-      {/* Perfil del usuario autenticado en la parte inferior */}
-      <footer className={estilos.pieUsuario}>
-        <div className={estilos.tarjetaUsuario}>
-          <div className={estilos.avatar} aria-hidden="true">
-            {inicialesUsuario}
-          </div>
-          <div className={estilos.informacionUsuario}>
-            <span className={estilos.nombreUsuario}>{nombreUsuario}</span>
-            <span className={estilos.rolUsuario}>{rolUsuario}</span>
-          </div>
-        </div>
-      </footer>
     </aside>
   );
 };
