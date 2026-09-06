@@ -1,8 +1,14 @@
-import { User, Briefcase, Layers, Truck, MapPin, LucideIcon } from 'lucide-react';
+import { User, Briefcase, Layers, Truck, MapPin, Monitor, LucideIcon } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import estilos from './BarraLateral.module.css';
 
-export type TipoSeccionBarraLateral = 'usuarios' | 'especialidades' | 'equipos' | 'proveedores' | 'ubicaciones';
+export type TipoSeccionBarraLateral =
+  | 'usuarios'
+  | 'especialidades'
+  | 'equipos'
+  | 'equipos_gestion'
+  | 'proveedores'
+  | 'ubicaciones';
 
 interface PropiedadesBarraLateral {
   seccionActiva: TipoSeccionBarraLateral;
@@ -33,6 +39,11 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       id: 'equipos',
       etiqueta: 'Tipos de equipos',
       Icono: Layers,
+    },
+    {
+      id: 'equipos_gestion',
+      etiqueta: 'Equipos',
+      Icono: Monitor,
     },
     {
       id: 'proveedores',

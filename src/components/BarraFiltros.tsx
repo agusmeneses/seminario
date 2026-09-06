@@ -11,6 +11,11 @@ interface PropiedadesBarraFiltros {
   alCambiarFiltro?: (nuevoFiltro: string) => void;
   placeholderBusqueda?: string;
   alHacerClicAgregar?: () => void;
+  modoBorrado?: boolean;
+  alHacerClicBorrar?: () => void;
+  alHacerClicCancelarBorrar?: () => void;
+  cantidadSeleccionada?: number;
+  deshabilitarAccionBorrado?: boolean;
 }
 
 export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
@@ -21,6 +26,11 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
   alCambiarFiltro,
   placeholderBusqueda = "Buscar",
   alHacerClicAgregar,
+  modoBorrado = false,
+  alHacerClicBorrar,
+  alHacerClicCancelarBorrar,
+  cantidadSeleccionada = 0,
+  deshabilitarAccionBorrado = false,
 }) => {
   const contenedorTabsRef = useRef<HTMLDivElement>(null);
   const [estiloIndicador, setEstiloIndicador] = useState({ left: 0, width: 0, opacity: 0 });
@@ -64,14 +74,34 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
           />
         </div>
 
-        {/* Botón de agregar */}
-        {alHacerClicAgregar && (
-          <BotonAccion
-            onClick={alHacerClicAgregar}
-            aria-label="Agregar nuevo"
-            title="Agregar nuevo"
-            icono={<Plus size={18} strokeWidth={1.5} />}
-          />
+        {/* Botones de acción */}
+        {modoBorrado ? (
+          <div className={estilos.grupoBotonesBorrado}>
+            <button
+              type="button"
+              className={estilos.botonCancelar}
+              onClick={alHacerClicCancelarBorrar}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className={estilos.botonBorrar}
+              onClick={alHacerClicBorrar}
+              disabled={cantidadSeleccionada === 0 || deshabilitarAccionBorrado}
+            >
+              Borrar seleccionados {cantidadSeleccionada !== undefined && cantidadSeleccionada > 0 ? `(${cantidadSeleccionada})` : ''}
+            </button>
+          </div>
+        ) : (
+          alHacerClicAgregar && (
+            <BotonAccion
+              onClick={alHacerClicAgregar}
+              aria-label="Agregar nuevo"
+              title="Agregar nuevo"
+              icono={<Plus size={18} strokeWidth={1.5} />}
+            />
+          )
         )}
       </div>
 

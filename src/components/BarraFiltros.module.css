@@ -117,6 +117,50 @@
   font-weight: 500;
 }
 
+/* Modos de borrado */
+.grupoBotonesBorrado {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.botonCancelar {
+  padding: 6px 12px;
+  border-radius: var(--radio-md);
+  background-color: transparent;
+  color: var(--color-texto-secundario);
+  border: 1px solid var(--color-borde-control);
+  font-size: 0.8rem;
+  transition: all var(--transicion-rapida);
+}
+
+.botonCancelar:hover {
+  background-color: var(--color-fondo-secundario);
+  color: var(--color-texto-principal);
+}
+
+.botonBorrar {
+  padding: 6px 12px;
+  border-radius: var(--radio-md);
+  background-color: #ef4444;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all var(--transicion-rapida);
+}
+
+.botonBorrar:hover:not(:disabled) {
+  background-color: #dc2626;
+}
+
+.botonBorrar:disabled {
+  background-color: #f87171;
+  border-color: #f87171;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Responsividad para pantallas pequeñas */
 @media (max-width: 768px) {
   .contenedorFiltros {
