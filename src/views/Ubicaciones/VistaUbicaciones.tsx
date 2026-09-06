@@ -201,13 +201,13 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
         <div className={estilos.envoltorioContenido}>
           <HeaderSeccion
             titulo="Ubicaciones"
-            alHacerClicAgregar={abrirModalCrear}
           />
           
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por edificio, piso u oficina..."
+            alHacerClicAgregar={abrirModalCrear}
           />
           
           <DataTable

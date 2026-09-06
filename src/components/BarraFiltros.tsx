@@ -1,6 +1,7 @@
-import React from 'react';
-import { Search } from 'lucide-react';
-import estilos from './BarraFiltros.module.css';
+import React from "react";
+import { Search, Plus } from "lucide-react";
+import estilos from "./BarraFiltros.module.css";
+import { BotonAccion } from "./BotonAccion";
 
 interface PropiedadesBarraFiltros {
   terminoBusqueda: string;
@@ -9,6 +10,7 @@ interface PropiedadesBarraFiltros {
   opcionesFiltro?: string[];
   alCambiarFiltro?: (nuevoFiltro: string) => void;
   placeholderBusqueda?: string;
+  alHacerClicAgregar?: () => void;
 }
 
 export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
@@ -17,30 +19,54 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
   filtroActivo,
   opcionesFiltro,
   alCambiarFiltro,
-  placeholderBusqueda = 'Buscar',
+  placeholderBusqueda = "Buscar",
+  alHacerClicAgregar,
 }) => {
   const manejarCambioTexto = (evento: React.ChangeEvent<HTMLInputElement>) => {
     alCambiarBusqueda(evento.target.value);
   };
 
   return (
-    <section className={estilos.contenedorFiltros} aria-label="Filtros y búsqueda">
-      {/* Campo de búsqueda con icono */}
-      <div className={estilos.envoltorioBusqueda}>
-        <Search size={15} className={estilos.iconoBusqueda} aria-hidden="true" />
-        <input
-          type="text"
-          className={estilos.inputBusqueda}
-          placeholder={placeholderBusqueda}
-          value={terminoBusqueda}
-          onChange={manejarCambioTexto}
-          aria-label="Buscar"
-        />
+    <section
+      className={estilos.contenedorFiltros}
+      aria-label="Filtros y búsqueda"
+    >
+      <div className={estilos.grupoIzquierdo}>
+        {/* Campo de búsqueda con icono */}
+        <div className={estilos.envoltorioBusqueda}>
+          <Search
+            size={15}
+            className={estilos.iconoBusqueda}
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            className={estilos.inputBusqueda}
+            placeholder={placeholderBusqueda}
+            value={terminoBusqueda}
+            onChange={manejarCambioTexto}
+            aria-label="Buscar"
+          />
+        </div>
+
+        {/* Botón de agregar */}
+        {alHacerClicAgregar && (
+          <BotonAccion
+            onClick={alHacerClicAgregar}
+            aria-label="Agregar nuevo"
+            title="Agregar nuevo"
+            icono={<Plus size={18} strokeWidth={1.5} />}
+          />
+        )}
       </div>
 
       {/* Selector de pestañas / Filtro */}
       {opcionesFiltro && opcionesFiltro.length > 0 && alCambiarFiltro && (
-        <div className={estilos.grupoPestanas} role="tablist" aria-label="Filtrar">
+        <div
+          className={estilos.grupoPestanas}
+          role="tablist"
+          aria-label="Filtrar"
+        >
           {opcionesFiltro.map((opcion) => {
             const estaSeleccionada = filtroActivo === opcion;
 
@@ -51,7 +77,7 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
                 role="tab"
                 aria-selected={estaSeleccionada}
                 className={`${estilos.botonPestana} ${
-                  estaSeleccionada ? estilos.botonPestanaActivo : ''
+                  estaSeleccionada ? estilos.botonPestanaActivo : ""
                 }`}
                 onClick={() => alCambiarFiltro(opcion)}
               >

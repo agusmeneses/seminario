@@ -190,13 +190,13 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
         <div className={estilos.envoltorioContenido}>
           <HeaderSeccion
             titulo="Proveedores"
-            alHacerClicAgregar={abrirModalCrear}
           />
           
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar proveedor por nombre, CUIT, correo..."
+            alHacerClicAgregar={abrirModalCrear}
           />
           
           <DataTable

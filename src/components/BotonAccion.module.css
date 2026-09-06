@@ -1,0 +1,31 @@
+.botonAccion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px; /* Espacio entre icono y texto por si en el futuro lleva ambos */
+  background: linear-gradient(to right, #08292b, #1c5052, #08292b);
+  background-size: 200% auto;
+  background-position: left center;
+  color: white;
+  border: none;
+  border-radius: var(--radio-md);
+  padding: 6px;
+  cursor: pointer;
+  transition: background-position var(--transicion-media);
+}
+
+.botonAccion:hover {
+  background-position: right center;
+}
+
+.contenedorIcono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.texto {
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+}

@@ -15,6 +15,12 @@
   flex-wrap: wrap;
 }
 
+.grupoIzquierdo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Envoltorio del campo de búsqueda */
 .envoltorioBusqueda {
   position: relative;
@@ -40,7 +46,9 @@
   font-size: 0.825rem;
   color: var(--color-texto-principal);
   outline: none;
-  transition: border-color var(--transicion-rapida), box-shadow var(--transicion-rapida);
+  transition:
+    border-color var(--transicion-rapida),
+    box-shadow var(--transicion-rapida);
 }
 
 .inputBusqueda::placeholder {

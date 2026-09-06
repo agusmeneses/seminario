@@ -270,7 +270,6 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
         <div className={estilos.envoltorioContenido}>
           <HeaderSeccion
             titulo="Usuarios"
-            alHacerClicAgregar={abrirModalCrear}
           />
           <TarjetasMetricas metricas={metricasArray} />
           <BarraFiltros
@@ -280,6 +279,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
             opcionesFiltro={['Todos', 'Administrador', 'Técnico', 'Usuario autorizado']}
             alCambiarFiltro={(nuevoRol) => setFiltroRol(nuevoRol as TipoFiltroRol)}
             placeholderBusqueda="Buscar usuarios..."
+            alHacerClicAgregar={abrirModalCrear}
           />
           <DataTable
             filas={usuariosFiltrados}

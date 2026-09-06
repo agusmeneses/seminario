@@ -185,13 +185,13 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
         <div className={estilos.envoltorioContenido}>
           <HeaderSeccion
             titulo="Especialidades"
-            alHacerClicAgregar={abrirModalCrear}
           />
           
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar especialidad por nombre o descripción..."
+            alHacerClicAgregar={abrirModalCrear}
           />
           
           <DataTable

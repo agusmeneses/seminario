@@ -175,13 +175,13 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
         <div className={estilos.envoltorioContenido}>
           <HeaderSeccion
             titulo="Tipos de Equipo"
-            alHacerClicAgregar={abrirModalCrear}
           />
           
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por nombre o descripción..."
+            alHacerClicAgregar={abrirModalCrear}
           />
           
           <DataTable
