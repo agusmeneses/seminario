@@ -5,6 +5,7 @@ import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { FormularioEspecialidad } from './FormularioEspecialidad';
+import { ModalConfirmacion } from '../../components/ModalConfirmacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { EspecialidadTabla, EmpresaTabla } from '../../types/database';
 import { Especialidad, FormularioNuevaEspecialidad } from '../../types/usuario';
@@ -31,6 +32,8 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+
+  const [especialidadAEliminar, setEspecialidadAEliminar] = useState<Especialidad | null>(null);
   const [especialidadEditando, setEspecialidadEditando] = useState<Especialidad | null>(null);
 
   const cargarEspecialidadesDesdeSupabase = useCallback(async () => {
@@ -126,14 +129,18 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
     }
   };
 
-  const manejarEliminarEspecialidad = async (especialidad: Especialidad) => {
-    if (!window.confirm(`¿Seguro que quieres eliminar la especialidad "${especialidad.nombre}"?`)) return;
+  const manejarEliminarEspecialidad = (especialidad: Especialidad) => {
+    setEspecialidadAEliminar(especialidad);
+  };
+
+  const confirmarEliminacion = async () => {
+    if (!especialidadAEliminar) return;
 
     try {
       const { data, error } = await supabaseCliente
         .from('Especialidad')
         .delete()
-        .eq('ESP_ID', Number(especialidad.id))
+        .eq('ESP_ID', Number(especialidadAEliminar.id))
         .select();
 
       if (error) throw new Error(error.message);
@@ -141,11 +148,13 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
         throw new Error('No se permitió la eliminación (verifica RLS o referencias FK).');
       }
 
-      setListaEspecialidades((previas) => previas.filter((item) => item.id !== especialidad.id));
+      setListaEspecialidades((previas) => previas.filter((item) => item.id !== especialidadAEliminar.id));
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : 'Error al eliminar especialidad.';
       console.error(desc);
       alert(desc);
+    } finally {
+      setEspecialidadAEliminar(null);
     }
   };
 
@@ -162,7 +171,7 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
   const columnas: ColumnaTabla<Especialidad>[] = [
     { clave: 'id', titulo: 'ID Especialidad' },
     { clave: 'nombre', titulo: 'Nombre' },
-    { clave: 'descripcion', titulo: 'Descripción' },
+    { clave: 'descripcion', titulo: 'Descripción', claseCelda: estilos.columnaDescripcion },
   ];
 
   const datosFormularioIniciales: Partial<FormularioNuevaEspecialidad> | undefined = especialidadEditando
@@ -216,6 +225,16 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
         alGuardar={manejarGuardarEspecialidad}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+      />
+
+      <ModalConfirmacion
+        estaAbierto={!!especialidadAEliminar}
+        titulo="Confirmar eliminación"
+        mensaje="¿Esta seguro de eliminar este elemento?"
+        textoConfirmar="Eliminar"
+        alConfirmar={confirmarEliminacion}
+        alCancelar={() => setEspecialidadAEliminar(null)}
+        variante="peligro"
       />
     </div>
   );

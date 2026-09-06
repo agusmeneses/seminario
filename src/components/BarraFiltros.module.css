@@ -67,7 +67,7 @@
   background-color: var(--color-fondo-control);
   border: 1px solid var(--color-borde-control);
   border-radius: var(--radio-md);
-  padding: 0px;
+  padding: 1px 0px;
   gap: 2px;
   position: relative;
 }
@@ -80,7 +80,7 @@
   background: linear-gradient(to right, #08292b, #1c5052, #08292b);
   background-size: 200% auto;
   border: 1px solid var(--color-pestana-activa-borde);
-  border-radius: var(--radio-sm);
+  border-radius: var(--radio-md);
   z-index: 1;
   transition:
     left 0.35s cubic-bezier(0.25, 1, 0.5, 1),
@@ -113,29 +113,6 @@
 }
 
 .botonPestanaActivo {
-  color: var(--color-texto-principal);
-  font-weight: 500;
-}
-
-/* Modos de borrado */
-.grupoBotonesBorrado {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.botonCancelar {
-  padding: 6px 12px;
-  border-radius: var(--radio-md);
-  background-color: transparent;
-  color: var(--color-texto-secundario);
-  border: 1px solid var(--color-borde-control);
-  font-size: 0.8rem;
-  transition: all var(--transicion-rapida);
-}
-
-.botonCancelar:hover {
-  background-color: var(--color-fondo-secundario);
   color: var(--color-texto-principal);
 }
 

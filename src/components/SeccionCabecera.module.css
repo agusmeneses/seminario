@@ -29,7 +29,7 @@
   border-radius: 8px;
   display: flex;
   gap: 12px;
-  padding: 6px 16px 6px 6px;
+  padding: 10px 16px 10px 16px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
@@ -49,6 +49,57 @@
   font-family: var(--fuente-titular, "Inter", sans-serif);
   font-size: 13px;
   font-weight: 600;
+  position: relative;
+}
+
+.avatar::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  /* Haz de luz con desvanecimiento */
+  background: conic-gradient(
+    from 0deg,
+    transparent 40%,
+    rgba(60, 194, 194, 0.1) 70%,
+    #3cc2c2 100%
+  );
+  /* Recortamos el centro para que solo quede el borde (el haz de luz) */
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, black 88%);
+  mask: radial-gradient(closest-side, transparent 92%, black 94%);
+  /* Resplandor externo verde oscuro */
+  box-shadow: 0 0 10px rgba(18, 54, 56, 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tarjetaUsuario:hover {
+  background-color: rgba(18, 54, 56, 0.15);
+  cursor: pointer;
+}
+
+.tarjetaUsuario:hover .avatar::after {
+  animation: vueltaAvatar 0.7s ease-in-out forwards;
+}
+
+@keyframes vueltaAvatar {
+  0% {
+    transform: rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg);
+    opacity: 0;
+  }
 }
 
 .informacionUsuario {

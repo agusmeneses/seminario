@@ -5,6 +5,7 @@ import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { FormularioUbicacion } from './FormularioUbicacion';
+import { ModalConfirmacion } from '../../components/ModalConfirmacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { UbicacionTabla, EdificioTabla } from '../../types/database';
 import { Ubicacion, FormularioNuevaUbicacion, Edificio } from '../../types/ubicacion';
@@ -30,6 +31,7 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [ubicacionEditando, setUbicacionEditando] = useState<Ubicacion | null>(null);
+  const [ubicacionAEliminar, setUbicacionAEliminar] = useState<Ubicacion | null>(null);
 
   const cargarUbicacionesDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -131,14 +133,18 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
     }
   };
 
-  const manejarEliminarUbicacion = async (ubicacion: Ubicacion) => {
-    if (!window.confirm(`¿Seguro que quieres eliminar la ubicación ${ubicacion.id}?`)) return;
+  const manejarEliminarUbicacion = (ubicacion: Ubicacion) => {
+    setUbicacionAEliminar(ubicacion);
+  };
+
+  const confirmarEliminacion = async () => {
+    if (!ubicacionAEliminar) return;
 
     try {
       const { data, error } = await supabaseCliente
         .from('Ubicacion')
         .delete()
-        .eq('UBI_ID', ubicacion.id)
+        .eq('UBI_ID', ubicacionAEliminar.id)
         .select();
 
       if (error) throw new Error(error.message);
@@ -146,11 +152,13 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
         throw new Error('Supabase no permitió la eliminación (verifica RLS o referencias).');
       }
 
-      setListaUbicaciones((previos) => previos.filter((item) => item.id !== ubicacion.id));
+      setListaUbicaciones((previos) => previos.filter((item) => item.id !== ubicacionAEliminar.id));
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : 'Error al eliminar.';
       console.error(desc);
       alert(desc);
+    } finally {
+      setUbicacionAEliminar(null);
     }
   };
 
@@ -233,6 +241,16 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
         estaGuardando={estaGuardando}
         listaEdificios={listaEdificios}
         datosIniciales={datosFormularioIniciales}
+      />
+
+      <ModalConfirmacion
+        estaAbierto={!!ubicacionAEliminar}
+        titulo="Confirmar eliminación"
+        mensaje="¿Esta seguro de eliminar este elemento?"
+        textoConfirmar="Eliminar"
+        alConfirmar={confirmarEliminacion}
+        alCancelar={() => setUbicacionAEliminar(null)}
+        variante="peligro"
       />
     </div>
   );

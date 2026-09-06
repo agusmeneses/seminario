@@ -5,6 +5,7 @@ import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { FormularioTipoEquipo } from './FormularioTipoEquipo';
+import { ModalConfirmacion } from '../../components/ModalConfirmacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { TipoEquipoTabla } from '../../types/database';
 import { TipoEquipo, FormularioNuevoTipoEquipo } from '../../types/tipoEquipo';
@@ -28,6 +29,7 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [tipoEquipoEditando, setTipoEquipoEditando] = useState<TipoEquipo | null>(null);
+  const [tipoEquipoAEliminar, setTipoEquipoAEliminar] = useState<TipoEquipo | null>(null);
 
   const cargarTiposEquipoDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -115,14 +117,18 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
     }
   };
 
-  const manejarEliminarTipoEquipo = async (tipoEquipo: TipoEquipo) => {
-    if (!window.confirm(`¿Seguro que quieres eliminar "${tipoEquipo.nombre}"?`)) return;
+  const manejarEliminarTipoEquipo = (tipoEquipo: TipoEquipo) => {
+    setTipoEquipoAEliminar(tipoEquipo);
+  };
+
+  const confirmarEliminacion = async () => {
+    if (!tipoEquipoAEliminar) return;
 
     try {
       const { data, error } = await supabaseCliente
         .from('Tipo_Equipo')
         .delete()
-        .eq('TEQ_ID', Number(tipoEquipo.id))
+        .eq('TEQ_ID', Number(tipoEquipoAEliminar.id))
         .select();
 
       if (error) throw new Error(error.message);
@@ -130,11 +136,13 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
         throw new Error('Supabase no permitió la eliminación (verifica RLS o FKs).');
       }
 
-      setListaTiposEquipo((previos) => previos.filter((item) => item.id !== tipoEquipo.id));
+      setListaTiposEquipo((previos) => previos.filter((item) => item.id !== tipoEquipoAEliminar.id));
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : 'Error al eliminar.';
       console.error(desc);
       alert(desc);
+    } finally {
+      setTipoEquipoAEliminar(null);
     }
   };
 
@@ -206,6 +214,16 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
         alGuardar={manejarGuardarTipoEquipo}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+      />
+
+      <ModalConfirmacion
+        estaAbierto={!!tipoEquipoAEliminar}
+        titulo="Confirmar eliminación"
+        mensaje="¿Esta seguro de eliminar este elemento?"
+        textoConfirmar="Eliminar"
+        alConfirmar={confirmarEliminacion}
+        alCancelar={() => setTipoEquipoAEliminar(null)}
+        variante="peligro"
       />
     </div>
   );

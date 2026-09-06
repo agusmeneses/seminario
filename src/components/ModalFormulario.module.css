@@ -408,3 +408,40 @@
     flex-direction: column;
   }
 }
+.inputSelect {
+  align-items: center;
+  align-self: stretch;
+  background-color: var(--color-primario);
+  border: 1px solid var(--color-secundario);
+  border-radius: 5px;
+  display: flex;
+  min-height: 34px;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inputSelect:focus-within {
+  border-color: #3cc2c2;
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.2);
+}
+
+.selectElemento {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 300;
+  width: 100%;
+  height: 34px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.selectElemento option {
+  background-color: #040f10;
+  color: #ffffff;
+}

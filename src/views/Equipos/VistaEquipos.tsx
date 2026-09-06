@@ -2,9 +2,9 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { BarraFiltros } from '../../components/BarraFiltros';
-import { TablaEquipos } from '../../components/TablaEquipos';
-import { ModalNuevoEquipo } from '../../components/ModalNuevoEquipo';
-import { ModalEditarEquipo } from '../../components/ModalEditarEquipo';
+import { Tabla, ColumnaTabla } from '../../components/Tabla';
+import { FormularioEquipo } from '../../components/FormularioEquipo';
+import { ModalConfirmacion } from '../../components/ModalConfirmacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { EquipoTabla, TipoEquipoTabla, ProveedorTabla, UbicacionTabla } from '../../types/database';
 import { Equipo, FormularioNuevoEquipo } from '../../types/equipo';
@@ -29,18 +29,16 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
 
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
-  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
+  
+  // Estado consolidado para el modal
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
-
-  // Modal de edición de equipos
-  const [modalEditarAbierto, setModalEditarAbierto] = useState<boolean>(false);
   const [equipoAEditar, setEquipoAEditar] = useState<Equipo | null>(null);
-
-  const [modoBorrado, setModoBorrado] = useState<boolean>(false);
-  const [idsSeleccionados, setIdsSeleccionados] = useState<number[]>([]);
+  
+  // Estado para el modal de confirmación de eliminación
+  const [equipoAEliminar, setEquipoAEliminar] = useState<Equipo | null>(null);
 
   const cargarDatos = useCallback(async () => {
     setEstaCargando(true);
@@ -128,134 +126,116 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
     });
   }, [listaEquipos, terminoBusqueda]);
 
-  const manejarCrearEquipo = async (nuevo: FormularioNuevoEquipo) => {
+  const mapaTipos = useMemo(() => {
+    const mapa = new Map<number, string>();
+    tiposEquipo.forEach((t) => mapa.set(t.id, t.nombre));
+    return mapa;
+  }, [tiposEquipo]);
+
+  const mapaProveedores = useMemo(() => {
+    const mapa = new Map<number, string>();
+    proveedores.forEach((p) => mapa.set(p.cuit, p.nombre));
+    return mapa;
+  }, [proveedores]);
+
+  const mapaUbicaciones = useMemo(() => {
+    const mapa = new Map<number, string>();
+    ubicaciones.forEach((u) => mapa.set(u.id, `Piso ${u.piso} - Of ${u.oficina}`));
+    return mapa;
+  }, [ubicaciones]);
+
+  const manejarGuardarEquipo = async (datos: FormularioNuevoEquipo) => {
     setEstaGuardando(true);
     try {
-      const { error } = await supabaseCliente.from('Equipo').insert([
-        {
-          EQP_nombre: nuevo.nombre.trim(),
-          EQP_modelo: nuevo.modelo.trim(),
-          EQP_marca: nuevo.marca.trim() || null,
-          TEQ_ID: Number(nuevo.teqId),
-          PROV_CUIT: Number(nuevo.provCuit),
-          UBI_ID: Number(nuevo.ubiId),
-          EQP_fecha_compra: nuevo.fechaCompra,
-          EQP_fecha_venc_garantia: nuevo.fechaVencGarantia || null,
-          EQP_validez_garantia: nuevo.validezGarantia,
-          EQP_tipo_garantia: nuevo.tipoGarantia ? Number(nuevo.tipoGarantia) : 1,
-          EQP_activo: true,
-        },
-      ]);
+      if (equipoAEditar) {
+        // Modo Edición
+        const { error } = await supabaseCliente
+          .from('Equipo')
+          .update({
+            EQP_nombre: datos.nombre.trim(),
+            EQP_modelo: datos.modelo.trim(),
+            EQP_marca: datos.marca.trim() || null,
+            TEQ_ID: Number(datos.teqId),
+            PROV_CUIT: Number(datos.provCuit),
+            UBI_ID: Number(datos.ubiId),
+            EQP_fecha_compra: datos.fechaCompra,
+            EQP_fecha_venc_garantia: datos.fechaVencGarantia || null,
+            EQP_validez_garantia: datos.validezGarantia,
+            EQP_tipo_garantia: datos.tipoGarantia ? Number(datos.tipoGarantia) : 1,
+          })
+          .eq('EQP_ID', equipoAEditar.id);
 
-      if (error) throw new Error(`Error al registrar equipo: ${error.message}`);
+        if (error) throw new Error(`Error al actualizar equipo: ${error.message}`);
+      } else {
+        // Modo Creación
+        const { error } = await supabaseCliente.from('Equipo').insert([
+          {
+            EQP_nombre: datos.nombre.trim(),
+            EQP_modelo: datos.modelo.trim(),
+            EQP_marca: datos.marca.trim() || null,
+            TEQ_ID: Number(datos.teqId),
+            PROV_CUIT: Number(datos.provCuit),
+            UBI_ID: Number(datos.ubiId),
+            EQP_fecha_compra: datos.fechaCompra,
+            EQP_fecha_venc_garantia: datos.fechaVencGarantia || null,
+            EQP_validez_garantia: datos.validezGarantia,
+            EQP_tipo_garantia: datos.tipoGarantia ? Number(datos.tipoGarantia) : 1,
+            EQP_activo: true,
+          },
+        ]);
+
+        if (error) throw new Error(`Error al registrar equipo: ${error.message}`);
+      }
+      
       await cargarDatos();
+      setModalAbierto(false);
+      setEquipoAEditar(null);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al registrar el equipo.';
+      const msg = err instanceof Error ? err.message : 'Error al guardar el equipo.';
       console.error(msg);
       alert(msg);
     } finally {
       setEstaGuardando(false);
     }
+  };
+
+  const manejarAbrirModalNuevo = () => {
+    setEquipoAEditar(null);
+    setModalAbierto(true);
   };
 
   const manejarAbrirModalEditar = (equipo: Equipo) => {
     setEquipoAEditar(equipo);
-    setModalEditarAbierto(true);
+    setModalAbierto(true);
   };
 
-  const manejarGuardarEdicionEquipo = async (id: number, datos: FormularioNuevoEquipo) => {
-    setEstaGuardando(true);
-    try {
-      const { error } = await supabaseCliente
-        .from('Equipo')
-        .update({
-          EQP_nombre: datos.nombre.trim(),
-          EQP_modelo: datos.modelo.trim(),
-          EQP_marca: datos.marca.trim() || null,
-          TEQ_ID: Number(datos.teqId),
-          PROV_CUIT: Number(datos.provCuit),
-          UBI_ID: Number(datos.ubiId),
-          EQP_fecha_compra: datos.fechaCompra,
-          EQP_fecha_venc_garantia: datos.fechaVencGarantia || null,
-          EQP_validez_garantia: datos.validezGarantia,
-          EQP_tipo_garantia: datos.tipoGarantia ? Number(datos.tipoGarantia) : 1,
-        })
-        .eq('EQP_ID', id);
-
-      if (error) throw new Error(`Error al actualizar equipo: ${error.message}`);
-      await cargarDatos();
-      setModalEditarAbierto(false);
-      setEquipoAEditar(null);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al actualizar el equipo.';
-      console.error(msg);
-      alert(msg);
-    } finally {
-      setEstaGuardando(false);
-    }
+  const manejarCerrarModal = () => {
+    setModalAbierto(false);
+    setEquipoAEditar(null);
   };
 
-  const manejarEliminarEquipo = async (idEliminar: number) => {
+  const manejarEliminarEquipo = (equipo: Equipo) => {
+    setEquipoAEliminar(equipo);
+  };
+
+  const confirmarEliminacion = async () => {
+    if (!equipoAEliminar) return;
+
     try {
       const { error } = await supabaseCliente
         .from('Equipo')
         .delete()
-        .eq('EQP_ID', idEliminar);
+        .eq('EQP_ID', equipoAEliminar.id);
 
       if (error) throw new Error(`Error al eliminar equipo: ${error.message}`);
 
-      setListaEquipos((prev) => prev.filter((e) => e.id !== idEliminar));
-      setIdsSeleccionados((prev) => prev.filter((id) => id !== idEliminar));
+      setListaEquipos((prev) => prev.filter((e) => e.id !== equipoAEliminar.id));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al eliminar el equipo.';
       console.error(msg);
       alert(msg);
-    }
-  };
-
-  const manejarActivarModoBorrado = () => {
-    setModoBorrado(true);
-    setIdsSeleccionados([]);
-  };
-
-  const manejarCancelarBorradoMasivo = () => {
-    setModoBorrado(false);
-    setIdsSeleccionados([]);
-  };
-
-  const manejarAlternarSeleccion = (id: number) => {
-    setIdsSeleccionados((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    );
-  };
-
-  const manejarAlternarSeleccionarTodos = () => {
-    const todos =
-      equiposFiltrados.length > 0 &&
-      equiposFiltrados.every((e) => idsSeleccionados.includes(e.id));
-    setIdsSeleccionados(todos ? [] : equiposFiltrados.map((e) => e.id));
-  };
-
-  const manejarConfirmarBorradoMasivo = async () => {
-    if (idsSeleccionados.length === 0) return;
-    setEstaEliminando(true);
-    try {
-      const { error } = await supabaseCliente
-        .from('Equipo')
-        .delete()
-        .in('EQP_ID', idsSeleccionados);
-
-      if (error) throw new Error(`Error al eliminar masivamente: ${error.message}`);
-
-      setListaEquipos((prev) => prev.filter((e) => !idsSeleccionados.includes(e.id)));
-      setModoBorrado(false);
-      setIdsSeleccionados([]);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al eliminar equipos.';
-      console.error(msg);
-      alert(msg);
     } finally {
-      setEstaEliminando(false);
+      setEquipoAEliminar(null);
     }
   };
 
@@ -265,6 +245,16 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
       alCambiarSeccionGlobal(seccion);
     }
   };
+
+  const columnas: ColumnaTabla<Equipo>[] = [
+    { clave: 'id', titulo: 'ID' },
+    { clave: 'nombre', titulo: 'Nombre' },
+    { clave: 'modelo', titulo: 'Modelo', renderizar: (fila) => fila.modelo || '-' },
+    { clave: 'teqId', titulo: 'Tipo', renderizar: (fila) => mapaTipos.get(fila.teqId) || `ID: ${fila.teqId}` },
+    { clave: 'ubiId', titulo: 'Ubicación', renderizar: (fila) => mapaUbicaciones.get(fila.ubiId) || `ID: ${fila.ubiId}` },
+    { clave: 'provCuit', titulo: 'Proveedor', renderizar: (fila) => mapaProveedores.get(fila.provCuit) || `${fila.provCuit}` },
+    { clave: 'fechaCompra', titulo: 'Fecha Compra', renderizar: (fila) => fila.fechaCompra || '-' },
+  ];
 
   return (
     <div className={estilos.contenedorPrincipal}>
@@ -283,74 +273,43 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por nombre, modelo, marca..."
-            alHacerClicAgregar={() => setModalAbierto(true)}
-            modoBorrado={modoBorrado}
-            alHacerClicBorrar={manejarConfirmarBorradoMasivo}
-            alHacerClicCancelarBorrar={manejarCancelarBorradoMasivo}
-            cantidadSeleccionada={idsSeleccionados.length}
-            deshabilitarAccionBorrado={estaEliminando}
+            alHacerClicAgregar={manejarAbrirModalNuevo}
           />
 
-          {/* Botón temporal de borrado masivo si no está en modo borrado */}
-          {!modoBorrado && (
-            <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'flex-end' }}>
-               <button 
-                  onClick={manejarActivarModoBorrado} 
-                  style={{
-                    backgroundColor: 'transparent',
-                    border: '1px solid var(--color-borde-control)',
-                    color: 'var(--color-texto-secundario)',
-                    padding: '6px 12px',
-                    borderRadius: 'var(--radio-md)',
-                    fontSize: '0.8rem',
-                    cursor: 'pointer'
-                  }}
-                >
-                 Habilitar Borrado Masivo
-               </button>
-            </div>
-          )}
-
-          <TablaEquipos
-            equipos={equiposFiltrados}
-            tiposEquipo={tiposEquipo}
-            proveedores={proveedores}
-            ubicaciones={ubicaciones}
+          <Tabla
+            filas={equiposFiltrados}
+            obtenerIdFila={(e) => String(e.id)}
+            columnas={columnas}
             estaCargando={estaCargando}
             mensajeError={mensajeError}
             alReintentar={cargarDatos}
-            alEliminarEquipo={manejarEliminarEquipo}
-            alEditarEquipo={manejarAbrirModalEditar}
-            modoBorrado={modoBorrado}
-            idsSeleccionados={idsSeleccionados}
-            alAlternarSeleccion={manejarAlternarSeleccion}
-            alAlternarSeleccionarTodos={manejarAlternarSeleccionarTodos}
+            alEditar={manejarAbrirModalEditar}
+            alEliminar={manejarEliminarEquipo}
+            textoVacio="No se encontraron equipos registrados"
+            subtextoVacio="Crea un nuevo equipo con el botón de agregar superior."
           />
         </div>
       </main>
 
-      <ModalNuevoEquipo
+      <FormularioEquipo
         estaAbierto={modalAbierto}
         estaGuardando={estaGuardando}
-        alCerrar={() => setModalAbierto(false)}
-        alGuardarEquipo={manejarCrearEquipo}
+        equipoAEditar={equipoAEditar}
+        alCerrar={manejarCerrarModal}
+        alGuardar={manejarGuardarEquipo}
         tiposEquipo={tiposEquipo}
         proveedores={proveedores}
         ubicaciones={ubicaciones}
       />
 
-      <ModalEditarEquipo
-        estaAbierto={modalEditarAbierto}
-        estaGuardando={estaGuardando}
-        equipo={equipoAEditar}
-        alCerrar={() => {
-          setModalEditarAbierto(false);
-          setEquipoAEditar(null);
-        }}
-        alGuardarCambios={manejarGuardarEdicionEquipo}
-        tiposEquipo={tiposEquipo}
-        proveedores={proveedores}
-        ubicaciones={ubicaciones}
+      <ModalConfirmacion
+        estaAbierto={!!equipoAEliminar}
+        titulo="Confirmar eliminación"
+        mensaje="¿Esta seguro de eliminar este elemento?"
+        textoConfirmar="Eliminar"
+        alConfirmar={confirmarEliminacion}
+        alCancelar={() => setEquipoAEliminar(null)}
+        variante="peligro"
       />
     </div>
   );

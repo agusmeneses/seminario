@@ -5,6 +5,7 @@ import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { FormularioProveedor } from './FormularioProveedor';
+import { ModalConfirmacion } from '../../components/ModalConfirmacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { ProveedorTabla, ProveedorInsercion } from '../../types/database';
 import { Proveedor, FormularioNuevoProveedor } from '../../types/proveedor';
@@ -28,6 +29,7 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [proveedorEditando, setProveedorEditando] = useState<Proveedor | null>(null);
+  const [proveedorAEliminar, setProveedorAEliminar] = useState<Proveedor | null>(null);
 
   const cargarProveedoresDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -125,14 +127,18 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
     }
   };
 
-  const manejarEliminarProveedor = async (proveedor: Proveedor) => {
-    if (!window.confirm(`¿Seguro que quieres eliminar al proveedor ${proveedor.nombre}?`)) return;
+  const manejarEliminarProveedor = (proveedor: Proveedor) => {
+    setProveedorAEliminar(proveedor);
+  };
+
+  const confirmarEliminacion = async () => {
+    if (!proveedorAEliminar) return;
 
     try {
       const { data, error } = await supabaseCliente
         .from('Proveedor')
         .delete()
-        .eq('PROV_CUIT', proveedor.cuit)
+        .eq('PROV_CUIT', proveedorAEliminar.cuit)
         .select();
 
       if (error) throw new Error(error.message);
@@ -140,11 +146,13 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
         throw new Error('Supabase no permitió la eliminación (verifica FKs o RLS).');
       }
 
-      setListaProveedores((previos) => previos.filter((p) => p.cuit !== proveedor.cuit));
+      setListaProveedores((previos) => previos.filter((p) => p.cuit !== proveedorAEliminar.cuit));
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : 'Error al eliminar proveedor.';
       console.error(desc);
       alert(desc);
+    } finally {
+      setProveedorAEliminar(null);
     }
   };
 
@@ -221,6 +229,16 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
         alGuardar={manejarGuardarProveedor}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+      />
+
+      <ModalConfirmacion
+        estaAbierto={!!proveedorAEliminar}
+        titulo="Confirmar eliminación"
+        mensaje="¿Esta seguro de eliminar este elemento?"
+        textoConfirmar="Eliminar"
+        alConfirmar={confirmarEliminacion}
+        alCancelar={() => setProveedorAEliminar(null)}
+        variante="peligro"
       />
     </div>
   );

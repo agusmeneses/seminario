@@ -289,15 +289,6 @@
   gap: var(--espacio-md);
 }
 
-.spinnerCarga {
-  width: 36px;
-  height: 36px;
-  border: 3px solid rgba(45, 122, 122, 0.2);
-  border-top-color: #65b6b0;
-  border-radius: 50%;
-  animation: animacionGiro 0.8s linear infinite;
-}
-
 .textoCarga {
   color: #ffffff;
   font-size: 0.95rem;
@@ -307,12 +298,6 @@
 .subtextoCarga {
   color: var(--color-texto-atenuado);
   font-size: 0.85rem;
-}
-
-@keyframes animacionGiro {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Estado de error */

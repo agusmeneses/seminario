@@ -6,6 +6,7 @@ import { TarjetasMetricas } from '../../components/TarjetasMetricas';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { FormularioUsuario } from './FormularioUsuario';
+import { ModalConfirmacion } from '../../components/ModalConfirmacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import {
   AdminTabla,
@@ -43,6 +44,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
+  const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(null);
 
   const cargarUsuariosDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -209,22 +211,29 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
     }
   };
 
-  const manejarEliminarUsuario = async (usuario: Usuario) => {
-    if (!window.confirm(`¿Estás seguro de que quieres eliminar a ${usuario.nombre}?`)) return;
+  const manejarEliminarUsuario = (usuario: Usuario) => {
+    setUsuarioAEliminar(usuario);
+  };
+
+  const confirmarEliminacion = async () => {
+    if (!usuarioAEliminar) return;
+
     try {
-      const legajoNumerico = Number(usuario.legajo);
-      if (usuario.tipo === 'Administrador') {
+      const legajoNumerico = Number(usuarioAEliminar.legajo);
+      if (usuarioAEliminar.tipo === 'Administrador') {
         await supabaseCliente.from('Admin').delete().eq('ADM_LEG', legajoNumerico);
-      } else if (usuario.tipo === 'Técnico') {
+      } else if (usuarioAEliminar.tipo === 'Técnico') {
         await supabaseCliente.from('Tecnico').delete().eq('TEC_LEG', legajoNumerico);
       } else {
         await supabaseCliente.from('Usuario_Autorizado').delete().eq('USRAUT_LEG', legajoNumerico);
       }
-      setListaUsuarios((previos) => previos.filter((u) => u.id !== usuario.id));
+      setListaUsuarios((previos) => previos.filter((u) => u.id !== usuarioAEliminar.id));
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : 'Error al eliminar.';
       console.error(desc);
       alert(desc);
+    } finally {
+      setUsuarioAEliminar(null);
     }
   };
 
@@ -303,6 +312,16 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
         alGuardar={manejarGuardarUsuario}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+      />
+
+      <ModalConfirmacion
+        estaAbierto={!!usuarioAEliminar}
+        titulo="Confirmar eliminación"
+        mensaje="¿Esta seguro de eliminar este elemento?"
+        textoConfirmar="Eliminar"
+        alConfirmar={confirmarEliminacion}
+        alCancelar={() => setUsuarioAEliminar(null)}
+        variante="peligro"
       />
     </div>
   );
