@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { VistaUsuarios } from './components/VistaUsuarios/VistaUsuarios';
-import { VistaEspecialidades } from './components/VistaEspecialidades/VistaEspecialidades';
-import { VistaTipoEquipo } from './components/VistaTipoEquipo/VistaTipoEquipo';
-import { VistaEquipos } from './components/VistaEquipos/VistaEquipos';
-import { VistaProveedores } from './components/VistaProveedores/VistaProveedores';
-import { VistaUbicaciones } from './components/VistaUbicaciones/VistaUbicaciones';
-import { TipoSeccionSidebar } from './components/Sidebar/Sidebar';
+import { VistaUsuarios } from './views/Usuarios/VistaUsuarios';
+import { VistaEspecialidades } from './views/Especialidades/VistaEspecialidades';
+import { VistaTipoEquipo } from './views/TipoEquipo/VistaTipoEquipo';
+import { VistaEquipos } from './views/Equipos/VistaEquipos';
+import { VistaProveedores } from './views/Proveedores/VistaProveedores';
+import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
+import { TipoSeccionSidebar } from './components/Sidebar';
 
 export const App: React.FC = () => {
   // Estado para la sección actualmente seleccionada en el sistema
