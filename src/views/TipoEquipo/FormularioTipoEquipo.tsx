@@ -93,9 +93,6 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
         <p className={estilos.label}>
           <span className={estilos.labelText}>Nombre </span>
           <span className={estilos.required}>*</span>
-          {erroresValidacion.nombre && (
-            <span className={estilos.validationText}> ({erroresValidacion.nombre})</span>
-          )}
         </p>
         <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`}>
           <Tag size={14} className={estilos.iconoInput} />
@@ -115,9 +112,6 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
       <div className={estilos.field}>
         <p className={estilos.label}>
           <span className={estilos.labelText}>Descripción </span>
-          {erroresValidacion.descripcion && (
-            <span className={estilos.validationText}> ({erroresValidacion.descripcion})</span>
-          )}
         </p>
         <div className={`${estilos.textareaContenedor} ${erroresValidacion.descripcion ? estilos.inputConError : ''}`}>
           <FileText size={14} className={estilos.iconoInputTextarea} />

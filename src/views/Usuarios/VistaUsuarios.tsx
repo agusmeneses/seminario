@@ -167,35 +167,48 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
         const legajoOriginalNum = Number(usuarioEditando.legajo);
         if (usuarioEditando.tipo !== datos.tipo) {
           // Cambió de rol: borrar del anterior e insertar en el nuevo
-          if (usuarioEditando.tipo === 'Administrador') await supabaseCliente.from('Admin').delete().eq('ADM_LEG', legajoOriginalNum);
-          else if (usuarioEditando.tipo === 'Técnico') await supabaseCliente.from('Tecnico').delete().eq('TEC_LEG', legajoOriginalNum);
-          else await supabaseCliente.from('Usuario_Autorizado').delete().eq('USRAUT_LEG', legajoOriginalNum);
+          const respBorrado =
+            usuarioEditando.tipo === 'Administrador'
+              ? await supabaseCliente.from('Admin').delete().eq('ADM_LEG', legajoOriginalNum)
+              : usuarioEditando.tipo === 'Técnico'
+                ? await supabaseCliente.from('Tecnico').delete().eq('TEC_LEG', legajoOriginalNum)
+                : await supabaseCliente.from('Usuario_Autorizado').delete().eq('USRAUT_LEG', legajoOriginalNum);
+          if (respBorrado.error) throw new Error(respBorrado.error.message);
 
           if (datos.tipo === 'Administrador') {
-            await supabaseCliente.from('Admin').insert([{ ADM_LEG: legajoNumerico, EMP_CUIT: cuitDestino, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }]);
+            const resp = await supabaseCliente.from('Admin').insert([{ ADM_LEG: legajoNumerico, EMP_CUIT: cuitDestino, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }]);
+            if (resp.error) throw new Error(resp.error.message);
           } else if (datos.tipo === 'Técnico') {
-            await supabaseCliente.from('Tecnico').insert([{ TEC_LEG: legajoNumerico, EMP_CUIT: cuitDestino, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null, TEC_estaDisponible: true }]);
+            const resp = await supabaseCliente.from('Tecnico').insert([{ TEC_LEG: legajoNumerico, EMP_CUIT: cuitDestino, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null, TEC_estaDisponible: true }]);
+            if (resp.error) throw new Error(resp.error.message);
           } else {
-            await supabaseCliente.from('Usuario_Autorizado').insert([{ USRAUT_LEG: legajoNumerico, EMP_CUIT: cuitDestino, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }]);
+            const resp = await supabaseCliente.from('Usuario_Autorizado').insert([{ USRAUT_LEG: legajoNumerico, EMP_CUIT: cuitDestino, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }]);
+            if (resp.error) throw new Error(resp.error.message);
           }
         } else {
           // Mismo rol: UPDATE
           if (datos.tipo === 'Administrador') {
-            await supabaseCliente.from('Admin').update({ ADM_LEG: legajoNumerico, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }).eq('ADM_LEG', legajoOriginalNum);
+            const resp = await supabaseCliente.from('Admin').update({ ADM_LEG: legajoNumerico, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }).eq('ADM_LEG', legajoOriginalNum);
+            if (resp.error) throw new Error(resp.error.message);
           } else if (datos.tipo === 'Técnico') {
-            await supabaseCliente.from('Tecnico').update({ TEC_LEG: legajoNumerico, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null }).eq('TEC_LEG', legajoOriginalNum);
+            const resp = await supabaseCliente.from('Tecnico').update({ TEC_LEG: legajoNumerico, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null }).eq('TEC_LEG', legajoOriginalNum);
+            if (resp.error) throw new Error(resp.error.message);
           } else {
-            await supabaseCliente.from('Usuario_Autorizado').update({ USRAUT_LEG: legajoNumerico, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }).eq('USRAUT_LEG', legajoOriginalNum);
+            const resp = await supabaseCliente.from('Usuario_Autorizado').update({ USRAUT_LEG: legajoNumerico, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }).eq('USRAUT_LEG', legajoOriginalNum);
+            if (resp.error) throw new Error(resp.error.message);
           }
         }
       } else {
         // CREACIÓN
         if (datos.tipo === 'Administrador') {
-          await supabaseCliente.from('Admin').insert([{ ADM_LEG: legajoNumerico, EMP_CUIT: cuitDestino, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }]);
+          const resp = await supabaseCliente.from('Admin').insert([{ ADM_LEG: legajoNumerico, EMP_CUIT: cuitDestino, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }]);
+          if (resp.error) throw new Error(resp.error.message);
         } else if (datos.tipo === 'Técnico') {
-          await supabaseCliente.from('Tecnico').insert([{ TEC_LEG: legajoNumerico, EMP_CUIT: cuitDestino, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null, TEC_estaDisponible: true }]);
+          const resp = await supabaseCliente.from('Tecnico').insert([{ TEC_LEG: legajoNumerico, EMP_CUIT: cuitDestino, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null, TEC_estaDisponible: true }]);
+          if (resp.error) throw new Error(resp.error.message);
         } else {
-          await supabaseCliente.from('Usuario_Autorizado').insert([{ USRAUT_LEG: legajoNumerico, EMP_CUIT: cuitDestino, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }]);
+          const resp = await supabaseCliente.from('Usuario_Autorizado').insert([{ USRAUT_LEG: legajoNumerico, EMP_CUIT: cuitDestino, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }]);
+          if (resp.error) throw new Error(resp.error.message);
         }
       }
 
@@ -220,13 +233,13 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
 
     try {
       const legajoNumerico = Number(usuarioAEliminar.legajo);
-      if (usuarioAEliminar.tipo === 'Administrador') {
-        await supabaseCliente.from('Admin').delete().eq('ADM_LEG', legajoNumerico);
-      } else if (usuarioAEliminar.tipo === 'Técnico') {
-        await supabaseCliente.from('Tecnico').delete().eq('TEC_LEG', legajoNumerico);
-      } else {
-        await supabaseCliente.from('Usuario_Autorizado').delete().eq('USRAUT_LEG', legajoNumerico);
-      }
+      const resp =
+        usuarioAEliminar.tipo === 'Administrador'
+          ? await supabaseCliente.from('Admin').delete().eq('ADM_LEG', legajoNumerico)
+          : usuarioAEliminar.tipo === 'Técnico'
+            ? await supabaseCliente.from('Tecnico').delete().eq('TEC_LEG', legajoNumerico)
+            : await supabaseCliente.from('Usuario_Autorizado').delete().eq('USRAUT_LEG', legajoNumerico);
+      if (resp.error) throw new Error(resp.error.message);
       setListaUsuarios((previos) => previos.filter((u) => u.id !== usuarioAEliminar.id));
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : 'Error al eliminar.';

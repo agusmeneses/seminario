@@ -1,8 +1,8 @@
-import React from 'react';
-import { AlertTriangle, X } from 'lucide-react';
-import { Modal } from './Modal';
-import { BotonAccion } from './BotonAccion';
-import estilos from './ModalConfirmacion.module.css';
+import React from "react";
+import { AlertTriangle, X } from "lucide-react";
+import { Modal } from "./Modal";
+import { BotonAccion } from "./BotonAccion";
+import estilos from "./ModalConfirmacion.module.css";
 
 interface PropiedadesModalConfirmacion {
   estaAbierto: boolean;
@@ -12,18 +12,18 @@ interface PropiedadesModalConfirmacion {
   textoCancelar?: string;
   alConfirmar: () => void;
   alCancelar: () => void;
-  variante?: 'advertencia' | 'peligro';
+  variante?: "advertencia" | "peligro";
 }
 
 export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
   estaAbierto,
   titulo,
   mensaje,
-  textoConfirmar = 'Confirmar',
-  textoCancelar = 'Cancelar',
+  textoConfirmar = "Confirmar",
+  textoCancelar = "Cancelar",
   alConfirmar,
   alCancelar,
-  variante = 'advertencia',
+  variante = "advertencia",
 }) => {
   return (
     <Modal
@@ -34,20 +34,16 @@ export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
       <div className={estilos.tarjeta}>
         {/* Icono + Cabecera */}
         <div className={estilos.header}>
-          <div className={`${estilos.iconoContenedor} ${variante === 'peligro' ? estilos.iconoPeligro : estilos.iconoAdvertencia}`}>
+          <div
+            className={`${estilos.iconoContenedor} ${variante === "peligro" ? estilos.iconoPeligro : estilos.iconoAdvertencia}`}
+          >
             <AlertTriangle size={22} />
           </div>
           <div className={estilos.headerTexto}>
-            <div id="tituloModalConfirmacion" className={estilos.titulo}>{titulo}</div>
+            <div id="tituloModalConfirmacion" className={estilos.titulo}>
+              {titulo}
+            </div>
           </div>
-          <button
-            type="button"
-            className={estilos.botonCerrar}
-            onClick={alCancelar}
-            aria-label="Cerrar dialogo"
-          >
-            <X size={15} />
-          </button>
         </div>
 
         {/* Mensaje */}
@@ -68,6 +64,7 @@ export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
             type="button"
             texto={textoConfirmar}
             onClick={alConfirmar}
+            icono={variante === "peligro" ? <X size={15} /> : undefined}
           />
         </div>
       </div>

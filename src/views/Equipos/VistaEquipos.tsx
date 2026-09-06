@@ -1,17 +1,25 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
-import { SeccionCabecera } from '../../components/SeccionCabecera';
-import { BarraFiltros } from '../../components/BarraFiltros';
-import { Tabla, ColumnaTabla } from '../../components/Tabla';
-import { FormularioEquipo } from '../../components/FormularioEquipo';
-import { ModalConfirmacion } from '../../components/ModalConfirmacion';
-import { supabaseCliente } from '../../lib/supabaseCliente';
-import { EquipoTabla, TipoEquipoTabla, ProveedorTabla, UbicacionTabla } from '../../types/database';
-import { Equipo, FormularioNuevoEquipo } from '../../types/equipo';
-import { TipoEquipo } from '../../types/tipoEquipo';
-import { Proveedor } from '../../types/proveedor';
-import { Ubicacion } from '../../types/ubicacion';
-import estilos from './VistaEquipos.module.css';
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  BarraLateral,
+  TipoSeccionBarraLateral,
+} from "../../components/BarraLateral";
+import { SeccionCabecera } from "../../components/SeccionCabecera";
+import { BarraFiltros } from "../../components/BarraFiltros";
+import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { FormularioEquipo } from "./FormularioEquipo";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { supabaseCliente } from "../../lib/supabaseCliente";
+import {
+  EquipoTabla,
+  TipoEquipoTabla,
+  ProveedorTabla,
+  UbicacionTabla,
+} from "../../types/database";
+import { Equipo, FormularioNuevoEquipo } from "../../types/equipo";
+import { TipoEquipo } from "../../types/tipoEquipo";
+import { Proveedor } from "../../types/proveedor";
+import { Ubicacion } from "../../types/ubicacion";
+import estilos from "./VistaEquipos.module.css";
 
 interface PropiedadesVistaEquipos {
   alCambiarSeccionGlobal?: (seccion: TipoSeccionBarraLateral) => void;
@@ -20,7 +28,8 @@ interface PropiedadesVistaEquipos {
 export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
   alCambiarSeccionGlobal,
 }) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('equipos_gestion');
+  const [seccionActiva, setSeccionActiva] =
+    useState<TipoSeccionBarraLateral>("equipos_gestion");
 
   const [listaEquipos, setListaEquipos] = useState<Equipo[]>([]);
   const [tiposEquipo, setTiposEquipo] = useState<TipoEquipo[]>([]);
@@ -31,12 +40,12 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  
+  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
   // Estado consolidado para el modal
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [equipoAEditar, setEquipoAEditar] = useState<Equipo | null>(null);
-  
+
   // Estado para el modal de confirmación de eliminación
   const [equipoAEliminar, setEquipoAEliminar] = useState<Equipo | null>(null);
 
@@ -46,49 +55,75 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
 
     try {
       const [resEquipos, resTipos, resProv, resUbi] = await Promise.all([
-        supabaseCliente.from('Equipo').select('*').order('EQP_ID', { ascending: true }),
-        supabaseCliente.from('Tipo_Equipo').select('*').order('TEQ_ID', { ascending: true }),
-        supabaseCliente.from('Proveedor').select('*').order('PROV_nombre', { ascending: true }),
-        supabaseCliente.from('Ubicacion').select('*').order('UBI_ID', { ascending: true }),
+        supabaseCliente
+          .from("Equipo")
+          .select("*")
+          .order("EQP_ID", { ascending: true }),
+        supabaseCliente
+          .from("Tipo_Equipo")
+          .select("*")
+          .order("TEQ_ID", { ascending: true }),
+        supabaseCliente
+          .from("Proveedor")
+          .select("*")
+          .order("PROV_nombre", { ascending: true }),
+        supabaseCliente
+          .from("Ubicacion")
+          .select("*")
+          .order("UBI_ID", { ascending: true }),
       ]);
 
-      if (resEquipos.error) throw new Error(`Error en tabla Equipo: ${resEquipos.error.message}`);
-      if (resTipos.error) throw new Error(`Error en tabla Tipo_Equipo: ${resTipos.error.message}`);
-      if (resProv.error) throw new Error(`Error en tabla Proveedor: ${resProv.error.message}`);
-      if (resUbi.error) throw new Error(`Error en tabla Ubicacion: ${resUbi.error.message}`);
+      if (resEquipos.error)
+        throw new Error(`Error en tabla Equipo: ${resEquipos.error.message}`);
+      if (resTipos.error)
+        throw new Error(
+          `Error en tabla Tipo_Equipo: ${resTipos.error.message}`,
+        );
+      if (resProv.error)
+        throw new Error(`Error en tabla Proveedor: ${resProv.error.message}`);
+      if (resUbi.error)
+        throw new Error(`Error en tabla Ubicacion: ${resUbi.error.message}`);
 
-      const mapeadosEquipos: Equipo[] = ((resEquipos.data as EquipoTabla[]) || []).map((e) => ({
+      const mapeadosEquipos: Equipo[] = (
+        (resEquipos.data as EquipoTabla[]) || []
+      ).map((e) => ({
         id: e.EQP_ID,
         ubiId: e.UBI_ID,
         teqId: e.TEQ_ID,
         provCuit: e.PROV_CUIT,
         nombre: e.EQP_nombre,
         modelo: e.EQP_modelo,
-        marca: e.EQP_marca || '',
+        marca: e.EQP_marca || "",
         prioridad: e.EQP_prioridad,
         estado: e.EQP_estado,
         tipoGarantia: e.EQP_tipo_garantia,
         fechaCompra: e.EQP_fecha_compra,
-        fechaVencGarantia: e.EQP_fecha_venc_garantia || '',
+        fechaVencGarantia: e.EQP_fecha_venc_garantia || "",
         validezGarantia: e.EQP_validez_garantia,
         activo: e.EQP_activo ?? true,
       }));
 
-      const mapeadosTipos: TipoEquipo[] = ((resTipos.data as TipoEquipoTabla[]) || []).map((t) => ({
+      const mapeadosTipos: TipoEquipo[] = (
+        (resTipos.data as TipoEquipoTabla[]) || []
+      ).map((t) => ({
         id: t.TEQ_ID,
         nombre: t.TEQ_nombre,
-        descripcion: t.TEQ_descripcion || '',
+        descripcion: t.TEQ_descripcion || "",
       }));
 
-      const mapeadosProv: Proveedor[] = ((resProv.data as ProveedorTabla[]) || []).map((p) => ({
+      const mapeadosProv: Proveedor[] = (
+        (resProv.data as ProveedorTabla[]) || []
+      ).map((p) => ({
         cuit: p.PROV_CUIT,
         nombre: p.PROV_nombre,
         correo: p.PROV_correo,
-        telefono: p.PROV_telefono || '',
-        direccion: p.PROV_direccion || '',
+        telefono: p.PROV_telefono || "",
+        direccion: p.PROV_direccion || "",
       }));
 
-      const mapeadosUbi: Ubicacion[] = ((resUbi.data as UbicacionTabla[]) || []).map((u) => ({
+      const mapeadosUbi: Ubicacion[] = (
+        (resUbi.data as UbicacionTabla[]) || []
+      ).map((u) => ({
         id: u.UBI_ID,
         piso: u.UBI_piso,
         oficina: u.UBI_oficina,
@@ -100,7 +135,10 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
       setProveedores(mapeadosProv);
       setUbicaciones(mapeadosUbi);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error inesperado al consultar Supabase.';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Error inesperado al consultar Supabase.";
       console.error(msg);
       setMensajeError(msg);
     } finally {
@@ -140,7 +178,9 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
 
   const mapaUbicaciones = useMemo(() => {
     const mapa = new Map<number, string>();
-    ubicaciones.forEach((u) => mapa.set(u.id, `Piso ${u.piso} - Of ${u.oficina}`));
+    ubicaciones.forEach((u) =>
+      mapa.set(u.id, `Piso ${u.piso} - Of ${u.oficina}`),
+    );
     return mapa;
   }, [ubicaciones]);
 
@@ -150,7 +190,7 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
       if (equipoAEditar) {
         // Modo Edición
         const { error } = await supabaseCliente
-          .from('Equipo')
+          .from("Equipo")
           .update({
             EQP_nombre: datos.nombre.trim(),
             EQP_modelo: datos.modelo.trim(),
@@ -161,14 +201,17 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
             EQP_fecha_compra: datos.fechaCompra,
             EQP_fecha_venc_garantia: datos.fechaVencGarantia || null,
             EQP_validez_garantia: datos.validezGarantia,
-            EQP_tipo_garantia: datos.tipoGarantia ? Number(datos.tipoGarantia) : 1,
+            EQP_tipo_garantia: datos.tipoGarantia
+              ? Number(datos.tipoGarantia)
+              : 1,
           })
-          .eq('EQP_ID', equipoAEditar.id);
+          .eq("EQP_ID", equipoAEditar.id);
 
-        if (error) throw new Error(`Error al actualizar equipo: ${error.message}`);
+        if (error)
+          throw new Error(`Error al actualizar equipo: ${error.message}`);
       } else {
         // Modo Creación
-        const { error } = await supabaseCliente.from('Equipo').insert([
+        const { error } = await supabaseCliente.from("Equipo").insert([
           {
             EQP_nombre: datos.nombre.trim(),
             EQP_modelo: datos.modelo.trim(),
@@ -179,19 +222,23 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
             EQP_fecha_compra: datos.fechaCompra,
             EQP_fecha_venc_garantia: datos.fechaVencGarantia || null,
             EQP_validez_garantia: datos.validezGarantia,
-            EQP_tipo_garantia: datos.tipoGarantia ? Number(datos.tipoGarantia) : 1,
+            EQP_tipo_garantia: datos.tipoGarantia
+              ? Number(datos.tipoGarantia)
+              : 1,
             EQP_activo: true,
           },
         ]);
 
-        if (error) throw new Error(`Error al registrar equipo: ${error.message}`);
+        if (error)
+          throw new Error(`Error al registrar equipo: ${error.message}`);
       }
-      
+
       await cargarDatos();
       setModalAbierto(false);
       setEquipoAEditar(null);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al guardar el equipo.';
+      const msg =
+        err instanceof Error ? err.message : "Error al guardar el equipo.";
       console.error(msg);
       alert(msg);
     } finally {
@@ -223,15 +270,18 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
 
     try {
       const { error } = await supabaseCliente
-        .from('Equipo')
+        .from("Equipo")
         .delete()
-        .eq('EQP_ID', equipoAEliminar.id);
+        .eq("EQP_ID", equipoAEliminar.id);
 
       if (error) throw new Error(`Error al eliminar equipo: ${error.message}`);
 
-      setListaEquipos((prev) => prev.filter((e) => e.id !== equipoAEliminar.id));
+      setListaEquipos((prev) =>
+        prev.filter((e) => e.id !== equipoAEliminar.id),
+      );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al eliminar el equipo.';
+      const msg =
+        err instanceof Error ? err.message : "Error al eliminar el equipo.";
       console.error(msg);
       alert(msg);
     } finally {
@@ -247,13 +297,35 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
   };
 
   const columnas: ColumnaTabla<Equipo>[] = [
-    { clave: 'id', titulo: 'ID' },
-    { clave: 'nombre', titulo: 'Nombre' },
-    { clave: 'modelo', titulo: 'Modelo', renderizar: (fila) => fila.modelo || '-' },
-    { clave: 'teqId', titulo: 'Tipo', renderizar: (fila) => mapaTipos.get(fila.teqId) || `ID: ${fila.teqId}` },
-    { clave: 'ubiId', titulo: 'Ubicación', renderizar: (fila) => mapaUbicaciones.get(fila.ubiId) || `ID: ${fila.ubiId}` },
-    { clave: 'provCuit', titulo: 'Proveedor', renderizar: (fila) => mapaProveedores.get(fila.provCuit) || `${fila.provCuit}` },
-    { clave: 'fechaCompra', titulo: 'Fecha Compra', renderizar: (fila) => fila.fechaCompra || '-' },
+    { clave: "id", titulo: "ID" },
+    { clave: "nombre", titulo: "Nombre" },
+    {
+      clave: "modelo",
+      titulo: "Modelo",
+      renderizar: (fila) => fila.modelo || "-",
+    },
+    {
+      clave: "teqId",
+      titulo: "Tipo",
+      renderizar: (fila) => mapaTipos.get(fila.teqId) || `ID: ${fila.teqId}`,
+    },
+    {
+      clave: "ubiId",
+      titulo: "Ubicación",
+      renderizar: (fila) =>
+        mapaUbicaciones.get(fila.ubiId) || `ID: ${fila.ubiId}`,
+    },
+    {
+      clave: "provCuit",
+      titulo: "Proveedor",
+      renderizar: (fila) =>
+        mapaProveedores.get(fila.provCuit) || `${fila.provCuit}`,
+    },
+    {
+      clave: "fechaCompra",
+      titulo: "Fecha de compra",
+      renderizar: (fila) => fila.fechaCompra || "-",
+    },
   ];
 
   return (
@@ -265,9 +337,7 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
 
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera
-            titulo="Equipos"
-          />
+          <SeccionCabecera titulo="Equipos" />
 
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}

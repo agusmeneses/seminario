@@ -1,5 +1,5 @@
-import React from "react";
-import { Plus, Save } from "lucide-react";
+import React, { useId } from "react";
+import { Plus, Check } from "lucide-react";
 import { Modal } from "./Modal";
 import { BotonAccion } from "./BotonAccion";
 import estilos from "./ModalFormulario.module.css";
@@ -24,6 +24,7 @@ export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
   children,
 }) => {
   const esEdicion = textoBotonConfirmar !== "Crear";
+  const idFormulario = useId();
 
   return (
     <Modal
@@ -39,7 +40,12 @@ export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
       </div>
 
       {/* Formulario */}
-      <form onSubmit={alEnviar} className={estilos.formContent} noValidate>
+      <form
+        id={idFormulario}
+        onSubmit={alEnviar}
+        className={estilos.formContent}
+        noValidate
+      >
         {children}
       </form>
       {/* Footer */}
@@ -54,8 +60,9 @@ export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
         <BotonAccion
           variante="confirmar"
           type="submit"
-          texto={estaGuardando ? "Guardando..." : textoBotonConfirmar}
-          icono={esEdicion ? <Save size={14} /> : <Plus size={14} />}
+          form={idFormulario}
+          texto={estaGuardando ? "Guardando..." : (esEdicion ? "Guardar" : "Crear")}
+          icono={esEdicion ? <Check size={14} /> : <Plus size={14} />}
           disabled={estaGuardando}
         />
       </div>

@@ -1,6 +1,9 @@
-
 .tarjeta {
-  background: linear-gradient(335deg, rgba(6, 17, 19, 1) 13%, rgba(12, 66, 69, 1) 84%);
+  background: linear-gradient(
+    335deg,
+    rgba(6, 17, 19, 1) 13%,
+    rgba(12, 66, 69, 1) 84%
+  );
   border: 1px solid rgba(34, 109, 112, 1);
   border-radius: 8px;
   display: flex;
@@ -14,8 +17,14 @@
 }
 
 @keyframes animacionSubir {
-  from { transform: translateY(12px) scale(0.98); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
+  from {
+    transform: translateY(12px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
 }
 
 .header {
@@ -37,16 +46,8 @@
   flex-shrink: 0;
 }
 
-.iconoAdvertencia {
-  background-color: rgba(234, 179, 8, 0.15);
-  color: #eab308;
-  border: 1px solid rgba(234, 179, 8, 0.3);
-}
-
 .iconoPeligro {
-  background-color: rgba(239, 68, 68, 0.15);
   color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .headerTexto {
@@ -59,24 +60,6 @@
   font-size: 14px;
   font-weight: 500;
   line-height: normal;
-}
-
-.botonCerrar {
-  background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.5);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.botonCerrar:hover {
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.1);
 }
 
 .cuerpo {

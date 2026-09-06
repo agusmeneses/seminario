@@ -233,12 +233,6 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Legajo </span>
             <span className={estilos.required}>*</span>
-            {erroresValidacion.legajo && (
-              <span className={estilos.validationText}>
-                {" "}
-                ({erroresValidacion.legajo})
-              </span>
-            )}
           </p>
           <div
             className={`${estilos.input} ${erroresValidacion.legajo ? estilos.inputConError : ""}`}
@@ -262,12 +256,6 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Nombre y Apellido </span>
             <span className={estilos.required}>*</span>
-            {erroresValidacion.nombre && (
-              <span className={estilos.validationText}>
-                {" "}
-                ({erroresValidacion.nombre})
-              </span>
-            )}
           </p>
           <div
             className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ""}`}
@@ -291,12 +279,6 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
         <p className={estilos.label}>
           <span className={estilos.labelText}>Correo </span>
           <span className={estilos.required}>*</span>
-          {erroresValidacion.correo && (
-            <span className={estilos.validationText}>
-              {" "}
-              ({erroresValidacion.correo})
-            </span>
-          )}
         </p>
         <div
           className={`${estilos.input} ${erroresValidacion.correo ? estilos.inputConError : ""}`}
@@ -320,12 +302,6 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Teléfono </span>
             <span className={estilos.required}>*</span>
-            {erroresValidacion.telefono && (
-              <span className={estilos.validationText}>
-                {" "}
-                ({erroresValidacion.telefono})
-              </span>
-            )}
           </p>
           <div
             className={`${estilos.input} ${erroresValidacion.telefono ? estilos.inputConError : ""}`}
@@ -358,7 +334,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               type="button"
               className={estilos.botonSelectPersonalizado}
               onClick={() => setMenuTipoAbierto(!menuTipoAbierto)}
-              disabled={estaGuardando}
+              disabled={estaGuardando || esEdicion}
             >
               <UserCheck
                 size={14}
@@ -395,12 +371,6 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
           <p className={estilos.label}>
             <span className={estilos.labelText}>Especialidad </span>
             <span className={estilos.required}>*</span>
-            {erroresValidacion.especialidadId && (
-              <span className={estilos.validationText}>
-                {" "}
-                ({erroresValidacion.especialidadId})
-              </span>
-            )}
           </p>
           <div
             className={estilos.contenedorSelectPersonalizado}

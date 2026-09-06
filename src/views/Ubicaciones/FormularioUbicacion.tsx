@@ -131,9 +131,6 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
         <p className={estilos.label}>
           <span className={estilos.labelText}>Edificio </span>
           <span className={estilos.required}>*</span>
-          {erroresValidacion.idEdificio && (
-            <span className={estilos.validationText}> ({erroresValidacion.idEdificio})</span>
-          )}
         </p>
         <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEdificio}>
           <button
@@ -143,7 +140,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
             disabled={estaGuardando}
           >
             <Building2 size={14} className={estilos.iconoInputPersonalizado} />
-            <span className={`${estilos.textoSelectPersonalizado} ${!edificioSeleccionado ? estilos.textoPlaceholder : ''}`}>
+            <span className={`${estilos.textoSelectPersonalizado} ${!edificioSeleccionado ? estilos.textoPlaceholderClaro : ''}`}>
               {edificioSeleccionado ? `${edificioSeleccionado.direccion} (ID: ${edificioSeleccionado.id})` : 'Seleccione un edificio...'}
             </span>
             <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${menuEdificioAbierto ? estilos.dropdownIconRotado : ''}`} />
@@ -178,9 +175,6 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Piso </span>
             <span className={estilos.required}>*</span>
-            {erroresValidacion.piso && (
-              <span className={estilos.validationText}> ({erroresValidacion.piso})</span>
-            )}
           </p>
           <div className={`${estilos.input} ${erroresValidacion.piso ? estilos.inputConError : ''}`}>
             <Layers size={14} className={estilos.iconoInput} />
@@ -188,7 +182,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
               name="piso"
               type="text"
               inputMode="numeric"
-              className={estilos.inputElemento}
+              className={`${estilos.inputElemento} ${estilos.inputBlancoPlaceholder}`}
               placeholder="Ej. 1 (0 para PB)"
               value={datosFormulario.piso}
               onChange={manejarCambioInput}
@@ -201,9 +195,6 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Oficina </span>
             <span className={estilos.required}>*</span>
-            {erroresValidacion.oficina && (
-              <span className={estilos.validationText}> ({erroresValidacion.oficina})</span>
-            )}
           </p>
           <div className={`${estilos.input} ${erroresValidacion.oficina ? estilos.inputConError : ''}`}>
             <DoorClosed size={14} className={estilos.iconoInput} />
@@ -211,7 +202,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
               name="oficina"
               type="text"
               inputMode="numeric"
-              className={estilos.inputElemento}
+              className={`${estilos.inputElemento} ${estilos.inputBlancoPlaceholder}`}
               placeholder="Ej. 102"
               value={datosFormulario.oficina}
               onChange={manejarCambioInput}
