@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { X } from "lucide-react";
 import {
   BarraLateral,
   TipoSeccionBarraLateral,
@@ -99,7 +100,6 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
         tipoGarantia: e.EQP_tipo_garantia,
         fechaCompra: e.EQP_fecha_compra,
         fechaVencGarantia: e.EQP_fecha_venc_garantia || "",
-        validezGarantia: e.EQP_validez_garantia,
         activo: e.EQP_activo ?? true,
       }));
 
@@ -199,11 +199,9 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
             PROV_CUIT: Number(datos.provCuit),
             UBI_ID: Number(datos.ubiId),
             EQP_fecha_compra: datos.fechaCompra,
-            EQP_fecha_venc_garantia: datos.fechaVencGarantia || null,
-            EQP_validez_garantia: datos.validezGarantia,
             EQP_tipo_garantia: datos.tipoGarantia
               ? Number(datos.tipoGarantia)
-              : 1,
+              : 0,
           })
           .eq("EQP_ID", equipoAEditar.id);
 
@@ -220,11 +218,9 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
             PROV_CUIT: Number(datos.provCuit),
             UBI_ID: Number(datos.ubiId),
             EQP_fecha_compra: datos.fechaCompra,
-            EQP_fecha_venc_garantia: datos.fechaVencGarantia || null,
-            EQP_validez_garantia: datos.validezGarantia,
             EQP_tipo_garantia: datos.tipoGarantia
               ? Number(datos.tipoGarantia)
-              : 1,
+              : 0,
             EQP_activo: true,
           },
         ]);
@@ -323,8 +319,26 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
     },
     {
       clave: "fechaCompra",
-      titulo: "Fecha de compra",
+      titulo: "Fecha compra",
       renderizar: (fila) => fila.fechaCompra || "-",
+    },
+    {
+      clave: "fechaVencGarantia",
+      titulo: "Venc. garantía",
+      renderizar: (fila) => {
+        if (!fila.fechaVencGarantia) return "-";
+        const estaVigente =
+          new Date(`${fila.fechaVencGarantia}T00:00:00`) >=
+          new Date(new Date().setHours(0, 0, 0, 0));
+        return (
+          <span
+            className={`${estilos.contenedorVigencia} ${estaVigente ? estilos.textoVigente : estilos.textoVencido}`}
+          >
+            {fila.fechaVencGarantia}
+            {estaVigente ? [] : <X size={16} />}
+          </span>
+        );
+      },
     },
   ];
 

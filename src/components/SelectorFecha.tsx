@@ -8,6 +8,7 @@ interface PropiedadesSelectorFecha {
   placeholder?: string;
   deshabilitado?: boolean;
   conError?: boolean;
+  maxHoy?: boolean;
 }
 
 const NOMBRES_DIAS = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
@@ -34,9 +35,10 @@ const descomponerFecha = (fecha: string) => {
 export const SelectorFecha: React.FC<PropiedadesSelectorFecha> = ({
   valor,
   alCambiar,
-  placeholder = 'Seleccionar fecha...',
+  placeholder = 'DD/MM/AAAA',
   deshabilitado = false,
   conError = false,
+  maxHoy = false,
 }) => {
   const [panelAbierto, setPanelAbierto] = useState<boolean>(false);
   const [mesVisible, setMesVisible] = useState<Date>(() => {
@@ -85,7 +87,12 @@ export const SelectorFecha: React.FC<PropiedadesSelectorFecha> = ({
   };
 
   const irMesSiguiente = () => {
-    setMesVisible((previo) => new Date(previo.getFullYear(), previo.getMonth() + 1, 1));
+    const proximoMes = new Date(anioVisible, mesVisibleNumero + 1, 1);
+    if (maxHoy) {
+      const hoy = new Date();
+      if (proximoMes > hoy) return;
+    }
+    setMesVisible(proximoMes);
   };
 
   const elegirDia = (dia: number) => {
@@ -117,7 +124,12 @@ export const SelectorFecha: React.FC<PropiedadesSelectorFecha> = ({
             <span className={estilos.tituloCalendario}>
               {NOMBRES_MESES[mesVisibleNumero]} {anioVisible}
             </span>
-            <button type="button" className={estilos.botonNavCalendario} onClick={irMesSiguiente}>
+            <button 
+              type="button" 
+              className={estilos.botonNavCalendario} 
+              onClick={irMesSiguiente}
+              disabled={maxHoy && new Date(anioVisible, mesVisibleNumero + 1, 1) > new Date()}
+            >
               <ChevronRight size={14} />
             </button>
           </div>
@@ -127,10 +139,12 @@ export const SelectorFecha: React.FC<PropiedadesSelectorFecha> = ({
                 {diaSemana}
               </span>
             ))}
-            {celdas.map((dia, i) =>
-              dia === null ? (
-                <span key={`vacio-${i}`} />
-              ) : (
+            {celdas.map((dia, i) => {
+              if (dia === null) return <span key={`vacio-${i}`} />;
+              
+              const esFuturo = maxHoy && new Date(anioVisible, mesVisibleNumero, dia) > new Date(new Date().setHours(0,0,0,0));
+              
+              return (
                 <button
                   key={`dia-${i}`}
                   type="button"
@@ -142,12 +156,14 @@ export const SelectorFecha: React.FC<PropiedadesSelectorFecha> = ({
                       ? estilos.celdaDiaSeleccionado
                       : ''
                   }`}
-                  onClick={() => elegirDia(dia)}
+                  onClick={() => !esFuturo && elegirDia(dia)}
+                  disabled={esFuturo}
+                  style={esFuturo ? { color: '#a1a1aa', cursor: 'not-allowed' } : {}}
                 >
                   {dia}
                 </button>
-              ),
-            )}
+              );
+            })}
           </div>
         </div>
       )}

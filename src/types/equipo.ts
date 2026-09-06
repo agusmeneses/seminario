@@ -1,4 +1,4 @@
-﻿// Definicion de dominio del modelo Equipo para la interfaz de usuario
+// Definicion de dominio del modelo Equipo para la interfaz de usuario
 export interface Equipo {
   id: number;
   ubiId: number;
@@ -12,7 +12,6 @@ export interface Equipo {
   tipoGarantia: number | null;
   fechaCompra: string;
   fechaVencGarantia: string;
-  validezGarantia: boolean;
   activo: boolean;
 }
 
@@ -25,8 +24,6 @@ export interface FormularioNuevoEquipo {
   teqId: string;
   provCuit: string;
   fechaCompra: string;
-  fechaVencGarantia: string;
-  validezGarantia: boolean;
   tipoGarantia: string;
   estado: string;
   prioridad: string;
