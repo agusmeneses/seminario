@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { Search, Plus } from "lucide-react";
 import estilos from "./BarraFiltros.module.css";
 import { BotonAccion } from "./BotonAccion";
@@ -22,6 +22,21 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
   placeholderBusqueda = "Buscar",
   alHacerClicAgregar,
 }) => {
+  const contenedorTabsRef = useRef<HTMLDivElement>(null);
+  const [estiloIndicador, setEstiloIndicador] = useState({ left: 0, width: 0, opacity: 0 });
+
+  useEffect(() => {
+    if (!contenedorTabsRef.current || !filtroActivo) return;
+    const tabActivo = contenedorTabsRef.current.querySelector('[aria-selected="true"]') as HTMLElement;
+    if (tabActivo) {
+      setEstiloIndicador({
+        left: tabActivo.offsetLeft,
+        width: tabActivo.offsetWidth,
+        opacity: 1,
+      });
+    }
+  }, [filtroActivo, opcionesFiltro]);
+
   const manejarCambioTexto = (evento: React.ChangeEvent<HTMLInputElement>) => {
     alCambiarBusqueda(evento.target.value);
   };
@@ -66,7 +81,19 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
           className={estilos.grupoPestanas}
           role="tablist"
           aria-label="Filtrar"
+          ref={contenedorTabsRef}
         >
+          {/* Indicador animado del fondo */}
+          <div 
+            className={estilos.indicadorAnimado} 
+            style={{ 
+              left: `${estiloIndicador.left}px`, 
+              width: `${estiloIndicador.width}px`, 
+              opacity: estiloIndicador.opacity 
+            }} 
+            aria-hidden="true"
+          />
+          
           {opcionesFiltro.map((opcion) => {
             const estaSeleccionada = filtroActivo === opcion;
 

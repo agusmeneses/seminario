@@ -69,9 +69,34 @@
   border-radius: var(--radio-md);
   padding: 0px;
   gap: 2px;
+  position: relative;
+}
+
+/* Indicador de fondo animado */
+.indicadorAnimado {
+  position: absolute;
+  top: -1px; /* Compensar el borde del contenedor si fuera necesario, o 0 */
+  bottom: -1px;
+  background: linear-gradient(to right, #08292b, #1c5052, #08292b);
+  background-size: 200% auto;
+  border: 1px solid var(--color-pestana-activa-borde);
+  border-radius: var(--radio-sm);
+  z-index: 1;
+  transition:
+    left 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+    width 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+    background-position var(--transicion-media);
+  pointer-events: none;
+}
+
+/* Al hacer hover sobre el contenedor cuando un botón activo tiene hover, mover el gradiente */
+.grupoPestanas:has(.botonPestanaActivo:hover) .indicadorAnimado {
+  background-position: right center;
 }
 
 .botonPestana {
+  position: relative;
+  z-index: 2;
   padding: 5px 12px;
   font-size: 0.8rem;
   font-weight: 400;
@@ -80,6 +105,7 @@
   transition: all var(--transicion-rapida);
   border: 1px solid transparent;
   white-space: nowrap;
+  background: transparent;
 }
 
 .botonPestana:hover {
@@ -87,19 +113,8 @@
 }
 
 .botonPestanaActivo {
-  background: linear-gradient(to right, #08292b, #1c5052, #08292b);
-  background-size: 200% auto;
-  border-color: var(--color-pestana-activa-borde);
   color: var(--color-texto-principal);
   font-weight: 500;
-  transition:
-    background-position var(--transicion-media),
-    border-color var(--transicion-rapida),
-    color var(--transicion-rapida);
-}
-
-.botonPestanaActivo:hover {
-  background-position: right center;
 }
 
 /* Responsividad para pantallas pequeñas */
