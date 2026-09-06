@@ -1,8 +1,14 @@
-import { User, Briefcase, Layers, Truck, MapPin, LucideIcon } from 'lucide-react';
+import { User, Briefcase, Layers, Truck, MapPin, Monitor, LucideIcon } from 'lucide-react';
 import { PrismaLogo } from './PrismaLogo';
 import estilos from './Sidebar.module.css';
 
-export type TipoSeccionSidebar = 'usuarios' | 'especialidades' | 'equipos' | 'proveedores' | 'ubicaciones';
+export type TipoSeccionSidebar =
+  | 'usuarios'
+  | 'especialidades'
+  | 'equipos'
+  | 'equipos_gestion'
+  | 'proveedores'
+  | 'ubicaciones';
 
 interface PropiedadesSidebar {
   seccionActiva: TipoSeccionSidebar;
@@ -39,6 +45,11 @@ export const Sidebar: React.FC<PropiedadesSidebar> = ({
       id: 'equipos',
       etiqueta: 'Tipos de equipos',
       Icono: Layers,
+    },
+    {
+      id: 'equipos_gestion',
+      etiqueta: 'Equipos',
+      Icono: Monitor,
     },
     {
       id: 'proveedores',
