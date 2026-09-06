@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Search } from 'lucide-react';
-import { Sidebar, TipoSeccionSidebar } from '../../components/Sidebar';
-import { HeaderSeccion } from '../../components/HeaderSeccion';
+import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
+import { SeccionCabecera } from '../../components/SeccionCabecera';
+import { BarraFiltros } from '../../components/BarraFiltros';
 import { TablaEquipos } from '../../components/TablaEquipos';
 import { ModalNuevoEquipo } from '../../components/ModalNuevoEquipo';
 import { ModalEditarEquipo } from '../../components/ModalEditarEquipo';
@@ -14,13 +14,13 @@ import { Ubicacion } from '../../types/ubicacion';
 import estilos from './VistaEquipos.module.css';
 
 interface PropiedadesVistaEquipos {
-  alCambiarSeccionGlobal?: (seccion: TipoSeccionSidebar) => void;
+  alCambiarSeccionGlobal?: (seccion: TipoSeccionBarraLateral) => void;
 }
 
 export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
   alCambiarSeccionGlobal,
 }) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('equipos_gestion');
+  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('equipos_gestion');
 
   const [listaEquipos, setListaEquipos] = useState<Equipo[]>([]);
   const [tiposEquipo, setTiposEquipo] = useState<TipoEquipo[]>([]);
@@ -259,7 +259,7 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
     }
   };
 
-  const manejarCambioSeccion = (seccion: TipoSeccionSidebar) => {
+  const manejarCambioSeccion = (seccion: TipoSeccionBarraLateral) => {
     setSeccionActiva(seccion);
     if (alCambiarSeccionGlobal) {
       alCambiarSeccionGlobal(seccion);
@@ -268,37 +268,48 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
 
   return (
     <div className={estilos.contenedorPrincipal}>
-      <Sidebar
+      <BarraLateral
         seccionActiva={seccionActiva}
         alCambiarSeccion={manejarCambioSeccion}
-        nombreUsuario="Maria Fernanda Sosa"
-        rolUsuario="Administrador"
-        inicialesUsuario="MS"
       />
 
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <HeaderSeccion
+          <SeccionCabecera
             titulo="Equipos"
-            alHacerClicAgregar={() => setModalAbierto(true)}
-            alHacerClicBorrar={manejarActivarModoBorrado}
-            modoBorrado={modoBorrado}
-            alConfirmarBorradoMasivo={manejarConfirmarBorradoMasivo}
-            alCancelarBorradoMasivo={manejarCancelarBorradoMasivo}
-            deshabilitarConfirmar={idsSeleccionados.length === 0 || estaEliminando}
           />
 
-          <div className={estilos.envoltorioBusqueda}>
-            <Search size={15} className={estilos.iconoBusqueda} aria-hidden="true" />
-            <input
-              type="text"
-              className={estilos.inputBusqueda}
-              placeholder="Buscar por nombre, modelo, marca..."
-              value={terminoBusqueda}
-              onChange={(e) => setTerminoBusqueda(e.target.value)}
-              aria-label="Buscar equipos"
-            />
-          </div>
+          <BarraFiltros
+            terminoBusqueda={terminoBusqueda}
+            alCambiarBusqueda={setTerminoBusqueda}
+            placeholderBusqueda="Buscar por nombre, modelo, marca..."
+            alHacerClicAgregar={() => setModalAbierto(true)}
+            modoBorrado={modoBorrado}
+            alHacerClicBorrar={manejarConfirmarBorradoMasivo}
+            alHacerClicCancelarBorrar={manejarCancelarBorradoMasivo}
+            cantidadSeleccionada={idsSeleccionados.length}
+            deshabilitarAccionBorrado={estaEliminando}
+          />
+
+          {/* Botón temporal de borrado masivo si no está en modo borrado */}
+          {!modoBorrado && (
+            <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'flex-end' }}>
+               <button 
+                  onClick={manejarActivarModoBorrado} 
+                  style={{
+                    backgroundColor: 'transparent',
+                    border: '1px solid var(--color-borde-control)',
+                    color: 'var(--color-texto-secundario)',
+                    padding: '6px 12px',
+                    borderRadius: 'var(--radio-md)',
+                    fontSize: '0.8rem',
+                    cursor: 'pointer'
+                  }}
+                >
+                 Habilitar Borrado Masivo
+               </button>
+            </div>
+          )}
 
           <TablaEquipos
             equipos={equiposFiltrados}

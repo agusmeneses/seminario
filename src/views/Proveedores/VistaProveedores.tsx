@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { UserX } from 'lucide-react';
-import { Sidebar, TipoSeccionSidebar } from '../../components/Sidebar';
-import { HeaderSeccion } from '../../components/HeaderSeccion';
-import { DataTable, ColumnaDataTable } from '../../components/DataTable';
+import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
+import { SeccionCabecera } from '../../components/SeccionCabecera';
+import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { FormularioProveedor } from './FormularioProveedor';
 import { supabaseCliente } from '../../lib/supabaseCliente';
@@ -11,13 +11,13 @@ import { Proveedor, FormularioNuevoProveedor } from '../../types/proveedor';
 import estilos from './VistaProveedores.module.css';
 
 interface PropiedadesVistaProveedores {
-  alCambiarSeccionGlobal?: (seccion: TipoSeccionSidebar) => void;
+  alCambiarSeccionGlobal?: (seccion: TipoSeccionBarraLateral) => void;
 }
 
 export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
   alCambiarSeccionGlobal,
 }) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('proveedores');
+  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('proveedores');
 
   const [listaProveedores, setListaProveedores] = useState<Proveedor[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -158,7 +158,7 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
     setModalAbierto(true);
   };
 
-  const columnas: ColumnaDataTable<Proveedor>[] = [
+  const columnas: ColumnaTabla<Proveedor>[] = [
     { clave: 'cuit', titulo: 'CUIT' },
     { clave: 'nombre', titulo: 'Nombre / Empresa' },
     { clave: 'correo', titulo: 'Correo electrónico' },
@@ -178,7 +178,7 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
 
   return (
     <div className={estilos.contenedorPrincipal}>
-      <Sidebar
+      <BarraLateral
         seccionActiva={seccionActiva}
         alCambiarSeccion={(s) => {
           setSeccionActiva(s);
@@ -188,18 +188,18 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
       
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <HeaderSeccion
+          <SeccionCabecera
             titulo="Proveedores"
-            alHacerClicAgregar={abrirModalCrear}
           />
           
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar proveedor por nombre, CUIT, correo..."
+            alHacerClicAgregar={abrirModalCrear}
           />
           
-          <DataTable
+          <Tabla
             filas={proveedoresFiltrados}
             obtenerIdFila={(p) => String(p.cuit)}
             columnas={columnas}

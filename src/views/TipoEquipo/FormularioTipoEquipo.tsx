@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Tag, FileText } from 'lucide-react';
 import { FormularioNuevoTipoEquipo } from '../../types/tipoEquipo';
-import { ModalForm } from '../../components/ModalForm';
-import estilos from '../../components/ModalForm.module.css';
+import { ModalFormulario } from '../../components/ModalFormulario';
+import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioTipoEquipo {
   estaAbierto: boolean;
@@ -81,7 +81,7 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
   };
 
   return (
-    <ModalForm
+    <ModalFormulario
       estaAbierto={estaAbierto}
       alCerrar={alCerrar}
       titulo={esEdicion ? 'Editar tipo de equipo' : 'Nuevo tipo de equipo'}
@@ -133,7 +133,7 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
           />
         </div>
       </div>
-    </ModalForm>
+    </ModalFormulario>
   );
 };
 

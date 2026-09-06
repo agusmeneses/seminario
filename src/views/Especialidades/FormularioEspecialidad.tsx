@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Tag, FileText } from 'lucide-react';
 import { FormularioNuevaEspecialidad } from '../../types/usuario';
-import { ModalForm } from '../../components/ModalForm';
-import estilos from '../../components/ModalForm.module.css';
+import { ModalFormulario } from '../../components/ModalFormulario';
+import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioEspecialidad {
   estaAbierto: boolean;
@@ -81,7 +81,7 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
   };
 
   return (
-    <ModalForm
+    <ModalFormulario
       estaAbierto={estaAbierto}
       alCerrar={alCerrar}
       titulo={esEdicion ? 'Editar especialidad' : 'Nueva especialidad'}
@@ -132,7 +132,7 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
           />
         </div>
       </div>
-    </ModalForm>
+    </ModalFormulario>
   );
 };
 

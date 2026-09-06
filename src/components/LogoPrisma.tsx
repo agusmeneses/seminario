@@ -1,12 +1,12 @@
 import React from 'react';
-import estilos from './PrismaLogo.module.css';
+import estilos from './LogoPrisma.module.css';
 
-interface PropiedadesPrismaLogo {
+interface PropiedadesLogoPrisma {
   tamano?: 'pequeno' | 'mediano' | 'grande';
   mostrarTexto?: boolean;
 }
 
-export const PrismaLogo: React.FC<PropiedadesPrismaLogo> = ({
+export const LogoPrisma: React.FC<PropiedadesLogoPrisma> = ({
   tamano = 'mediano',
   mostrarTexto = true,
 }) => {
@@ -82,4 +82,4 @@ export const PrismaLogo: React.FC<PropiedadesPrismaLogo> = ({
   );
 };
 
-export default PrismaLogo;
+export default LogoPrisma;

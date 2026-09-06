@@ -3,8 +3,8 @@ import { User, Mail, Hash, Phone, UserCheck, ChevronDown, Wrench } from 'lucide-
 import { FormularioNuevoUsuario, RolUsuario } from '../../types/usuario';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { EspecialidadTabla } from '../../types/database';
-import { ModalForm } from '../../components/ModalForm';
-import estilos from '../../components/ModalForm.module.css'; // Reutilizamos los estilos del ModalForm para los campos
+import { ModalFormulario } from '../../components/ModalFormulario';
+import estilos from '../../components/ModalFormulario.module.css'; // Reutilizamos los estilos del ModalFormulario para los campos
 
 interface PropiedadesFormularioUsuario {
   estaAbierto: boolean;
@@ -195,7 +195,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   const rolesDisponibles: RolUsuario[] = ['Administrador', 'Técnico', 'Usuario autorizado'];
 
   return (
-    <ModalForm
+    <ModalFormulario
       estaAbierto={estaAbierto}
       alCerrar={alCerrar}
       titulo={esEdicion ? 'Editar usuario' : 'Nuevo usuario'}
@@ -373,7 +373,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
           </div>
         </div>
       )}
-    </ModalForm>
+    </ModalFormulario>
   );
 };
 

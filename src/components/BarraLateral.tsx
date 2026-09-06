@@ -1,8 +1,8 @@
 import { User, Briefcase, Layers, Truck, MapPin, Monitor, LucideIcon } from 'lucide-react';
-import { PrismaLogo } from './PrismaLogo';
-import estilos from './Sidebar.module.css';
+import { LogoPrisma } from './LogoPrisma';
+import estilos from './BarraLateral.module.css';
 
-export type TipoSeccionSidebar =
+export type TipoSeccionBarraLateral =
   | 'usuarios'
   | 'especialidades'
   | 'equipos'
@@ -10,24 +10,18 @@ export type TipoSeccionSidebar =
   | 'proveedores'
   | 'ubicaciones';
 
-interface PropiedadesSidebar {
-  seccionActiva: TipoSeccionSidebar;
-  alCambiarSeccion: (seccionSeleccionada: TipoSeccionSidebar) => void;
-  nombreUsuario?: string;
-  rolUsuario?: string;
-  inicialesUsuario?: string;
+interface PropiedadesBarraLateral {
+  seccionActiva: TipoSeccionBarraLateral;
+  alCambiarSeccion: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
 }
 
-export const Sidebar: React.FC<PropiedadesSidebar> = ({
+export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
   seccionActiva,
   alCambiarSeccion,
-  nombreUsuario = 'Maria Fernanda Sosa',
-  rolUsuario = 'Administrador',
-  inicialesUsuario = 'MS',
 }) => {
   // Lista de opciones de navegación del menú lateral
   const elementosNavegacion: Array<{
-    id: TipoSeccionSidebar;
+    id: TipoSeccionBarraLateral;
     etiqueta: string;
     Icono: LucideIcon;
   }> = [
@@ -64,10 +58,10 @@ export const Sidebar: React.FC<PropiedadesSidebar> = ({
   ];
 
   return (
-    <aside className={estilos.sidebar} aria-label="Navegación principal">
-      {/* Cabecera del sidebar con el logotipo de Prisma */}
+    <aside className={estilos.BarraLateral} aria-label="Navegación principal">
+      {/* Cabecera del BarraLateral con el logotipo de Prisma */}
       <div className={estilos.cabeceraLogo}>
-        <PrismaLogo tamano="mediano" mostrarTexto={true} />
+        <LogoPrisma tamano="mediano" mostrarTexto={true} />
       </div>
 
       {/* Menú de enlaces de navegación */}
@@ -96,20 +90,8 @@ export const Sidebar: React.FC<PropiedadesSidebar> = ({
         </ul>
       </nav>
 
-      {/* Perfil del usuario autenticado en la parte inferior */}
-      <footer className={estilos.pieUsuario}>
-        <div className={estilos.tarjetaUsuario}>
-          <div className={estilos.avatar} aria-hidden="true">
-            {inicialesUsuario}
-          </div>
-          <div className={estilos.informacionUsuario}>
-            <span className={estilos.nombreUsuario}>{nombreUsuario}</span>
-            <span className={estilos.rolUsuario}>{rolUsuario}</span>
-          </div>
-        </div>
-      </footer>
     </aside>
   );
 };
 
-export default Sidebar;
+export default BarraLateral;
