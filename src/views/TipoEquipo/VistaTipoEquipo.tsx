@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Tag } from 'lucide-react';
-import { Sidebar, TipoSeccionSidebar } from '../../components/Sidebar';
-import { HeaderSeccion } from '../../components/HeaderSeccion';
-import { DataTable, ColumnaDataTable } from '../../components/DataTable';
+import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
+import { SeccionCabecera } from '../../components/SeccionCabecera';
+import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { FormularioTipoEquipo } from './FormularioTipoEquipo';
 import { supabaseCliente } from '../../lib/supabaseCliente';
@@ -11,13 +11,13 @@ import { TipoEquipo, FormularioNuevoTipoEquipo } from '../../types/tipoEquipo';
 import estilos from './VistaTipoEquipo.module.css';
 
 interface PropiedadesVistaTipoEquipo {
-  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionSidebar) => void;
+  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
 }
 
 export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
   alCambiarSeccionGlobal,
 }) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('equipos');
+  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('equipos');
 
   const [listaTiposEquipo, setListaTiposEquipo] = useState<TipoEquipo[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -148,7 +148,7 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
     setModalAbierto(true);
   };
 
-  const columnas: ColumnaDataTable<TipoEquipo>[] = [
+  const columnas: ColumnaTabla<TipoEquipo>[] = [
     { clave: 'id', titulo: 'ID' },
     { clave: 'nombre', titulo: 'Nombre del tipo' },
     { clave: 'descripcion', titulo: 'Descripción' },
@@ -163,7 +163,7 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
 
   return (
     <div className={estilos.contenedorPrincipal}>
-      <Sidebar
+      <BarraLateral
         seccionActiva={seccionActiva}
         alCambiarSeccion={(s) => {
           setSeccionActiva(s);
@@ -173,7 +173,7 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
       
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <HeaderSeccion
+          <SeccionCabecera
             titulo="Tipos de Equipo"
           />
           
@@ -184,7 +184,7 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
             alHacerClicAgregar={abrirModalCrear}
           />
           
-          <DataTable
+          <Tabla
             filas={tiposEquipoFiltrados}
             obtenerIdFila={(t) => String(t.id)}
             columnas={columnas}

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Building2, Mail, Phone, MapPin, Hash } from 'lucide-react';
 import { FormularioNuevoProveedor } from '../../types/proveedor';
-import { ModalForm } from '../../components/ModalForm';
-import estilos from '../../components/ModalForm.module.css';
+import { ModalFormulario } from '../../components/ModalFormulario';
+import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioProveedor {
   estaAbierto: boolean;
@@ -103,7 +103,7 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
   };
 
   return (
-    <ModalForm
+    <ModalFormulario
       estaAbierto={estaAbierto}
       alCerrar={alCerrar}
       titulo={esEdicion ? 'Editar proveedor' : 'Nuevo proveedor'}
@@ -227,7 +227,7 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
           />
         </div>
       </div>
-    </ModalForm>
+    </ModalFormulario>
   );
 };
 

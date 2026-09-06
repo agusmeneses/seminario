@@ -4,11 +4,11 @@ import { VistaEspecialidades } from './views/Especialidades/VistaEspecialidades'
 import { VistaTipoEquipo } from './views/TipoEquipo/VistaTipoEquipo';
 import { VistaProveedores } from './views/Proveedores/VistaProveedores';
 import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
-import { TipoSeccionSidebar } from './components/Sidebar';
+import { TipoSeccionBarraLateral } from './components/BarraLateral';
 
 export const App: React.FC = () => {
   // Estado para la sección actualmente seleccionada en el sistema
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('usuarios');
+  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('usuarios');
 
   if (seccionActiva === 'especialidades') {
     return (

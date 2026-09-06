@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { UserX } from 'lucide-react';
-import { Sidebar, TipoSeccionSidebar } from '../../components/Sidebar';
-import { HeaderSeccion } from '../../components/HeaderSeccion';
+import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
+import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { TarjetasMetricas } from '../../components/TarjetasMetricas';
 import { BarraFiltros } from '../../components/BarraFiltros';
-import { DataTable, ColumnaDataTable } from '../../components/DataTable';
+import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { FormularioUsuario } from './FormularioUsuario';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import {
@@ -24,13 +24,13 @@ import estilos from './VistaUsuarios.module.css';
 const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
 
 interface PropiedadesVistaUsuarios {
-  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionSidebar) => void;
+  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
 }
 
 export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
   alCambiarSeccionGlobal,
 }) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('usuarios');
+  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('usuarios');
   const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
   const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(CUIT_EMPRESA_POR_DEFECTO);
 
@@ -238,7 +238,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
     setModalAbierto(true);
   };
 
-  const columnas: ColumnaDataTable<Usuario>[] = [
+  const columnas: ColumnaTabla<Usuario>[] = [
     { clave: 'legajo', titulo: 'Legajo' },
     { clave: 'nombre', titulo: 'Nombre y apellido', claseCelda: estilos.celdaNombre },
     { clave: 'tipo', titulo: 'Tipo de usuario' },
@@ -259,7 +259,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
 
   return (
     <div className={estilos.contenedorPrincipal}>
-      <Sidebar
+      <BarraLateral
         seccionActiva={seccionActiva}
         alCambiarSeccion={(s) => {
           setSeccionActiva(s);
@@ -268,7 +268,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
       />
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <HeaderSeccion
+          <SeccionCabecera
             titulo="Usuarios"
           />
           <TarjetasMetricas metricas={metricasArray} />
@@ -281,7 +281,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
             placeholderBusqueda="Buscar usuarios..."
             alHacerClicAgregar={abrirModalCrear}
           />
-          <DataTable
+          <Tabla
             filas={usuariosFiltrados}
             obtenerIdFila={(u) => u.id}
             columnas={columnas}

@@ -1,12 +1,12 @@
 import React from 'react';
-import estilos from './HeaderSeccion.module.css';
+import estilos from './SeccionCabecera.module.css';
 
-interface PropiedadesHeaderSeccion {
+interface PropiedadesSeccionCabecera {
   titulo: string;
   alHacerClicAgregar?: () => void; // Lo mantengo opcional por si hay referencias residuales
 }
 
-export const HeaderSeccion: React.FC<PropiedadesHeaderSeccion> = ({
+export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
   titulo,
 }) => {
   return (
@@ -16,4 +16,4 @@ export const HeaderSeccion: React.FC<PropiedadesHeaderSeccion> = ({
   );
 };
 
-export default HeaderSeccion;
+export default SeccionCabecera;

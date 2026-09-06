@@ -1,9 +1,9 @@
 import React from 'react';
 import { Plus, Save } from 'lucide-react';
 import { Modal } from './Modal';
-import estilos from './ModalForm.module.css';
+import estilos from './ModalFormulario.module.css';
 
-interface PropiedadesModalForm {
+interface PropiedadesModalFormulario {
   estaAbierto: boolean;
   alCerrar: () => void;
   titulo: string;
@@ -13,7 +13,7 @@ interface PropiedadesModalForm {
   children: React.ReactNode;
 }
 
-export const ModalForm: React.FC<PropiedadesModalForm> = ({
+export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
   estaAbierto,
   alCerrar,
   titulo,
@@ -71,4 +71,4 @@ export const ModalForm: React.FC<PropiedadesModalForm> = ({
   );
 };
 
-export default ModalForm;
+export default ModalFormulario;

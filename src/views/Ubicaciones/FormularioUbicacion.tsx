@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Building2, Layers, DoorClosed, ChevronDown } from 'lucide-react';
 import { FormularioNuevaUbicacion, Edificio } from '../../types/ubicacion';
-import { ModalForm } from '../../components/ModalForm';
-import estilos from '../../components/ModalForm.module.css';
+import { ModalFormulario } from '../../components/ModalFormulario';
+import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioUbicacion {
   estaAbierto: boolean;
@@ -119,7 +119,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
   const edificioSeleccionado = listaEdificios.find((item) => String(item.id) === datosFormulario.idEdificio);
 
   return (
-    <ModalForm
+    <ModalFormulario
       estaAbierto={estaAbierto}
       alCerrar={alCerrar}
       titulo={esEdicion ? 'Editar ubicación' : 'Nueva ubicación'}
@@ -220,7 +220,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
           </div>
         </div>
       </div>
-    </ModalForm>
+    </ModalFormulario>
   );
 };
 

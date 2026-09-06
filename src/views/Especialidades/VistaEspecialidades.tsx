@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Tag } from 'lucide-react';
-import { Sidebar, TipoSeccionSidebar } from '../../components/Sidebar';
-import { HeaderSeccion } from '../../components/HeaderSeccion';
-import { DataTable, ColumnaDataTable } from '../../components/DataTable';
+import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
+import { SeccionCabecera } from '../../components/SeccionCabecera';
+import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { FormularioEspecialidad } from './FormularioEspecialidad';
 import { supabaseCliente } from '../../lib/supabaseCliente';
@@ -13,13 +13,13 @@ import estilos from './VistaEspecialidades.module.css';
 const CUIT_EMPRESA_POR_DEFECTO = 20123456789;
 
 interface PropiedadesVistaEspecialidades {
-  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionSidebar) => void;
+  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
 }
 
 export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
   alCambiarSeccionGlobal,
 }) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('especialidades');
+  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('especialidades');
   
   const [listaEspecialidades, setListaEspecialidades] = useState<Especialidad[]>([]);
   const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(CUIT_EMPRESA_POR_DEFECTO);
@@ -159,7 +159,7 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
     setModalAbierto(true);
   };
 
-  const columnas: ColumnaDataTable<Especialidad>[] = [
+  const columnas: ColumnaTabla<Especialidad>[] = [
     { clave: 'id', titulo: 'ID Especialidad' },
     { clave: 'nombre', titulo: 'Nombre' },
     { clave: 'descripcion', titulo: 'Descripción' },
@@ -174,7 +174,7 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
 
   return (
     <div className={estilos.contenedorPrincipal}>
-      <Sidebar
+      <BarraLateral
         seccionActiva={seccionActiva}
         alCambiarSeccion={(s) => {
           setSeccionActiva(s);
@@ -183,7 +183,7 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
       />
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <HeaderSeccion
+          <SeccionCabecera
             titulo="Especialidades"
           />
           
@@ -194,7 +194,7 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
             alHacerClicAgregar={abrirModalCrear}
           />
           
-          <DataTable
+          <Tabla
             filas={especialidadesFiltradas}
             obtenerIdFila={(e) => e.id}
             columnas={columnas}

@@ -1,22 +1,22 @@
 import React from 'react';
 import { Edit2, Trash2, AlertCircle, RefreshCw } from 'lucide-react';
-import estilos from './DataTable.module.css';
+import estilos from './Tabla.module.css';
 import { CuboAnimado } from './CuboAnimado';
 
-// Definición de una columna para la DataTable genérica
-export interface ColumnaDataTable<T> {
+// Definición de una columna para la Tabla genérica
+export interface ColumnaTabla<T> {
   clave: string;
   titulo: string;
   claseCelda?: string;
   renderizar?: (fila: T, valor: unknown) => React.ReactNode;
 }
 
-// Props de la DataTable genérica
+// Props de la Tabla genérica
 export interface PropiedadesDataTable<T> {
   // Datos
   filas: T[];
   obtenerIdFila: (fila: T) => string | number;
-  columnas: ColumnaDataTable<T>[];
+  columnas: ColumnaTabla<T>[];
 
   // Estados de carga
   estaCargando?: boolean;
@@ -36,7 +36,7 @@ export interface PropiedadesDataTable<T> {
   alEliminar?: (fila: T) => void;
 }
 
-export function DataTable<T>({
+export function Tabla<T>({
   filas,
   obtenerIdFila,
   columnas,
@@ -194,4 +194,4 @@ export function DataTable<T>({
   );
 }
 
-export default DataTable;
+export default Tabla;

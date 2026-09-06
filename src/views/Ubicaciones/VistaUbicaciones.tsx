@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { MapPin } from 'lucide-react';
-import { Sidebar, TipoSeccionSidebar } from '../../components/Sidebar';
-import { HeaderSeccion } from '../../components/HeaderSeccion';
-import { DataTable, ColumnaDataTable } from '../../components/DataTable';
+import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
+import { SeccionCabecera } from '../../components/SeccionCabecera';
+import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { FormularioUbicacion } from './FormularioUbicacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
@@ -11,13 +11,13 @@ import { Ubicacion, FormularioNuevaUbicacion, Edificio } from '../../types/ubica
 import estilos from './VistaUbicaciones.module.css';
 
 interface PropiedadesVistaUbicaciones {
-  alCambiarSeccionGlobal?: (seccion: TipoSeccionSidebar) => void;
+  alCambiarSeccionGlobal?: (seccion: TipoSeccionBarraLateral) => void;
 }
 
 export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
   alCambiarSeccionGlobal,
 }) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionSidebar>('ubicaciones');
+  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('ubicaciones');
 
   const [listaUbicaciones, setListaUbicaciones] = useState<Ubicacion[]>([]);
   const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
@@ -164,7 +164,7 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
     setModalAbierto(true);
   };
 
-  const columnas: ColumnaDataTable<Ubicacion>[] = [
+  const columnas: ColumnaTabla<Ubicacion>[] = [
     { clave: 'id', titulo: 'ID' },
     { 
       clave: 'idEdificio', 
@@ -189,7 +189,7 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
 
   return (
     <div className={estilos.contenedorPrincipal}>
-      <Sidebar
+      <BarraLateral
         seccionActiva={seccionActiva}
         alCambiarSeccion={(s) => {
           setSeccionActiva(s);
@@ -199,7 +199,7 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
       
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <HeaderSeccion
+          <SeccionCabecera
             titulo="Ubicaciones"
           />
           
@@ -210,7 +210,7 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
             alHacerClicAgregar={abrirModalCrear}
           />
           
-          <DataTable
+          <Tabla
             filas={ubicacionesFiltradas}
             obtenerIdFila={(u) => String(u.id)}
             columnas={columnas}
