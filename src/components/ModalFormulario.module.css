@@ -60,7 +60,9 @@
   overflow: hidden;
   padding: 6px 12px;
   position: relative;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .cancelButton:hover:not(:disabled) {
@@ -94,7 +96,9 @@
   overflow: hidden;
   padding: 6px 12px;
   position: relative;
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
 }
 
 .createButton:hover:not(:disabled) {
@@ -206,7 +210,9 @@
   overflow: hidden;
   position: relative;
   width: 100%;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .input:focus-within {
@@ -263,7 +269,9 @@
   overflow: hidden;
   position: relative;
   width: 100%;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .textareaContenedor:focus-within {
@@ -419,7 +427,9 @@
   overflow: hidden;
   position: relative;
   width: 100%;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .inputSelect:focus-within {

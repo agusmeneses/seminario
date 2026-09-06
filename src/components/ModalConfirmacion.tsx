@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { Modal } from './Modal';
+import { BotonAccion } from './BotonAccion';
 import estilos from './ModalConfirmacion.module.css';
 
 interface PropiedadesModalConfirmacion {
@@ -56,20 +57,18 @@ export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
 
         {/* Botones */}
         <div className={estilos.footer}>
-          <button
+          <BotonAccion
+            variante="cancelar"
             type="button"
-            className={estilos.botonCancelar}
+            texto={textoCancelar}
             onClick={alCancelar}
-          >
-            {textoCancelar}
-          </button>
-          <button
+          />
+          <BotonAccion
+            variante="confirmar"
             type="button"
-            className={`${estilos.botonConfirmar} ${variante === 'peligro' ? estilos.botonConfirmarPeligro : estilos.botonConfirmarAdvertencia}`}
+            texto={textoConfirmar}
             onClick={alConfirmar}
-          >
-            {textoConfirmar}
-          </button>
+          />
         </div>
       </div>
     </Modal>
