@@ -150,7 +150,7 @@ export interface ProveedorInsercion {
 export interface UbicacionTabla {
   UBI_ID: number;
   UBI_piso: number;
-  UBI_oficina: number;
+  UBI_oficina: string;
   ED_ID: number;
 }
 
@@ -164,7 +164,7 @@ export interface EdificioTabla {
 // Interfaz para la inserción de registros en la tabla "Ubicacion"
 export interface UbicacionInsercion {
   UBI_piso: number;
-  UBI_oficina: number;
+  UBI_oficina: string;
   ED_ID: number;
 }
 

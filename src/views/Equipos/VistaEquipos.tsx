@@ -221,6 +221,7 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
             EQP_tipo_garantia: datos.tipoGarantia
               ? Number(datos.tipoGarantia)
               : 0,
+            EQP_estado: 0,
             EQP_activo: true,
           },
         ]);

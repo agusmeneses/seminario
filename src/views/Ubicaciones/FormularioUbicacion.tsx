@@ -104,8 +104,6 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
 
     if (!datosFormulario.oficina.trim()) {
       nuevosErrores.oficina = 'Obligatorio.';
-    } else if (!/^-?\d+$/.test(datosFormulario.oficina.trim())) {
-      nuevosErrores.oficina = 'Debe ser entero.';
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -182,7 +180,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
               name="piso"
               type="text"
               inputMode="numeric"
-              className={`${estilos.inputElemento} ${estilos.inputBlancoPlaceholder}`}
+              className={estilos.inputElemento}
               placeholder="Ej. 1 (0 para PB)"
               value={datosFormulario.piso}
               onChange={manejarCambioInput}
@@ -201,9 +199,9 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
             <input
               name="oficina"
               type="text"
-              inputMode="numeric"
-              className={`${estilos.inputElemento} ${estilos.inputBlancoPlaceholder}`}
-              placeholder="Ej. 102"
+              inputMode="text"
+              className={estilos.inputElemento}
+              placeholder="Ej. 102A"
               value={datosFormulario.oficina}
               onChange={manejarCambioInput}
               disabled={estaGuardando}

@@ -60,7 +60,7 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
       const registrosMapeados: Ubicacion[] = (respuestaUbicaciones.data as UbicacionTabla[] || []).map((u) => ({
         id: Number(u.UBI_ID),
         piso: Number(u.UBI_piso),
-        oficina: Number(u.UBI_oficina),
+        oficina: String(u.UBI_oficina),
         idEdificio: Number(u.ED_ID),
         direccionEdificio: mapaDirecciones.get(Number(u.ED_ID)),
       }));
@@ -103,7 +103,7 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
           .from('Ubicacion')
           .update({
             UBI_piso: parseInt(datos.piso.trim(), 10),
-            UBI_oficina: parseInt(datos.oficina.trim(), 10),
+            UBI_oficina: datos.oficina.trim(),
             ED_ID: parseInt(datos.idEdificio.trim(), 10),
           })
           .eq('UBI_ID', ubicacionEditando.id);
@@ -114,7 +114,7 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
         const { error } = await supabaseCliente.from('Ubicacion').insert([
           {
             UBI_piso: parseInt(datos.piso.trim(), 10),
-            UBI_oficina: parseInt(datos.oficina.trim(), 10),
+            UBI_oficina: datos.oficina.trim(),
             ED_ID: parseInt(datos.idEdificio.trim(), 10),
           },
         ]);

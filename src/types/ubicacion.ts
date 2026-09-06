@@ -9,7 +9,7 @@ export interface Edificio {
 export interface Ubicacion {
   id: number;
   piso: number;
-  oficina: number;
+  oficina: string;
   idEdificio: number;
   direccionEdificio?: string;
 }
