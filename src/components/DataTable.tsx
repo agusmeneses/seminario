@@ -1,6 +1,7 @@
 import React from 'react';
 import { Edit2, Trash2, AlertCircle, RefreshCw } from 'lucide-react';
 import estilos from './DataTable.module.css';
+import { CuboAnimado } from './CuboAnimado';
 
 // Definición de una columna para la DataTable genérica
 export interface ColumnaDataTable<T> {
@@ -85,7 +86,7 @@ export function DataTable<T>({
               <tr>
                 <td colSpan={totalColumnas} className={estilos.celdaCarga}>
                   <div className={estilos.contenedorCarga}>
-                    <div className={estilos.spinnerCarga} role="status" aria-label="Cargando..." />
+                    <CuboAnimado modo="cargando" size={48} />
                     <p className={estilos.textoCarga}>{textoCargando}</p>
                     <span className={estilos.subtextoCarga}>{subtextoCargando}</span>
                   </div>
