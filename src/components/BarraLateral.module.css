@@ -1,14 +1,21 @@
 /* Estilos exactos del Panel Lateral exportados de Figma */
 
-/* ===== Espaciador: mantiene el espacio en el layout cuando la barra está contraída y fixed ===== */
+/* ===== Espaciador: mantiene el espacio en el layout flex ===== */
 .espaciadorBarra {
-  width: 62px;
   height: 100vh;
   flex-shrink: 0;
-  position: sticky;
-  top: 0;
+  transition: width 0.3s ease;
 }
 
+.espaciadorAnclado {
+  width: 227px;
+}
+
+.espaciadorContraido {
+  width: 62px;
+}
+
+/* ===== Barra lateral (siempre position fixed) ===== */
 .BarraLateral {
   align-items: flex-start;
   background: linear-gradient(
@@ -27,23 +34,19 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: 30px 20px 15px;
-  position: sticky;
-  top: 0;
-  width: 227px;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  z-index: 100;
-  transition: width 0.3s ease, padding 0.3s ease;
-}
-
-/* ===== Estado contraída: barra angosta con position fixed para overlay en hover ===== */
-.barraContraida {
   position: fixed;
   top: 0;
   left: 0;
+  width: 227px;
+  box-sizing: border-box;
+  z-index: 200;
+  transition: width 0.3s ease, padding 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* ===== Estado contraída: solo iconos ===== */
+.barraContraida {
   width: 62px;
   padding: 30px 10px 15px;
-  z-index: 200;
 }
 
 /* Al hacer hover sobre la barra contraída, se extiende ella misma */
@@ -84,7 +87,7 @@
   pointer-events: auto;
 }
 
-/* ===== Textos de navegación: ocultos cuando contraída, visibles al hover ===== */
+/* ===== Textos de navegación ===== */
 .etiquetaNav {
   color: #ffffff;
   font-family: var(--fuente-cuerpo);
@@ -99,6 +102,7 @@
   transition: opacity 0.2s ease;
 }
 
+/* Ocultar textos cuando contraída */
 .barraContraida .etiquetaNav {
   opacity: 0;
   width: 0;

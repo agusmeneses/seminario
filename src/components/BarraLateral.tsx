@@ -83,10 +83,16 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
 
   return (
     <>
-      {/* Espaciador: solo se renderiza cuando está contraída para mantener el espacio en el layout */}
-      {!estaAnclada && <div className={estilos.espaciadorBarra} />}
+      {/* Espaciador que ocupa el lugar de la barra en el layout flex.
+          Su ancho transiciona suavemente entre 227px (anclada) y 62px (contraída),
+          haciendo que el contenido se deslice fluidamente. */}
+      <div
+        className={`${estilos.espaciadorBarra} ${
+          estaAnclada ? estilos.espaciadorAnclado : estilos.espaciadorContraido
+        }`}
+      />
 
-      {/* LA barra lateral — un solo elemento que se contrae y expande */}
+      {/* La barra lateral — siempre position fixed, se contrae y expande ella misma */}
       <aside
         className={`${estilos.BarraLateral} ${!estaAnclada ? estilos.barraContraida : ''}`}
         aria-label="Navegación principal"
