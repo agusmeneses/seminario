@@ -121,8 +121,10 @@ export const VistaProveedores: React.FC = () => {
       setModalAbierto(false);
       setProveedorEditando(null);
       mostrarNotificacion(
-        proveedorEditando ? "Proveedor editado correctamente." : "Proveedor agregado correctamente.",
-        "exito"
+        proveedorEditando
+          ? "Proveedor editado correctamente."
+          : "Proveedor agregado correctamente.",
+        "exito",
       );
     } catch (err: unknown) {
       const desc =
@@ -143,18 +145,20 @@ export const VistaProveedores: React.FC = () => {
         .select();
 
       if (error) {
-        if (error.code === '23503') {
-           const tablaRelacionada = extraerTablaDeErrorFK(error);
-           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
-           setModalAvisoAbierto(true);
-           return;
+        if (error.code === "23503") {
+          const tablaRelacionada = extraerTablaDeErrorFK(error);
+          setMensajeAviso(
+            `No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`,
+          );
+          setModalAvisoAbierto(true);
+          return;
         }
         throw new Error(error.message);
       }
-      
+
       if (!data || data.length === 0) {
         throw new Error(
-          "Supabase no permitiÃ³ la eliminaciÃ³n (verifica FKs o RLS).",
+          "Supabase no permitiÃ³ la eliminación (verifica FKs o RLS).",
         );
       }
 
@@ -183,9 +187,9 @@ export const VistaProveedores: React.FC = () => {
   const columnas: ColumnaTabla<Proveedor>[] = [
     { clave: "cuit", titulo: "CUIT" },
     { clave: "nombre", titulo: "Empresa" },
-    { clave: "correo", titulo: "Correo electrÃ³nico" },
-    { clave: "telefono", titulo: "TelÃ©fono" },
-    { clave: "direccion", titulo: "DirecciÃ³n" },
+    { clave: "correo", titulo: "Correo electrónico" },
+    { clave: "telefono", titulo: "Teléfono" },
+    { clave: "direccion", titulo: "Dirección" },
   ];
 
   const datosFormularioIniciales:

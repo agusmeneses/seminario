@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Tag } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -191,8 +191,18 @@ export const VistaEspecialidades: React.FC = () => {
     { clave: "nombre", titulo: "Nombre" },
     {
       clave: "descripcion",
-      titulo: "DescripciÃ³n",
+      titulo: "Descripción",
       claseCelda: estilos.columnaDescripcion,
+    },
+    {
+      clave: "tecnicos",
+      titulo: "Técnicos",
+      renderizar: () => 0,
+    },
+    {
+      clave: "empresaExterna",
+      titulo: "Empresa Externa",
+      renderizar: () => 0,
     },
   ];
 

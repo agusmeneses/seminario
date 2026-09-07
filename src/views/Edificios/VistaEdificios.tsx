@@ -29,7 +29,11 @@ export const VistaEdificios: React.FC = () => {
     setMensajeError(null);
     try {
       const [respuestaEdificios, respuestaEmpresas] = await Promise.all([
-        supabaseCliente.from("Edificio").select("*").eq("ED_activo", true).order("ED_ID", { ascending: true }),
+        supabaseCliente
+          .from("Edificio")
+          .select("*")
+          .eq("ED_activo", true)
+          .order("ED_ID", { ascending: true }),
         supabaseCliente.from("Empresa").select("*"),
       ]);
 
@@ -109,8 +113,10 @@ export const VistaEdificios: React.FC = () => {
       setEdificioEditando(null);
       await cargarDatos();
       mostrarNotificacion(
-        edificioEditando ? "Edificio editado correctamente." : "Edificio agregado correctamente.",
-        "exito"
+        edificioEditando
+          ? "Edificio editado correctamente."
+          : "Edificio agregado correctamente.",
+        "exito",
       );
     } catch (err: unknown) {
       if (err instanceof Error) {
@@ -152,7 +158,7 @@ export const VistaEdificios: React.FC = () => {
   };
 
   const columnasEdificios: ColumnaTabla<Edificio>[] = [
-    { clave: "id", titulo: "ID Edificio" },
+    { clave: "id", titulo: "ID" },
     { clave: "direccion", titulo: "Dirección" },
     {
       clave: "cuitEmpresa",

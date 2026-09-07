@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { UserX } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { TarjetasMetricas } from "../../components/TarjetasMetricas";
@@ -406,10 +406,10 @@ export const VistaUsuarios: React.FC = () => {
     { clave: "tipo", titulo: "Tipo de usuario" },
     {
       clave: "correo",
-      titulo: "Correo electrÃ³nico",
+      titulo: "Correo electrónico",
       claseCelda: estilos.celdaCorreo,
     },
-    { clave: "telefono", titulo: "TelÃ©fono" },
+    { clave: "telefono", titulo: "Teléfono" },
   ];
 
   if (filtroRol === "Técnico") {
@@ -426,6 +426,12 @@ export const VistaUsuarios: React.FC = () => {
           </span>
         );
       },
+    });
+  } else if (filtroRol === "Usuario autorizado") {
+    columnas.push({
+      clave: "tickets",
+      titulo: "Tickets",
+      renderizar: () => 0,
     });
   }
 

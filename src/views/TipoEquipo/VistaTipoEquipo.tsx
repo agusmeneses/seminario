@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Tag } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -33,21 +33,34 @@ export const VistaTipoEquipo: React.FC = () => {
     setMensajeError(null);
 
     try {
-      const { data, error } = await supabaseCliente
-        .from("Tipo_Equipo")
-        .select("*")
-        .order("TEQ_ID", { ascending: true });
+      const [respuestaTipos, respuestaEquipos] = await Promise.all([
+        supabaseCliente
+          .from("Tipo_Equipo")
+          .select("*")
+          .order("TEQ_ID", { ascending: true }),
+        supabaseCliente.from("Equipo").select("TEQ_ID")
+      ]);
 
-      if (error) {
-        throw new Error(error.message);
+      if (respuestaTipos.error) {
+        throw new Error(respuestaTipos.error.message);
+      }
+
+      const conteoEquipos: Record<number, number> = {};
+      if (respuestaEquipos.data) {
+        respuestaEquipos.data.forEach((eq: any) => {
+          if (eq.TEQ_ID) {
+            conteoEquipos[eq.TEQ_ID] = (conteoEquipos[eq.TEQ_ID] || 0) + 1;
+          }
+        });
       }
 
       const registrosMapeados: TipoEquipo[] = (
-        (data as TipoEquipoTabla[]) || []
+        (respuestaTipos.data as TipoEquipoTabla[]) || []
       ).map((registro) => ({
         id: Number(registro.TEQ_ID),
         nombre: registro.TEQ_nombre,
-        descripcion: registro.TEQ_descripcion || "Sin descripciÃ³n",
+        descripcion: registro.TEQ_descripcion || "Sin descripción",
+        cantidadEquipos: conteoEquipos[Number(registro.TEQ_ID)] || 0
       }));
 
       setListaTiposEquipo(registrosMapeados);
@@ -109,8 +122,10 @@ export const VistaTipoEquipo: React.FC = () => {
       setModalAbierto(false);
       setTipoEquipoEditando(null);
       mostrarNotificacion(
-        tipoEquipoEditando ? "Tipo de equipo editado correctamente." : "Tipo de equipo agregado correctamente.",
-        "exito"
+        tipoEquipoEditando
+          ? "Tipo de equipo editado correctamente."
+          : "Tipo de equipo agregado correctamente.",
+        "exito",
       );
     } catch (err: unknown) {
       const desc =
@@ -131,15 +146,17 @@ export const VistaTipoEquipo: React.FC = () => {
         .select();
 
       if (error) {
-        if (error.code === '23503') {
-           const tablaRelacionada = extraerTablaDeErrorFK(error);
-           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
-           setModalAvisoAbierto(true);
-           return;
+        if (error.code === "23503") {
+          const tablaRelacionada = extraerTablaDeErrorFK(error);
+          setMensajeAviso(
+            `No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`,
+          );
+          setModalAvisoAbierto(true);
+          return;
         }
         throw new Error(error.message);
       }
-      
+
       if (!data || data.length === 0) {
         throw new Error(
           "Supabase no permitiÃ³ la eliminaciÃ³n (verifica RLS o FKs).",
@@ -170,7 +187,12 @@ export const VistaTipoEquipo: React.FC = () => {
   const columnas: ColumnaTabla<TipoEquipo>[] = [
     { clave: "id", titulo: "ID" },
     { clave: "nombre", titulo: "Nombre" },
-    { clave: "descripcion", titulo: "DescripciÃ³n" },
+    { clave: "descripcion", titulo: "Descripción" },
+    { 
+      clave: "cantidadEquipos", 
+      titulo: "Equipos",
+      renderizar: (fila) => fila.cantidadEquipos || 0 
+    },
   ];
 
   const datosFormularioIniciales:
@@ -179,7 +201,7 @@ export const VistaTipoEquipo: React.FC = () => {
     ? {
         nombre: tipoEquipoEditando.nombre,
         descripcion:
-          tipoEquipoEditando.descripcion !== "Sin descripciÃ³n"
+          tipoEquipoEditando.descripcion !== "Sin descripción"
             ? tipoEquipoEditando.descripcion
             : "",
       }
@@ -194,7 +216,7 @@ export const VistaTipoEquipo: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por nombre o descripciÃ³n..."
+            placeholderBusqueda="Buscar por nombre o descripción..."
             alHacerClicAgregar={abrirModalCrear}
           />
 
