@@ -58,18 +58,26 @@ export function Tabla<T>({
   return (
     <section className={estilos.contenedorTabla} aria-label={ariaLabel}>
       <div className={estilos.envoltorioScroll}>
-        <table className={estilos.tablaPrincipal}>
-          <thead>
-            <tr className={estilos.filaCabecera}>
-              {columnas.map((columna) => (
-                <th
-                  key={columna.clave}
-                  scope="col"
-                  className={`${estilos.celdaCabecera} ${columna.claseCelda || ''}`}
-                >
-                  {columna.titulo}
-                </th>
-              ))}
+        {estaCargando ? (
+          <div className={estilos.contenedorCargaGlobal}>
+            <div className={estilos.contenedorCarga}>
+              <CuboAnimado modo="cargando" size={48} />
+              <p className={estilos.textoCarga}>{textoCargando}</p>
+            </div>
+          </div>
+        ) : (
+          <table className={estilos.tablaPrincipal}>
+            <thead>
+              <tr className={estilos.filaCabecera}>
+                {columnas.map((columna) => (
+                  <th
+                    key={columna.clave}
+                    scope="col"
+                    className={`${estilos.celdaCabecera} ${columna.claseCelda || ''}`}
+                  >
+                    {columna.titulo}
+                  </th>
+                ))}
               {tieneAcciones && (
                 <th
                   scope="col"
@@ -80,26 +88,13 @@ export function Tabla<T>({
               )}
             </tr>
           </thead>
-          <tbody>
-            {/* Estado 1: Cargando datos */}
-            {estaCargando && (
-              <tr>
-                <td colSpan={totalColumnas} className={estilos.celdaCarga}>
-                  <div className={estilos.contenedorCarga}>
-                    <CuboAnimado modo="cargando" size={48} />
-                    <p className={estilos.textoCarga}>{textoCargando}</p>
-
-                  </div>
-                </td>
-              </tr>
-            )}
-
-            {/* Estado 2: Error */}
-            {!estaCargando && mensajeError && (
-              <tr>
-                <td colSpan={totalColumnas} className={estilos.celdaError}>
-                  <div className={estilos.contenedorError}>
-                    <AlertCircle size={36} className={estilos.iconoError} />
+            <tbody>
+              {/* Estado 2: Error */}
+              {mensajeError && (
+                <tr>
+                  <td colSpan={totalColumnas} className={estilos.celdaError}>
+                    <div className={estilos.contenedorError}>
+                      <AlertCircle size={36} className={estilos.iconoError} />
                     <p className={estilos.textoError}>Error al cargar la información</p>
                     <span className={estilos.descripcionError}>{mensajeError}</span>
                     {alReintentar && (
@@ -117,11 +112,11 @@ export function Tabla<T>({
               </tr>
             )}
 
-            {/* Estado 3: Lista vacía */}
-            {!estaCargando && !mensajeError && filas.length === 0 && (
-              <tr>
-                <td colSpan={totalColumnas} className={estilos.celdaVacia}>
-                  <div className={estilos.contenedorEstadoVacio}>
+              {/* Estado 3: Lista vacía */}
+              {!mensajeError && filas.length === 0 && (
+                <tr>
+                  <td colSpan={totalColumnas} className={estilos.celdaVacia}>
+                    <div className={estilos.contenedorEstadoVacio}>
                     {iconoVacio && (
                       <div className={estilos.iconoVacio}>{iconoVacio}</div>
                     )}
@@ -132,11 +127,10 @@ export function Tabla<T>({
               </tr>
             )}
 
-            {/* Estado 4: Renderizado de filas */}
-            {!estaCargando &&
-              !mensajeError &&
-              filas.length > 0 &&
-              filas.map((fila) => {
+              {/* Estado 4: Renderizado de filas */}
+              {!mensajeError &&
+                filas.length > 0 &&
+                filas.map((fila) => {
                 const idFila = obtenerIdFila(fila);
 
                 return (
@@ -187,8 +181,9 @@ export function Tabla<T>({
                   </tr>
                 );
               })}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        )}
       </div>
     </section>
   );

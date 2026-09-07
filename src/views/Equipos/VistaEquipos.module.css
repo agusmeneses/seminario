@@ -49,7 +49,9 @@
   font-size: 0.825rem;
   color: var(--color-texto-principal, #ffffff);
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .inputBusqueda::placeholder {
@@ -80,4 +82,14 @@
   .envoltorioBusqueda {
     width: 100%;
   }
+}
+
+.contenedorVigencia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.textoVencido {
+  color: var(--peligro, #bb5f5fff);
 }

@@ -1,37 +1,41 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Tag } from 'lucide-react';
-import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
-import { SeccionCabecera } from '../../components/SeccionCabecera';
-import { Tabla, ColumnaTabla } from '../../components/Tabla';
-import { BarraFiltros } from '../../components/BarraFiltros';
-import { FormularioEspecialidad } from './FormularioEspecialidad';
-import { supabaseCliente } from '../../lib/supabaseCliente';
-import { EspecialidadTabla, EmpresaTabla } from '../../types/database';
-import { Especialidad, FormularioNuevaEspecialidad } from '../../types/usuario';
-import estilos from './VistaEspecialidades.module.css';
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { Tag } from "lucide-react";
+import { SeccionCabecera } from "../../components/SeccionCabecera";
+import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { BarraFiltros } from "../../components/BarraFiltros";
+import { FormularioEspecialidad } from "./FormularioEspecialidad";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { useNotificacion } from "../../context/ContextoNotificacion";
+import { supabaseCliente } from "../../lib/supabaseCliente";
+import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
+import { EspecialidadTabla, EmpresaTabla } from "../../types/database";
+import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
+import estilos from "./VistaEspecialidades.module.css";
 
 const CUIT_EMPRESA_POR_DEFECTO = 20123456789;
 
-interface PropiedadesVistaEspecialidades {
-  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
-}
+export const VistaEspecialidades: React.FC = () => {
+  const { mostrarNotificacion } = useNotificacion();
 
-export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
-  alCambiarSeccionGlobal,
-}) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('especialidades');
-  
-  const [listaEspecialidades, setListaEspecialidades] = useState<Especialidad[]>([]);
-  const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(CUIT_EMPRESA_POR_DEFECTO);
+  const [listaEspecialidades, setListaEspecialidades] = useState<
+    Especialidad[]
+  >([]);
+  const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(
+    CUIT_EMPRESA_POR_DEFECTO,
+  );
 
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
+  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
-  const [especialidadEditando, setEspecialidadEditando] = useState<Especialidad | null>(null);
+
+  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
+  const [mensajeAviso, setMensajeAviso] = useState("");
+  const [especialidadEditando, setEspecialidadEditando] =
+    useState<Especialidad | null>(null);
 
   const cargarEspecialidadesDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -39,8 +43,11 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
 
     try {
       const [respuestaEspecialidades, respuestaEmpresas] = await Promise.all([
-        supabaseCliente.from('Especialidad').select('*').order('ESP_nombre', { ascending: true }),
-        supabaseCliente.from('Empresa').select('*').limit(1),
+        supabaseCliente
+          .from("Especialidad")
+          .select("*")
+          .order("ESP_ID", { ascending: true }),
+        supabaseCliente.from("Empresa").select("*").limit(1),
       ]);
 
       const listaEmpresas = (respuestaEmpresas.data as EmpresaTabla[]) || [];
@@ -52,18 +59,18 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
         throw new Error(respuestaEspecialidades.error.message);
       }
 
-      const especialidadesMapeadas: Especialidad[] = (respuestaEspecialidades.data as EspecialidadTabla[]).map(
-        (reg) => ({
-          id: String(reg.ESP_ID),
-          nombre: reg.ESP_nombre || 'Sin nombre',
-          descripcion: reg.ESP_descripcion || 'Sin descripción',
-          cuitEmpresa: reg.EMP_CUIT,
-        })
-      );
+      const especialidadesMapeadas: Especialidad[] = (
+        respuestaEspecialidades.data as EspecialidadTabla[]
+      ).map((reg) => ({
+        id: String(reg.ESP_ID),
+        nombre: reg.ESP_nombre || "Sin nombre",
+        descripcion: reg.ESP_descripcion || "Sin descripciÃ³n",
+        cuitEmpresa: reg.EMP_CUIT,
+      }));
 
       setListaEspecialidades(especialidadesMapeadas);
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error inesperado';
+      const desc = err instanceof Error ? err.message : "Error inesperado";
       console.error(desc);
       setMensajeError(desc);
     } finally {
@@ -88,23 +95,25 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
     });
   }, [listaEspecialidades, terminoBusqueda]);
 
-  const manejarGuardarEspecialidad = async (datos: FormularioNuevaEspecialidad) => {
+  const manejarGuardarEspecialidad = async (
+    datos: FormularioNuevaEspecialidad,
+  ) => {
     setEstaGuardando(true);
     try {
       if (especialidadEditando) {
         // UPDATE
         const { error } = await supabaseCliente
-          .from('Especialidad')
+          .from("Especialidad")
           .update({
             ESP_nombre: datos.nombre.trim(),
             ESP_descripcion: datos.descripcion.trim() || null,
           })
-          .eq('ESP_ID', Number(especialidadEditando.id));
+          .eq("ESP_ID", Number(especialidadEditando.id));
 
         if (error) throw new Error(error.message);
       } else {
         // INSERT
-        const { error } = await supabaseCliente.from('Especialidad').insert([
+        const { error } = await supabaseCliente.from("Especialidad").insert([
           {
             ESP_nombre: datos.nombre.trim(),
             ESP_descripcion: datos.descripcion.trim() || null,
@@ -117,35 +126,53 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
       await cargarEspecialidadesDesdeSupabase();
       setModalAbierto(false);
       setEspecialidadEditando(null);
+      mostrarNotificacion(
+        especialidadEditando ? "Especialidad editada correctamente." : "Especialidad agregada correctamente.",
+        "exito"
+      );
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error al guardar especialidad.';
+      const desc =
+        err instanceof Error ? err.message : "Error al guardar especialidad.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setEstaGuardando(false);
     }
   };
 
-  const manejarEliminarEspecialidad = async (especialidad: Especialidad) => {
-    if (!window.confirm(`¿Seguro que quieres eliminar la especialidad "${especialidad.nombre}"?`)) return;
-
+  const manejarEliminarEspecialidad = async (especialidadAEliminar: Especialidad) => {
     try {
       const { data, error } = await supabaseCliente
-        .from('Especialidad')
+        .from("Especialidad")
         .delete()
-        .eq('ESP_ID', Number(especialidad.id))
+        .eq("ESP_ID", Number(especialidadAEliminar.id))
         .select();
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        if (error.code === '23503') {
+           const tablaRelacionada = extraerTablaDeErrorFK(error);
+           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
+           setModalAvisoAbierto(true);
+           return;
+        }
+        throw new Error(error.message);
+      }
+      
       if (!data || data.length === 0) {
-        throw new Error('No se permitió la eliminación (verifica RLS o referencias FK).');
+        throw new Error(
+          "No se permitiÃ³ la eliminaciÃ³n (verifica RLS o referencias FK).",
+        );
       }
 
-      setListaEspecialidades((previas) => previas.filter((item) => item.id !== especialidad.id));
+      setListaEspecialidades((previas) =>
+        previas.filter((item) => item.id !== especialidadAEliminar.id),
+      );
+      mostrarNotificacion("Especialidad eliminada correctamente.", "exito");
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error al eliminar especialidad.';
+      const desc =
+        err instanceof Error ? err.message : "Error al eliminar especialidad.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     }
   };
 
@@ -160,40 +187,50 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
   };
 
   const columnas: ColumnaTabla<Especialidad>[] = [
-    { clave: 'id', titulo: 'ID Especialidad' },
-    { clave: 'nombre', titulo: 'Nombre' },
-    { clave: 'descripcion', titulo: 'Descripción' },
+    { clave: "id", titulo: "ID" },
+    { clave: "nombre", titulo: "Nombre" },
+    {
+      clave: "descripcion",
+      titulo: "Descripción",
+      claseCelda: estilos.columnaDescripcion,
+    },
+    {
+      clave: "tecnicos",
+      titulo: "Técnicos",
+      renderizar: () => 0,
+    },
+    {
+      clave: "empresaExterna",
+      titulo: "Empresa Externa",
+      renderizar: () => 0,
+    },
   ];
 
-  const datosFormularioIniciales: Partial<FormularioNuevaEspecialidad> | undefined = especialidadEditando
+  const datosFormularioIniciales:
+    | Partial<FormularioNuevaEspecialidad>
+    | undefined = especialidadEditando
     ? {
         nombre: especialidadEditando.nombre,
-        descripcion: especialidadEditando.descripcion !== 'Sin descripción' ? especialidadEditando.descripcion : '',
+        descripcion:
+          especialidadEditando.descripcion !== "Sin descripciÃ³n"
+            ? especialidadEditando.descripcion
+            : "",
       }
     : undefined;
 
   return (
-    <div className={estilos.contenedorPrincipal}>
-      <BarraLateral
-        seccionActiva={seccionActiva}
-        alCambiarSeccion={(s) => {
-          setSeccionActiva(s);
-          if (alCambiarSeccionGlobal) alCambiarSeccionGlobal(s);
-        }}
-      />
+    <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera
-            titulo="Especialidades"
-          />
-          
+          <SeccionCabecera titulo="Especialidades" />
+
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar especialidad por nombre o descripción..."
+            placeholderBusqueda="Buscar especialidad por nombre o descripciÃ³n..."
             alHacerClicAgregar={abrirModalCrear}
           />
-          
+
           <Tabla
             filas={especialidadesFiltradas}
             obtenerIdFila={(e) => e.id}
@@ -216,8 +253,20 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
         alGuardar={manejarGuardarEspecialidad}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+        especialidadesExistentes={listaEspecialidades}
+        especialidadIdActual={especialidadEditando ? especialidadEditando.id : undefined}
       />
-    </div>
+
+      <ModalConfirmacion
+        estaAbierto={modalAvisoAbierto}
+        titulo="No se puede eliminar"
+        mensaje={mensajeAviso}
+        alConfirmar={() => setModalAvisoAbierto(false)}
+        alCancelar={() => setModalAvisoAbierto(false)}
+        soloAviso={true}
+        variante="advertencia"
+      />
+    </>
   );
 };
 

@@ -1,4 +1,21 @@
 /* Estilos exactos del Panel Lateral exportados de Figma */
+
+/* ===== Espaciador: mantiene el espacio en el layout flex ===== */
+.espaciadorBarra {
+  height: 100vh;
+  flex-shrink: 0;
+  transition: width 0.3s ease;
+}
+
+.espaciadorAnclado {
+  width: 227px;
+}
+
+.espaciadorContraido {
+  width: 62px;
+}
+
+/* ===== Barra lateral (siempre position fixed) ===== */
 .BarraLateral {
   align-items: flex-start;
   background: linear-gradient(
@@ -15,24 +32,136 @@
   gap: 20px;
   height: 100vh;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 30px 20px 15px;
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
   width: 227px;
-  flex-shrink: 0;
   box-sizing: border-box;
-  z-index: 100;
+  z-index: 200;
+  transition: width 0.3s ease, padding 0.3s ease, box-shadow 0.3s ease;
 }
 
+/* ===== Estado contraída: solo iconos ===== */
+.barraContraida {
+  width: 62px;
+  padding: 30px 10px 15px;
+}
+
+/* Al hacer hover sobre la barra contraída, se extiende ella misma */
+.barraContraida:hover {
+  width: 227px;
+  padding: 30px 20px 15px;
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.4);
+}
+
+/* ===== Botón chevron ===== */
+.botonContraer {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.6);
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+  flex-shrink: 0;
+}
+
+.botonContraer:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Ocultar chevron cuando la barra está contraída (aparece al hover) */
+.barraContraida .botonContraer {
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.barraContraida:hover .botonContraer {
+  opacity: 1;
+  pointer-events: auto;
+  width: 26px; /* 18px icon + 8px padding */
+  padding: 4px;
+}
+
+/* ===== Textos de navegación ===== */
+.etiquetaNav {
+  color: #ffffff;
+  font-family: var(--fuente-cuerpo);
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: normal;
+  position: relative;
+  width: fit-content;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 0.2s ease;
+}
+
+/* Ocultar textos cuando contraída */
+.barraContraida .etiquetaNav {
+  opacity: 0;
+  width: 0;
+}
+
+.barraContraida:hover .etiquetaNav {
+  opacity: 1;
+  width: fit-content;
+}
+
+/* ===== Texto "prisma" del logo: oculto cuando contraída ===== */
+.barraContraida .cabeceraLogo span {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+}
+
+.barraContraida:hover .cabeceraLogo span {
+  opacity: 1;
+  width: auto;
+}
+
+/* ===== Cabecera del logo ===== */
 .cabeceraLogo {
   align-items: center;
-  display: inline-flex;
+  display: flex;
   flex: 0 0 auto;
   gap: 5px;
   position: relative;
   width: 100%;
+  justify-content: space-between;
 }
 
+/* Centrar el logo cuando está contraída y quitar gaps para que no empujen el contenido */
+.barraContraida .cabeceraLogo {
+  justify-content: center;
+  gap: 0;
+}
+
+.barraContraida .cabeceraLogo > div {
+  gap: 0;
+}
+
+/* Al hacer hover (expandirse), volver al layout original (espacio entre elementos) */
+.barraContraida:hover .cabeceraLogo {
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.barraContraida:hover .cabeceraLogo > div {
+  gap: 5px;
+}
+
+/* ===== Navegación ===== */
 .navegacion {
   align-items: flex-start;
   align-self: stretch;
@@ -87,6 +216,19 @@
   background-color: rgba(18, 54, 56, 0.22);
 }
 
+/* Centrar iconos cuando está contraída */
+.barraContraida .botonNavegacion {
+  justify-content: center;
+  padding: 8px 6px;
+  gap: 0;
+}
+
+.barraContraida:hover .botonNavegacion {
+  justify-content: flex-start;
+  padding: 8px 10px;
+  gap: 10px;
+}
+
 .botonActivo {
   background-color: #12363857;
   border-left-color: #65b6b0;
@@ -100,19 +242,6 @@
   color: #ffffff;
 }
 
-.etiquetaNav {
-  color: #ffffff;
-  font-family: var(--fuente-cuerpo);
-  font-size: 12px;
-  font-weight: 300;
-  letter-spacing: 0;
-  line-height: normal;
-  position: relative;
-  width: fit-content;
-}
-
 .botonActivo .etiquetaNav {
   font-weight: 500;
 }
-
-

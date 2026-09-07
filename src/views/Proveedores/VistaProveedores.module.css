@@ -87,3 +87,14 @@
     width: 100%;
   }
 }
+
+/* Clases específicas para el formulario de proveedor */
+.campoCorto {
+  flex: 0 0 30%;
+  min-width: 0;
+}
+
+.campoLargo {
+  flex: 1;
+  min-width: 0;
+}

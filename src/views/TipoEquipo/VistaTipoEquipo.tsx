@@ -1,59 +1,74 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Tag } from 'lucide-react';
-import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
-import { SeccionCabecera } from '../../components/SeccionCabecera';
-import { Tabla, ColumnaTabla } from '../../components/Tabla';
-import { BarraFiltros } from '../../components/BarraFiltros';
-import { FormularioTipoEquipo } from './FormularioTipoEquipo';
-import { supabaseCliente } from '../../lib/supabaseCliente';
-import { TipoEquipoTabla } from '../../types/database';
-import { TipoEquipo, FormularioNuevoTipoEquipo } from '../../types/tipoEquipo';
-import estilos from './VistaTipoEquipo.module.css';
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { Tag } from "lucide-react";
+import { SeccionCabecera } from "../../components/SeccionCabecera";
+import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { BarraFiltros } from "../../components/BarraFiltros";
+import { FormularioTipoEquipo } from "./FormularioTipoEquipo";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { useNotificacion } from "../../context/ContextoNotificacion";
+import { supabaseCliente } from "../../lib/supabaseCliente";
+import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
+import { TipoEquipoTabla } from "../../types/database";
+import { TipoEquipo, FormularioNuevoTipoEquipo } from "../../types/tipoEquipo";
+import estilos from "./VistaTipoEquipo.module.css";
 
-interface PropiedadesVistaTipoEquipo {
-  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
-}
-
-export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
-  alCambiarSeccionGlobal,
-}) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('equipos');
+export const VistaTipoEquipo: React.FC = () => {
+  const { mostrarNotificacion } = useNotificacion();
 
   const [listaTiposEquipo, setListaTiposEquipo] = useState<TipoEquipo[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  
+  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
-  const [tipoEquipoEditando, setTipoEquipoEditando] = useState<TipoEquipo | null>(null);
+  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
+  const [mensajeAviso, setMensajeAviso] = useState("");
+  const [tipoEquipoEditando, setTipoEquipoEditando] =
+    useState<TipoEquipo | null>(null);
 
   const cargarTiposEquipoDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
     setMensajeError(null);
 
     try {
-      const { data, error } = await supabaseCliente
-        .from('Tipo_Equipo')
-        .select('*')
-        .order('TEQ_ID', { ascending: true });
+      const [respuestaTipos, respuestaEquipos] = await Promise.all([
+        supabaseCliente
+          .from("Tipo_Equipo")
+          .select("*")
+          .order("TEQ_ID", { ascending: true }),
+        supabaseCliente.from("Equipo").select("TEQ_ID")
+      ]);
 
-      if (error) {
-        throw new Error(error.message);
+      if (respuestaTipos.error) {
+        throw new Error(respuestaTipos.error.message);
       }
 
-      const registrosMapeados: TipoEquipo[] = ((data as TipoEquipoTabla[]) || []).map(
-        (registro) => ({
-          id: Number(registro.TEQ_ID),
-          nombre: registro.TEQ_nombre,
-          descripcion: registro.TEQ_descripcion || 'Sin descripción',
-        })
-      );
+      const conteoEquipos: Record<number, number> = {};
+      if (respuestaEquipos.data) {
+        respuestaEquipos.data.forEach((eq: any) => {
+          if (eq.TEQ_ID) {
+            conteoEquipos[eq.TEQ_ID] = (conteoEquipos[eq.TEQ_ID] || 0) + 1;
+          }
+        });
+      }
+
+      const registrosMapeados: TipoEquipo[] = (
+        (respuestaTipos.data as TipoEquipoTabla[]) || []
+      ).map((registro) => ({
+        id: Number(registro.TEQ_ID),
+        nombre: registro.TEQ_nombre,
+        descripcion: registro.TEQ_descripcion || "Sin descripción",
+        cantidadEquipos: conteoEquipos[Number(registro.TEQ_ID)] || 0
+      }));
 
       setListaTiposEquipo(registrosMapeados);
     } catch (errorCapturado: unknown) {
-      const desc = errorCapturado instanceof Error ? errorCapturado.message : 'Error inesperado';
+      const desc =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : "Error inesperado";
       console.error(desc);
       setMensajeError(desc);
     } finally {
@@ -84,17 +99,17 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
       if (tipoEquipoEditando) {
         // UPDATE
         const { error } = await supabaseCliente
-          .from('Tipo_Equipo')
+          .from("Tipo_Equipo")
           .update({
             TEQ_nombre: datos.nombre.trim(),
             TEQ_descripcion: datos.descripcion.trim() || null,
           })
-          .eq('TEQ_ID', Number(tipoEquipoEditando.id));
+          .eq("TEQ_ID", Number(tipoEquipoEditando.id));
 
         if (error) throw new Error(error.message);
       } else {
         // INSERT
-        const { error } = await supabaseCliente.from('Tipo_Equipo').insert([
+        const { error } = await supabaseCliente.from("Tipo_Equipo").insert([
           {
             TEQ_nombre: datos.nombre.trim(),
             TEQ_descripcion: datos.descripcion.trim() || null,
@@ -106,35 +121,56 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
       await cargarTiposEquipoDesdeSupabase();
       setModalAbierto(false);
       setTipoEquipoEditando(null);
+      mostrarNotificacion(
+        tipoEquipoEditando
+          ? "Tipo de equipo editado correctamente."
+          : "Tipo de equipo agregado correctamente.",
+        "exito",
+      );
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error al guardar tipo de equipo.';
+      const desc =
+        err instanceof Error ? err.message : "Error al guardar tipo de equipo.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setEstaGuardando(false);
     }
   };
 
-  const manejarEliminarTipoEquipo = async (tipoEquipo: TipoEquipo) => {
-    if (!window.confirm(`¿Seguro que quieres eliminar "${tipoEquipo.nombre}"?`)) return;
-
+  const manejarEliminarTipoEquipo = async (tipoEquipoAEliminar: TipoEquipo) => {
     try {
       const { data, error } = await supabaseCliente
-        .from('Tipo_Equipo')
+        .from("Tipo_Equipo")
         .delete()
-        .eq('TEQ_ID', Number(tipoEquipo.id))
+        .eq("TEQ_ID", Number(tipoEquipoAEliminar.id))
         .select();
 
-      if (error) throw new Error(error.message);
-      if (!data || data.length === 0) {
-        throw new Error('Supabase no permitió la eliminación (verifica RLS o FKs).');
+      if (error) {
+        if (error.code === "23503") {
+          const tablaRelacionada = extraerTablaDeErrorFK(error);
+          setMensajeAviso(
+            `No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`,
+          );
+          setModalAvisoAbierto(true);
+          return;
+        }
+        throw new Error(error.message);
       }
 
-      setListaTiposEquipo((previos) => previos.filter((item) => item.id !== tipoEquipo.id));
+      if (!data || data.length === 0) {
+        throw new Error(
+          "Supabase no permitiÃ³ la eliminaciÃ³n (verifica RLS o FKs).",
+        );
+      }
+
+      setListaTiposEquipo((previos) =>
+        previos.filter((item) => item.id !== tipoEquipoAEliminar.id),
+      );
+      mostrarNotificacion("Tipo de equipo eliminado correctamente.", "exito");
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error al eliminar.';
+      const desc = err instanceof Error ? err.message : "Error al eliminar.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     }
   };
 
@@ -149,41 +185,41 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
   };
 
   const columnas: ColumnaTabla<TipoEquipo>[] = [
-    { clave: 'id', titulo: 'ID' },
-    { clave: 'nombre', titulo: 'Nombre del tipo' },
-    { clave: 'descripcion', titulo: 'Descripción' },
+    { clave: "id", titulo: "ID" },
+    { clave: "nombre", titulo: "Nombre" },
+    { clave: "descripcion", titulo: "Descripción" },
+    { 
+      clave: "cantidadEquipos", 
+      titulo: "Equipos",
+      renderizar: (fila) => fila.cantidadEquipos || 0 
+    },
   ];
 
-  const datosFormularioIniciales: Partial<FormularioNuevoTipoEquipo> | undefined = tipoEquipoEditando
+  const datosFormularioIniciales:
+    | Partial<FormularioNuevoTipoEquipo>
+    | undefined = tipoEquipoEditando
     ? {
         nombre: tipoEquipoEditando.nombre,
-        descripcion: tipoEquipoEditando.descripcion !== 'Sin descripción' ? tipoEquipoEditando.descripcion : '',
+        descripcion:
+          tipoEquipoEditando.descripcion !== "Sin descripción"
+            ? tipoEquipoEditando.descripcion
+            : "",
       }
     : undefined;
 
   return (
-    <div className={estilos.contenedorPrincipal}>
-      <BarraLateral
-        seccionActiva={seccionActiva}
-        alCambiarSeccion={(s) => {
-          setSeccionActiva(s);
-          if (alCambiarSeccionGlobal) alCambiarSeccionGlobal(s);
-        }}
-      />
-      
+    <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera
-            titulo="Tipos de Equipo"
-          />
-          
+          <SeccionCabecera titulo="Tipos de Equipo" />
+
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por nombre o descripción..."
             alHacerClicAgregar={abrirModalCrear}
           />
-          
+
           <Tabla
             filas={tiposEquipoFiltrados}
             obtenerIdFila={(t) => String(t.id)}
@@ -206,8 +242,20 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
         alGuardar={manejarGuardarTipoEquipo}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+        tiposEquipoExistentes={listaTiposEquipo}
+        tipoEquipoIdActual={tipoEquipoEditando?.id}
       />
-    </div>
+
+      <ModalConfirmacion
+        estaAbierto={modalAvisoAbierto}
+        titulo="No se puede eliminar"
+        mensaje={mensajeAviso}
+        alConfirmar={() => setModalAvisoAbierto(false)}
+        alCancelar={() => setModalAvisoAbierto(false)}
+        soloAviso={true}
+        variante="advertencia"
+      />
+    </>
   );
 };
 

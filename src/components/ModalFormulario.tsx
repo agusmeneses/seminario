@@ -1,7 +1,8 @@
-import React from 'react';
-import { Plus, Save } from 'lucide-react';
-import { Modal } from './Modal';
-import estilos from './ModalFormulario.module.css';
+import React, { useId } from "react";
+import { Plus, Check } from "lucide-react";
+import { Modal } from "./Modal";
+import { BotonAccion } from "./BotonAccion";
+import estilos from "./ModalFormulario.module.css";
 
 interface PropiedadesModalFormulario {
   estaAbierto: boolean;
@@ -19,10 +20,11 @@ export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
   titulo,
   alEnviar,
   estaGuardando = false,
-  textoBotonConfirmar = 'Crear',
+  textoBotonConfirmar = "Crear",
   children,
 }) => {
-  const esEdicion = textoBotonConfirmar !== 'Crear';
+  const esEdicion = textoBotonConfirmar !== "Crear";
+  const idFormulario = useId();
 
   return (
     <Modal
@@ -38,35 +40,32 @@ export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
       </div>
 
       {/* Formulario */}
-      <form onSubmit={alEnviar} className={estilos.formContent} noValidate>
+      <form
+        id={idFormulario}
+        onSubmit={alEnviar}
+        className={estilos.formContent}
+        noValidate
+      >
         {children}
-
-        {/* Footer */}
-        <div className={estilos.footer}>
-          <button
-            type="button"
-            className={estilos.cancelButton}
-            onClick={alCerrar}
-            disabled={estaGuardando}
-          >
-            <div className={estilos.buttonText}>Cancelar</div>
-          </button>
-          <button
-            type="submit"
-            className={estilos.createButton}
-            disabled={estaGuardando}
-          >
-            {esEdicion ? (
-              <Save size={14} className={estilos.createIcon} />
-            ) : (
-              <Plus size={14} className={estilos.createIcon} />
-            )}
-            <div className={estilos.createText}>
-              {estaGuardando ? 'Guardando...' : textoBotonConfirmar}
-            </div>
-          </button>
-        </div>
       </form>
+      {/* Footer */}
+      <div className={estilos.footer}>
+        <BotonAccion
+          variante="cancelar"
+          type="button"
+          texto="Cancelar"
+          onClick={alCerrar}
+          disabled={estaGuardando}
+        />
+        <BotonAccion
+          variante="confirmar"
+          type="submit"
+          form={idFormulario}
+          texto={estaGuardando ? "Guardando..." : (esEdicion ? "Guardar" : "Crear")}
+          icono={esEdicion ? <Check size={14} /> : <Plus size={14} />}
+          disabled={estaGuardando}
+        />
+      </div>
     </Modal>
   );
 };

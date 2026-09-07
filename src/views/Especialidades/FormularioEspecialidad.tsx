@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Tag, FileText } from 'lucide-react';
-import { FormularioNuevaEspecialidad } from '../../types/usuario';
+import { FormularioNuevaEspecialidad, Especialidad } from '../../types/usuario';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { useNotificacion } from '../../context/ContextoNotificacion';
+import { construirMensajeErrorValidacion } from '../../lib/utilsValidacion';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioEspecialidad {
@@ -10,6 +12,8 @@ interface PropiedadesFormularioEspecialidad {
   alCerrar: () => void;
   alGuardar: (datosEspecialidad: FormularioNuevaEspecialidad) => Promise<void> | void;
   datosIniciales?: Partial<FormularioNuevaEspecialidad>;
+  especialidadesExistentes: Especialidad[];
+  especialidadIdActual?: string;
 }
 
 const estadoInicialFormulario: FormularioNuevaEspecialidad = {
@@ -23,7 +27,10 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
   alCerrar,
   alGuardar,
   datosIniciales,
+  especialidadesExistentes,
+  especialidadIdActual,
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevaEspecialidad>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
 
@@ -66,6 +73,14 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
       nuevosErrores.nombre = 'Obligatorio.';
     } else if (datosFormulario.nombre.trim().length > 60) {
       nuevosErrores.nombre = 'Máx 60 carac.';
+    } else if (
+      especialidadesExistentes.some(
+        (esp) =>
+          String(esp.id) !== especialidadIdActual &&
+          esp.nombre.trim().toLowerCase() === datosFormulario.nombre.trim().toLowerCase(),
+      )
+    ) {
+      nuevosErrores.nombre = 'Ya existe ese nombre.';
     }
 
     if (datosFormulario.descripcion.trim().length > 255) {
@@ -74,6 +89,7 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
+      mostrarNotificacion(construirMensajeErrorValidacion(nuevosErrores, esEdicion), 'error');
       return;
     }
 
@@ -93,9 +109,6 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
         <p className={estilos.label}>
           <span className={estilos.labelText}>Nombre de la especialidad </span>
           <span className={estilos.required}>*</span>
-          {erroresValidacion.nombre && (
-            <span className={estilos.validationText}> ({erroresValidacion.nombre})</span>
-          )}
         </p>
         <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`}>
           <Tag size={14} className={estilos.iconoInput} />
@@ -115,9 +128,6 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
       <div className={estilos.field}>
         <p className={estilos.label}>
           <span className={estilos.labelText}>Descripción </span>
-          {erroresValidacion.descripcion && (
-            <span className={estilos.validationText}> ({erroresValidacion.descripcion})</span>
-          )}
         </p>
         <div className={`${estilos.textareaContenedor} ${erroresValidacion.descripcion ? estilos.inputConError : ''}`}>
           <FileText size={14} className={estilos.iconoInputTextarea} />

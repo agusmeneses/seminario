@@ -1,4 +1,5 @@
-import { User, Briefcase, Layers, Truck, MapPin, Monitor, LucideIcon } from 'lucide-react';
+import React, { useState, useCallback } from 'react';
+import { User, Briefcase, Layers, Truck, MapPin, Monitor, Building2, ChevronLeft, ChevronRight, LucideIcon } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import estilos from './BarraLateral.module.css';
 
@@ -8,6 +9,7 @@ export type TipoSeccionBarraLateral =
   | 'equipos'
   | 'equipos_gestion'
   | 'proveedores'
+  | 'edificios'
   | 'ubicaciones';
 
 interface PropiedadesBarraLateral {
@@ -15,10 +17,19 @@ interface PropiedadesBarraLateral {
   alCambiarSeccion: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
 }
 
+const CLAVE_ANCLADA = 'prisma_barra_anclada';
+
+function leerEstadoAnclada(): boolean {
+  const valor = localStorage.getItem(CLAVE_ANCLADA);
+  return valor !== 'false';
+}
+
 export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
   seccionActiva,
   alCambiarSeccion,
 }) => {
+  const [estaAnclada, setEstaAnclada] = useState<boolean>(leerEstadoAnclada);
+
   // Lista de opciones de navegación del menú lateral
   const elementosNavegacion: Array<{
     id: TipoSeccionBarraLateral;
@@ -51,46 +62,81 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       Icono: Truck,
     },
     {
+      id: 'edificios',
+      etiqueta: 'Edificios',
+      Icono: Building2,
+    },
+    {
       id: 'ubicaciones',
       etiqueta: 'Ubicaciones',
       Icono: MapPin,
     },
   ];
 
+  const toggleAnclar = useCallback(() => {
+    setEstaAnclada((prev) => {
+      const nuevo = !prev;
+      localStorage.setItem(CLAVE_ANCLADA, String(nuevo));
+      return nuevo;
+    });
+  }, []);
+
   return (
-    <aside className={estilos.BarraLateral} aria-label="Navegación principal">
-      {/* Cabecera del BarraLateral con el logotipo de Prisma */}
-      <div className={estilos.cabeceraLogo}>
-        <LogoPrisma tamano="mediano" mostrarTexto={true} />
-      </div>
+    <>
+      {/* Espaciador que ocupa el lugar de la barra en el layout flex.
+          Su ancho transiciona suavemente entre 227px (anclada) y 62px (contraída),
+          haciendo que el contenido se deslice fluidamente. */}
+      <div
+        className={`${estilos.espaciadorBarra} ${
+          estaAnclada ? estilos.espaciadorAnclado : estilos.espaciadorContraido
+        }`}
+      />
 
-      {/* Menú de enlaces de navegación */}
-      <nav className={estilos.navegacion}>
-        <ul className={estilos.listaNavegacion}>
-          {elementosNavegacion.map((elemento) => {
-            const ComponenteIcono = elemento.Icono;
-            const estaActivo = seccionActiva === elemento.id;
+      {/* La barra lateral — siempre position fixed, se contrae y expande ella misma */}
+      <aside
+        className={`${estilos.BarraLateral} ${!estaAnclada ? estilos.barraContraida : ''}`}
+        aria-label="Navegación principal"
+      >
+        {/* Cabecera del BarraLateral con el logotipo de Prisma */}
+        <div className={estilos.cabeceraLogo}>
+          <LogoPrisma tamano="mediano" mostrarTexto={true} />
+          <button
+            type="button"
+            className={estilos.botonContraer}
+            onClick={toggleAnclar}
+            aria-label={estaAnclada ? 'Contraer menú' : 'Anclar menú'}
+          >
+            {estaAnclada ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+          </button>
+        </div>
 
-            return (
-              <li key={elemento.id} className={estilos.itemNavegacion}>
-                <button
-                  type="button"
-                  className={`${estilos.botonNavegacion} ${
-                    estaActivo ? estilos.botonActivo : ''
-                  }`}
-                  onClick={() => alCambiarSeccion(elemento.id)}
-                  aria-current={estaActivo ? 'page' : undefined}
-                >
-                  <ComponenteIcono size={20} className={estilos.iconoNav} />
-                  <span className={estilos.etiquetaNav}>{elemento.etiqueta}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+        {/* Menú de enlaces de navegación */}
+        <nav className={estilos.navegacion}>
+          <ul className={estilos.listaNavegacion}>
+            {elementosNavegacion.map((elemento) => {
+              const ComponenteIcono = elemento.Icono;
+              const estaActivo = seccionActiva === elemento.id;
 
-    </aside>
+              return (
+                <li key={elemento.id} className={estilos.itemNavegacion}>
+                  <button
+                    type="button"
+                    className={`${estilos.botonNavegacion} ${
+                      estaActivo ? estilos.botonActivo : ''
+                    }`}
+                    onClick={() => alCambiarSeccion(elemento.id)}
+                    aria-current={estaActivo ? 'page' : undefined}
+                  >
+                    <ComponenteIcono size={20} className={estilos.iconoNav} />
+                    <span className={estilos.etiquetaNav}>{elemento.etiqueta}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </aside>
+    </>
   );
 };
 

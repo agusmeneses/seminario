@@ -46,3 +46,16 @@
     padding: var(--espacio-md) var(--espacio-sm);
   }
 }
+
+/* Modificadores de ancho para FormularioUsuario */
+.campoLegajo {
+  flex: 0 0 25%;
+}
+
+.campoNombre {
+  flex: 1;
+}
+
+.textoNoDisponible {
+  color: #bb5f5fff;
+}

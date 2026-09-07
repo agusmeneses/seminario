@@ -67,7 +67,6 @@ export interface EquipoTabla {
   EQP_tipo_garantia: number | null;
   EQP_fecha_compra: string;
   EQP_fecha_venc_garantia: string | null;
-  EQP_validez_garantia: boolean;
   EQP_activo: boolean;
 }
 
@@ -136,7 +135,6 @@ export interface EquipoInsercion {
   EQP_tipo_garantia?: number | null;
   EQP_fecha_compra: string;
   EQP_fecha_venc_garantia?: string | null;
-  EQP_validez_garantia?: boolean;
 }
 
 // Interfaz para la inserción de registros en la tabla "Proveedor"
@@ -152,21 +150,31 @@ export interface ProveedorInsercion {
 export interface UbicacionTabla {
   UBI_ID: number;
   UBI_piso: number;
-  UBI_oficina: number;
+  UBI_oficina: string;
   ED_ID: number;
 }
 
 // Definición del modelo de datos de la tabla public."Edificio"
 export interface EdificioTabla {
   ED_ID: number;
+  ED_nombre: string;
   ED_direccion: string;
   EMP_CUIT: number;
+  ED_activo: boolean;
+}
+
+// Interfaz para la inserción de registros en la tabla "Edificio"
+export interface EdificioInsercion {
+  ED_nombre?: string;
+  ED_direccion?: string;
+  EMP_CUIT: number;
+  ED_activo?: boolean;
 }
 
 // Interfaz para la inserción de registros en la tabla "Ubicacion"
 export interface UbicacionInsercion {
   UBI_piso: number;
-  UBI_oficina: number;
+  UBI_oficina: string;
   ED_ID: number;
 }
 

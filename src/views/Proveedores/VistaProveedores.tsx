@@ -1,33 +1,32 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { UserX } from 'lucide-react';
-import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
-import { SeccionCabecera } from '../../components/SeccionCabecera';
-import { Tabla, ColumnaTabla } from '../../components/Tabla';
-import { BarraFiltros } from '../../components/BarraFiltros';
-import { FormularioProveedor } from './FormularioProveedor';
-import { supabaseCliente } from '../../lib/supabaseCliente';
-import { ProveedorTabla, ProveedorInsercion } from '../../types/database';
-import { Proveedor, FormularioNuevoProveedor } from '../../types/proveedor';
-import estilos from './VistaProveedores.module.css';
+﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { UserX } from "lucide-react";
+import { SeccionCabecera } from "../../components/SeccionCabecera";
+import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { BarraFiltros } from "../../components/BarraFiltros";
+import { FormularioProveedor } from "./FormularioProveedor";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { useNotificacion } from "../../context/ContextoNotificacion";
+import { supabaseCliente } from "../../lib/supabaseCliente";
+import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
+import { ProveedorTabla, ProveedorInsercion } from "../../types/database";
+import { Proveedor, FormularioNuevoProveedor } from "../../types/proveedor";
+import estilos from "./VistaProveedores.module.css";
 
-interface PropiedadesVistaProveedores {
-  alCambiarSeccionGlobal?: (seccion: TipoSeccionBarraLateral) => void;
-}
-
-export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
-  alCambiarSeccionGlobal,
-}) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('proveedores');
-
+export const VistaProveedores: React.FC = () => {
+  const { mostrarNotificacion } = useNotificacion();
   const [listaProveedores, setListaProveedores] = useState<Proveedor[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  
+  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
-  const [proveedorEditando, setProveedorEditando] = useState<Proveedor | null>(null);
+  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
+  const [mensajeAviso, setMensajeAviso] = useState("");
+  const [proveedorEditando, setProveedorEditando] = useState<Proveedor | null>(
+    null,
+  );
 
   const cargarProveedoresDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -35,27 +34,30 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
 
     try {
       const { data, error } = await supabaseCliente
-        .from('Proveedor')
-        .select('*')
-        .order('PROV_nombre', { ascending: true });
+        .from("Proveedor")
+        .select("*")
+        .order("PROV_CUIT", { ascending: true });
 
       if (error) {
         throw new Error(error.message);
       }
 
-      const registrosMapeados: Proveedor[] = ((data as ProveedorTabla[]) || []).map(
-        (registro) => ({
-          cuit: registro.PROV_CUIT,
-          nombre: registro.PROV_nombre,
-          correo: registro.PROV_correo,
-          telefono: registro.PROV_telefono || '',
-          direccion: registro.PROV_direccion || '',
-        })
-      );
+      const registrosMapeados: Proveedor[] = (
+        (data as ProveedorTabla[]) || []
+      ).map((registro) => ({
+        cuit: registro.PROV_CUIT,
+        nombre: registro.PROV_nombre,
+        correo: registro.PROV_correo,
+        telefono: registro.PROV_telefono || "",
+        direccion: registro.PROV_direccion || "",
+      }));
 
       setListaProveedores(registrosMapeados);
     } catch (errorCapturado: unknown) {
-      const desc = errorCapturado instanceof Error ? errorCapturado.message : 'Error inesperado';
+      const desc =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : "Error inesperado";
       console.error(desc);
       setMensajeError(desc);
     } finally {
@@ -86,18 +88,18 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
     setEstaGuardando(true);
     try {
       const cuitNumerico = Number(datos.cuit.trim());
-      
+
       if (proveedorEditando) {
         // UPDATE
         const { error } = await supabaseCliente
-          .from('Proveedor')
+          .from("Proveedor")
           .update({
             PROV_nombre: datos.nombre.trim(),
             PROV_correo: datos.correo.trim(),
             PROV_telefono: datos.telefono.trim() || null,
             PROV_direccion: datos.direccion.trim() || null,
           })
-          .eq('PROV_CUIT', cuitNumerico);
+          .eq("PROV_CUIT", cuitNumerico);
 
         if (error) throw new Error(error.message);
       } else {
@@ -109,42 +111,66 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
           PROV_telefono: datos.telefono.trim() || null,
           PROV_direccion: datos.direccion.trim() || null,
         };
-        const { error } = await supabaseCliente.from('Proveedor').insert([objetoInsert]);
+        const { error } = await supabaseCliente
+          .from("Proveedor")
+          .insert([objetoInsert]);
         if (error) throw new Error(error.message);
       }
 
       await cargarProveedoresDesdeSupabase();
       setModalAbierto(false);
       setProveedorEditando(null);
+      mostrarNotificacion(
+        proveedorEditando
+          ? "Proveedor editado correctamente."
+          : "Proveedor agregado correctamente.",
+        "exito",
+      );
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error al guardar proveedor.';
+      const desc =
+        err instanceof Error ? err.message : "Error al guardar proveedor.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setEstaGuardando(false);
     }
   };
 
-  const manejarEliminarProveedor = async (proveedor: Proveedor) => {
-    if (!window.confirm(`¿Seguro que quieres eliminar al proveedor ${proveedor.nombre}?`)) return;
-
+  const manejarEliminarProveedor = async (proveedorAEliminar: Proveedor) => {
     try {
       const { data, error } = await supabaseCliente
-        .from('Proveedor')
+        .from("Proveedor")
         .delete()
-        .eq('PROV_CUIT', proveedor.cuit)
+        .eq("PROV_CUIT", proveedorAEliminar.cuit)
         .select();
 
-      if (error) throw new Error(error.message);
-      if (!data || data.length === 0) {
-        throw new Error('Supabase no permitió la eliminación (verifica FKs o RLS).');
+      if (error) {
+        if (error.code === "23503") {
+          const tablaRelacionada = extraerTablaDeErrorFK(error);
+          setMensajeAviso(
+            `No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`,
+          );
+          setModalAvisoAbierto(true);
+          return;
+        }
+        throw new Error(error.message);
       }
 
-      setListaProveedores((previos) => previos.filter((p) => p.cuit !== proveedor.cuit));
+      if (!data || data.length === 0) {
+        throw new Error(
+          "Supabase no permitiÃ³ la eliminación (verifica FKs o RLS).",
+        );
+      }
+
+      setListaProveedores((previos) =>
+        previos.filter((p) => p.cuit !== proveedorAEliminar.cuit),
+      );
+      mostrarNotificacion("Proveedor eliminado correctamente.", "exito");
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error al eliminar proveedor.';
+      const desc =
+        err instanceof Error ? err.message : "Error al eliminar proveedor.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     }
   };
 
@@ -159,14 +185,16 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
   };
 
   const columnas: ColumnaTabla<Proveedor>[] = [
-    { clave: 'cuit', titulo: 'CUIT' },
-    { clave: 'nombre', titulo: 'Nombre / Empresa' },
-    { clave: 'correo', titulo: 'Correo electrónico' },
-    { clave: 'telefono', titulo: 'Teléfono' },
-    { clave: 'direccion', titulo: 'Dirección' },
+    { clave: "cuit", titulo: "CUIT" },
+    { clave: "nombre", titulo: "Empresa" },
+    { clave: "correo", titulo: "Correo electrónico" },
+    { clave: "telefono", titulo: "Teléfono" },
+    { clave: "direccion", titulo: "Dirección" },
   ];
 
-  const datosFormularioIniciales: Partial<FormularioNuevoProveedor> | undefined = proveedorEditando
+  const datosFormularioIniciales:
+    | Partial<FormularioNuevoProveedor>
+    | undefined = proveedorEditando
     ? {
         cuit: String(proveedorEditando.cuit),
         nombre: proveedorEditando.nombre,
@@ -177,28 +205,18 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
     : undefined;
 
   return (
-    <div className={estilos.contenedorPrincipal}>
-      <BarraLateral
-        seccionActiva={seccionActiva}
-        alCambiarSeccion={(s) => {
-          setSeccionActiva(s);
-          if (alCambiarSeccionGlobal) alCambiarSeccionGlobal(s);
-        }}
-      />
-      
+    <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera
-            titulo="Proveedores"
-          />
-          
+          <SeccionCabecera titulo="Proveedores" />
+
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar proveedor por nombre, CUIT, correo..."
             alHacerClicAgregar={abrirModalCrear}
           />
-          
+
           <Tabla
             filas={proveedoresFiltrados}
             obtenerIdFila={(p) => String(p.cuit)}
@@ -221,8 +239,19 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
         alGuardar={manejarGuardarProveedor}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+        proveedoresExistentes={listaProveedores}
       />
-    </div>
+
+      <ModalConfirmacion
+        estaAbierto={modalAvisoAbierto}
+        titulo="No se puede eliminar"
+        mensaje={mensajeAviso}
+        alConfirmar={() => setModalAvisoAbierto(false)}
+        alCancelar={() => setModalAvisoAbierto(false)}
+        soloAviso={true}
+        variante="advertencia"
+      />
+    </>
   );
 };
 

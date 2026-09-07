@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Building2, Layers, DoorClosed, ChevronDown } from 'lucide-react';
-import { FormularioNuevaUbicacion, Edificio } from '../../types/ubicacion';
+import { FormularioNuevaUbicacion, Ubicacion } from '../../types/ubicacion';
+import { Edificio } from '../../types/edificio';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { useNotificacion } from '../../context/ContextoNotificacion';
+import { construirMensajeErrorValidacion } from '../../lib/utilsValidacion';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioUbicacion {
@@ -11,6 +14,8 @@ interface PropiedadesFormularioUbicacion {
   alGuardar: (datosUbicacion: FormularioNuevaUbicacion) => Promise<void> | void;
   listaEdificios: Edificio[];
   datosIniciales?: Partial<FormularioNuevaUbicacion>;
+  ubicacionesExistentes: Ubicacion[];
+  ubicacionIdActual?: number;
 }
 
 const estadoInicialFormulario: FormularioNuevaUbicacion = {
@@ -26,7 +31,10 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
   alGuardar,
   listaEdificios,
   datosIniciales,
+  ubicacionesExistentes,
+  ubicacionIdActual,
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevaUbicacion>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
   const [menuEdificioAbierto, setMenuEdificioAbierto] = useState<boolean>(false);
@@ -104,12 +112,28 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
 
     if (!datosFormulario.oficina.trim()) {
       nuevosErrores.oficina = 'Obligatorio.';
-    } else if (!/^-?\d+$/.test(datosFormulario.oficina.trim())) {
-      nuevosErrores.oficina = 'Debe ser entero.';
+    }
+
+    if (
+      datosFormulario.idEdificio.trim() &&
+      datosFormulario.piso.trim() &&
+      datosFormulario.oficina.trim() &&
+      ubicacionesExistentes.some(
+        (ubicacion) =>
+          ubicacion.id !== ubicacionIdActual &&
+          String(ubicacion.idEdificio) === datosFormulario.idEdificio.trim() &&
+          String(ubicacion.piso) === datosFormulario.piso.trim() &&
+          ubicacion.oficina.trim().toLowerCase() ===
+            datosFormulario.oficina.trim().toLowerCase(),
+      )
+    ) {
+      nuevosErrores.idEdificio =
+        'Ya existe esa combinación de piso y oficina en este edificio.';
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
+      mostrarNotificacion(construirMensajeErrorValidacion(nuevosErrores, esEdicion), 'error');
       return;
     }
 
@@ -131,9 +155,6 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
         <p className={estilos.label}>
           <span className={estilos.labelText}>Edificio </span>
           <span className={estilos.required}>*</span>
-          {erroresValidacion.idEdificio && (
-            <span className={estilos.validationText}> ({erroresValidacion.idEdificio})</span>
-          )}
         </p>
         <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEdificio}>
           <button
@@ -143,8 +164,8 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
             disabled={estaGuardando}
           >
             <Building2 size={14} className={estilos.iconoInputPersonalizado} />
-            <span className={`${estilos.textoSelectPersonalizado} ${!edificioSeleccionado ? estilos.textoPlaceholder : ''}`}>
-              {edificioSeleccionado ? `${edificioSeleccionado.direccion} (ID: ${edificioSeleccionado.id})` : 'Seleccione un edificio...'}
+            <span className={`${estilos.textoSelectPersonalizado} ${!edificioSeleccionado ? estilos.textoPlaceholderClaro : ''}`}>
+              {edificioSeleccionado ? edificioSeleccionado.nombre : 'Seleccione un edificio...'}
             </span>
             <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${menuEdificioAbierto ? estilos.dropdownIconRotado : ''}`} />
           </button>
@@ -163,7 +184,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
                       className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''}`}
                       onClick={() => seleccionarEdificio(String(edificioItem.id))}
                     >
-                      {edificioItem.direccion} (ID: {edificioItem.id})
+                      {edificioItem.nombre}
                     </button>
                   );
                 })
@@ -178,9 +199,6 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Piso </span>
             <span className={estilos.required}>*</span>
-            {erroresValidacion.piso && (
-              <span className={estilos.validationText}> ({erroresValidacion.piso})</span>
-            )}
           </p>
           <div className={`${estilos.input} ${erroresValidacion.piso ? estilos.inputConError : ''}`}>
             <Layers size={14} className={estilos.iconoInput} />
@@ -201,18 +219,15 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Oficina </span>
             <span className={estilos.required}>*</span>
-            {erroresValidacion.oficina && (
-              <span className={estilos.validationText}> ({erroresValidacion.oficina})</span>
-            )}
           </p>
           <div className={`${estilos.input} ${erroresValidacion.oficina ? estilos.inputConError : ''}`}>
             <DoorClosed size={14} className={estilos.iconoInput} />
             <input
               name="oficina"
               type="text"
-              inputMode="numeric"
+              inputMode="text"
               className={estilos.inputElemento}
-              placeholder="Ej. 102"
+              placeholder="Ej. 102A"
               value={datosFormulario.oficina}
               onChange={manejarCambioInput}
               disabled={estaGuardando}

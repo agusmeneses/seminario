@@ -1,60 +1,49 @@
 import React, { useState } from 'react';
+import { ProveedorNotificacion } from './context/ContextoNotificacion';
+import { BarraLateral, TipoSeccionBarraLateral } from './components/BarraLateral';
 import { VistaUsuarios } from './views/Usuarios/VistaUsuarios';
 import { VistaEspecialidades } from './views/Especialidades/VistaEspecialidades';
 import { VistaTipoEquipo } from './views/TipoEquipo/VistaTipoEquipo';
 import { VistaEquipos } from './views/Equipos/VistaEquipos';
 import { VistaProveedores } from './views/Proveedores/VistaProveedores';
+import { VistaEdificios } from './views/Edificios/VistaEdificios';
 import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
-import { TipoSeccionBarraLateral } from './components/BarraLateral';
+import estilos from './App.module.css';
 
 export const App: React.FC = () => {
-  // Estado para la sección actualmente seleccionada en el sistema
   const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('usuarios');
 
-  if (seccionActiva === 'especialidades') {
-    return (
-      <VistaEspecialidades
-        alCambiarSeccionGlobal={(seccionSeleccionada) => setSeccionActiva(seccionSeleccionada)}
-      />
-    );
-  }
-
-  if (seccionActiva === 'equipos') {
-    return (
-      <VistaTipoEquipo
-        alCambiarSeccionGlobal={(nuevaSeccion) => setSeccionActiva(nuevaSeccion)}
-      />
-    );
-  }
-
-  if (seccionActiva === 'equipos_gestion') {
-    return (
-      <VistaEquipos
-        alCambiarSeccionGlobal={(nuevaSeccion) => setSeccionActiva(nuevaSeccion)}
-      />
-    );
-  }
-
-  if (seccionActiva === 'proveedores') {
-    return (
-      <VistaProveedores
-        alCambiarSeccionGlobal={(nuevaSeccion) => setSeccionActiva(nuevaSeccion)}
-      />
-    );
-  }
-
-  if (seccionActiva === 'ubicaciones') {
-    return (
-      <VistaUbicaciones
-        alCambiarSeccionGlobal={(nuevaSeccion) => setSeccionActiva(nuevaSeccion)}
-      />
-    );
-  }
+  const renderizarVista = () => {
+    switch (seccionActiva) {
+      case 'especialidades':
+        return <VistaEspecialidades />;
+      case 'equipos':
+        return <VistaTipoEquipo />;
+      case 'equipos_gestion':
+        return <VistaEquipos />;
+      case 'proveedores':
+        return <VistaProveedores />;
+      case 'edificios':
+        return <VistaEdificios />;
+      case 'ubicaciones':
+        return <VistaUbicaciones />;
+      default:
+        return <VistaUsuarios />;
+    }
+  };
 
   return (
-    <VistaUsuarios
-      alCambiarSeccionGlobal={(nuevaSeccion) => setSeccionActiva(nuevaSeccion)}
-    />
+    <ProveedorNotificacion>
+      <div className={estilos.layoutPrincipal}>
+        <BarraLateral
+          seccionActiva={seccionActiva}
+          alCambiarSeccion={setSeccionActiva}
+        />
+        <div className={estilos.areaContenidoPrincipal}>
+          {renderizarVista()}
+        </div>
+      </div>
+    </ProveedorNotificacion>
   );
 };
 

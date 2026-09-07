@@ -29,7 +29,7 @@
   border-radius: 8px;
   display: flex;
   gap: 12px;
-  padding: 6px 16px 6px 6px;
+  padding: 10px 0px 10px 16px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
@@ -49,6 +49,57 @@
   font-family: var(--fuente-titular, "Inter", sans-serif);
   font-size: 13px;
   font-weight: 600;
+  position: relative;
+}
+
+.avatar::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  /* Haz de luz con desvanecimiento */
+  background: conic-gradient(
+    from 0deg,
+    transparent 40%,
+    rgba(60, 194, 194, 0.1) 70%,
+    #3cc2c2 100%
+  );
+  /* Recortamos el centro para que solo quede el borde (el haz de luz) */
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, black 88%);
+  mask: radial-gradient(closest-side, transparent 92%, black 94%);
+  /* Resplandor externo verde oscuro */
+  box-shadow: 0 0 10px rgba(18, 54, 56, 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tarjetaUsuario:hover {
+  background-color: rgba(18, 54, 56, 0.15);
+  cursor: pointer;
+}
+
+.tarjetaUsuario:hover .avatar::after {
+  animation: vueltaAvatar 0.7s ease-in-out forwards;
+}
+
+@keyframes vueltaAvatar {
+  0% {
+    transform: rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg);
+    opacity: 0;
+  }
 }
 
 .informacionUsuario {
@@ -61,7 +112,7 @@
   color: var(--color-texto-principal, #333333);
   font-family: var(--fuente-titular, "Inter", sans-serif);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 300;
   line-height: 1.2;
 }
 
@@ -77,140 +128,6 @@
   gap: var(--espacio-sm);
 }
 
-/* Botón Agregar Nuevo */
-.botonAgregar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background-color: var(--color-fondo-boton-agregar);
-  border: 1px solid var(--color-borde-boton-agregar);
-  color: var(--color-texto-principal);
-  padding: 6px 14px;
-  border-radius: var(--radio-md);
-  font-size: 0.825rem;
-  font-weight: 500;
-  transition: all var(--transicion-rapida);
-}
-
-.botonAgregar:hover:not(:disabled) {
-  background-color: var(--color-fondo-boton-agregar-hover);
-  border-color: var(--color-primario-brillante);
-  transform: translateY(-1px);
-}
-
-.botonAgregar:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-.botonAgregar:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  transform: none;
-  border-color: var(--color-borde-boton-agregar);
-}
-
-/* Envoltorio con animación deslizante entre modos */
-.contenedorAccionAnimada {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espacio-sm);
-  animation: animacionDeslizarBoton 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes animacionDeslizarBoton {
-  from {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-/* Botón Borrar */
-.botonBorrar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background-color: var(--color-fondo-boton-borrar);
-  border: 1px solid var(--color-borde-boton-borrar);
-  color: var(--color-texto-principal);
-  padding: 6px 14px;
-  border-radius: var(--radio-md);
-  font-size: 0.825rem;
-  font-weight: 500;
-  transition: all var(--transicion-rapida);
-}
-
-.botonBorrar:hover:not(:disabled) {
-  background-color: var(--color-fondo-boton-borrar-hover);
-  border-color: var(--color-primario-brillante);
-  color: var(--color-texto-principal);
-  transform: translateY(-1px);
-}
-
-.botonBorrar:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-.botonBorrar:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Botón Confirmar Borrado Masivo (Check) */
-.botonConfirmarBorrado {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background-color: var(--color-fondo-boton-agregar);
-  border: 1px solid var(--color-borde-boton-agregar);
-  color: var(--color-texto-principal);
-  padding: 6px 14px;
-  border-radius: var(--radio-md);
-  font-size: 0.825rem;
-  font-weight: 500;
-  transition: all var(--transicion-rapida);
-}
-
-.botonConfirmarBorrado:hover:not(:disabled) {
-  background-color: var(--color-fondo-boton-agregar-hover);
-  border-color: var(--color-primario-brillante);
-  transform: translateY(-1px);
-}
-
-.botonConfirmarBorrado:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Botón Cancelar Borrado Masivo (X) */
-.botonCancelarBorrado {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background-color: var(--color-fondo-boton-borrar);
-  border: 1px solid var(--color-borde-boton-borrar);
-  color: var(--color-texto-secundario);
-  padding: 6px 14px;
-  border-radius: var(--radio-md);
-  font-size: 0.825rem;
-  font-weight: 500;
-  transition: all var(--transicion-rapida);
-}
-
-.botonCancelarBorrado:hover {
-  background-color: var(--color-fondo-boton-borrar-hover);
-  border-color: var(--color-primario-brillante);
-  color: var(--color-texto-principal);
-  transform: translateY(-1px);
-}
-
-.iconoBoton {
-  flex-shrink: 0;
-}
-
 @media (max-width: 600px) {
   .cabeceraSeccion {
     flex-direction: column;
@@ -219,13 +136,5 @@
 
   .grupoAcciones {
     width: 100%;
-  }
-
-  .botonAgregar,
-  .botonBorrar,
-  .botonConfirmarBorrado,
-  .botonCancelarBorrado {
-    flex: 1;
-    justify-content: center;
   }
 }

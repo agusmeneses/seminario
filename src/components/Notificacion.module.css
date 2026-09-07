@@ -1,0 +1,117 @@
+.contenedorNotificacion {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  z-index: 9999;
+  overflow: hidden; /* Cortamos lo que sobra del haz de luz giratorio */
+
+  /* Animación de entrada */
+  animation: deslizarArriba 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Fondo degradado estilo modal */
+.fondo {
+  position: absolute;
+  top: 1.5px;
+  left: 1.5px;
+  right: 1.5px;
+  bottom: 1.5px;
+  border-radius: 6.5px;
+  background: linear-gradient(
+    335deg,
+    rgba(6, 17, 19, 1) 13%,
+    rgba(12, 66, 69, 1) 84%
+  );
+  z-index: -1; /* Por encima del haz de luz, pero debajo del contenido */
+}
+
+/* HAZ DE LUZ ANIMADO */
+/* Usamos el seudoelemento ::before para crear el gradiente giratorio detrás del fondo */
+.contenedorNotificacion::before {
+  content: "";
+  position: absolute;
+  /* Hacemos que sea un cuadrado perfecto muy grande para que el gradiente no se deforme */
+  top: 50%;
+  left: 50%;
+  width: 1000px;
+  height: 1000px;
+  margin-top: -500px;
+  margin-left: -500px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0%,
+    transparent 90%,
+    rgba(60, 194, 194, 0.3) 97%,
+    #3cc2c2 100%
+  );
+  z-index: -2;
+  animation: girarLuz 5s linear forwards;
+}
+
+.saliendo {
+  animation: deslizarAbajo 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes deslizarArriba {
+  from {
+    opacity: 0;
+    transform: translateY(50px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes deslizarAbajo {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(50px) scale(0.9);
+  }
+}
+
+@keyframes girarLuz {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.contenido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.mensaje {
+  color: rgba(255, 255, 255, 0.9);
+  font-family: var(--fuente-cuerpo, "Inter", sans-serif);
+  font-size: 13px; /* Más pequeño según lo pedido */
+  font-weight: 400; /* Menos bold */
+  margin: 0;
+}
+
+/* Variantes de iconos según tipo */
+.iconoExito {
+  color: #3cc2c2;
+}
+.iconoError {
+  color: #ff4d4f;
+}
+.iconoInfo {
+  color: #1890ff;
+}

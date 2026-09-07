@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Tag, FileText } from 'lucide-react';
-import { FormularioNuevoTipoEquipo } from '../../types/tipoEquipo';
+import { FormularioNuevoTipoEquipo, TipoEquipo } from '../../types/tipoEquipo';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { useNotificacion } from '../../context/ContextoNotificacion';
+import { construirMensajeErrorValidacion } from '../../lib/utilsValidacion';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioTipoEquipo {
@@ -10,6 +12,8 @@ interface PropiedadesFormularioTipoEquipo {
   alCerrar: () => void;
   alGuardar: (datosTipoEquipo: FormularioNuevoTipoEquipo) => Promise<void> | void;
   datosIniciales?: Partial<FormularioNuevoTipoEquipo>;
+  tiposEquipoExistentes: TipoEquipo[];
+  tipoEquipoIdActual?: number;
 }
 
 const estadoInicialFormulario: FormularioNuevoTipoEquipo = {
@@ -23,7 +27,10 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
   alCerrar,
   alGuardar,
   datosIniciales,
+  tiposEquipoExistentes,
+  tipoEquipoIdActual,
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevoTipoEquipo>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
 
@@ -66,6 +73,14 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
       nuevosErrores.nombre = 'Obligatorio.';
     } else if (datosFormulario.nombre.trim().length > 120) {
       nuevosErrores.nombre = 'Máx 120 carac.';
+    } else if (
+      tiposEquipoExistentes.some(
+        (tipo) =>
+          tipo.id !== tipoEquipoIdActual &&
+          tipo.nombre.trim().toLowerCase() === datosFormulario.nombre.trim().toLowerCase(),
+      )
+    ) {
+      nuevosErrores.nombre = 'Ya existe ese nombre.';
     }
 
     if (datosFormulario.descripcion.trim().length > 500) {
@@ -74,6 +89,7 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
+      mostrarNotificacion(construirMensajeErrorValidacion(nuevosErrores, esEdicion), 'error');
       return;
     }
 
@@ -93,9 +109,6 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
         <p className={estilos.label}>
           <span className={estilos.labelText}>Nombre </span>
           <span className={estilos.required}>*</span>
-          {erroresValidacion.nombre && (
-            <span className={estilos.validationText}> ({erroresValidacion.nombre})</span>
-          )}
         </p>
         <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`}>
           <Tag size={14} className={estilos.iconoInput} />
@@ -115,9 +128,6 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
       <div className={estilos.field}>
         <p className={estilos.label}>
           <span className={estilos.labelText}>Descripción </span>
-          {erroresValidacion.descripcion && (
-            <span className={estilos.validationText}> ({erroresValidacion.descripcion})</span>
-          )}
         </p>
         <div className={`${estilos.textareaContenedor} ${erroresValidacion.descripcion ? estilos.inputConError : ''}`}>
           <FileText size={14} className={estilos.iconoInputTextarea} />
