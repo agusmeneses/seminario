@@ -5,10 +5,8 @@ import { TarjetasMetricas } from "../../components/TarjetasMetricas";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioUsuario } from "./FormularioUsuario";
-import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
-import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
 import {
   AdminTabla,
   TecnicoTabla,
@@ -41,8 +39,7 @@ export const VistaUsuarios: React.FC = () => {
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
-  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
-  const [mensajeAviso, setMensajeAviso] = useState("");
+
 
   const cargarUsuariosDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -269,7 +266,9 @@ export const VistaUsuarios: React.FC = () => {
       setModalAbierto(false);
       setUsuarioEditando(null);
       mostrarNotificacion(
-        usuarioEditando ? "Usuario editado correctamente." : "Usuario agregado correctamente.",
+        usuarioEditando
+          ? "Se editó el elemento con éxito"
+          : "Se agregó el elemento con éxito",
         "exito"
       );
     } catch (errorCapturado: unknown) {
@@ -304,22 +303,18 @@ export const VistaUsuarios: React.FC = () => {
                 .eq("USRAUT_LEG", legajoNumerico);
       
       if (resp.error) {
-        if (resp.error.code === '23503') {
-           const tablaRelacionada = extraerTablaDeErrorFK(resp.error);
-           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
-           setModalAvisoAbierto(true);
-           return;
-        }
         throw new Error(resp.error.message);
       }
       setListaUsuarios((previos) =>
         previos.filter((u) => u.id !== usuarioAEliminar.id),
       );
-      mostrarNotificacion("Usuario eliminado correctamente.", "exito");
+      mostrarNotificacion("Se borró el elemento con éxito", "exito");
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : "Error al eliminar.";
-      console.error(desc);
-      mostrarNotificacion(desc, "error");
+      if (err instanceof Error) {
+        mostrarNotificacion(err.message, "error");
+      } else {
+        mostrarNotificacion("Error al eliminar.", "error");
+      }
     }
   };
 
@@ -429,15 +424,7 @@ export const VistaUsuarios: React.FC = () => {
         usuariosExistentes={listaUsuarios}
       />
 
-      <ModalConfirmacion
-        estaAbierto={modalAvisoAbierto}
-        titulo="No se puede eliminar"
-        mensaje={mensajeAviso}
-        alConfirmar={() => setModalAvisoAbierto(false)}
-        alCancelar={() => setModalAvisoAbierto(false)}
-        soloAviso={true}
-        variante="advertencia"
-      />
+
     </>
   );
 };

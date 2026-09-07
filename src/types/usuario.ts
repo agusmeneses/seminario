@@ -40,10 +40,3 @@ export interface FormularioNuevaEspecialidad {
   descripcion: string;
 }
 
-// Contadores de métricas del panel
-export interface MetricasUsuarios {
-  totales: number;
-  administradores: number;
-  tecnicos: number;
-  autorizados: number;
-}

@@ -119,8 +119,8 @@ export const VistaEdificios: React.FC = () => {
       await cargarDatos();
       mostrarNotificacion(
         edificioEditando
-          ? "Edificio editado correctamente."
-          : "Edificio agregado correctamente.",
+          ? "Se editó el elemento con éxito"
+          : "Se agregó el elemento con éxito",
         "exito",
       );
     } catch (err: unknown) {
@@ -131,6 +131,17 @@ export const VistaEdificios: React.FC = () => {
   };
   const manejarEliminarEdificio = async (edificioAEliminar: Edificio) => {
     try {
+      const { count, error: errorVerificacion } = await supabaseCliente
+        .from("Ubicacion")
+        .select("UBI_ID", { count: "exact", head: true })
+        .eq("ED_ID", edificioAEliminar.id)
+        .eq("UBI_activo", true);
+
+      if (errorVerificacion) throw new Error(errorVerificacion.message);
+      if (count && count > 0) {
+        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+      }
+
       const { error } = await supabaseCliente
         .from("Edificio")
         .update({ ED_activo: false })
@@ -139,7 +150,7 @@ export const VistaEdificios: React.FC = () => {
       if (error) throw new Error(error.message);
 
       await cargarDatos();
-      mostrarNotificacion("Edificio eliminado correctamente.", "exito");
+      mostrarNotificacion("Se borró el elemento con éxito", "exito");
     } catch (err: unknown) {
       if (err instanceof Error) {
         mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");

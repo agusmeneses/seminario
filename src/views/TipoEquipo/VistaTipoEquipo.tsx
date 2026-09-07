@@ -4,10 +4,10 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTipoEquipo } from "./FormularioTipoEquipo";
-import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
-import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
+
 import { TipoEquipoTabla } from "../../types/database";
 import { TipoEquipo, FormularioNuevoTipoEquipo } from "../../types/tipoEquipo";
 import estilos from "./VistaTipoEquipo.module.css";
@@ -23,8 +23,7 @@ export const VistaTipoEquipo: React.FC = () => {
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
-  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
-  const [mensajeAviso, setMensajeAviso] = useState("");
+
   const [tipoEquipoEditando, setTipoEquipoEditando] =
     useState<TipoEquipo | null>(null);
 
@@ -124,8 +123,8 @@ export const VistaTipoEquipo: React.FC = () => {
       setTipoEquipoEditando(null);
       mostrarNotificacion(
         tipoEquipoEditando
-          ? "Tipo de equipo editado correctamente."
-          : "Tipo de equipo agregado correctamente.",
+          ? "Se editó el elemento con éxito"
+          : "Se agregó el elemento con éxito",
         "exito",
       );
     } catch (err: unknown) {
@@ -140,6 +139,17 @@ export const VistaTipoEquipo: React.FC = () => {
 
   const manejarEliminarTipoEquipo = async (tipoEquipoAEliminar: TipoEquipo) => {
     try {
+      const { count, error: errorVerificacion } = await supabaseCliente
+        .from("Equipo")
+        .select("EQP_ID", { count: "exact", head: true })
+        .eq("TEQ_ID", tipoEquipoAEliminar.id)
+        .eq("EQP_activo", true);
+
+      if (errorVerificacion) throw new Error(errorVerificacion.message);
+      if (count && count > 0) {
+        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+      }
+
       const { data, error } = await supabaseCliente
         .from("Tipo_Equipo")
         .update({ TEQ_activo: false })
@@ -147,14 +157,6 @@ export const VistaTipoEquipo: React.FC = () => {
         .select();
 
       if (error) {
-        if (error.code === "23503") {
-          const tablaRelacionada = extraerTablaDeErrorFK(error);
-          setMensajeAviso(
-            `No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`,
-          );
-          setModalAvisoAbierto(true);
-          return;
-        }
         throw new Error(error.message);
       }
 
@@ -164,10 +166,8 @@ export const VistaTipoEquipo: React.FC = () => {
         );
       }
 
-      setListaTiposEquipo((previos) =>
-        previos.filter((item) => item.id !== tipoEquipoAEliminar.id),
-      );
-      mostrarNotificacion("Tipo de equipo eliminado correctamente.", "exito");
+      await cargarTiposEquipoDesdeSupabase();
+      mostrarNotificacion("Se borró el elemento con éxito", "exito");
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : "Error al eliminar.";
       console.error(desc);
@@ -247,15 +247,7 @@ export const VistaTipoEquipo: React.FC = () => {
         tipoEquipoIdActual={tipoEquipoEditando?.id}
       />
 
-      <ModalConfirmacion
-        estaAbierto={modalAvisoAbierto}
-        titulo="No se puede eliminar"
-        mensaje={mensajeAviso}
-        alConfirmar={() => setModalAvisoAbierto(false)}
-        alCancelar={() => setModalAvisoAbierto(false)}
-        soloAviso={true}
-        variante="advertencia"
-      />
+
     </>
   );
 };

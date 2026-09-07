@@ -11,11 +11,6 @@ interface PropiedadesBarraFiltros {
   alCambiarFiltro?: (nuevoFiltro: string) => void;
   placeholderBusqueda?: string;
   alHacerClicAgregar?: () => void;
-  modoBorrado?: boolean;
-  alHacerClicBorrar?: () => void;
-  alHacerClicCancelarBorrar?: () => void;
-  cantidadSeleccionada?: number;
-  deshabilitarAccionBorrado?: boolean;
 }
 
 export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({

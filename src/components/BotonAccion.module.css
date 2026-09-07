@@ -73,18 +73,3 @@
   transform: translateY(-1px);
 }
 
-/* Variante: Advertencia */
-.advertencia {
-  background: linear-gradient(
-    137deg,
-    rgba(180, 130, 0, 1) 0%,
-    rgba(140, 95, 0, 1) 83%
-  );
-  border: 1px solid rgba(234, 179, 8, 0.5);
-  color: #ffffff;
-}
-
-.advertencia:hover:not(:disabled) {
-  filter: brightness(1.15);
-  transform: translateY(-1px);
-}

@@ -4,10 +4,10 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEspecialidad } from "./FormularioEspecialidad";
-import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
-import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
+
 import { EspecialidadTabla } from "../../types/database";
 import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
 import estilos from "./VistaEspecialidades.module.css";
@@ -28,8 +28,7 @@ export const VistaEspecialidades: React.FC = () => {
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
 
-  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
-  const [mensajeAviso, setMensajeAviso] = useState("");
+
   const [especialidadEditando, setEspecialidadEditando] =
     useState<Especialidad | null>(null);
 
@@ -117,7 +116,9 @@ export const VistaEspecialidades: React.FC = () => {
       setModalAbierto(false);
       setEspecialidadEditando(null);
       mostrarNotificacion(
-        especialidadEditando ? "Especialidad editada correctamente." : "Especialidad agregada correctamente.",
+        especialidadEditando
+          ? "Se editó el elemento con éxito"
+          : "Se agregó el elemento con éxito",
         "exito"
       );
     } catch (err: unknown) {
@@ -132,37 +133,29 @@ export const VistaEspecialidades: React.FC = () => {
 
   const manejarEliminarEspecialidad = async (especialidadAEliminar: Especialidad) => {
     try {
-      const { data, error } = await supabaseCliente
+      const { count, error: errorVerificacion } = await supabaseCliente
+        .from("Especialidades_Tecnicos")
+        .select("TEC_LEG", { count: "exact", head: true })
+        .eq("ESP_ID", Number(especialidadAEliminar.id))
+        .eq("ESPTEC_activo", true);
+
+      if (errorVerificacion) throw new Error(errorVerificacion.message);
+      if (count && count > 0) {
+        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+      }
+      const { error } = await supabaseCliente
         .from("Especialidad")
         .update({ ESP_activo: false })
-        .eq("ESP_ID", Number(especialidadAEliminar.id))
-        .select();
+        .eq("ESP_ID", Number(especialidadAEliminar.id));
 
-      if (error) {
-        if (error.code === '23503') {
-           const tablaRelacionada = extraerTablaDeErrorFK(error);
-           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
-           setModalAvisoAbierto(true);
-           return;
-        }
-        throw new Error(error.message);
-      }
-      
-      if (!data || data.length === 0) {
-        throw new Error(
-          "No se permitió la eliminación (verifica RLS o referencias FK).",
-        );
-      }
+      if (error) throw new Error(error.message);
 
-      setListaEspecialidades((previas) =>
-        previas.filter((item) => item.id !== especialidadAEliminar.id),
-      );
-      mostrarNotificacion("Especialidad eliminada correctamente.", "exito");
+      await cargarEspecialidadesDesdeSupabase();
+      mostrarNotificacion("Se borró el elemento con éxito", "exito");
     } catch (err: unknown) {
-      const desc =
-        err instanceof Error ? err.message : "Error al eliminar especialidad.";
-      console.error(desc);
-      mostrarNotificacion(desc, "error");
+      if (err instanceof Error) {
+        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
+      }
     }
   };
 
@@ -247,15 +240,7 @@ export const VistaEspecialidades: React.FC = () => {
         especialidadIdActual={especialidadEditando ? especialidadEditando.id : undefined}
       />
 
-      <ModalConfirmacion
-        estaAbierto={modalAvisoAbierto}
-        titulo="No se puede eliminar"
-        mensaje={mensajeAviso}
-        alConfirmar={() => setModalAvisoAbierto(false)}
-        alCancelar={() => setModalAvisoAbierto(false)}
-        soloAviso={true}
-        variante="advertencia"
-      />
+
     </>
   );
 };

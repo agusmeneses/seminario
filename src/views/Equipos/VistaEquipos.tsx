@@ -3,10 +3,8 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioEquipo } from "./FormularioEquipo";
-import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
-import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
 import {
   EquipoTabla,
   TipoEquipoTabla,
@@ -34,8 +32,7 @@ export const VistaEquipos: React.FC = () => {
 
   // Estado consolidado para el modal
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
-  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
-  const [mensajeAviso, setMensajeAviso] = useState("");
+
   const [equipoAEditar, setEquipoAEditar] = useState<Equipo | null>(null);
 
   const cargarDatos = useCallback(async () => {
@@ -223,7 +220,7 @@ export const VistaEquipos: React.FC = () => {
       setModalAbierto(false);
       setEquipoAEditar(null);
       mostrarNotificacion(
-        equipoAEditar ? "Equipo editado correctamente." : "Equipo agregado correctamente.",
+        equipoAEditar ? "Se editó el elemento con éxito" : "Se agregó el elemento con éxito",
         "exito"
       );
     } catch (err: unknown) {
@@ -260,12 +257,6 @@ export const VistaEquipos: React.FC = () => {
         .select();
 
       if (error) {
-        if (error.code === '23503') {
-           const tablaRelacionada = extraerTablaDeErrorFK(error);
-           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
-           setModalAvisoAbierto(true);
-           return;
-        }
         throw new Error(error.message);
       }
       
@@ -276,12 +267,11 @@ export const VistaEquipos: React.FC = () => {
       setListaEquipos((prev) =>
         prev.filter((e) => e.id !== equipoAEliminar.id),
       );
-      mostrarNotificacion("Equipo eliminado correctamente.", "exito");
+      mostrarNotificacion("Se borró el elemento con éxito", "exito");
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Error al eliminar el equipo.";
-      console.error(msg);
-      mostrarNotificacion(msg, "error");
+      if (err instanceof Error) {
+        mostrarNotificacion(err.message, "error");
+      }
     }
   };
 
@@ -376,15 +366,7 @@ export const VistaEquipos: React.FC = () => {
         equiposExistentes={listaEquipos}
       />
 
-      <ModalConfirmacion
-        estaAbierto={modalAvisoAbierto}
-        titulo="No se puede eliminar"
-        mensaje={mensajeAviso}
-        alConfirmar={() => setModalAvisoAbierto(false)}
-        alCancelar={() => setModalAvisoAbierto(false)}
-        soloAviso={true}
-        variante="advertencia"
-      />
+
     </>
   );
 };

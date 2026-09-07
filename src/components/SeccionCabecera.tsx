@@ -3,7 +3,6 @@ import estilos from "./SeccionCabecera.module.css";
 
 interface PropiedadesSeccionCabecera {
   titulo: string;
-  alHacerClicAgregar?: () => void;
   nombreUsuario?: string;
   rolUsuario?: string;
   inicialesUsuario?: string;

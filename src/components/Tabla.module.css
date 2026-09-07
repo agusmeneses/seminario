@@ -153,11 +153,6 @@
 }
 
 /* Estado de carga */
-.celdaCarga {
-  padding: var(--espacio-4xl) var(--espacio-xl);
-  text-align: center;
-}
-
 .contenedorCarga {
   display: flex;
   flex-direction: column;
@@ -170,11 +165,6 @@
   color: #ffffff;
   font-size: 0.95rem;
   font-weight: 300;
-}
-
-.subtextoCarga {
-  color: var(--color-texto-atenuado);
-  font-size: 0.85rem;
 }
 
 /* Estado de error */

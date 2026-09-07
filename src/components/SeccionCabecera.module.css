@@ -3,8 +3,6 @@
   --color-fondo-boton-agregar: #143538;
   --color-borde-boton-agregar: #2d7a7b;
   --color-fondo-boton-agregar-hover: #1b494d;
-  --color-fondo-boton-borrar: #0c181a;
-  --color-borde-boton-borrar: var(--color-borde-sutil);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -122,19 +120,9 @@
   font-size: 11px;
 }
 
-.grupoAcciones {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-sm);
-}
-
 @media (max-width: 600px) {
   .cabeceraSeccion {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .grupoAcciones {
-    width: 100%;
   }
 }

@@ -4,10 +4,9 @@ import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { FormularioUbicacion } from './FormularioUbicacion';
-import { ModalConfirmacion } from '../../components/ModalConfirmacion';
 import { useNotificacion } from '../../context/ContextoNotificacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
-import { extraerTablaDeErrorFK } from '../../lib/utilsErrores';
+
 import { UbicacionTabla, EdificioTabla } from '../../types/database';
 import { Ubicacion, FormularioNuevaUbicacion } from '../../types/ubicacion';
 import { Edificio } from '../../types/edificio';
@@ -25,8 +24,7 @@ export const VistaUbicaciones: React.FC = () => {
   
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
-  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
-  const [mensajeAviso, setMensajeAviso] = useState("");
+
   const [ubicacionEditando, setUbicacionEditando] = useState<Ubicacion | null>(null);
 
   const cargarUbicacionesDesdeSupabase = useCallback(async () => {
@@ -122,7 +120,7 @@ export const VistaUbicaciones: React.FC = () => {
       setModalAbierto(false);
       setUbicacionEditando(null);
       mostrarNotificacion(
-        ubicacionEditando ? "Ubicación editada correctamente." : "Ubicación agregada correctamente.",
+        ubicacionEditando ? "Se editó el elemento con éxito" : "Se agregó el elemento con éxito",
         "exito"
       );
     } catch (err: unknown) {
@@ -136,32 +134,30 @@ export const VistaUbicaciones: React.FC = () => {
 
   const manejarEliminarUbicacion = async (ubicacionAEliminar: Ubicacion) => {
     try {
-      const { data, error } = await supabaseCliente
+      const { count, error: errorVerificacion } = await supabaseCliente
+        .from('Equipo')
+        .select('EQP_ID', { count: 'exact', head: true })
+        .eq('UBI_ID', ubicacionAEliminar.id)
+        .eq('EQP_activo', true);
+
+      if (errorVerificacion) throw new Error(errorVerificacion.message);
+      if (count && count > 0) {
+        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+      }
+
+      const { error } = await supabaseCliente
         .from('Ubicacion')
         .update({ UBI_activo: false })
-        .eq('UBI_ID', ubicacionAEliminar.id)
-        .select();
+        .eq('UBI_ID', ubicacionAEliminar.id);
 
-      if (error) {
-        if (error.code === '23503') {
-           const tablaRelacionada = extraerTablaDeErrorFK(error);
-           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
-           setModalAvisoAbierto(true);
-           return;
-        }
-        throw new Error(error.message);
-      }
-      
-      if (!data || data.length === 0) {
-        throw new Error('Supabase no permitió la eliminación (verifica RLS o referencias).');
-      }
+      if (error) throw new Error(error.message);
 
-      setListaUbicaciones((previos) => previos.filter((item) => item.id !== ubicacionAEliminar.id));
-      mostrarNotificacion("Ubicación eliminada correctamente.", "exito");
+      await cargarUbicacionesDesdeSupabase();
+      mostrarNotificacion("Se borró el elemento con éxito", "exito");
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error al eliminar.';
-      console.error(desc);
-      mostrarNotificacion(desc, "error");
+      if (err instanceof Error) {
+        mostrarNotificacion(err.message, "error");
+      }
     }
   };
 
@@ -240,15 +236,7 @@ export const VistaUbicaciones: React.FC = () => {
         ubicacionIdActual={ubicacionEditando ? ubicacionEditando.id : undefined}
       />
 
-      <ModalConfirmacion
-        estaAbierto={modalAvisoAbierto}
-        titulo="No se puede eliminar"
-        mensaje={mensajeAviso}
-        alConfirmar={() => setModalAvisoAbierto(false)}
-        alCancelar={() => setModalAvisoAbierto(false)}
-        soloAviso={true}
-        variante="advertencia"
-      />
+
     </>
   );
 };
