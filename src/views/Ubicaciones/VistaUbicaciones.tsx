@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+﻿import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { MapPin } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
@@ -7,6 +7,7 @@ import { FormularioUbicacion } from './FormularioUbicacion';
 import { ModalConfirmacion } from '../../components/ModalConfirmacion';
 import { useNotificacion } from '../../context/ContextoNotificacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
+import { extraerTablaDeErrorFK } from '../../lib/utilsErrores';
 import { UbicacionTabla, EdificioTabla } from '../../types/database';
 import { Ubicacion, FormularioNuevaUbicacion } from '../../types/ubicacion';
 import { Edificio } from '../../types/edificio';
@@ -24,8 +25,9 @@ export const VistaUbicaciones: React.FC = () => {
   
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
+  const [mensajeAviso, setMensajeAviso] = useState("");
   const [ubicacionEditando, setUbicacionEditando] = useState<Ubicacion | null>(null);
-  const [ubicacionAEliminar, setUbicacionAEliminar] = useState<Ubicacion | null>(null);
 
   const cargarUbicacionesDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -123,7 +125,7 @@ export const VistaUbicaciones: React.FC = () => {
         "exito"
       );
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error al guardar ubicación.';
+      const desc = err instanceof Error ? err.message : 'Error al guardar Ubicación.';
       console.error(desc);
       mostrarNotificacion(desc, "error");
     } finally {
@@ -131,13 +133,7 @@ export const VistaUbicaciones: React.FC = () => {
     }
   };
 
-  const manejarEliminarUbicacion = (ubicacion: Ubicacion) => {
-    setUbicacionAEliminar(ubicacion);
-  };
-
-  const confirmarEliminacion = async () => {
-    if (!ubicacionAEliminar) return;
-
+  const manejarEliminarUbicacion = async (ubicacionAEliminar: Ubicacion) => {
     try {
       const { data, error } = await supabaseCliente
         .from('Ubicacion')
@@ -145,9 +141,18 @@ export const VistaUbicaciones: React.FC = () => {
         .eq('UBI_ID', ubicacionAEliminar.id)
         .select();
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        if (error.code === '23503') {
+           const tablaRelacionada = extraerTablaDeErrorFK(error);
+           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
+           setModalAvisoAbierto(true);
+           return;
+        }
+        throw new Error(error.message);
+      }
+      
       if (!data || data.length === 0) {
-        throw new Error('Supabase no permitió la eliminación (verifica RLS o referencias).');
+        throw new Error('Supabase no permitiÃ³ la eliminaciÃ³n (verifica RLS o referencias).');
       }
 
       setListaUbicaciones((previos) => previos.filter((item) => item.id !== ubicacionAEliminar.id));
@@ -156,8 +161,6 @@ export const VistaUbicaciones: React.FC = () => {
       const desc = err instanceof Error ? err.message : 'Error al eliminar.';
       console.error(desc);
       mostrarNotificacion(desc, "error");
-    } finally {
-      setUbicacionAEliminar(null);
     }
   };
 
@@ -219,7 +222,7 @@ export const VistaUbicaciones: React.FC = () => {
             alEditar={abrirModalEditar}
             alEliminar={manejarEliminarUbicacion}
             textoVacio="No se encontraron ubicaciones"
-            subtextoVacio="Agrega una nueva ubicación para comenzar."
+            subtextoVacio="Agrega una nueva Ubicación para comenzar."
             iconoVacio={<MapPin size={32} />}
           />
         </div>
@@ -235,13 +238,13 @@ export const VistaUbicaciones: React.FC = () => {
       />
 
       <ModalConfirmacion
-        estaAbierto={!!ubicacionAEliminar}
-        titulo="Confirmar eliminación"
-        mensaje="¿Esta seguro de eliminar este elemento?"
-        textoConfirmar="Eliminar"
-        alConfirmar={confirmarEliminacion}
-        alCancelar={() => setUbicacionAEliminar(null)}
-        variante="peligro"
+        estaAbierto={modalAvisoAbierto}
+        titulo="No se puede eliminar"
+        mensaje={mensajeAviso}
+        alConfirmar={() => setModalAvisoAbierto(false)}
+        alCancelar={() => setModalAvisoAbierto(false)}
+        soloAviso={true}
+        variante="advertencia"
       />
     </>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { UserX } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { TarjetasMetricas } from "../../components/TarjetasMetricas";
@@ -8,6 +8,7 @@ import { FormularioUsuario } from "./FormularioUsuario";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
+import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
 import {
   AdminTabla,
   TecnicoTabla,
@@ -40,9 +41,8 @@ export const VistaUsuarios: React.FC = () => {
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
-  const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(
-    null,
-  );
+  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
+  const [mensajeAviso, setMensajeAviso] = useState("");
 
   const cargarUsuariosDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -85,7 +85,7 @@ export const VistaUsuarios: React.FC = () => {
         nombre: registro.ADM_nya,
         tipo: "Administrador" as RolUsuario,
         correo: registro.ADM_correo,
-        telefono: registro.ADM_telefono || "Sin teléfono",
+        telefono: registro.ADM_telefono || "Sin telÃ©fono",
         cuitEmpresa: registro.EMP_CUIT,
       }));
 
@@ -97,7 +97,7 @@ export const VistaUsuarios: React.FC = () => {
         nombre: registro.TEC_nya,
         tipo: "Técnico" as RolUsuario,
         correo: registro.TEC_correo,
-        telefono: registro.TEC_telefono || "Sin teléfono",
+        telefono: registro.TEC_telefono || "Sin telÃ©fono",
         cuitEmpresa: registro.EMP_CUIT,
         estaDisponible: registro.TEC_estaDisponible,
       }));
@@ -110,7 +110,7 @@ export const VistaUsuarios: React.FC = () => {
         nombre: registro.USRAUT_nya,
         tipo: "Usuario autorizado" as RolUsuario,
         correo: registro.USRAUT_correo,
-        telefono: registro.USRAUT_telefono || "Sin teléfono",
+        telefono: registro.USRAUT_telefono || "Sin telÃ©fono",
         cuitEmpresa: registro.EMP_CUIT,
       }));
 
@@ -184,10 +184,10 @@ export const VistaUsuarios: React.FC = () => {
       const cuitDestino = cuitEmpresaActual;
 
       if (usuarioEditando) {
-        // EDICIÓN
+        // EDICIÃ“N
         const legajoOriginalNum = Number(usuarioEditando.legajo);
         if (usuarioEditando.tipo !== datos.tipo) {
-          // Cambió de rol: borrar del anterior e insertar en el nuevo
+          // CambiÃ³ de rol: borrar del anterior e insertar en el nuevo
           const respBorrado =
             usuarioEditando.tipo === "Administrador"
               ? await supabaseCliente
@@ -284,7 +284,7 @@ export const VistaUsuarios: React.FC = () => {
           }
         }
       } else {
-        // CREACIÓN
+        // CREACIÃ“N
         if (datos.tipo === "Administrador") {
           const resp = await supabaseCliente
             .from("Admin")
@@ -347,13 +347,7 @@ export const VistaUsuarios: React.FC = () => {
     }
   };
 
-  const manejarEliminarUsuario = (usuario: Usuario) => {
-    setUsuarioAEliminar(usuario);
-  };
-
-  const confirmarEliminacion = async () => {
-    if (!usuarioAEliminar) return;
-
+  const manejarEliminarUsuario = async (usuarioAEliminar: Usuario) => {
     try {
       const legajoNumerico = Number(usuarioAEliminar.legajo);
       const resp =
@@ -371,7 +365,16 @@ export const VistaUsuarios: React.FC = () => {
                 .from("Usuario_Autorizado")
                 .delete()
                 .eq("USRAUT_LEG", legajoNumerico);
-      if (resp.error) throw new Error(resp.error.message);
+      
+      if (resp.error) {
+        if (resp.error.code === '23503') {
+           const tablaRelacionada = extraerTablaDeErrorFK(resp.error);
+           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
+           setModalAvisoAbierto(true);
+           return;
+        }
+        throw new Error(resp.error.message);
+      }
       setListaUsuarios((previos) =>
         previos.filter((u) => u.id !== usuarioAEliminar.id),
       );
@@ -380,8 +383,6 @@ export const VistaUsuarios: React.FC = () => {
       const desc = err instanceof Error ? err.message : "Error al eliminar.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
-    } finally {
-      setUsuarioAEliminar(null);
     }
   };
 
@@ -405,10 +406,10 @@ export const VistaUsuarios: React.FC = () => {
     { clave: "tipo", titulo: "Tipo de usuario" },
     {
       clave: "correo",
-      titulo: "Correo electrónico",
+      titulo: "Correo electrÃ³nico",
       claseCelda: estilos.celdaCorreo,
     },
-    { clave: "telefono", titulo: "Teléfono" },
+    { clave: "telefono", titulo: "TelÃ©fono" },
   ];
 
   if (filtroRol === "Técnico") {
@@ -435,11 +436,11 @@ export const VistaUsuarios: React.FC = () => {
           correo: usuarioEditando.correo,
           legajo: usuarioEditando.legajo,
           telefono:
-            usuarioEditando.telefono !== "Sin teléfono"
+            usuarioEditando.telefono !== "Sin telÃ©fono"
               ? usuarioEditando.telefono
               : "",
           tipo: usuarioEditando.tipo,
-          // especialidadId se buscaría si fuera necesario, pero la estructura simplificada lo ignora por ahora
+          // especialidadId se buscarÃ­a si fuera necesario, pero la estructura simplificada lo ignora por ahora
         }
       : undefined;
 
@@ -485,13 +486,13 @@ export const VistaUsuarios: React.FC = () => {
       />
 
       <ModalConfirmacion
-        estaAbierto={!!usuarioAEliminar}
-        titulo="Confirmar eliminación"
-        mensaje="¿Esta seguro de eliminar este elemento?"
-        textoConfirmar="Eliminar"
-        alConfirmar={confirmarEliminacion}
-        alCancelar={() => setUsuarioAEliminar(null)}
-        variante="peligro"
+        estaAbierto={modalAvisoAbierto}
+        titulo="No se puede eliminar"
+        mensaje={mensajeAviso}
+        alConfirmar={() => setModalAvisoAbierto(false)}
+        alCancelar={() => setModalAvisoAbierto(false)}
+        soloAviso={true}
+        variante="advertencia"
       />
     </>
   );

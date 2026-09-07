@@ -13,6 +13,7 @@ interface PropiedadesModalConfirmacion {
   alConfirmar: () => void;
   alCancelar: () => void;
   variante?: "advertencia" | "peligro";
+  soloAviso?: boolean;
 }
 
 export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
@@ -24,6 +25,7 @@ export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
   alConfirmar,
   alCancelar,
   variante = "advertencia",
+  soloAviso = false,
 }) => {
   return (
     <Modal
@@ -53,18 +55,20 @@ export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
 
         {/* Botones */}
         <div className={estilos.footer}>
+          {!soloAviso && (
+            <BotonAccion
+              variante="cancelar"
+              type="button"
+              texto={textoCancelar}
+              onClick={alCancelar}
+            />
+          )}
           <BotonAccion
-            variante="cancelar"
+            variante={soloAviso ? "cancelar" : "confirmar"}
             type="button"
-            texto={textoCancelar}
-            onClick={alCancelar}
-          />
-          <BotonAccion
-            variante="confirmar"
-            type="button"
-            texto={textoConfirmar}
-            onClick={alConfirmar}
-            icono={variante === "peligro" ? <Trash2 size={15} /> : undefined}
+            texto={soloAviso ? "Cerrar" : textoConfirmar}
+            onClick={soloAviso ? alCancelar : alConfirmar}
+            icono={!soloAviso && variante === "peligro" ? <Trash2 size={15} /> : undefined}
           />
         </div>
       </div>

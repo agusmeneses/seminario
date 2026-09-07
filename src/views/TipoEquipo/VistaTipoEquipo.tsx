@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Tag } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -7,6 +7,7 @@ import { FormularioTipoEquipo } from "./FormularioTipoEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
+import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
 import { TipoEquipoTabla } from "../../types/database";
 import { TipoEquipo, FormularioNuevoTipoEquipo } from "../../types/tipoEquipo";
 import estilos from "./VistaTipoEquipo.module.css";
@@ -22,9 +23,9 @@ export const VistaTipoEquipo: React.FC = () => {
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
+  const [mensajeAviso, setMensajeAviso] = useState("");
   const [tipoEquipoEditando, setTipoEquipoEditando] =
-    useState<TipoEquipo | null>(null);
-  const [tipoEquipoAEliminar, setTipoEquipoAEliminar] =
     useState<TipoEquipo | null>(null);
 
   const cargarTiposEquipoDesdeSupabase = useCallback(async () => {
@@ -46,7 +47,7 @@ export const VistaTipoEquipo: React.FC = () => {
       ).map((registro) => ({
         id: Number(registro.TEQ_ID),
         nombre: registro.TEQ_nombre,
-        descripcion: registro.TEQ_descripcion || "Sin descripción",
+        descripcion: registro.TEQ_descripcion || "Sin descripciÃ³n",
       }));
 
       setListaTiposEquipo(registrosMapeados);
@@ -121,13 +122,7 @@ export const VistaTipoEquipo: React.FC = () => {
     }
   };
 
-  const manejarEliminarTipoEquipo = (tipoEquipo: TipoEquipo) => {
-    setTipoEquipoAEliminar(tipoEquipo);
-  };
-
-  const confirmarEliminacion = async () => {
-    if (!tipoEquipoAEliminar) return;
-
+  const manejarEliminarTipoEquipo = async (tipoEquipoAEliminar: TipoEquipo) => {
     try {
       const { data, error } = await supabaseCliente
         .from("Tipo_Equipo")
@@ -135,10 +130,19 @@ export const VistaTipoEquipo: React.FC = () => {
         .eq("TEQ_ID", Number(tipoEquipoAEliminar.id))
         .select();
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        if (error.code === '23503') {
+           const tablaRelacionada = extraerTablaDeErrorFK(error);
+           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
+           setModalAvisoAbierto(true);
+           return;
+        }
+        throw new Error(error.message);
+      }
+      
       if (!data || data.length === 0) {
         throw new Error(
-          "Supabase no permitió la eliminación (verifica RLS o FKs).",
+          "Supabase no permitiÃ³ la eliminaciÃ³n (verifica RLS o FKs).",
         );
       }
 
@@ -150,8 +154,6 @@ export const VistaTipoEquipo: React.FC = () => {
       const desc = err instanceof Error ? err.message : "Error al eliminar.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
-    } finally {
-      setTipoEquipoAEliminar(null);
     }
   };
 
@@ -168,7 +170,7 @@ export const VistaTipoEquipo: React.FC = () => {
   const columnas: ColumnaTabla<TipoEquipo>[] = [
     { clave: "id", titulo: "ID" },
     { clave: "nombre", titulo: "Nombre" },
-    { clave: "descripcion", titulo: "Descripción" },
+    { clave: "descripcion", titulo: "DescripciÃ³n" },
   ];
 
   const datosFormularioIniciales:
@@ -177,7 +179,7 @@ export const VistaTipoEquipo: React.FC = () => {
     ? {
         nombre: tipoEquipoEditando.nombre,
         descripcion:
-          tipoEquipoEditando.descripcion !== "Sin descripción"
+          tipoEquipoEditando.descripcion !== "Sin descripciÃ³n"
             ? tipoEquipoEditando.descripcion
             : "",
       }
@@ -192,7 +194,7 @@ export const VistaTipoEquipo: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por nombre o descripción..."
+            placeholderBusqueda="Buscar por nombre o descripciÃ³n..."
             alHacerClicAgregar={abrirModalCrear}
           />
 
@@ -221,13 +223,13 @@ export const VistaTipoEquipo: React.FC = () => {
       />
 
       <ModalConfirmacion
-        estaAbierto={!!tipoEquipoAEliminar}
-        titulo="Confirmar eliminación"
-        mensaje="¿Esta seguro de eliminar este elemento?"
-        textoConfirmar="Eliminar"
-        alConfirmar={confirmarEliminacion}
-        alCancelar={() => setTipoEquipoAEliminar(null)}
-        variante="peligro"
+        estaAbierto={modalAvisoAbierto}
+        titulo="No se puede eliminar"
+        mensaje={mensajeAviso}
+        alConfirmar={() => setModalAvisoAbierto(false)}
+        alCancelar={() => setModalAvisoAbierto(false)}
+        soloAviso={true}
+        variante="advertencia"
       />
     </>
   );

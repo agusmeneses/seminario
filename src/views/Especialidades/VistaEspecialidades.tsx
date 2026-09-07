@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Tag } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -7,6 +7,7 @@ import { FormularioEspecialidad } from "./FormularioEspecialidad";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
+import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
 import { EspecialidadTabla, EmpresaTabla } from "../../types/database";
 import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
 import estilos from "./VistaEspecialidades.module.css";
@@ -31,8 +32,8 @@ export const VistaEspecialidades: React.FC = () => {
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
 
-  const [especialidadAEliminar, setEspecialidadAEliminar] =
-    useState<Especialidad | null>(null);
+  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
+  const [mensajeAviso, setMensajeAviso] = useState("");
   const [especialidadEditando, setEspecialidadEditando] =
     useState<Especialidad | null>(null);
 
@@ -63,7 +64,7 @@ export const VistaEspecialidades: React.FC = () => {
       ).map((reg) => ({
         id: String(reg.ESP_ID),
         nombre: reg.ESP_nombre || "Sin nombre",
-        descripcion: reg.ESP_descripcion || "Sin descripción",
+        descripcion: reg.ESP_descripcion || "Sin descripciÃ³n",
         cuitEmpresa: reg.EMP_CUIT,
       }));
 
@@ -139,13 +140,7 @@ export const VistaEspecialidades: React.FC = () => {
     }
   };
 
-  const manejarEliminarEspecialidad = (especialidad: Especialidad) => {
-    setEspecialidadAEliminar(especialidad);
-  };
-
-  const confirmarEliminacion = async () => {
-    if (!especialidadAEliminar) return;
-
+  const manejarEliminarEspecialidad = async (especialidadAEliminar: Especialidad) => {
     try {
       const { data, error } = await supabaseCliente
         .from("Especialidad")
@@ -153,10 +148,19 @@ export const VistaEspecialidades: React.FC = () => {
         .eq("ESP_ID", Number(especialidadAEliminar.id))
         .select();
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        if (error.code === '23503') {
+           const tablaRelacionada = extraerTablaDeErrorFK(error);
+           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
+           setModalAvisoAbierto(true);
+           return;
+        }
+        throw new Error(error.message);
+      }
+      
       if (!data || data.length === 0) {
         throw new Error(
-          "No se permitió la eliminación (verifica RLS o referencias FK).",
+          "No se permitiÃ³ la eliminaciÃ³n (verifica RLS o referencias FK).",
         );
       }
 
@@ -169,8 +173,6 @@ export const VistaEspecialidades: React.FC = () => {
         err instanceof Error ? err.message : "Error al eliminar especialidad.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
-    } finally {
-      setEspecialidadAEliminar(null);
     }
   };
 
@@ -189,7 +191,7 @@ export const VistaEspecialidades: React.FC = () => {
     { clave: "nombre", titulo: "Nombre" },
     {
       clave: "descripcion",
-      titulo: "Descripción",
+      titulo: "DescripciÃ³n",
       claseCelda: estilos.columnaDescripcion,
     },
   ];
@@ -200,7 +202,7 @@ export const VistaEspecialidades: React.FC = () => {
     ? {
         nombre: especialidadEditando.nombre,
         descripcion:
-          especialidadEditando.descripcion !== "Sin descripción"
+          especialidadEditando.descripcion !== "Sin descripciÃ³n"
             ? especialidadEditando.descripcion
             : "",
       }
@@ -215,7 +217,7 @@ export const VistaEspecialidades: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar especialidad por nombre o descripción..."
+            placeholderBusqueda="Buscar especialidad por nombre o descripciÃ³n..."
             alHacerClicAgregar={abrirModalCrear}
           />
 
@@ -244,13 +246,13 @@ export const VistaEspecialidades: React.FC = () => {
       />
 
       <ModalConfirmacion
-        estaAbierto={!!especialidadAEliminar}
-        titulo="Confirmar eliminación"
-        mensaje="¿Esta seguro de eliminar este elemento?"
-        textoConfirmar="Eliminar"
-        alConfirmar={confirmarEliminacion}
-        alCancelar={() => setEspecialidadAEliminar(null)}
-        variante="peligro"
+        estaAbierto={modalAvisoAbierto}
+        titulo="No se puede eliminar"
+        mensaje={mensajeAviso}
+        alConfirmar={() => setModalAvisoAbierto(false)}
+        alCancelar={() => setModalAvisoAbierto(false)}
+        soloAviso={true}
+        variante="advertencia"
       />
     </>
   );

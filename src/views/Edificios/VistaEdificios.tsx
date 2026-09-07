@@ -3,7 +3,7 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioEdificio } from "./FormularioEdificio";
-import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { EdificioTabla, EmpresaTabla } from "../../types/database";
@@ -21,9 +21,6 @@ export const VistaEdificios: React.FC = () => {
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [edificioEditando, setEdificioEditando] = useState<Edificio | null>(
-    null,
-  );
-  const [edificioAEliminar, setEdificioAEliminar] = useState<Edificio | null>(
     null,
   );
 
@@ -121,9 +118,7 @@ export const VistaEdificios: React.FC = () => {
       }
     }
   };
-
-  const confirmarEliminarEdificio = async () => {
-    if (!edificioAEliminar) return;
+  const manejarEliminarEdificio = async (edificioAEliminar: Edificio) => {
     try {
       const { error } = await supabaseCliente
         .from("Edificio")
@@ -132,7 +127,6 @@ export const VistaEdificios: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      setEdificioAEliminar(null);
       await cargarDatos();
       mostrarNotificacion("Edificio eliminado correctamente.", "exito");
     } catch (err: unknown) {
@@ -205,7 +199,7 @@ export const VistaEdificios: React.FC = () => {
             obtenerIdFila={(fila) => fila.id}
             estaCargando={estaCargando}
             alEditar={abrirModalEditar}
-            alEliminar={setEdificioAEliminar}
+            alEliminar={manejarEliminarEdificio}
           />
         </div>
       </main>
@@ -216,16 +210,6 @@ export const VistaEdificios: React.FC = () => {
         alGuardar={manejarGuardarEdificio}
         edificioEditando={datosFormularioIniciales}
         empresas={listaEmpresas}
-      />
-
-      <ModalConfirmacion
-        estaAbierto={!!edificioAEliminar}
-        alCancelar={() => setEdificioAEliminar(null)}
-        alConfirmar={confirmarEliminarEdificio}
-        titulo="Eliminar Edificio"
-        mensaje="¿Está seguro de eliminar este elemento?"
-        textoConfirmar="Eliminar"
-        variante="peligro"
       />
     </>
   );

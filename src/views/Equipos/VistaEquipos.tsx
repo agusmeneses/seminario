@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -6,6 +6,7 @@ import { FormularioEquipo } from "./FormularioEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
+import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
 import {
   EquipoTabla,
   TipoEquipoTabla,
@@ -33,10 +34,9 @@ export const VistaEquipos: React.FC = () => {
 
   // Estado consolidado para el modal
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
+  const [mensajeAviso, setMensajeAviso] = useState("");
   const [equipoAEditar, setEquipoAEditar] = useState<Equipo | null>(null);
-
-  // Estado para el modal de confirmación de eliminación
-  const [equipoAEliminar, setEquipoAEliminar] = useState<Equipo | null>(null);
 
   const cargarDatos = useCallback(async () => {
     setEstaCargando(true);
@@ -177,7 +177,7 @@ export const VistaEquipos: React.FC = () => {
     setEstaGuardando(true);
     try {
       if (equipoAEditar) {
-        // Modo Edición
+        // Modo EdiciÃ³n
         const { error } = await supabaseCliente
           .from("Equipo")
           .update({
@@ -197,7 +197,7 @@ export const VistaEquipos: React.FC = () => {
         if (error)
           throw new Error(`Error al actualizar equipo: ${error.message}`);
       } else {
-        // Modo Creación
+        // Modo CreaciÃ³n
         const { error } = await supabaseCliente.from("Equipo").insert([
           {
             EQP_nombre: datos.nombre.trim(),
@@ -251,20 +251,27 @@ export const VistaEquipos: React.FC = () => {
     setEquipoAEditar(null);
   };
 
-  const manejarEliminarEquipo = (equipo: Equipo) => {
-    setEquipoAEliminar(equipo);
-  };
-
-  const confirmarEliminacion = async () => {
-    if (!equipoAEliminar) return;
-
+  const manejarEliminarEquipo = async (equipoAEliminar: Equipo) => {
     try {
-      const { error } = await supabaseCliente
+      const { data, error } = await supabaseCliente
         .from("Equipo")
         .delete()
-        .eq("EQP_ID", equipoAEliminar.id);
+        .eq("EQP_ID", equipoAEliminar.id)
+        .select();
 
-      if (error) throw new Error(`Error al eliminar equipo: ${error.message}`);
+      if (error) {
+        if (error.code === '23503') {
+           const tablaRelacionada = extraerTablaDeErrorFK(error);
+           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
+           setModalAvisoAbierto(true);
+           return;
+        }
+        throw new Error(error.message);
+      }
+      
+      if (!data || data.length === 0) {
+        throw new Error("Supabase no permitiÃ³ la eliminaciÃ³n (verifica RLS o referencias).");
+      }
 
       setListaEquipos((prev) =>
         prev.filter((e) => e.id !== equipoAEliminar.id),
@@ -275,8 +282,6 @@ export const VistaEquipos: React.FC = () => {
         err instanceof Error ? err.message : "Error al eliminar el equipo.";
       console.error(msg);
       mostrarNotificacion(msg, "error");
-    } finally {
-      setEquipoAEliminar(null);
     }
   };
 
@@ -354,7 +359,7 @@ export const VistaEquipos: React.FC = () => {
             alEditar={manejarAbrirModalEditar}
             alEliminar={manejarEliminarEquipo}
             textoVacio="No se encontraron equipos registrados"
-            subtextoVacio="Crea un nuevo equipo con el botón de agregar superior."
+            subtextoVacio="Crea un nuevo equipo con el botÃ³n de agregar superior."
           />
         </div>
       </main>
@@ -371,13 +376,13 @@ export const VistaEquipos: React.FC = () => {
       />
 
       <ModalConfirmacion
-        estaAbierto={!!equipoAEliminar}
-        titulo="Confirmar eliminación"
-        mensaje="¿Esta seguro de eliminar este elemento?"
-        textoConfirmar="Eliminar"
-        alConfirmar={confirmarEliminacion}
-        alCancelar={() => setEquipoAEliminar(null)}
-        variante="peligro"
+        estaAbierto={modalAvisoAbierto}
+        titulo="No se puede eliminar"
+        mensaje={mensajeAviso}
+        alConfirmar={() => setModalAvisoAbierto(false)}
+        alCancelar={() => setModalAvisoAbierto(false)}
+        soloAviso={true}
+        variante="advertencia"
       />
     </>
   );

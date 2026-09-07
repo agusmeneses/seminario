@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { UserX } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -7,6 +7,7 @@ import { FormularioProveedor } from "./FormularioProveedor";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
+import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
 import { ProveedorTabla, ProveedorInsercion } from "../../types/database";
 import { Proveedor, FormularioNuevoProveedor } from "../../types/proveedor";
 import estilos from "./VistaProveedores.module.css";
@@ -21,11 +22,11 @@ export const VistaProveedores: React.FC = () => {
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+  const [modalAvisoAbierto, setModalAvisoAbierto] = useState(false);
+  const [mensajeAviso, setMensajeAviso] = useState("");
   const [proveedorEditando, setProveedorEditando] = useState<Proveedor | null>(
     null,
   );
-  const [proveedorAEliminar, setProveedorAEliminar] =
-    useState<Proveedor | null>(null);
 
   const cargarProveedoresDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -133,13 +134,7 @@ export const VistaProveedores: React.FC = () => {
     }
   };
 
-  const manejarEliminarProveedor = (proveedor: Proveedor) => {
-    setProveedorAEliminar(proveedor);
-  };
-
-  const confirmarEliminacion = async () => {
-    if (!proveedorAEliminar) return;
-
+  const manejarEliminarProveedor = async (proveedorAEliminar: Proveedor) => {
     try {
       const { data, error } = await supabaseCliente
         .from("Proveedor")
@@ -147,10 +142,19 @@ export const VistaProveedores: React.FC = () => {
         .eq("PROV_CUIT", proveedorAEliminar.cuit)
         .select();
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        if (error.code === '23503') {
+           const tablaRelacionada = extraerTablaDeErrorFK(error);
+           setMensajeAviso(`No se puede eliminar este elemento porque está relacionado a otros en la tabla de ${tablaRelacionada}. Elimínelos primero para continuar.`);
+           setModalAvisoAbierto(true);
+           return;
+        }
+        throw new Error(error.message);
+      }
+      
       if (!data || data.length === 0) {
         throw new Error(
-          "Supabase no permitió la eliminación (verifica FKs o RLS).",
+          "Supabase no permitiÃ³ la eliminaciÃ³n (verifica FKs o RLS).",
         );
       }
 
@@ -163,8 +167,6 @@ export const VistaProveedores: React.FC = () => {
         err instanceof Error ? err.message : "Error al eliminar proveedor.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
-    } finally {
-      setProveedorAEliminar(null);
     }
   };
 
@@ -181,9 +183,9 @@ export const VistaProveedores: React.FC = () => {
   const columnas: ColumnaTabla<Proveedor>[] = [
     { clave: "cuit", titulo: "CUIT" },
     { clave: "nombre", titulo: "Empresa" },
-    { clave: "correo", titulo: "Correo electrónico" },
-    { clave: "telefono", titulo: "Teléfono" },
-    { clave: "direccion", titulo: "Dirección" },
+    { clave: "correo", titulo: "Correo electrÃ³nico" },
+    { clave: "telefono", titulo: "TelÃ©fono" },
+    { clave: "direccion", titulo: "DirecciÃ³n" },
   ];
 
   const datosFormularioIniciales:
@@ -236,13 +238,13 @@ export const VistaProveedores: React.FC = () => {
       />
 
       <ModalConfirmacion
-        estaAbierto={!!proveedorAEliminar}
-        titulo="Confirmar eliminación"
-        mensaje="¿Esta seguro de eliminar este elemento?"
-        textoConfirmar="Eliminar"
-        alConfirmar={confirmarEliminacion}
-        alCancelar={() => setProveedorAEliminar(null)}
-        variante="peligro"
+        estaAbierto={modalAvisoAbierto}
+        titulo="No se puede eliminar"
+        mensaje={mensajeAviso}
+        alConfirmar={() => setModalAvisoAbierto(false)}
+        alCancelar={() => setModalAvisoAbierto(false)}
+        soloAviso={true}
+        variante="advertencia"
       />
     </>
   );
