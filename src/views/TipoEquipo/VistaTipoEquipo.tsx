@@ -37,6 +37,7 @@ export const VistaTipoEquipo: React.FC = () => {
         supabaseCliente
           .from("Tipo_Equipo")
           .select("*")
+          .eq("TEQ_activo", true)
           .order("TEQ_ID", { ascending: true }),
         supabaseCliente.from("Equipo").select("TEQ_ID")
       ]);
@@ -141,7 +142,7 @@ export const VistaTipoEquipo: React.FC = () => {
     try {
       const { data, error } = await supabaseCliente
         .from("Tipo_Equipo")
-        .delete()
+        .update({ TEQ_activo: false })
         .eq("TEQ_ID", Number(tipoEquipoAEliminar.id))
         .select();
 
@@ -159,7 +160,7 @@ export const VistaTipoEquipo: React.FC = () => {
 
       if (!data || data.length === 0) {
         throw new Error(
-          "Supabase no permitiÃ³ la eliminaciÃ³n (verifica RLS o FKs).",
+          "Supabase no permitió la eliminación (verifica RLS o FKs).",
         );
       }
 

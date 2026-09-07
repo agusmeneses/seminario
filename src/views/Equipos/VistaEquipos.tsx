@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -177,7 +177,7 @@ export const VistaEquipos: React.FC = () => {
     setEstaGuardando(true);
     try {
       if (equipoAEditar) {
-        // Modo EdiciÃ³n
+        // Modo Edición
         const { error } = await supabaseCliente
           .from("Equipo")
           .update({
@@ -197,7 +197,7 @@ export const VistaEquipos: React.FC = () => {
         if (error)
           throw new Error(`Error al actualizar equipo: ${error.message}`);
       } else {
-        // Modo CreaciÃ³n
+        // Modo Creación
         const { error } = await supabaseCliente.from("Equipo").insert([
           {
             EQP_nombre: datos.nombre.trim(),
@@ -255,7 +255,7 @@ export const VistaEquipos: React.FC = () => {
     try {
       const { data, error } = await supabaseCliente
         .from("Equipo")
-        .delete()
+        .update({ EQP_activo: false })
         .eq("EQP_ID", equipoAEliminar.id)
         .select();
 
@@ -270,7 +270,7 @@ export const VistaEquipos: React.FC = () => {
       }
       
       if (!data || data.length === 0) {
-        throw new Error("Supabase no permitiÃ³ la eliminaciÃ³n (verifica RLS o referencias).");
+        throw new Error("Supabase no permitió la eliminación (verifica RLS o referencias).");
       }
 
       setListaEquipos((prev) =>
@@ -359,7 +359,7 @@ export const VistaEquipos: React.FC = () => {
             alEditar={manejarAbrirModalEditar}
             alEliminar={manejarEliminarEquipo}
             textoVacio="No se encontraron equipos registrados"
-            subtextoVacio="Crea un nuevo equipo con el botÃ³n de agregar superior."
+            subtextoVacio="Crea un nuevo equipo con el botón de agregar superior."
           />
         </div>
       </main>

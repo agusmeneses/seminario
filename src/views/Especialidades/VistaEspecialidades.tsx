@@ -8,11 +8,10 @@ import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { extraerTablaDeErrorFK } from "../../lib/utilsErrores";
-import { EspecialidadTabla, EmpresaTabla } from "../../types/database";
+import { EspecialidadTabla } from "../../types/database";
 import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
 import estilos from "./VistaEspecialidades.module.css";
 
-const CUIT_EMPRESA_POR_DEFECTO = 20123456789;
 
 export const VistaEspecialidades: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -20,9 +19,6 @@ export const VistaEspecialidades: React.FC = () => {
   const [listaEspecialidades, setListaEspecialidades] = useState<
     Especialidad[]
   >([]);
-  const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(
-    CUIT_EMPRESA_POR_DEFECTO,
-  );
 
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
@@ -42,18 +38,12 @@ export const VistaEspecialidades: React.FC = () => {
     setMensajeError(null);
 
     try {
-      const [respuestaEspecialidades, respuestaEmpresas] = await Promise.all([
-        supabaseCliente
-          .from("Especialidad")
-          .select("*")
-          .order("ESP_ID", { ascending: true }),
-        supabaseCliente.from("Empresa").select("*").limit(1),
-      ]);
+      const respuestaEspecialidades = await supabaseCliente
+        .from("Especialidad")
+        .select("*")
+        .eq("ESP_activo", true)
+        .order("ESP_ID", { ascending: true });
 
-      const listaEmpresas = (respuestaEmpresas.data as EmpresaTabla[]) || [];
-      if (listaEmpresas.length > 0 && listaEmpresas[0].EMP_CUIT) {
-        setCuitEmpresaActual(listaEmpresas[0].EMP_CUIT);
-      }
 
       if (respuestaEspecialidades.error) {
         throw new Error(respuestaEspecialidades.error.message);
@@ -64,8 +54,8 @@ export const VistaEspecialidades: React.FC = () => {
       ).map((reg) => ({
         id: String(reg.ESP_ID),
         nombre: reg.ESP_nombre || "Sin nombre",
-        descripcion: reg.ESP_descripcion || "Sin descripciÃ³n",
-        cuitEmpresa: reg.EMP_CUIT,
+        descripcion: reg.ESP_descripcion || "Sin descripción",
+
       }));
 
       setListaEspecialidades(especialidadesMapeadas);
@@ -117,7 +107,7 @@ export const VistaEspecialidades: React.FC = () => {
           {
             ESP_nombre: datos.nombre.trim(),
             ESP_descripcion: datos.descripcion.trim() || null,
-            EMP_CUIT: cuitEmpresaActual,
+
           },
         ]);
         if (error) throw new Error(error.message);
@@ -144,7 +134,7 @@ export const VistaEspecialidades: React.FC = () => {
     try {
       const { data, error } = await supabaseCliente
         .from("Especialidad")
-        .delete()
+        .update({ ESP_activo: false })
         .eq("ESP_ID", Number(especialidadAEliminar.id))
         .select();
 
@@ -160,7 +150,7 @@ export const VistaEspecialidades: React.FC = () => {
       
       if (!data || data.length === 0) {
         throw new Error(
-          "No se permitiÃ³ la eliminaciÃ³n (verifica RLS o referencias FK).",
+          "No se permitió la eliminación (verifica RLS o referencias FK).",
         );
       }
 
@@ -212,7 +202,7 @@ export const VistaEspecialidades: React.FC = () => {
     ? {
         nombre: especialidadEditando.nombre,
         descripcion:
-          especialidadEditando.descripcion !== "Sin descripciÃ³n"
+          especialidadEditando.descripcion !== "Sin descripción"
             ? especialidadEditando.descripcion
             : "",
       }
@@ -227,7 +217,7 @@ export const VistaEspecialidades: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar especialidad por nombre o descripciÃ³n..."
+            placeholderBusqueda="Buscar especialidad por nombre o descripción..."
             alHacerClicAgregar={abrirModalCrear}
           />
 

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { UserX } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -36,6 +36,7 @@ export const VistaProveedores: React.FC = () => {
       const { data, error } = await supabaseCliente
         .from("Proveedor")
         .select("*")
+        .eq("PROV_activo", true)
         .order("PROV_CUIT", { ascending: true });
 
       if (error) {
@@ -140,7 +141,7 @@ export const VistaProveedores: React.FC = () => {
     try {
       const { data, error } = await supabaseCliente
         .from("Proveedor")
-        .delete()
+        .update({ PROV_activo: false })
         .eq("PROV_CUIT", proveedorAEliminar.cuit)
         .select();
 
@@ -158,7 +159,7 @@ export const VistaProveedores: React.FC = () => {
 
       if (!data || data.length === 0) {
         throw new Error(
-          "Supabase no permitiÃ³ la eliminación (verifica FKs o RLS).",
+          "Supabase no permitió la eliminación (verifica FKs o RLS).",
         );
       }
 

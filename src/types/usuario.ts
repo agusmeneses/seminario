@@ -21,7 +21,7 @@ export interface Especialidad {
   id: string;
   nombre: string;
   descripcion: string;
-  cuitEmpresa?: number;
+
 }
 
 // Estructura para el formulario de creación de usuario

@@ -55,9 +55,9 @@ export const VistaUsuarios: React.FC = () => {
         respuestaAutorizados,
         respuestaEmpresas,
       ] = await Promise.all([
-        supabaseCliente.from("Admin").select("*").order("ADM_LEG", { ascending: true }),
-        supabaseCliente.from("Tecnico").select("*").order("TEC_LEG", { ascending: true }),
-        supabaseCliente.from("Usuario_Autorizado").select("*").order("USRAUT_LEG", { ascending: true }),
+        supabaseCliente.from("Admin").select("*").eq("ADM_activo", true).order("ADM_LEG", { ascending: true }),
+        supabaseCliente.from("Tecnico").select("*").eq("TEC_activo", true).order("TEC_LEG", { ascending: true }),
+        supabaseCliente.from("Usuario_Autorizado").select("*").eq("USAUT_activo", true).order("USRAUT_LEG", { ascending: true }),
         supabaseCliente.from("Empresa").select("*").limit(1),
       ]);
 
@@ -85,7 +85,7 @@ export const VistaUsuarios: React.FC = () => {
         nombre: registro.ADM_nya,
         tipo: "Administrador" as RolUsuario,
         correo: registro.ADM_correo,
-        telefono: registro.ADM_telefono || "Sin telÃ©fono",
+        telefono: registro.ADM_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
       }));
 
@@ -97,7 +97,7 @@ export const VistaUsuarios: React.FC = () => {
         nombre: registro.TEC_nya,
         tipo: "Técnico" as RolUsuario,
         correo: registro.TEC_correo,
-        telefono: registro.TEC_telefono || "Sin telÃ©fono",
+        telefono: registro.TEC_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
         estaDisponible: registro.TEC_estaDisponible,
       }));
@@ -110,7 +110,7 @@ export const VistaUsuarios: React.FC = () => {
         nombre: registro.USRAUT_nya,
         tipo: "Usuario autorizado" as RolUsuario,
         correo: registro.USRAUT_correo,
-        telefono: registro.USRAUT_telefono || "Sin telÃ©fono",
+        telefono: registro.USRAUT_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
       }));
 
@@ -184,107 +184,44 @@ export const VistaUsuarios: React.FC = () => {
       const cuitDestino = cuitEmpresaActual;
 
       if (usuarioEditando) {
-        // EDICIÃ“N
+        // EDICIÓN
         const legajoOriginalNum = Number(usuarioEditando.legajo);
-        if (usuarioEditando.tipo !== datos.tipo) {
-          // CambiÃ³ de rol: borrar del anterior e insertar en el nuevo
-          const respBorrado =
-            usuarioEditando.tipo === "Administrador"
-              ? await supabaseCliente
-                  .from("Admin")
-                  .delete()
-                  .eq("ADM_LEG", legajoOriginalNum)
-              : usuarioEditando.tipo === "Técnico"
-                ? await supabaseCliente
-                    .from("Tecnico")
-                    .delete()
-                    .eq("TEC_LEG", legajoOriginalNum)
-                : await supabaseCliente
-                    .from("Usuario_Autorizado")
-                    .delete()
-                    .eq("USRAUT_LEG", legajoOriginalNum);
-          if (respBorrado.error) throw new Error(respBorrado.error.message);
-
-          if (datos.tipo === "Administrador") {
-            const resp = await supabaseCliente
-              .from("Admin")
-              .insert([
-                {
-                  ADM_LEG: legajoNumerico,
-                  EMP_CUIT: cuitDestino,
-                  ADM_nya: datos.nombre,
-                  ADM_correo: datos.correo,
-                  ADM_telefono: datos.telefono || null,
-                },
-              ]);
-            if (resp.error) throw new Error(resp.error.message);
-          } else if (datos.tipo === "Técnico") {
-            const resp = await supabaseCliente
-              .from("Tecnico")
-              .insert([
-                {
-                  TEC_LEG: legajoNumerico,
-                  EMP_CUIT: cuitDestino,
-                  TEC_nya: datos.nombre,
-                  TEC_correo: datos.correo,
-                  TEC_telefono: datos.telefono || null,
-                  TEC_estaDisponible: true,
-                },
-              ]);
-            if (resp.error) throw new Error(resp.error.message);
-          } else {
-            const resp = await supabaseCliente
-              .from("Usuario_Autorizado")
-              .insert([
-                {
-                  USRAUT_LEG: legajoNumerico,
-                  EMP_CUIT: cuitDestino,
-                  USRAUT_nya: datos.nombre,
-                  USRAUT_correo: datos.correo,
-                  USRAUT_telefono: datos.telefono || null,
-                },
-              ]);
-            if (resp.error) throw new Error(resp.error.message);
-          }
+        if (usuarioEditando.tipo === "Administrador") {
+          const resp = await supabaseCliente
+            .from("Admin")
+            .update({
+              ADM_LEG: legajoNumerico,
+              ADM_nya: datos.nombre,
+              ADM_correo: datos.correo,
+              ADM_telefono: datos.telefono || null,
+            })
+            .eq("ADM_LEG", legajoOriginalNum);
+          if (resp.error) throw new Error(resp.error.message);
+        } else if (usuarioEditando.tipo === "Técnico") {
+          const resp = await supabaseCliente
+            .from("Tecnico")
+            .update({
+              TEC_LEG: legajoNumerico,
+              TEC_nya: datos.nombre,
+              TEC_correo: datos.correo,
+              TEC_telefono: datos.telefono || null,
+            })
+            .eq("TEC_LEG", legajoOriginalNum);
+          if (resp.error) throw new Error(resp.error.message);
         } else {
-          // Mismo rol: UPDATE
-          if (datos.tipo === "Administrador") {
-            const resp = await supabaseCliente
-              .from("Admin")
-              .update({
-                ADM_LEG: legajoNumerico,
-                ADM_nya: datos.nombre,
-                ADM_correo: datos.correo,
-                ADM_telefono: datos.telefono || null,
-              })
-              .eq("ADM_LEG", legajoOriginalNum);
-            if (resp.error) throw new Error(resp.error.message);
-          } else if (datos.tipo === "Técnico") {
-            const resp = await supabaseCliente
-              .from("Tecnico")
-              .update({
-                TEC_LEG: legajoNumerico,
-                TEC_nya: datos.nombre,
-                TEC_correo: datos.correo,
-                TEC_telefono: datos.telefono || null,
-              })
-              .eq("TEC_LEG", legajoOriginalNum);
-            if (resp.error) throw new Error(resp.error.message);
-          } else {
-            const resp = await supabaseCliente
-              .from("Usuario_Autorizado")
-              .update({
-                USRAUT_LEG: legajoNumerico,
-                USRAUT_nya: datos.nombre,
-                USRAUT_correo: datos.correo,
-                USRAUT_telefono: datos.telefono || null,
-              })
-              .eq("USRAUT_LEG", legajoOriginalNum);
-            if (resp.error) throw new Error(resp.error.message);
-          }
+          const resp = await supabaseCliente
+            .from("Usuario_Autorizado")
+            .update({
+              USRAUT_LEG: legajoNumerico,
+              USRAUT_nya: datos.nombre,
+              USRAUT_correo: datos.correo,
+              USRAUT_telefono: datos.telefono || null,
+            })
+            .eq("USRAUT_LEG", legajoOriginalNum);
+          if (resp.error) throw new Error(resp.error.message);
         }
       } else {
-        // CREACIÃ“N
+        // CREACIÓN
         if (datos.tipo === "Administrador") {
           const resp = await supabaseCliente
             .from("Admin")
@@ -354,16 +291,16 @@ export const VistaUsuarios: React.FC = () => {
         usuarioAEliminar.tipo === "Administrador"
           ? await supabaseCliente
               .from("Admin")
-              .delete()
+              .update({ ADM_activo: false })
               .eq("ADM_LEG", legajoNumerico)
           : usuarioAEliminar.tipo === "Técnico"
             ? await supabaseCliente
                 .from("Tecnico")
-                .delete()
+                .update({ TEC_activo: false })
                 .eq("TEC_LEG", legajoNumerico)
             : await supabaseCliente
                 .from("Usuario_Autorizado")
-                .delete()
+                .update({ USAUT_activo: false })
                 .eq("USRAUT_LEG", legajoNumerico);
       
       if (resp.error) {
@@ -442,11 +379,11 @@ export const VistaUsuarios: React.FC = () => {
           correo: usuarioEditando.correo,
           legajo: usuarioEditando.legajo,
           telefono:
-            usuarioEditando.telefono !== "Sin telÃ©fono"
+            usuarioEditando.telefono !== "Sin teléfono"
               ? usuarioEditando.telefono
               : "",
           tipo: usuarioEditando.tipo,
-          // especialidadId se buscarÃ­a si fuera necesario, pero la estructura simplificada lo ignora por ahora
+          // especialidadId se buscaría si fuera necesario, pero la estructura simplificada lo ignora por ahora
         }
       : undefined;
 

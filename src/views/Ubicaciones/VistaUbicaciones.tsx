@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { MapPin } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
@@ -35,8 +35,8 @@ export const VistaUbicaciones: React.FC = () => {
 
     try {
       const [respuestaUbicaciones, respuestaEdificios] = await Promise.all([
-        supabaseCliente.from('Ubicacion').select('*').order('UBI_ID', { ascending: true }),
-        supabaseCliente.from('Edificio').select('*').order('ED_ID', { ascending: true }),
+        supabaseCliente.from('Ubicacion').select('*').eq('UBI_activo', true).order('UBI_ID', { ascending: true }),
+        supabaseCliente.from('Edificio').select('*').eq('ED_activo', true).order('ED_ID', { ascending: true }),
       ]);
 
       if (respuestaUbicaciones.error) throw new Error(respuestaUbicaciones.error.message);
@@ -138,7 +138,7 @@ export const VistaUbicaciones: React.FC = () => {
     try {
       const { data, error } = await supabaseCliente
         .from('Ubicacion')
-        .delete()
+        .update({ UBI_activo: false })
         .eq('UBI_ID', ubicacionAEliminar.id)
         .select();
 
@@ -153,7 +153,7 @@ export const VistaUbicaciones: React.FC = () => {
       }
       
       if (!data || data.length === 0) {
-        throw new Error('Supabase no permitiÃ³ la eliminaciÃ³n (verifica RLS o referencias).');
+        throw new Error('Supabase no permitió la eliminación (verifica RLS o referencias).');
       }
 
       setListaUbicaciones((previos) => previos.filter((item) => item.id !== ubicacionAEliminar.id));

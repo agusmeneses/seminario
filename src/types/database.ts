@@ -42,7 +42,7 @@ export interface EspecialidadTabla {
   nombre?: string;
   ESP_descripcion?: string | null;
   descripcion?: string | null;
-  EMP_CUIT?: number;
+
 }
 
 // Definición del modelo de datos de la tabla public."Tipo_Equipo"
@@ -113,7 +113,7 @@ export interface EspecialidadInsercion {
   nombre?: string;
   ESP_descripcion?: string | null;
   descripcion?: string | null;
-  EMP_CUIT?: number;
+
 }
 
 // Interfaz para la inserción de registros en la tabla "Tipo_Equipo"

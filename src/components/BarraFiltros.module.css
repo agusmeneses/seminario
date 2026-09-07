@@ -60,6 +60,19 @@
   box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.15);
 }
 
+/* Contenedor del grupo de pestañas y su etiqueta */
+.envoltorioFiltros {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.etiquetaFiltro {
+  font-size: 0.85rem;
+  font-weight: 300;
+  color: var(--color-texto-secundario);
+}
+
 /* Grupo segmented de pestañas / botones de filtro */
 .grupoPestanas {
   display: inline-flex;
