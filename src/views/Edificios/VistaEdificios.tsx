@@ -166,16 +166,6 @@ export const VistaEdificios: React.FC = () => {
     { clave: "id", titulo: "ID" },
     { clave: "nombre", titulo: "Nombre" },
     { clave: "direccion", titulo: "Dirección" },
-    {
-      clave: "cuitEmpresa",
-      titulo: "Empresa",
-      renderizar: (fila) => {
-        const empresa = listaEmpresas.find(
-          (e) => e.EMP_CUIT === fila.cuitEmpresa,
-        );
-        return empresa ? empresa.EMP_nombre : fila.cuitEmpresa;
-      },
-    },
   ];
 
   const datosFormularioIniciales = edificioEditando
