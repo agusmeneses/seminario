@@ -80,11 +80,16 @@
 .barraContraida .botonContraer {
   opacity: 0;
   pointer-events: none;
+  width: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .barraContraida:hover .botonContraer {
   opacity: 1;
   pointer-events: auto;
+  width: 26px; /* 18px icon + 8px padding */
+  padding: 4px;
 }
 
 /* ===== Textos de navegación ===== */
@@ -128,12 +133,32 @@
 /* ===== Cabecera del logo ===== */
 .cabeceraLogo {
   align-items: center;
-  display: inline-flex;
+  display: flex;
   flex: 0 0 auto;
   gap: 5px;
   position: relative;
   width: 100%;
   justify-content: space-between;
+}
+
+/* Centrar el logo cuando está contraída y quitar gaps para que no empujen el contenido */
+.barraContraida .cabeceraLogo {
+  justify-content: center;
+  gap: 0;
+}
+
+.barraContraida .cabeceraLogo > div {
+  gap: 0;
+}
+
+/* Al hacer hover (expandirse), volver al layout original (espacio entre elementos) */
+.barraContraida:hover .cabeceraLogo {
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.barraContraida:hover .cabeceraLogo > div {
+  gap: 5px;
 }
 
 /* ===== Navegación ===== */
