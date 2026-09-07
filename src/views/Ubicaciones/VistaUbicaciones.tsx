@@ -8,7 +8,8 @@ import { FormularioUbicacion } from './FormularioUbicacion';
 import { ModalConfirmacion } from '../../components/ModalConfirmacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { UbicacionTabla, EdificioTabla } from '../../types/database';
-import { Ubicacion, FormularioNuevaUbicacion, Edificio } from '../../types/ubicacion';
+import { Ubicacion, FormularioNuevaUbicacion } from '../../types/ubicacion';
+import { Edificio } from '../../types/edificio';
 import estilos from './VistaUbicaciones.module.css';
 
 interface PropiedadesVistaUbicaciones {
@@ -177,9 +178,9 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
     { 
       clave: 'idEdificio', 
       titulo: 'Edificio',
-      renderizar: (fila: Ubicacion, valor: unknown) => (
+      renderizar: (fila: Ubicacion) => (
         <span>
-          {fila.direccionEdificio} (ID: {valor as React.ReactNode})
+          {fila.direccionEdificio}
         </span>
       )
     },

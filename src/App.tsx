@@ -4,6 +4,7 @@ import { VistaEspecialidades } from './views/Especialidades/VistaEspecialidades'
 import { VistaTipoEquipo } from './views/TipoEquipo/VistaTipoEquipo';
 import { VistaEquipos } from './views/Equipos/VistaEquipos';
 import { VistaProveedores } from './views/Proveedores/VistaProveedores';
+import { VistaEdificios } from './views/Edificios/VistaEdificios';
 import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
 import { TipoSeccionBarraLateral } from './components/BarraLateral';
 
@@ -38,6 +39,14 @@ export const App: React.FC = () => {
   if (seccionActiva === 'proveedores') {
     return (
       <VistaProveedores
+        alCambiarSeccionGlobal={(nuevaSeccion) => setSeccionActiva(nuevaSeccion)}
+      />
+    );
+  }
+
+  if (seccionActiva === 'edificios') {
+    return (
+      <VistaEdificios
         alCambiarSeccionGlobal={(nuevaSeccion) => setSeccionActiva(nuevaSeccion)}
       />
     );

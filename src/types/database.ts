@@ -159,6 +159,14 @@ export interface EdificioTabla {
   ED_ID: number;
   ED_direccion: string;
   EMP_CUIT: number;
+  ED_activo: boolean;
+}
+
+// Interfaz para la inserción de registros en la tabla "Edificio"
+export interface EdificioInsercion {
+  ED_direccion?: string;
+  EMP_CUIT: number;
+  ED_activo?: boolean;
 }
 
 // Interfaz para la inserción de registros en la tabla "Ubicacion"

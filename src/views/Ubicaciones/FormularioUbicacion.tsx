@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Building2, Layers, DoorClosed, ChevronDown } from 'lucide-react';
-import { FormularioNuevaUbicacion, Edificio } from '../../types/ubicacion';
+import { FormularioNuevaUbicacion } from '../../types/ubicacion';
+import { Edificio } from '../../types/edificio';
 import { ModalFormulario } from '../../components/ModalFormulario';
 import estilos from '../../components/ModalFormulario.module.css';
 
