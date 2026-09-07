@@ -242,6 +242,8 @@ export const VistaTipoEquipo: React.FC = () => {
         alGuardar={manejarGuardarTipoEquipo}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+        tiposEquipoExistentes={listaTiposEquipo}
+        tipoEquipoIdActual={tipoEquipoEditando?.id}
       />
 
       <ModalConfirmacion

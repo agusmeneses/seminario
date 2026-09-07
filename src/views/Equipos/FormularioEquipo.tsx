@@ -14,6 +14,8 @@ import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import { ModalFormulario } from "../../components/ModalFormulario";
 import { SelectorFecha } from "../../components/SelectorFecha";
+import { useNotificacion } from "../../context/ContextoNotificacion";
+import { construirMensajeErrorValidacion } from "../../lib/utilsValidacion";
 import estilos from "../../components/ModalFormulario.module.css";
 
 interface PropiedadesFormularioEquipo {
@@ -25,6 +27,7 @@ interface PropiedadesFormularioEquipo {
   tiposEquipo: TipoEquipo[];
   proveedores: Proveedor[];
   ubicaciones: Ubicacion[];
+  equiposExistentes: Equipo[];
 }
 
 const estadoInicial: FormularioNuevoEquipo = {
@@ -51,7 +54,9 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
   tiposEquipo,
   proveedores,
   ubicaciones,
+  equiposExistentes,
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] =
     useState<FormularioNuevoEquipo>(estadoInicial);
   const [erroresValidacion, setErroresValidacion] = useState<
@@ -155,6 +160,15 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     if (!datosFormulario.nombre.trim()) errores.nombre = "Obligatorio.";
     else if (datosFormulario.nombre.trim().length > 120)
       errores.nombre = "Max 120 carac.";
+    else if (
+      equiposExistentes.some(
+        (eq) =>
+          eq.id !== equipoAEditar?.id &&
+          eq.nombre.trim().toLowerCase() ===
+            datosFormulario.nombre.trim().toLowerCase(),
+      )
+    )
+      errores.nombre = "Ya existe ese nombre.";
 
     if (!datosFormulario.modelo.trim()) errores.modelo = "Obligatorio.";
     else if (datosFormulario.modelo.trim().length > 80)
@@ -176,6 +190,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
 
     if (Object.keys(errores).length > 0) {
       setErroresValidacion(errores);
+      mostrarNotificacion(construirMensajeErrorValidacion(errores, esEdicion), "error");
       return;
     }
 

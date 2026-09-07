@@ -222,6 +222,7 @@ export const VistaEdificios: React.FC = () => {
         alCerrar={cerrarModal}
         alGuardar={manejarGuardarEdificio}
         edificioEditando={datosFormularioIniciales}
+        edificiosExistentes={listaEdificios}
       />
     </>
   );

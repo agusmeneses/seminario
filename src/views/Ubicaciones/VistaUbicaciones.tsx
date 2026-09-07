@@ -236,6 +236,8 @@ export const VistaUbicaciones: React.FC = () => {
         estaGuardando={estaGuardando}
         listaEdificios={listaEdificios}
         datosIniciales={datosFormularioIniciales}
+        ubicacionesExistentes={listaUbicaciones}
+        ubicacionIdActual={ubicacionEditando ? ubicacionEditando.id : undefined}
       />
 
       <ModalConfirmacion

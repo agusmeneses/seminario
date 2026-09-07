@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Building2, Layers, DoorClosed, ChevronDown } from 'lucide-react';
-import { FormularioNuevaUbicacion } from '../../types/ubicacion';
+import { FormularioNuevaUbicacion, Ubicacion } from '../../types/ubicacion';
 import { Edificio } from '../../types/edificio';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { useNotificacion } from '../../context/ContextoNotificacion';
+import { construirMensajeErrorValidacion } from '../../lib/utilsValidacion';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioUbicacion {
@@ -12,6 +14,8 @@ interface PropiedadesFormularioUbicacion {
   alGuardar: (datosUbicacion: FormularioNuevaUbicacion) => Promise<void> | void;
   listaEdificios: Edificio[];
   datosIniciales?: Partial<FormularioNuevaUbicacion>;
+  ubicacionesExistentes: Ubicacion[];
+  ubicacionIdActual?: number;
 }
 
 const estadoInicialFormulario: FormularioNuevaUbicacion = {
@@ -27,7 +31,10 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
   alGuardar,
   listaEdificios,
   datosIniciales,
+  ubicacionesExistentes,
+  ubicacionIdActual,
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevaUbicacion>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
   const [menuEdificioAbierto, setMenuEdificioAbierto] = useState<boolean>(false);
@@ -107,8 +114,26 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
       nuevosErrores.oficina = 'Obligatorio.';
     }
 
+    if (
+      datosFormulario.idEdificio.trim() &&
+      datosFormulario.piso.trim() &&
+      datosFormulario.oficina.trim() &&
+      ubicacionesExistentes.some(
+        (ubicacion) =>
+          ubicacion.id !== ubicacionIdActual &&
+          String(ubicacion.idEdificio) === datosFormulario.idEdificio.trim() &&
+          String(ubicacion.piso) === datosFormulario.piso.trim() &&
+          ubicacion.oficina.trim().toLowerCase() ===
+            datosFormulario.oficina.trim().toLowerCase(),
+      )
+    ) {
+      nuevosErrores.idEdificio =
+        'Ya existe esa combinación de piso y oficina en este edificio.';
+    }
+
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
+      mostrarNotificacion(construirMensajeErrorValidacion(nuevosErrores, esEdicion), 'error');
       return;
     }
 

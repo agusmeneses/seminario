@@ -239,6 +239,7 @@ export const VistaProveedores: React.FC = () => {
         alGuardar={manejarGuardarProveedor}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+        proveedoresExistentes={listaProveedores}
       />
 
       <ModalConfirmacion

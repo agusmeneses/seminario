@@ -253,6 +253,8 @@ export const VistaEspecialidades: React.FC = () => {
         alGuardar={manejarGuardarEspecialidad}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+        especialidadesExistentes={listaEspecialidades}
+        especialidadIdActual={especialidadEditando ? especialidadEditando.id : undefined}
       />
 
       <ModalConfirmacion

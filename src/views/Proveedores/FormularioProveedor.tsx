@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { Building2, Mail, Phone, MapPin, Hash } from "lucide-react";
-import { FormularioNuevoProveedor } from "../../types/proveedor";
+import { FormularioNuevoProveedor, Proveedor } from "../../types/proveedor";
 import { ModalFormulario } from "../../components/ModalFormulario";
+import { useNotificacion } from "../../context/ContextoNotificacion";
+import { construirMensajeErrorValidacion } from "../../lib/utilsValidacion";
 import estilos from "../../components/ModalFormulario.module.css";
 import estilosVista from "./VistaProveedores.module.css";
 
@@ -11,6 +13,7 @@ interface PropiedadesFormularioProveedor {
   alCerrar: () => void;
   alGuardar: (datosProveedor: FormularioNuevoProveedor) => Promise<void> | void;
   datosIniciales?: Partial<FormularioNuevoProveedor>;
+  proveedoresExistentes: Proveedor[];
 }
 
 const estadoInicialFormulario: FormularioNuevoProveedor = {
@@ -27,7 +30,9 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
   alCerrar,
   alGuardar,
   datosIniciales,
+  proveedoresExistentes,
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] =
     useState<FormularioNuevoProveedor>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<
@@ -77,6 +82,19 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
       nuevosErrores.cuit = "Debe tener 11 dígitos.";
     }
 
+    const cuitActualEdicion = esEdicion ? datosFormulario.cuit.trim() : null;
+    if (
+      !nuevosErrores.cuit &&
+      datosFormulario.cuit.trim() &&
+      proveedoresExistentes.some(
+        (proveedor) =>
+          String(proveedor.cuit) !== cuitActualEdicion &&
+          String(proveedor.cuit) === datosFormulario.cuit.trim(),
+      )
+    ) {
+      nuevosErrores.cuit = "Ya existe ese CUIT.";
+    }
+
     if (!datosFormulario.nombre.trim()) {
       nuevosErrores.nombre = "Obligatorio.";
     } else if (datosFormulario.nombre.trim().length > 60) {
@@ -109,6 +127,7 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
+      mostrarNotificacion(construirMensajeErrorValidacion(nuevosErrores, esEdicion), "error");
       return;
     }
 

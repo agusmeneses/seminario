@@ -373,6 +373,7 @@ export const VistaEquipos: React.FC = () => {
         tiposEquipo={tiposEquipo}
         proveedores={proveedores}
         ubicaciones={ubicaciones}
+        equiposExistentes={listaEquipos}
       />
 
       <ModalConfirmacion

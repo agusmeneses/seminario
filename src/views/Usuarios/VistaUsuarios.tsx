@@ -489,6 +489,7 @@ export const VistaUsuarios: React.FC = () => {
         alGuardar={manejarGuardarUsuario}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+        usuariosExistentes={listaUsuarios}
       />
 
       <ModalConfirmacion

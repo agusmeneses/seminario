@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Building, MapPin } from 'lucide-react';
-import { FormularioNuevoEdificio } from '../../types/edificio';
+import { FormularioNuevoEdificio, Edificio } from '../../types/edificio';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { useNotificacion } from '../../context/ContextoNotificacion';
+import { construirMensajeErrorValidacion } from '../../lib/utilsValidacion';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioEdificio {
@@ -10,6 +12,7 @@ interface PropiedadesFormularioEdificio {
   alGuardar: (datos: FormularioNuevoEdificio) => void;
   edificioEditando?: { id: number } & FormularioNuevoEdificio | null;
   estaGuardando?: boolean;
+  edificiosExistentes: Edificio[];
 }
 
 const estadoInicialFormulario: FormularioNuevoEdificio = {
@@ -24,7 +27,9 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
   alGuardar,
   edificioEditando,
   estaGuardando = false,
+  edificiosExistentes,
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevoEdificio>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
 
@@ -59,11 +64,23 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
   const manejarEnvio = () => {
     const nuevosErrores: Record<string, string> = {};
 
-    if (!datosFormulario.nombre.trim()) nuevosErrores.nombre = 'Obligatorio.';
+    if (!datosFormulario.nombre.trim())
+      nuevosErrores.nombre = 'Obligatorio.';
+    else if (
+      edificiosExistentes.some(
+        (edificio) =>
+          edificio.id !== edificioEditando?.id &&
+          edificio.nombre.trim().toLowerCase() ===
+            datosFormulario.nombre.trim().toLowerCase(),
+      )
+    )
+      nuevosErrores.nombre = 'Ya existe ese nombre.';
+
     if (!datosFormulario.direccion.trim()) nuevosErrores.direccion = 'Obligatorio.';
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
+      mostrarNotificacion(construirMensajeErrorValidacion(nuevosErrores, !!edificioEditando), 'error');
       return;
     }
 

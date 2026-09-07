@@ -8,10 +8,12 @@ import {
   ChevronDown,
   Wrench,
 } from "lucide-react";
-import { FormularioNuevoUsuario, RolUsuario } from "../../types/usuario";
+import { FormularioNuevoUsuario, RolUsuario, Usuario } from "../../types/usuario";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { EspecialidadTabla } from "../../types/database";
 import { ModalFormulario } from "../../components/ModalFormulario";
+import { useNotificacion } from "../../context/ContextoNotificacion";
+import { construirMensajeErrorValidacion } from "../../lib/utilsValidacion";
 import estilos from "../../components/ModalFormulario.module.css"; // Reutilizamos los estilos del ModalFormulario para los campos
 import estilosVista from "./VistaUsuarios.module.css";
 
@@ -21,6 +23,7 @@ interface PropiedadesFormularioUsuario {
   alCerrar: () => void;
   alGuardar: (datosUsuario: FormularioNuevoUsuario) => Promise<void> | void;
   datosIniciales?: Partial<FormularioNuevoUsuario>;
+  usuariosExistentes: Usuario[];
 }
 
 const estadoInicialFormulario: FormularioNuevoUsuario = {
@@ -38,7 +41,9 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   alCerrar,
   alGuardar,
   datosIniciales,
+  usuariosExistentes,
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] =
     useState<FormularioNuevoUsuario>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<
@@ -195,6 +200,32 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       nuevosErrores.legajo = "Solo números.";
     }
 
+    const legajoActualEdicion = esEdicion ? datosFormulario.legajo.trim() : null;
+    if (
+      !nuevosErrores.legajo &&
+      datosFormulario.legajo.trim() &&
+      usuariosExistentes.some(
+        (usuario) =>
+          usuario.legajo !== legajoActualEdicion &&
+          usuario.legajo === datosFormulario.legajo.trim(),
+      )
+    ) {
+      nuevosErrores.legajo = "Ya existe ese legajo.";
+    }
+
+    if (
+      !nuevosErrores.correo &&
+      datosFormulario.correo.trim() &&
+      usuariosExistentes.some(
+        (usuario) =>
+          usuario.legajo !== legajoActualEdicion &&
+          usuario.correo.trim().toLowerCase() ===
+            datosFormulario.correo.trim().toLowerCase(),
+      )
+    ) {
+      nuevosErrores.correo = "Ya existe ese correo.";
+    }
+
     if (datosFormulario.telefono.trim()) {
       const telNumeros = datosFormulario.telefono.trim().replace(/[\s+-]/g, "");
       if (!/^[0-9\s+-]+$/.test(datosFormulario.telefono.trim())) {
@@ -210,6 +241,10 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
+      mostrarNotificacion(
+        construirMensajeErrorValidacion(nuevosErrores, esEdicion),
+        "error",
+      );
       return;
     }
 
