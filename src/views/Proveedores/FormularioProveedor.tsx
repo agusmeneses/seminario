@@ -73,6 +73,8 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
       nuevosErrores.cuit = "Obligatorio.";
     } else if (!/^\d+$/.test(datosFormulario.cuit.trim())) {
       nuevosErrores.cuit = "Solo números.";
+    } else if (datosFormulario.cuit.trim().length !== 11) {
+      nuevosErrores.cuit = "Debe tener 11 dígitos.";
     }
 
     if (!datosFormulario.nombre.trim()) {
@@ -81,13 +83,15 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
       nuevosErrores.nombre = "Máx 60 carac.";
     }
 
-    if (
-      datosFormulario.telefono.trim() &&
-      !/^[0-9\s+-]+$/.test(datosFormulario.telefono.trim())
-    ) {
-      nuevosErrores.telefono = "Inválido.";
-    } else if (datosFormulario.telefono.trim().length > 20) {
-      nuevosErrores.telefono = "Máx 20 carac.";
+    if (datosFormulario.telefono.trim()) {
+      const telNumeros = datosFormulario.telefono.trim().replace(/[\s+-]/g, "");
+      if (!/^[0-9\s+-]+$/.test(datosFormulario.telefono.trim())) {
+        nuevosErrores.telefono = "Inválido.";
+      } else if (telNumeros.length < 10) {
+        nuevosErrores.telefono = "Mínimo 10 dígitos.";
+      } else if (datosFormulario.telefono.trim().length > 20) {
+        nuevosErrores.telefono = "Máx 20 carac.";
+      }
     }
 
     const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -126,13 +130,7 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>CUIT </span>
             <span className={estilos.required}>*</span>
-            {erroresValidacion.cuit &&
-              erroresValidacion.cuit !== "Obligatorio." && (
-                <span className={estilos.validationText}>
-                  {" "}
-                  ({erroresValidacion.cuit})
-                </span>
-              )}
+
           </p>
           <div
             className={`${estilos.input} ${erroresValidacion.cuit ? estilos.inputConError : ""}`}
@@ -156,13 +154,7 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Empresa </span>
             <span className={estilos.required}>*</span>
-            {erroresValidacion.nombre &&
-              erroresValidacion.nombre !== "Obligatorio." && (
-                <span className={estilos.validationText}>
-                  {" "}
-                  ({erroresValidacion.nombre})
-                </span>
-              )}
+
           </p>
           <div
             className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ""}`}
@@ -187,13 +179,7 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
         <p className={estilos.label}>
           <span className={estilos.labelText}>Correo electrónico </span>
           <span className={estilos.required}>*</span>
-          {erroresValidacion.correo &&
-            erroresValidacion.correo !== "Obligatorio." && (
-              <span className={estilos.validationText}>
-                {" "}
-                ({erroresValidacion.correo})
-              </span>
-            )}
+
         </p>
         <div
           className={`${estilos.input} ${erroresValidacion.correo ? estilos.inputConError : ""}`}
@@ -217,13 +203,7 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
         <div className={estilosVista.campoCorto}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Teléfono </span>
-            {erroresValidacion.telefono &&
-              erroresValidacion.telefono !== "Obligatorio." && (
-                <span className={estilos.validationText}>
-                  {" "}
-                  ({erroresValidacion.telefono})
-                </span>
-              )}
+
           </p>
           <div
             className={`${estilos.input} ${erroresValidacion.telefono ? estilos.inputConError : ""}`}
@@ -246,13 +226,7 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
         <div className={estilosVista.campoLargo}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Dirección </span>
-            {erroresValidacion.direccion &&
-              erroresValidacion.direccion !== "Obligatorio." && (
-                <span className={estilos.validationText}>
-                  {" "}
-                  ({erroresValidacion.direccion})
-                </span>
-              )}
+
           </p>
           <div
             className={`${estilos.input} ${erroresValidacion.direccion ? estilos.inputConError : ""}`}

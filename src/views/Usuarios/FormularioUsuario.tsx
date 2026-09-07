@@ -195,8 +195,13 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       nuevosErrores.legajo = "Solo números.";
     }
 
-    if (datosFormulario.telefono.trim() && !/^[0-9\s+-]+$/.test(datosFormulario.telefono.trim())) {
-      nuevosErrores.telefono = "Inválido.";
+    if (datosFormulario.telefono.trim()) {
+      const telNumeros = datosFormulario.telefono.trim().replace(/[\s+-]/g, "");
+      if (!/^[0-9\s+-]+$/.test(datosFormulario.telefono.trim())) {
+        nuevosErrores.telefono = "Inválido.";
+      } else if (telNumeros.length < 10) {
+        nuevosErrores.telefono = "Mínimo 10 dígitos.";
+      }
     }
 
     if (datosFormulario.tipo === "Técnico" && !datosFormulario.especialidadId) {

@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import { Modal } from "./Modal";
 import { BotonAccion } from "./BotonAccion";
 import estilos from "./ModalConfirmacion.module.css";
@@ -64,7 +64,7 @@ export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
             type="button"
             texto={textoConfirmar}
             onClick={alConfirmar}
-            icono={variante === "peligro" ? <X size={15} /> : undefined}
+            icono={variante === "peligro" ? <Trash2 size={15} /> : undefined}
           />
         </div>
       </div>
