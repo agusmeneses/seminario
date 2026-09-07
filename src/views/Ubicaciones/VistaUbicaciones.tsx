@@ -44,21 +44,22 @@ export const VistaUbicaciones: React.FC = () => {
 
       const edificiosMapeados: Edificio[] = (respuestaEdificios.data as EdificioTabla[] || []).map((e) => ({
         id: Number(e.ED_ID),
+        nombre: e.ED_nombre,
         direccion: e.ED_direccion,
         cuitEmpresa: Number(e.EMP_CUIT),
       }));
 
       setListaEdificios(edificiosMapeados);
 
-      const mapaDirecciones = new Map<number, string>();
-      edificiosMapeados.forEach((ed) => mapaDirecciones.set(ed.id, ed.direccion));
+      const mapaNombres = new Map<number, string>();
+      edificiosMapeados.forEach((ed) => mapaNombres.set(ed.id, ed.nombre));
 
       const registrosMapeados: Ubicacion[] = (respuestaUbicaciones.data as UbicacionTabla[] || []).map((u) => ({
         id: Number(u.UBI_ID),
         piso: Number(u.UBI_piso),
         oficina: String(u.UBI_oficina),
         idEdificio: Number(u.ED_ID),
-        direccionEdificio: mapaDirecciones.get(Number(u.ED_ID)),
+        nombreEdificio: mapaNombres.get(Number(u.ED_ID)),
       }));
 
       setListaUbicaciones(registrosMapeados);
@@ -83,7 +84,7 @@ export const VistaUbicaciones: React.FC = () => {
       return (
         String(item.id).includes(busquedaNormalizada) ||
         String(item.idEdificio).includes(busquedaNormalizada) ||
-        (item.direccionEdificio && item.direccionEdificio.toLowerCase().includes(busquedaNormalizada)) ||
+        (item.nombreEdificio && item.nombreEdificio.toLowerCase().includes(busquedaNormalizada)) ||
         String(item.piso).includes(busquedaNormalizada) ||
         String(item.oficina).includes(busquedaNormalizada)
       );
@@ -181,7 +182,7 @@ export const VistaUbicaciones: React.FC = () => {
       titulo: 'Edificio',
       renderizar: (fila: Ubicacion) => (
         <span>
-          {fila.direccionEdificio}
+          {fila.nombreEdificio}
         </span>
       )
     },

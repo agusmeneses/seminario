@@ -10,6 +10,8 @@ import { EdificioTabla, EmpresaTabla } from "../../types/database";
 import { Edificio, FormularioNuevoEdificio } from "../../types/edificio";
 import estilos from "./VistaEdificios.module.css";
 
+const CUIT_AGUS_EMPRESA = 20429945284;
+
 export const VistaEdificios: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
   const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
@@ -49,6 +51,7 @@ export const VistaEdificios: React.FC = () => {
         (respuestaEdificios.data as EdificioTabla[]) || []
       ).map((e) => ({
         id: Number(e.ED_ID),
+        nombre: e.ED_nombre,
         direccion: e.ED_direccion,
         cuitEmpresa: Number(e.EMP_CUIT),
         activo: e.ED_activo,
@@ -80,6 +83,7 @@ export const VistaEdificios: React.FC = () => {
           ?.EMP_nombre || "";
       return (
         item.direccion.toLowerCase().includes(busquedaNormalizada) ||
+        item.nombre.toLowerCase().includes(busquedaNormalizada) ||
         String(item.cuitEmpresa).includes(busquedaNormalizada) ||
         nombreEmpresa.toLowerCase().includes(busquedaNormalizada)
       );
@@ -92,8 +96,8 @@ export const VistaEdificios: React.FC = () => {
         const { error } = await supabaseCliente
           .from("Edificio")
           .update({
+            ED_nombre: datos.nombre.trim(),
             ED_direccion: datos.direccion.trim(),
-            EMP_CUIT: parseInt(datos.cuitEmpresa.trim(), 10),
           })
           .eq("ED_ID", edificioEditando.id);
 
@@ -101,8 +105,9 @@ export const VistaEdificios: React.FC = () => {
       } else {
         const { error } = await supabaseCliente.from("Edificio").insert([
           {
+            ED_nombre: datos.nombre.trim(),
             ED_direccion: datos.direccion.trim(),
-            EMP_CUIT: parseInt(datos.cuitEmpresa.trim(), 10),
+            EMP_CUIT: CUIT_AGUS_EMPRESA,
             ED_activo: true,
           },
         ]);
@@ -159,6 +164,7 @@ export const VistaEdificios: React.FC = () => {
 
   const columnasEdificios: ColumnaTabla<Edificio>[] = [
     { clave: "id", titulo: "ID" },
+    { clave: "nombre", titulo: "Nombre" },
     { clave: "direccion", titulo: "Dirección" },
     {
       clave: "cuitEmpresa",
@@ -175,6 +181,7 @@ export const VistaEdificios: React.FC = () => {
   const datosFormularioIniciales = edificioEditando
     ? {
         id: edificioEditando.id,
+        nombre: edificioEditando.nombre,
         direccion: edificioEditando.direccion,
         cuitEmpresa: String(edificioEditando.cuitEmpresa),
       }
@@ -215,7 +222,6 @@ export const VistaEdificios: React.FC = () => {
         alCerrar={cerrarModal}
         alGuardar={manejarGuardarEdificio}
         edificioEditando={datosFormularioIniciales}
-        empresas={listaEmpresas}
       />
     </>
   );

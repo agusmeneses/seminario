@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Building2, Building, ChevronDown } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Building, MapPin } from 'lucide-react';
 import { FormularioNuevoEdificio } from '../../types/edificio';
-import { EmpresaTabla } from '../../types/database';
 import { ModalFormulario } from '../../components/ModalFormulario';
 import estilos from '../../components/ModalFormulario.module.css';
 
@@ -11,10 +10,10 @@ interface PropiedadesFormularioEdificio {
   alGuardar: (datos: FormularioNuevoEdificio) => void;
   edificioEditando?: { id: number } & FormularioNuevoEdificio | null;
   estaGuardando?: boolean;
-  empresas: EmpresaTabla[];
 }
 
 const estadoInicialFormulario: FormularioNuevoEdificio = {
+  nombre: '',
   direccion: '',
   cuitEmpresa: '',
 };
@@ -25,17 +24,15 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
   alGuardar,
   edificioEditando,
   estaGuardando = false,
-  empresas,
 }) => {
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevoEdificio>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
-  const [menuEmpresaAbierto, setMenuEmpresaAbierto] = useState<boolean>(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (estaAbierto) {
       if (edificioEditando) {
         setDatosFormulario({
+          nombre: edificioEditando.nombre || '',
           direccion: edificioEditando.direccion,
           cuitEmpresa: String(edificioEditando.cuitEmpresa),
         });
@@ -43,24 +40,13 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
         setDatosFormulario(estadoInicialFormulario);
       }
       setErroresValidacion({});
-      setMenuEmpresaAbierto(false);
     }
   }, [estaAbierto, edificioEditando]);
-
-  useEffect(() => {
-    const manejarClickFuera = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setMenuEmpresaAbierto(false);
-      }
-    };
-    document.addEventListener('mousedown', manejarClickFuera);
-    return () => document.removeEventListener('mousedown', manejarClickFuera);
-  }, []);
 
   const manejarCambioInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setDatosFormulario((previo) => ({ ...previo, [name]: value }));
-    
+
     if (erroresValidacion[name]) {
       setErroresValidacion((previo) => {
         const nuevos = { ...previo };
@@ -70,23 +56,11 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
     }
   };
 
-  const manejarSeleccionEmpresa = (cuit: number) => {
-    setDatosFormulario((previo) => ({ ...previo, cuitEmpresa: String(cuit) }));
-    setMenuEmpresaAbierto(false);
-    if (erroresValidacion.cuitEmpresa) {
-      setErroresValidacion((previo) => {
-        const nuevos = { ...previo };
-        delete nuevos.cuitEmpresa;
-        return nuevos;
-      });
-    }
-  };
-
   const manejarEnvio = () => {
     const nuevosErrores: Record<string, string> = {};
 
+    if (!datosFormulario.nombre.trim()) nuevosErrores.nombre = 'Obligatorio.';
     if (!datosFormulario.direccion.trim()) nuevosErrores.direccion = 'Obligatorio.';
-    if (!datosFormulario.cuitEmpresa) nuevosErrores.cuitEmpresa = 'Obligatorio.';
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
@@ -95,8 +69,6 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
 
     alGuardar(datosFormulario);
   };
-
-  const empresaSeleccionada = empresas.find(e => String(e.EMP_CUIT) === datosFormulario.cuitEmpresa);
 
   return (
     <ModalFormulario
@@ -109,11 +81,30 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
     >
       <div className={estilos.field}>
         <p className={estilos.label}>
+          <span className={estilos.labelText}>Nombre </span>
+          <span className={estilos.required}>*</span>
+        </p>
+          <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`}>
+            <Building size={14} className={estilos.iconoInput} />
+            <input
+              name="nombre"
+              type="text"
+              className={estilos.inputElemento}
+              placeholder="Ej. Edificio Central"
+              value={datosFormulario.nombre}
+              onChange={manejarCambioInput}
+              disabled={estaGuardando}
+            />
+          </div>
+      </div>
+
+      <div className={estilos.field}>
+        <p className={estilos.label}>
           <span className={estilos.labelText}>Dirección </span>
           <span className={estilos.required}>*</span>
         </p>
           <div className={`${estilos.input} ${erroresValidacion.direccion ? estilos.inputConError : ''}`}>
-            <Building size={14} className={estilos.iconoInput} />
+            <MapPin size={14} className={estilos.iconoInput} />
             <input
               name="direccion"
               type="text"
@@ -125,49 +116,6 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
             />
           </div>
       </div>
-
-      <div className={estilos.field} ref={dropdownRef}>
-        <p className={estilos.label}>
-          <span className={estilos.labelText}>Empresa </span>
-          <span className={estilos.required}>*</span>
-        </p>
-          <div className={estilos.contenedorSelectPersonalizado}>
-            <button
-              type="button"
-              className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.cuitEmpresa ? estilos.inputConError : ''}`}
-              onClick={() => setMenuEmpresaAbierto(!menuEmpresaAbierto)}
-              disabled={estaGuardando}
-            >
-              <Building2 size={14} className={estilos.iconoInputPersonalizado} />
-              <span className={`${estilos.textoSelectPersonalizado} ${!empresaSeleccionada ? estilos.textoPlaceholderClaro : ''}`}>
-                {empresaSeleccionada ? `${empresaSeleccionada.EMP_nombre} (CUIT: ${empresaSeleccionada.EMP_CUIT})` : 'Seleccione una empresa...'}
-              </span>
-              <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${menuEmpresaAbierto ? estilos.dropdownIconRotado : ''}`} />
-            </button>
-
-            {menuEmpresaAbierto && (
-              <div className={estilos.listaOpcionesPersonalizada}>
-                {empresas.length === 0 ? (
-                  <div className={estilos.opcionVacia}>No hay empresas disponibles</div>
-                ) : (
-                  empresas.map((empresa) => {
-                    const estaSeleccionado = String(empresa.EMP_CUIT) === datosFormulario.cuitEmpresa;
-                    return (
-                      <button
-                        key={empresa.EMP_CUIT}
-                        type="button"
-                        className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''}`}
-                        onClick={() => manejarSeleccionEmpresa(empresa.EMP_CUIT)}
-                      >
-                        {empresa.EMP_nombre} (CUIT: {empresa.EMP_CUIT})
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            )}
-          </div>
-        </div>
     </ModalFormulario>
   );
 };

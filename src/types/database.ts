@@ -157,6 +157,7 @@ export interface UbicacionTabla {
 // Definición del modelo de datos de la tabla public."Edificio"
 export interface EdificioTabla {
   ED_ID: number;
+  ED_nombre: string;
   ED_direccion: string;
   EMP_CUIT: number;
   ED_activo: boolean;
@@ -164,6 +165,7 @@ export interface EdificioTabla {
 
 // Interfaz para la inserción de registros en la tabla "Edificio"
 export interface EdificioInsercion {
+  ED_nombre?: string;
   ED_direccion?: string;
   EMP_CUIT: number;
   ED_activo?: boolean;

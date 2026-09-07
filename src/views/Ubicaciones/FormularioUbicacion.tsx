@@ -140,7 +140,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
           >
             <Building2 size={14} className={estilos.iconoInputPersonalizado} />
             <span className={`${estilos.textoSelectPersonalizado} ${!edificioSeleccionado ? estilos.textoPlaceholderClaro : ''}`}>
-              {edificioSeleccionado ? `${edificioSeleccionado.direccion} (ID: ${edificioSeleccionado.id})` : 'Seleccione un edificio...'}
+              {edificioSeleccionado ? `${edificioSeleccionado.nombre} (ID: ${edificioSeleccionado.id})` : 'Seleccione un edificio...'}
             </span>
             <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${menuEdificioAbierto ? estilos.dropdownIconRotado : ''}`} />
           </button>
@@ -159,7 +159,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
                       className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''}`}
                       onClick={() => seleccionarEdificio(String(edificioItem.id))}
                     >
-                      {edificioItem.direccion} (ID: {edificioItem.id})
+                      {edificioItem.nombre} (ID: {edificioItem.id})
                     </button>
                   );
                 })

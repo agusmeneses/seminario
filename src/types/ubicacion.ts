@@ -4,7 +4,7 @@ export interface Ubicacion {
   piso: number;
   oficina: string;
   idEdificio: number;
-  direccionEdificio?: string;
+  nombreEdificio?: string;
 }
 
 // Estructura de datos utilizada en el formulario de creación de una nueva Ubicación
