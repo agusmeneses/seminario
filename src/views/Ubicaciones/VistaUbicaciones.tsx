@@ -5,6 +5,7 @@ import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { FormularioUbicacion } from './FormularioUbicacion';
 import { ModalConfirmacion } from '../../components/ModalConfirmacion';
+import { useNotificacion } from '../../context/ContextoNotificacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { UbicacionTabla, EdificioTabla } from '../../types/database';
 import { Ubicacion, FormularioNuevaUbicacion } from '../../types/ubicacion';
@@ -12,7 +13,7 @@ import { Edificio } from '../../types/edificio';
 import estilos from './VistaUbicaciones.module.css';
 
 export const VistaUbicaciones: React.FC = () => {
-
+  const { mostrarNotificacion } = useNotificacion();
   const [listaUbicaciones, setListaUbicaciones] = useState<Ubicacion[]>([]);
   const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
   
@@ -117,10 +118,14 @@ export const VistaUbicaciones: React.FC = () => {
       await cargarUbicacionesDesdeSupabase();
       setModalAbierto(false);
       setUbicacionEditando(null);
+      mostrarNotificacion(
+        ubicacionEditando ? "Ubicación editada correctamente." : "Ubicación agregada correctamente.",
+        "exito"
+      );
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : 'Error al guardar ubicación.';
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setEstaGuardando(false);
     }
@@ -146,10 +151,11 @@ export const VistaUbicaciones: React.FC = () => {
       }
 
       setListaUbicaciones((previos) => previos.filter((item) => item.id !== ubicacionAEliminar.id));
+      mostrarNotificacion("Ubicación eliminada correctamente.", "exito");
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : 'Error al eliminar.';
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setUbicacionAEliminar(null);
     }

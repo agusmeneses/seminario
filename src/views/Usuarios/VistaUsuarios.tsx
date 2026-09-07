@@ -6,6 +6,7 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioUsuario } from "./FormularioUsuario";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import {
   AdminTabla,
@@ -24,6 +25,7 @@ import estilos from "./VistaUsuarios.module.css";
 const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
 
 export const VistaUsuarios: React.FC = () => {
+  const { mostrarNotificacion } = useNotificacion();
   const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
   const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(
     CUIT_EMPRESA_POR_DEFECTO,
@@ -53,9 +55,9 @@ export const VistaUsuarios: React.FC = () => {
         respuestaAutorizados,
         respuestaEmpresas,
       ] = await Promise.all([
-        supabaseCliente.from("Admin").select("*"),
-        supabaseCliente.from("Tecnico").select("*"),
-        supabaseCliente.from("Usuario_Autorizado").select("*"),
+        supabaseCliente.from("Admin").select("*").order("ADM_LEG", { ascending: true }),
+        supabaseCliente.from("Tecnico").select("*").order("TEC_LEG", { ascending: true }),
+        supabaseCliente.from("Usuario_Autorizado").select("*").order("USRAUT_LEG", { ascending: true }),
         supabaseCliente.from("Empresa").select("*").limit(1),
       ]);
 
@@ -329,13 +331,17 @@ export const VistaUsuarios: React.FC = () => {
       await cargarUsuariosDesdeSupabase();
       setModalAbierto(false);
       setUsuarioEditando(null);
+      mostrarNotificacion(
+        usuarioEditando ? "Usuario editado correctamente." : "Usuario agregado correctamente.",
+        "exito"
+      );
     } catch (errorCapturado: unknown) {
       const desc =
         errorCapturado instanceof Error
           ? errorCapturado.message
           : "Error al guardar.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setEstaGuardando(false);
     }
@@ -369,10 +375,11 @@ export const VistaUsuarios: React.FC = () => {
       setListaUsuarios((previos) =>
         previos.filter((u) => u.id !== usuarioAEliminar.id),
       );
+      mostrarNotificacion("Usuario eliminado correctamente.", "exito");
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : "Error al eliminar.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setUsuarioAEliminar(null);
     }

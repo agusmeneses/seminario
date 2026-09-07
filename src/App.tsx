@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ProveedorNotificacion } from './context/ContextoNotificacion';
 import { BarraLateral, TipoSeccionBarraLateral } from './components/BarraLateral';
 import { VistaUsuarios } from './views/Usuarios/VistaUsuarios';
 import { VistaEspecialidades } from './views/Especialidades/VistaEspecialidades';
@@ -32,15 +33,17 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className={estilos.layoutPrincipal}>
-      <BarraLateral
-        seccionActiva={seccionActiva}
-        alCambiarSeccion={setSeccionActiva}
-      />
-      <div className={estilos.areaContenidoPrincipal}>
-        {renderizarVista()}
+    <ProveedorNotificacion>
+      <div className={estilos.layoutPrincipal}>
+        <BarraLateral
+          seccionActiva={seccionActiva}
+          alCambiarSeccion={setSeccionActiva}
+        />
+        <div className={estilos.areaContenidoPrincipal}>
+          {renderizarVista()}
+        </div>
       </div>
-    </div>
+    </ProveedorNotificacion>
   );
 };
 

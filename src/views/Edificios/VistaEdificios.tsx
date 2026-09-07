@@ -4,12 +4,14 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioEdificio } from "./FormularioEdificio";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { EdificioTabla, EmpresaTabla } from "../../types/database";
 import { Edificio, FormularioNuevoEdificio } from "../../types/edificio";
 import estilos from "./VistaEdificios.module.css";
 
 export const VistaEdificios: React.FC = () => {
+  const { mostrarNotificacion } = useNotificacion();
   const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
   const [listaEmpresas, setListaEmpresas] = useState<EmpresaTabla[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -30,7 +32,7 @@ export const VistaEdificios: React.FC = () => {
     setMensajeError(null);
     try {
       const [respuestaEdificios, respuestaEmpresas] = await Promise.all([
-        supabaseCliente.from("Edificio").select("*").eq("ED_activo", true),
+        supabaseCliente.from("Edificio").select("*").eq("ED_activo", true).order("ED_ID", { ascending: true }),
         supabaseCliente.from("Empresa").select("*"),
       ]);
 
@@ -109,9 +111,13 @@ export const VistaEdificios: React.FC = () => {
       setModalAbierto(false);
       setEdificioEditando(null);
       await cargarDatos();
+      mostrarNotificacion(
+        edificioEditando ? "Edificio editado correctamente." : "Edificio agregado correctamente.",
+        "exito"
+      );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        alert(`Error al guardar: ${err.message}`);
+        mostrarNotificacion(`Error al guardar: ${err.message}`, "error");
       }
     }
   };
@@ -128,9 +134,10 @@ export const VistaEdificios: React.FC = () => {
 
       setEdificioAEliminar(null);
       await cargarDatos();
+      mostrarNotificacion("Edificio eliminado correctamente.", "exito");
     } catch (err: unknown) {
       if (err instanceof Error) {
-        alert(`Error al eliminar: ${err.message}`);
+        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
       }
     }
   };

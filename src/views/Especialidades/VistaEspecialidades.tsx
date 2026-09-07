@@ -5,6 +5,7 @@ import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEspecialidad } from "./FormularioEspecialidad";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { EspecialidadTabla, EmpresaTabla } from "../../types/database";
 import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
@@ -13,6 +14,7 @@ import estilos from "./VistaEspecialidades.module.css";
 const CUIT_EMPRESA_POR_DEFECTO = 20123456789;
 
 export const VistaEspecialidades: React.FC = () => {
+  const { mostrarNotificacion } = useNotificacion();
 
   const [listaEspecialidades, setListaEspecialidades] = useState<
     Especialidad[]
@@ -43,7 +45,7 @@ export const VistaEspecialidades: React.FC = () => {
         supabaseCliente
           .from("Especialidad")
           .select("*")
-          .order("ESP_nombre", { ascending: true }),
+          .order("ESP_ID", { ascending: true }),
         supabaseCliente.from("Empresa").select("*").limit(1),
       ]);
 
@@ -123,11 +125,15 @@ export const VistaEspecialidades: React.FC = () => {
       await cargarEspecialidadesDesdeSupabase();
       setModalAbierto(false);
       setEspecialidadEditando(null);
+      mostrarNotificacion(
+        especialidadEditando ? "Especialidad editada correctamente." : "Especialidad agregada correctamente.",
+        "exito"
+      );
     } catch (err: unknown) {
       const desc =
         err instanceof Error ? err.message : "Error al guardar especialidad.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setEstaGuardando(false);
     }
@@ -157,11 +163,12 @@ export const VistaEspecialidades: React.FC = () => {
       setListaEspecialidades((previas) =>
         previas.filter((item) => item.id !== especialidadAEliminar.id),
       );
+      mostrarNotificacion("Especialidad eliminada correctamente.", "exito");
     } catch (err: unknown) {
       const desc =
         err instanceof Error ? err.message : "Error al eliminar especialidad.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setEspecialidadAEliminar(null);
     }

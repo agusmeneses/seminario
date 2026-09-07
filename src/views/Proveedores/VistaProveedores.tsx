@@ -5,13 +5,14 @@ import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioProveedor } from "./FormularioProveedor";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ProveedorTabla, ProveedorInsercion } from "../../types/database";
 import { Proveedor, FormularioNuevoProveedor } from "../../types/proveedor";
 import estilos from "./VistaProveedores.module.css";
 
 export const VistaProveedores: React.FC = () => {
-
+  const { mostrarNotificacion } = useNotificacion();
   const [listaProveedores, setListaProveedores] = useState<Proveedor[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
@@ -34,7 +35,7 @@ export const VistaProveedores: React.FC = () => {
       const { data, error } = await supabaseCliente
         .from("Proveedor")
         .select("*")
-        .order("PROV_nombre", { ascending: true });
+        .order("PROV_CUIT", { ascending: true });
 
       if (error) {
         throw new Error(error.message);
@@ -118,11 +119,15 @@ export const VistaProveedores: React.FC = () => {
       await cargarProveedoresDesdeSupabase();
       setModalAbierto(false);
       setProveedorEditando(null);
+      mostrarNotificacion(
+        proveedorEditando ? "Proveedor editado correctamente." : "Proveedor agregado correctamente.",
+        "exito"
+      );
     } catch (err: unknown) {
       const desc =
         err instanceof Error ? err.message : "Error al guardar proveedor.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setEstaGuardando(false);
     }
@@ -152,11 +157,12 @@ export const VistaProveedores: React.FC = () => {
       setListaProveedores((previos) =>
         previos.filter((p) => p.cuit !== proveedorAEliminar.cuit),
       );
+      mostrarNotificacion("Proveedor eliminado correctamente.", "exito");
     } catch (err: unknown) {
       const desc =
         err instanceof Error ? err.message : "Error al eliminar proveedor.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setProveedorAEliminar(null);
     }

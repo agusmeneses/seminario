@@ -195,9 +195,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       nuevosErrores.legajo = "Solo números.";
     }
 
-    if (!datosFormulario.telefono.trim()) {
-      nuevosErrores.telefono = "Obligatorio.";
-    } else if (!/^[0-9\s+-]+$/.test(datosFormulario.telefono.trim())) {
+    if (datosFormulario.telefono.trim() && !/^[0-9\s+-]+$/.test(datosFormulario.telefono.trim())) {
       nuevosErrores.telefono = "Inválido.";
     }
 
@@ -301,7 +299,6 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Teléfono </span>
-            <span className={estilos.required}>*</span>
           </p>
           <div
             className={`${estilos.input} ${erroresValidacion.telefono ? estilos.inputConError : ""}`}

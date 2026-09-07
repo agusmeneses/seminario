@@ -4,6 +4,7 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioEquipo } from "./FormularioEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import {
   EquipoTabla,
@@ -18,7 +19,7 @@ import { Ubicacion } from "../../types/ubicacion";
 import estilos from "./VistaEquipos.module.css";
 
 export const VistaEquipos: React.FC = () => {
-
+  const { mostrarNotificacion } = useNotificacion();
   const [listaEquipos, setListaEquipos] = useState<Equipo[]>([]);
   const [tiposEquipo, setTiposEquipo] = useState<TipoEquipo[]>([]);
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
@@ -46,6 +47,7 @@ export const VistaEquipos: React.FC = () => {
         supabaseCliente
           .from("Equipo")
           .select("*")
+          .eq("EQP_activo", true)
           .order("EQP_ID", { ascending: true }),
         supabaseCliente
           .from("Tipo_Equipo")
@@ -220,11 +222,15 @@ export const VistaEquipos: React.FC = () => {
       await cargarDatos();
       setModalAbierto(false);
       setEquipoAEditar(null);
+      mostrarNotificacion(
+        equipoAEditar ? "Equipo editado correctamente." : "Equipo agregado correctamente.",
+        "exito"
+      );
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : "Error al guardar el equipo.";
       console.error(msg);
-      alert(msg);
+      mostrarNotificacion(msg, "error");
     } finally {
       setEstaGuardando(false);
     }
@@ -263,11 +269,12 @@ export const VistaEquipos: React.FC = () => {
       setListaEquipos((prev) =>
         prev.filter((e) => e.id !== equipoAEliminar.id),
       );
+      mostrarNotificacion("Equipo eliminado correctamente.", "exito");
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : "Error al eliminar el equipo.";
       console.error(msg);
-      alert(msg);
+      mostrarNotificacion(msg, "error");
     } finally {
       setEquipoAEliminar(null);
     }

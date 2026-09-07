@@ -5,12 +5,14 @@ import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTipoEquipo } from "./FormularioTipoEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { TipoEquipoTabla } from "../../types/database";
 import { TipoEquipo, FormularioNuevoTipoEquipo } from "../../types/tipoEquipo";
 import estilos from "./VistaTipoEquipo.module.css";
 
 export const VistaTipoEquipo: React.FC = () => {
+  const { mostrarNotificacion } = useNotificacion();
 
   const [listaTiposEquipo, setListaTiposEquipo] = useState<TipoEquipo[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -105,11 +107,15 @@ export const VistaTipoEquipo: React.FC = () => {
       await cargarTiposEquipoDesdeSupabase();
       setModalAbierto(false);
       setTipoEquipoEditando(null);
+      mostrarNotificacion(
+        tipoEquipoEditando ? "Tipo de equipo editado correctamente." : "Tipo de equipo agregado correctamente.",
+        "exito"
+      );
     } catch (err: unknown) {
       const desc =
         err instanceof Error ? err.message : "Error al guardar tipo de equipo.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setEstaGuardando(false);
     }
@@ -139,10 +145,11 @@ export const VistaTipoEquipo: React.FC = () => {
       setListaTiposEquipo((previos) =>
         previos.filter((item) => item.id !== tipoEquipoAEliminar.id),
       );
+      mostrarNotificacion("Tipo de equipo eliminado correctamente.", "exito");
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : "Error al eliminar.";
       console.error(desc);
-      alert(desc);
+      mostrarNotificacion(desc, "error");
     } finally {
       setTipoEquipoAEliminar(null);
     }
