@@ -13,6 +13,7 @@ export interface Usuario {
   correo: string;
   telefono: string;
   cuitEmpresa?: number;
+  estaDisponible?: boolean;
 }
 
 // Modelo principal de datos de una Especialidad para la capa de presentación

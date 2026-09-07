@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { X } from "lucide-react";
 import {
   BarraLateral,
   TipoSeccionBarraLateral,
@@ -336,7 +335,6 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
             className={`${estilos.contenedorVigencia} ${estaVigente ? estilos.textoVigente : estilos.textoVencido}`}
           >
             {fila.fechaVencGarantia}
-            {estaVigente ? [] : <X size={16} />}
           </span>
         );
       },

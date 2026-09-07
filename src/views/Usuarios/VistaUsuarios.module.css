@@ -55,3 +55,7 @@
 .campoNombre {
   flex: 1;
 }
+
+.textoNoDisponible {
+  color: #bb5f5fff;
+}

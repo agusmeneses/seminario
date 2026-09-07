@@ -1,50 +1,60 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { UserX } from 'lucide-react';
-import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
-import { SeccionCabecera } from '../../components/SeccionCabecera';
-import { TarjetasMetricas } from '../../components/TarjetasMetricas';
-import { BarraFiltros } from '../../components/BarraFiltros';
-import { Tabla, ColumnaTabla } from '../../components/Tabla';
-import { FormularioUsuario } from './FormularioUsuario';
-import { ModalConfirmacion } from '../../components/ModalConfirmacion';
-import { supabaseCliente } from '../../lib/supabaseCliente';
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { UserX } from "lucide-react";
+import {
+  BarraLateral,
+  TipoSeccionBarraLateral,
+} from "../../components/BarraLateral";
+import { SeccionCabecera } from "../../components/SeccionCabecera";
+import { TarjetasMetricas } from "../../components/TarjetasMetricas";
+import { BarraFiltros } from "../../components/BarraFiltros";
+import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { FormularioUsuario } from "./FormularioUsuario";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { supabaseCliente } from "../../lib/supabaseCliente";
 import {
   AdminTabla,
   TecnicoTabla,
   UsuarioAutorizadoTabla,
   EmpresaTabla,
-} from '../../types/database';
+} from "../../types/database";
 import {
   Usuario,
   RolUsuario,
   TipoFiltroRol,
   FormularioNuevoUsuario,
-} from '../../types/usuario';
-import estilos from './VistaUsuarios.module.css';
+} from "../../types/usuario";
+import estilos from "./VistaUsuarios.module.css";
 
 const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
 
 interface PropiedadesVistaUsuarios {
-  alCambiarSeccionGlobal?: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
+  alCambiarSeccionGlobal?: (
+    seccionSeleccionada: TipoSeccionBarraLateral,
+  ) => void;
 }
 
 export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
   alCambiarSeccionGlobal,
 }) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('usuarios');
+  const [seccionActiva, setSeccionActiva] =
+    useState<TipoSeccionBarraLateral>("usuarios");
   const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
-  const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(CUIT_EMPRESA_POR_DEFECTO);
+  const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(
+    CUIT_EMPRESA_POR_DEFECTO,
+  );
 
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>('Administrador');
+  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+  const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>("Administrador");
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
-  const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(null);
+  const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(
+    null,
+  );
 
   const cargarUsuariosDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -57,18 +67,25 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
         respuestaAutorizados,
         respuestaEmpresas,
       ] = await Promise.all([
-        supabaseCliente.from('Admin').select('*'),
-        supabaseCliente.from('Tecnico').select('*'),
-        supabaseCliente.from('Usuario_Autorizado').select('*'),
-        supabaseCliente.from('Empresa').select('*').limit(1),
+        supabaseCliente.from("Admin").select("*"),
+        supabaseCliente.from("Tecnico").select("*"),
+        supabaseCliente.from("Usuario_Autorizado").select("*"),
+        supabaseCliente.from("Empresa").select("*").limit(1),
       ]);
 
-      if (respuestaAdministradores.error) throw new Error(respuestaAdministradores.error.message);
-      if (respuestaTecnicos.error) throw new Error(respuestaTecnicos.error.message);
-      if (respuestaAutorizados.error) throw new Error(respuestaAutorizados.error.message);
+      if (respuestaAdministradores.error)
+        throw new Error(respuestaAdministradores.error.message);
+      if (respuestaTecnicos.error)
+        throw new Error(respuestaTecnicos.error.message);
+      if (respuestaAutorizados.error)
+        throw new Error(respuestaAutorizados.error.message);
 
-      const listaEmpresasObtenidas = (respuestaEmpresas.data as EmpresaTabla[]) || [];
-      if (listaEmpresasObtenidas.length > 0 && listaEmpresasObtenidas[0].EMP_CUIT) {
+      const listaEmpresasObtenidas =
+        (respuestaEmpresas.data as EmpresaTabla[]) || [];
+      if (
+        listaEmpresasObtenidas.length > 0 &&
+        listaEmpresasObtenidas[0].EMP_CUIT
+      ) {
         setCuitEmpresaActual(listaEmpresasObtenidas[0].EMP_CUIT);
       }
 
@@ -78,9 +95,9 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
         id: `admin-${registro.ADM_LEG}-${registro.EMP_CUIT}`,
         legajo: String(registro.ADM_LEG),
         nombre: registro.ADM_nya,
-        tipo: 'Administrador' as RolUsuario,
+        tipo: "Administrador" as RolUsuario,
         correo: registro.ADM_correo,
-        telefono: registro.ADM_telefono || 'Sin teléfono',
+        telefono: registro.ADM_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
       }));
 
@@ -90,10 +107,11 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
         id: `tecnico-${registro.TEC_LEG}-${registro.EMP_CUIT}`,
         legajo: String(registro.TEC_LEG),
         nombre: registro.TEC_nya,
-        tipo: 'Técnico' as RolUsuario,
+        tipo: "Técnico" as RolUsuario,
         correo: registro.TEC_correo,
-        telefono: registro.TEC_telefono || 'Sin teléfono',
+        telefono: registro.TEC_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
+        estaDisponible: registro.TEC_estaDisponible,
       }));
 
       const autorizadosMapeados: Usuario[] = (
@@ -102,9 +120,9 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
         id: `autorizado-${registro.USRAUT_LEG}-${registro.EMP_CUIT}`,
         legajo: String(registro.USRAUT_LEG),
         nombre: registro.USRAUT_nya,
-        tipo: 'Usuario autorizado' as RolUsuario,
+        tipo: "Usuario autorizado" as RolUsuario,
         correo: registro.USRAUT_correo,
-        telefono: registro.USRAUT_telefono || 'Sin teléfono',
+        telefono: registro.USRAUT_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
       }));
 
@@ -116,8 +134,11 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
 
       setListaUsuarios(todosLosUsuarios);
     } catch (errorCapturado: unknown) {
-      const desc = errorCapturado instanceof Error ? errorCapturado.message : 'Error inesperado';
-      console.error('Error:', desc);
+      const desc =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : "Error inesperado";
+      console.error("Error:", desc);
       setMensajeError(desc);
     } finally {
       setEstaCargando(false);
@@ -129,15 +150,27 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
   }, [cargarUsuariosDesdeSupabase]);
 
   const metricasArray = useMemo(() => {
-    const administradores = listaUsuarios.filter((u) => u.tipo === 'Administrador').length;
-    const tecnicos = listaUsuarios.filter((u) => u.tipo === 'Técnico').length;
-    const autorizados = listaUsuarios.filter((u) => u.tipo === 'Usuario autorizado').length;
+    const administradores = listaUsuarios.filter(
+      (u) => u.tipo === "Administrador",
+    ).length;
+    const tecnicos = listaUsuarios.filter((u) => u.tipo === "Técnico").length;
+    const autorizados = listaUsuarios.filter(
+      (u) => u.tipo === "Usuario autorizado",
+    ).length;
 
     return [
-      { id: 'totales', valor: listaUsuarios.length, titulo: 'Usuarios totales' },
-      { id: 'administradores', valor: administradores, titulo: 'Administradores' },
-      { id: 'tecnicos', valor: tecnicos, titulo: 'Técnicos' },
-      { id: 'autorizados', valor: autorizados, titulo: 'Usuarios autorizados' },
+      {
+        id: "totales",
+        valor: listaUsuarios.length,
+        titulo: "Usuarios totales",
+      },
+      {
+        id: "administradores",
+        valor: administradores,
+        titulo: "Administradores",
+      },
+      { id: "tecnicos", valor: tecnicos, titulo: "Técnicos" },
+      { id: "autorizados", valor: autorizados, titulo: "Usuarios autorizados" },
     ];
   }, [listaUsuarios]);
 
@@ -146,7 +179,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
       const coincideRol = usuarioActual.tipo === filtroRol;
       const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
       const coincideBusqueda =
-        busquedaNormalizada === '' ||
+        busquedaNormalizada === "" ||
         usuarioActual.nombre.toLowerCase().includes(busquedaNormalizada) ||
         usuarioActual.correo.toLowerCase().includes(busquedaNormalizada) ||
         usuarioActual.legajo.toLowerCase().includes(busquedaNormalizada) ||
@@ -168,46 +201,141 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
         if (usuarioEditando.tipo !== datos.tipo) {
           // Cambió de rol: borrar del anterior e insertar en el nuevo
           const respBorrado =
-            usuarioEditando.tipo === 'Administrador'
-              ? await supabaseCliente.from('Admin').delete().eq('ADM_LEG', legajoOriginalNum)
-              : usuarioEditando.tipo === 'Técnico'
-                ? await supabaseCliente.from('Tecnico').delete().eq('TEC_LEG', legajoOriginalNum)
-                : await supabaseCliente.from('Usuario_Autorizado').delete().eq('USRAUT_LEG', legajoOriginalNum);
+            usuarioEditando.tipo === "Administrador"
+              ? await supabaseCliente
+                  .from("Admin")
+                  .delete()
+                  .eq("ADM_LEG", legajoOriginalNum)
+              : usuarioEditando.tipo === "Técnico"
+                ? await supabaseCliente
+                    .from("Tecnico")
+                    .delete()
+                    .eq("TEC_LEG", legajoOriginalNum)
+                : await supabaseCliente
+                    .from("Usuario_Autorizado")
+                    .delete()
+                    .eq("USRAUT_LEG", legajoOriginalNum);
           if (respBorrado.error) throw new Error(respBorrado.error.message);
 
-          if (datos.tipo === 'Administrador') {
-            const resp = await supabaseCliente.from('Admin').insert([{ ADM_LEG: legajoNumerico, EMP_CUIT: cuitDestino, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }]);
+          if (datos.tipo === "Administrador") {
+            const resp = await supabaseCliente
+              .from("Admin")
+              .insert([
+                {
+                  ADM_LEG: legajoNumerico,
+                  EMP_CUIT: cuitDestino,
+                  ADM_nya: datos.nombre,
+                  ADM_correo: datos.correo,
+                  ADM_telefono: datos.telefono || null,
+                },
+              ]);
             if (resp.error) throw new Error(resp.error.message);
-          } else if (datos.tipo === 'Técnico') {
-            const resp = await supabaseCliente.from('Tecnico').insert([{ TEC_LEG: legajoNumerico, EMP_CUIT: cuitDestino, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null, TEC_estaDisponible: true }]);
+          } else if (datos.tipo === "Técnico") {
+            const resp = await supabaseCliente
+              .from("Tecnico")
+              .insert([
+                {
+                  TEC_LEG: legajoNumerico,
+                  EMP_CUIT: cuitDestino,
+                  TEC_nya: datos.nombre,
+                  TEC_correo: datos.correo,
+                  TEC_telefono: datos.telefono || null,
+                  TEC_estaDisponible: true,
+                },
+              ]);
             if (resp.error) throw new Error(resp.error.message);
           } else {
-            const resp = await supabaseCliente.from('Usuario_Autorizado').insert([{ USRAUT_LEG: legajoNumerico, EMP_CUIT: cuitDestino, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }]);
+            const resp = await supabaseCliente
+              .from("Usuario_Autorizado")
+              .insert([
+                {
+                  USRAUT_LEG: legajoNumerico,
+                  EMP_CUIT: cuitDestino,
+                  USRAUT_nya: datos.nombre,
+                  USRAUT_correo: datos.correo,
+                  USRAUT_telefono: datos.telefono || null,
+                },
+              ]);
             if (resp.error) throw new Error(resp.error.message);
           }
         } else {
           // Mismo rol: UPDATE
-          if (datos.tipo === 'Administrador') {
-            const resp = await supabaseCliente.from('Admin').update({ ADM_LEG: legajoNumerico, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }).eq('ADM_LEG', legajoOriginalNum);
+          if (datos.tipo === "Administrador") {
+            const resp = await supabaseCliente
+              .from("Admin")
+              .update({
+                ADM_LEG: legajoNumerico,
+                ADM_nya: datos.nombre,
+                ADM_correo: datos.correo,
+                ADM_telefono: datos.telefono || null,
+              })
+              .eq("ADM_LEG", legajoOriginalNum);
             if (resp.error) throw new Error(resp.error.message);
-          } else if (datos.tipo === 'Técnico') {
-            const resp = await supabaseCliente.from('Tecnico').update({ TEC_LEG: legajoNumerico, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null }).eq('TEC_LEG', legajoOriginalNum);
+          } else if (datos.tipo === "Técnico") {
+            const resp = await supabaseCliente
+              .from("Tecnico")
+              .update({
+                TEC_LEG: legajoNumerico,
+                TEC_nya: datos.nombre,
+                TEC_correo: datos.correo,
+                TEC_telefono: datos.telefono || null,
+              })
+              .eq("TEC_LEG", legajoOriginalNum);
             if (resp.error) throw new Error(resp.error.message);
           } else {
-            const resp = await supabaseCliente.from('Usuario_Autorizado').update({ USRAUT_LEG: legajoNumerico, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }).eq('USRAUT_LEG', legajoOriginalNum);
+            const resp = await supabaseCliente
+              .from("Usuario_Autorizado")
+              .update({
+                USRAUT_LEG: legajoNumerico,
+                USRAUT_nya: datos.nombre,
+                USRAUT_correo: datos.correo,
+                USRAUT_telefono: datos.telefono || null,
+              })
+              .eq("USRAUT_LEG", legajoOriginalNum);
             if (resp.error) throw new Error(resp.error.message);
           }
         }
       } else {
         // CREACIÓN
-        if (datos.tipo === 'Administrador') {
-          const resp = await supabaseCliente.from('Admin').insert([{ ADM_LEG: legajoNumerico, EMP_CUIT: cuitDestino, ADM_nya: datos.nombre, ADM_correo: datos.correo, ADM_telefono: datos.telefono || null }]);
+        if (datos.tipo === "Administrador") {
+          const resp = await supabaseCliente
+            .from("Admin")
+            .insert([
+              {
+                ADM_LEG: legajoNumerico,
+                EMP_CUIT: cuitDestino,
+                ADM_nya: datos.nombre,
+                ADM_correo: datos.correo,
+                ADM_telefono: datos.telefono || null,
+              },
+            ]);
           if (resp.error) throw new Error(resp.error.message);
-        } else if (datos.tipo === 'Técnico') {
-          const resp = await supabaseCliente.from('Tecnico').insert([{ TEC_LEG: legajoNumerico, EMP_CUIT: cuitDestino, TEC_nya: datos.nombre, TEC_correo: datos.correo, TEC_telefono: datos.telefono || null, TEC_estaDisponible: true }]);
+        } else if (datos.tipo === "Técnico") {
+          const resp = await supabaseCliente
+            .from("Tecnico")
+            .insert([
+              {
+                TEC_LEG: legajoNumerico,
+                EMP_CUIT: cuitDestino,
+                TEC_nya: datos.nombre,
+                TEC_correo: datos.correo,
+                TEC_telefono: datos.telefono || null,
+                TEC_estaDisponible: true,
+              },
+            ]);
           if (resp.error) throw new Error(resp.error.message);
         } else {
-          const resp = await supabaseCliente.from('Usuario_Autorizado').insert([{ USRAUT_LEG: legajoNumerico, EMP_CUIT: cuitDestino, USRAUT_nya: datos.nombre, USRAUT_correo: datos.correo, USRAUT_telefono: datos.telefono || null }]);
+          const resp = await supabaseCliente
+            .from("Usuario_Autorizado")
+            .insert([
+              {
+                USRAUT_LEG: legajoNumerico,
+                EMP_CUIT: cuitDestino,
+                USRAUT_nya: datos.nombre,
+                USRAUT_correo: datos.correo,
+                USRAUT_telefono: datos.telefono || null,
+              },
+            ]);
           if (resp.error) throw new Error(resp.error.message);
         }
       }
@@ -216,7 +344,10 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
       setModalAbierto(false);
       setUsuarioEditando(null);
     } catch (errorCapturado: unknown) {
-      const desc = errorCapturado instanceof Error ? errorCapturado.message : 'Error al guardar.';
+      const desc =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : "Error al guardar.";
       console.error(desc);
       alert(desc);
     } finally {
@@ -234,15 +365,26 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
     try {
       const legajoNumerico = Number(usuarioAEliminar.legajo);
       const resp =
-        usuarioAEliminar.tipo === 'Administrador'
-          ? await supabaseCliente.from('Admin').delete().eq('ADM_LEG', legajoNumerico)
-          : usuarioAEliminar.tipo === 'Técnico'
-            ? await supabaseCliente.from('Tecnico').delete().eq('TEC_LEG', legajoNumerico)
-            : await supabaseCliente.from('Usuario_Autorizado').delete().eq('USRAUT_LEG', legajoNumerico);
+        usuarioAEliminar.tipo === "Administrador"
+          ? await supabaseCliente
+              .from("Admin")
+              .delete()
+              .eq("ADM_LEG", legajoNumerico)
+          : usuarioAEliminar.tipo === "Técnico"
+            ? await supabaseCliente
+                .from("Tecnico")
+                .delete()
+                .eq("TEC_LEG", legajoNumerico)
+            : await supabaseCliente
+                .from("Usuario_Autorizado")
+                .delete()
+                .eq("USRAUT_LEG", legajoNumerico);
       if (resp.error) throw new Error(resp.error.message);
-      setListaUsuarios((previos) => previos.filter((u) => u.id !== usuarioAEliminar.id));
+      setListaUsuarios((previos) =>
+        previos.filter((u) => u.id !== usuarioAEliminar.id),
+      );
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error al eliminar.';
+      const desc = err instanceof Error ? err.message : "Error al eliminar.";
       console.error(desc);
       alert(desc);
     } finally {
@@ -261,23 +403,52 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
   };
 
   const columnas: ColumnaTabla<Usuario>[] = [
-    { clave: 'legajo', titulo: 'Legajo' },
-    { clave: 'nombre', titulo: 'Nombre y apellido', claseCelda: estilos.celdaNombre },
-    { clave: 'tipo', titulo: 'Tipo de usuario' },
-    { clave: 'correo', titulo: 'Correo electrónico', claseCelda: estilos.celdaCorreo },
-    { clave: 'telefono', titulo: 'Teléfono' },
+    { clave: "legajo", titulo: "Legajo" },
+    {
+      clave: "nombre",
+      titulo: "Nombre y apellido",
+      claseCelda: estilos.celdaNombre,
+    },
+    { clave: "tipo", titulo: "Tipo de usuario" },
+    {
+      clave: "correo",
+      titulo: "Correo electrónico",
+      claseCelda: estilos.celdaCorreo,
+    },
+    { clave: "telefono", titulo: "Teléfono" },
   ];
 
-  const datosFormularioIniciales: Partial<FormularioNuevoUsuario> | undefined = usuarioEditando
-    ? {
-        nombre: usuarioEditando.nombre,
-        correo: usuarioEditando.correo,
-        legajo: usuarioEditando.legajo,
-        telefono: usuarioEditando.telefono !== 'Sin teléfono' ? usuarioEditando.telefono : '',
-        tipo: usuarioEditando.tipo,
-        // especialidadId se buscaría si fuera necesario, pero la estructura simplificada lo ignora por ahora
-      }
-    : undefined;
+  if (filtroRol === "Técnico") {
+    columnas.push({
+      clave: "estaDisponible",
+      titulo: "Disponible",
+      renderizar: (fila) => {
+        const texto = fila.estaDisponible ? "Disponible" : "No disponible";
+        return (
+          <span
+            className={fila.estaDisponible ? "" : estilos.textoNoDisponible}
+          >
+            {texto}
+          </span>
+        );
+      },
+    });
+  }
+
+  const datosFormularioIniciales: Partial<FormularioNuevoUsuario> | undefined =
+    usuarioEditando
+      ? {
+          nombre: usuarioEditando.nombre,
+          correo: usuarioEditando.correo,
+          legajo: usuarioEditando.legajo,
+          telefono:
+            usuarioEditando.telefono !== "Sin teléfono"
+              ? usuarioEditando.telefono
+              : "",
+          tipo: usuarioEditando.tipo,
+          // especialidadId se buscaría si fuera necesario, pero la estructura simplificada lo ignora por ahora
+        }
+      : undefined;
 
   return (
     <div className={estilos.contenedorPrincipal}>
@@ -290,16 +461,16 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
       />
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera
-            titulo="Usuarios"
-          />
+          <SeccionCabecera titulo="Usuarios" />
           <TarjetasMetricas metricas={metricasArray} />
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             filtroActivo={filtroRol}
-            opcionesFiltro={['Administrador', 'Técnico', 'Usuario autorizado']}
-            alCambiarFiltro={(nuevoRol) => setFiltroRol(nuevoRol as TipoFiltroRol)}
+            opcionesFiltro={["Administrador", "Técnico", "Usuario autorizado"]}
+            alCambiarFiltro={(nuevoRol) =>
+              setFiltroRol(nuevoRol as TipoFiltroRol)
+            }
             placeholderBusqueda="Buscar usuarios..."
             alHacerClicAgregar={abrirModalCrear}
           />
