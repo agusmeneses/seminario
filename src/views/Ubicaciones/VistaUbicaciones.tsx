@@ -172,7 +172,7 @@ export const VistaUbicaciones: React.FC = () => {
   };
 
   const columnas: ColumnaTabla<Ubicacion>[] = [
-    { clave: 'id', titulo: 'ID' },
+    { clave: 'id', titulo: 'ID', ancho: "60px" },
     { 
       clave: 'idEdificio', 
       titulo: 'Edificio',

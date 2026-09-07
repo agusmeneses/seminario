@@ -86,6 +86,28 @@ export const VistaUsuarios: React.FC = () => {
         cuitEmpresa: registro.EMP_CUIT,
       }));
 
+      const respuestaEspecialidadesTecnicos = await supabaseCliente
+        .from("Especialidades_Tecnicos")
+        .select(`
+          TEC_LEG,
+          Especialidad ( ESP_nombre )
+        `)
+        .eq("ESPTEC_activo", true);
+
+      const especialidadesPorTecnico: Record<number, string[]> = {};
+      if (respuestaEspecialidadesTecnicos.data) {
+        respuestaEspecialidadesTecnicos.data.forEach((registro: any) => {
+          const legajo = registro.TEC_LEG;
+          const nombreEspecialidad = registro.Especialidad?.ESP_nombre;
+          if (nombreEspecialidad) {
+            if (!especialidadesPorTecnico[legajo]) {
+              especialidadesPorTecnico[legajo] = [];
+            }
+            especialidadesPorTecnico[legajo].push(nombreEspecialidad);
+          }
+        });
+      }
+
       const tecnicosMapeados: Usuario[] = (
         (respuestaTecnicos.data as TecnicoTabla[]) || []
       ).map((registro) => ({
@@ -97,6 +119,7 @@ export const VistaUsuarios: React.FC = () => {
         telefono: registro.TEC_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
         estaDisponible: registro.TEC_estaDisponible,
+        especialidades: especialidadesPorTecnico[registro.TEC_LEG] || [],
       }));
 
       const autorizadosMapeados: Usuario[] = (
@@ -329,13 +352,12 @@ export const VistaUsuarios: React.FC = () => {
   };
 
   const columnas: ColumnaTabla<Usuario>[] = [
-    { clave: "legajo", titulo: "Legajo" },
+    { clave: "legajo", titulo: "Legajo", ancho: "80px" },
     {
       clave: "nombre",
       titulo: "Nombre y apellido",
       claseCelda: estilos.celdaNombre,
     },
-    { clave: "tipo", titulo: "Tipo de usuario" },
     {
       clave: "correo",
       titulo: "Correo electrónico",
@@ -345,20 +367,27 @@ export const VistaUsuarios: React.FC = () => {
   ];
 
   if (filtroRol === "Técnico") {
-    columnas.push({
-      clave: "estaDisponible",
-      titulo: "Disponible",
-      renderizar: (fila) => {
-        const texto = fila.estaDisponible ? "Disponible" : "No disponible";
-        return (
-          <span
-            className={fila.estaDisponible ? "" : estilos.textoNoDisponible}
-          >
-            {texto}
-          </span>
-        );
+    columnas.push(
+      {
+        clave: "especialidades",
+        titulo: "Especialidad",
+        renderizar: (fila) => fila.especialidades?.join(", ") || "Sin especialidad",
       },
-    });
+      {
+        clave: "estaDisponible",
+        titulo: "Disponible",
+        renderizar: (fila) => {
+          const texto = fila.estaDisponible ? "Disponible" : "No disponible";
+          return (
+            <span
+              className={fila.estaDisponible ? "" : estilos.textoNoDisponible}
+            >
+              {texto}
+            </span>
+          );
+        },
+      }
+    );
   } else if (filtroRol === "Usuario autorizado") {
     columnas.push({
       clave: "tickets",

@@ -1,4 +1,4 @@
-﻿.contenedorPrincipal {
+.contenedorPrincipal {
   --color-fondo-vista: var(--color-fondo-principal, #040f10);
   display: flex;
   min-height: 100vh;
@@ -12,7 +12,7 @@
   flex-direction: column;
   min-width: 0;
   overflow-y: auto;
-  padding: var(--espacio-xl, 24px) var(--espacio-2xl, 32px);
+  padding: var(--espacio-xl, 24px) var(--espacio-4xl, 32px);
   box-sizing: border-box;
 }
 
@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-lg, 16px);
-  max-width: 1200px;
+  max-width: 100%;
   width: 100%;
   margin: 0 auto;
 }

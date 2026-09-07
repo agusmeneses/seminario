@@ -181,7 +181,7 @@ export const VistaProveedores: React.FC = () => {
   };
 
   const columnas: ColumnaTabla<Proveedor>[] = [
-    { clave: "cuit", titulo: "CUIT" },
+    { clave: "cuit", titulo: "CUIT", ancho: "100px" },
     { clave: "nombre", titulo: "Empresa" },
     { clave: "correo", titulo: "Correo electrónico" },
     { clave: "telefono", titulo: "Teléfono" },

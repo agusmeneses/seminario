@@ -174,7 +174,7 @@ export const VistaEdificios: React.FC = () => {
   };
 
   const columnasEdificios: ColumnaTabla<Edificio>[] = [
-    { clave: "id", titulo: "ID" },
+    { clave: "id", titulo: "ID", ancho: "60px" },
     { clave: "nombre", titulo: "Nombre" },
     { clave: "direccion", titulo: "Dirección" },
   ];

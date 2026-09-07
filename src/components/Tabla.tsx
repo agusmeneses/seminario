@@ -8,6 +8,7 @@ export interface ColumnaTabla<T> {
   clave: string;
   titulo: string;
   claseCelda?: string;
+  ancho?: string;
   renderizar?: (fila: T, valor: unknown) => React.ReactNode;
 }
 
@@ -74,6 +75,7 @@ export function Tabla<T>({
                     key={columna.clave}
                     scope="col"
                     className={`${estilos.celdaCabecera} ${columna.claseCelda || ''}`}
+                    style={columna.ancho ? { width: columna.ancho } : undefined}
                   >
                     {columna.titulo}
                   </th>

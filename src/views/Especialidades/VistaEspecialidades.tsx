@@ -48,13 +48,29 @@ export const VistaEspecialidades: React.FC = () => {
         throw new Error(respuestaEspecialidades.error.message);
       }
 
+      const respuestaTecnicos = await supabaseCliente
+        .from("Especialidades_Tecnicos")
+        .select("ESP_ID")
+        .eq("ESPTEC_activo", true);
+
+      if (respuestaTecnicos.error) {
+        throw new Error(respuestaTecnicos.error.message);
+      }
+
+      // Count the number of technicians per specialty
+      const recuentoTecnicos: Record<string, number> = {};
+      (respuestaTecnicos.data as { ESP_ID: number }[]).forEach((tec) => {
+        const id = String(tec.ESP_ID);
+        recuentoTecnicos[id] = (recuentoTecnicos[id] || 0) + 1;
+      });
+
       const especialidadesMapeadas: Especialidad[] = (
         respuestaEspecialidades.data as EspecialidadTabla[]
       ).map((reg) => ({
         id: String(reg.ESP_ID),
         nombre: reg.ESP_nombre || "Sin nombre",
         descripcion: reg.ESP_descripcion || "Sin descripción",
-
+        cantidadTecnicos: recuentoTecnicos[String(reg.ESP_ID)] || 0,
       }));
 
       setListaEspecialidades(especialidadesMapeadas);
@@ -170,7 +186,7 @@ export const VistaEspecialidades: React.FC = () => {
   };
 
   const columnas: ColumnaTabla<Especialidad>[] = [
-    { clave: "id", titulo: "ID" },
+    { clave: "id", titulo: "ID", ancho: "60px" },
     { clave: "nombre", titulo: "Nombre" },
     {
       clave: "descripcion",
@@ -178,13 +194,15 @@ export const VistaEspecialidades: React.FC = () => {
       claseCelda: estilos.columnaDescripcion,
     },
     {
-      clave: "tecnicos",
+      clave: "cantidadTecnicos",
       titulo: "Técnicos",
-      renderizar: () => 0,
+      ancho: "80px",
+      renderizar: (fila) => fila.cantidadTecnicos || 0,
     },
     {
       clave: "empresaExterna",
       titulo: "Empresa Externa",
+      ancho: "130px",
       renderizar: () => 0,
     },
   ];

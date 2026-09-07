@@ -85,6 +85,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
           const { data, error } = await supabaseCliente
             .from("Especialidad")
             .select("ESP_ID, ESP_nombre, ESP_descripcion")
+            .eq("ESP_activo", true)
             .order("ESP_nombre", { ascending: true });
 
           if (!error && data) {
@@ -423,7 +424,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
             >
               <Wrench size={14} className={estilos.iconoInputPersonalizado} />
               <span
-                className={`${estilos.textoSelectPersonalizado} ${!datosFormulario.especialidadId ? estilos.textoPlaceholder : ""}`}
+                className={`${estilos.textoSelectPersonalizado} ${!datosFormulario.especialidadId ? estilos.textoPlaceholderClaro : ""}`}
               >
                 {cargandoEspecialidades
                   ? "Cargando..."

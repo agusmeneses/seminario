@@ -186,12 +186,13 @@ export const VistaTipoEquipo: React.FC = () => {
   };
 
   const columnas: ColumnaTabla<TipoEquipo>[] = [
-    { clave: "id", titulo: "ID" },
+    { clave: "id", titulo: "ID", ancho: "60px" },
     { clave: "nombre", titulo: "Nombre" },
     { clave: "descripcion", titulo: "Descripción" },
     { 
       clave: "cantidadEquipos", 
       titulo: "Equipos",
+      ancho: "80px",
       renderizar: (fila) => fila.cantidadEquipos || 0 
     },
   ];

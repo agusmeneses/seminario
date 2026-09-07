@@ -14,6 +14,7 @@ export interface Usuario {
   telefono: string;
   cuitEmpresa?: number;
   estaDisponible?: boolean;
+  especialidades?: string[];
 }
 
 // Modelo principal de datos de una Especialidad para la capa de presentación
@@ -21,7 +22,7 @@ export interface Especialidad {
   id: string;
   nombre: string;
   descripcion: string;
-
+  cantidadTecnicos?: number;
 }
 
 // Estructura para el formulario de creación de usuario

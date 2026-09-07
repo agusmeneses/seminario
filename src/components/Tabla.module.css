@@ -24,6 +24,7 @@
   border-spacing: 0;
   text-align: center;
   font-size: 12px;
+  table-layout: fixed;
 }
 
 /* Cabecera */
@@ -46,6 +47,8 @@
   text-align: center;
   vertical-align: middle;
   background-color: rgba(26, 76, 78, 0.65);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .celdaCabecera:last-child {
@@ -84,6 +87,8 @@
   font-variant-numeric: tabular-nums;
   vertical-align: middle;
   text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .celdaDato:last-child {

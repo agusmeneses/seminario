@@ -385,63 +385,6 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         </div>
       </div>
 
-      <div className={estilos.field}>
-        <p className={estilos.label}>
-          <span className={estilos.labelText}>Ubicación </span>
-          <span className={estilos.required}>*</span>
-        </p>
-        <div
-          className={estilos.contenedorSelectPersonalizado}
-          ref={refSelectUbiId}
-        >
-          <button
-            type="button"
-            className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.ubiId ? estilos.inputConError : ""}`}
-            onClick={() =>
-              setMenuAbierto(menuAbierto === "ubiId" ? null : "ubiId")
-            }
-            disabled={estaGuardando}
-          >
-            <MapPin size={14} className={estilos.iconoInputPersonalizado} />
-            <span
-              className={`${estilos.textoSelectPersonalizado} ${!datosFormulario.ubiId ? `${estilos.textoPlaceholder} ${estilos.textoPlaceholderClaro}` : ""}`}
-            >
-              {ubicaciones.find((u) => String(u.id) === datosFormulario.ubiId)
-                ? `Piso ${ubicaciones.find((u) => String(u.id) === datosFormulario.ubiId)?.piso} - Oficina ${ubicaciones.find((u) => String(u.id) === datosFormulario.ubiId)?.oficina}`
-                : "Seleccionar ubicación..."}
-            </span>
-            <ChevronDown
-              size={14}
-              className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "ubiId" ? estilos.dropdownIconRotado : ""}`}
-            />
-          </button>
-          {menuAbierto === "ubiId" && (
-            <div className={estilos.listaOpcionesPersonalizada}>
-              {ubicaciones.length === 0 ? (
-                <div className={estilos.opcionVacia}>
-                  No hay ubicaciones disponibles
-                </div>
-              ) : (
-                ubicaciones.map((u) => {
-                  const estaSeleccionado =
-                    String(u.id) === datosFormulario.ubiId;
-                  return (
-                    <button
-                      key={u.id}
-                      type="button"
-                      className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
-                      onClick={() => seleccionarCampo("ubiId", String(u.id))}
-                    >
-                      Piso {u.piso} - Oficina {u.oficina}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
       <div className={estilos.fieldRow}>
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
@@ -509,6 +452,63 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      <div className={estilos.field}>
+        <p className={estilos.label}>
+          <span className={estilos.labelText}>Ubicación </span>
+          <span className={estilos.required}>*</span>
+        </p>
+        <div
+          className={estilos.contenedorSelectPersonalizado}
+          ref={refSelectUbiId}
+        >
+          <button
+            type="button"
+            className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.ubiId ? estilos.inputConError : ""}`}
+            onClick={() =>
+              setMenuAbierto(menuAbierto === "ubiId" ? null : "ubiId")
+            }
+            disabled={estaGuardando}
+          >
+            <MapPin size={14} className={estilos.iconoInputPersonalizado} />
+            <span
+              className={`${estilos.textoSelectPersonalizado} ${!datosFormulario.ubiId ? `${estilos.textoPlaceholder} ${estilos.textoPlaceholderClaro}` : ""}`}
+            >
+              {ubicaciones.find((u) => String(u.id) === datosFormulario.ubiId)
+                ? `Piso ${ubicaciones.find((u) => String(u.id) === datosFormulario.ubiId)?.piso} - Oficina ${ubicaciones.find((u) => String(u.id) === datosFormulario.ubiId)?.oficina}`
+                : "Seleccionar ubicación..."}
+            </span>
+            <ChevronDown
+              size={14}
+              className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "ubiId" ? estilos.dropdownIconRotado : ""}`}
+            />
+          </button>
+          {menuAbierto === "ubiId" && (
+            <div className={estilos.listaOpcionesPersonalizada} style={{ maxHeight: '128px' }}>
+              {ubicaciones.length === 0 ? (
+                <div className={estilos.opcionVacia}>
+                  No hay ubicaciones disponibles
+                </div>
+              ) : (
+                ubicaciones.map((u) => {
+                  const estaSeleccionado =
+                    String(u.id) === datosFormulario.ubiId;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                      onClick={() => seleccionarCampo("ubiId", String(u.id))}
+                    >
+                      Piso {u.piso} - Oficina {u.oficina}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
         </div>
       </div>
     </ModalFormulario>

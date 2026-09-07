@@ -49,14 +49,17 @@ export const VistaEquipos: React.FC = () => {
         supabaseCliente
           .from("Tipo_Equipo")
           .select("*")
+          .eq("TEQ_activo", true)
           .order("TEQ_ID", { ascending: true }),
         supabaseCliente
           .from("Proveedor")
           .select("*")
+          .eq("PROV_activo", true)
           .order("PROV_nombre", { ascending: true }),
         supabaseCliente
           .from("Ubicacion")
           .select("*")
+          .eq("UBI_activo", true)
           .order("UBI_ID", { ascending: true }),
       ]);
 
@@ -278,7 +281,7 @@ export const VistaEquipos: React.FC = () => {
 
 
   const columnas: ColumnaTabla<Equipo>[] = [
-    { clave: "id", titulo: "ID" },
+    { clave: "id", titulo: "ID", ancho: "60px" },
     { clave: "nombre", titulo: "Nombre" },
     {
       clave: "modelo",
@@ -291,10 +294,9 @@ export const VistaEquipos: React.FC = () => {
       renderizar: (fila) => mapaTipos.get(fila.teqId) || `ID: ${fila.teqId}`,
     },
     {
-      clave: "ubiId",
-      titulo: "Ubicación",
-      renderizar: (fila) =>
-        mapaUbicaciones.get(fila.ubiId) || `ID: ${fila.ubiId}`,
+      clave: "marca",
+      titulo: "Marca",
+      renderizar: (fila) => fila.marca || "-",
     },
     {
       clave: "provCuit",
@@ -323,6 +325,12 @@ export const VistaEquipos: React.FC = () => {
           </span>
         );
       },
+    },
+    {
+      clave: "ubiId",
+      titulo: "Ubicación",
+      renderizar: (fila) =>
+        mapaUbicaciones.get(fila.ubiId) || `ID: ${fila.ubiId}`,
     },
   ];
 
