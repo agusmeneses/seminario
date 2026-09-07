@@ -1,9 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Tag } from "lucide-react";
-import {
-  BarraLateral,
-  TipoSeccionBarraLateral,
-} from "../../components/BarraLateral";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
@@ -14,17 +10,7 @@ import { TipoEquipoTabla } from "../../types/database";
 import { TipoEquipo, FormularioNuevoTipoEquipo } from "../../types/tipoEquipo";
 import estilos from "./VistaTipoEquipo.module.css";
 
-interface PropiedadesVistaTipoEquipo {
-  alCambiarSeccionGlobal?: (
-    seccionSeleccionada: TipoSeccionBarraLateral,
-  ) => void;
-}
-
-export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
-  alCambiarSeccionGlobal,
-}) => {
-  const [seccionActiva, setSeccionActiva] =
-    useState<TipoSeccionBarraLateral>("equipos");
+export const VistaTipoEquipo: React.FC = () => {
 
   const [listaTiposEquipo, setListaTiposEquipo] = useState<TipoEquipo[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -191,15 +177,7 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
     : undefined;
 
   return (
-    <div className={estilos.contenedorPrincipal}>
-      <BarraLateral
-        seccionActiva={seccionActiva}
-        alCambiarSeccion={(s) => {
-          setSeccionActiva(s);
-          if (alCambiarSeccionGlobal) alCambiarSeccionGlobal(s);
-        }}
-      />
-
+    <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
           <SeccionCabecera titulo="Tipos de Equipo" />
@@ -244,7 +222,7 @@ export const VistaTipoEquipo: React.FC<PropiedadesVistaTipoEquipo> = ({
         alCancelar={() => setTipoEquipoAEliminar(null)}
         variante="peligro"
       />
-    </div>
+    </>
   );
 };
 

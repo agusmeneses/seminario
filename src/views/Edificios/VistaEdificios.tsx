@@ -1,8 +1,4 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import {
-  BarraLateral,
-  TipoSeccionBarraLateral,
-} from "../../components/BarraLateral";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -13,15 +9,7 @@ import { EdificioTabla, EmpresaTabla } from "../../types/database";
 import { Edificio, FormularioNuevoEdificio } from "../../types/edificio";
 import estilos from "./VistaEdificios.module.css";
 
-interface PropiedadesVistaEdificios {
-  alCambiarSeccionGlobal: (
-    seccionSeleccionada: TipoSeccionBarraLateral,
-  ) => void;
-}
-
-export const VistaEdificios: React.FC<PropiedadesVistaEdificios> = ({
-  alCambiarSeccionGlobal,
-}) => {
+export const VistaEdificios: React.FC = () => {
   const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
   const [listaEmpresas, setListaEmpresas] = useState<EmpresaTabla[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -186,12 +174,7 @@ export const VistaEdificios: React.FC<PropiedadesVistaEdificios> = ({
     : undefined;
 
   return (
-    <div className={estilos.contenedorPrincipal}>
-      <BarraLateral
-        seccionActiva="edificios"
-        alCambiarSeccion={alCambiarSeccionGlobal}
-      />
-
+    <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
           <SeccionCabecera titulo="Edificios" />
@@ -237,6 +220,6 @@ export const VistaEdificios: React.FC<PropiedadesVistaEdificios> = ({
         textoConfirmar="Eliminar"
         variante="peligro"
       />
-    </div>
+    </>
   );
 };

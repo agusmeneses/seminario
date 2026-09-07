@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { MapPin } from 'lucide-react';
-import { BarraLateral, TipoSeccionBarraLateral } from '../../components/BarraLateral';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
@@ -12,14 +11,7 @@ import { Ubicacion, FormularioNuevaUbicacion } from '../../types/ubicacion';
 import { Edificio } from '../../types/edificio';
 import estilos from './VistaUbicaciones.module.css';
 
-interface PropiedadesVistaUbicaciones {
-  alCambiarSeccionGlobal?: (seccion: TipoSeccionBarraLateral) => void;
-}
-
-export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
-  alCambiarSeccionGlobal,
-}) => {
-  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>('ubicaciones');
+export const VistaUbicaciones: React.FC = () => {
 
   const [listaUbicaciones, setListaUbicaciones] = useState<Ubicacion[]>([]);
   const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
@@ -197,15 +189,7 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
     : undefined;
 
   return (
-    <div className={estilos.contenedorPrincipal}>
-      <BarraLateral
-        seccionActiva={seccionActiva}
-        alCambiarSeccion={(s) => {
-          setSeccionActiva(s);
-          if (alCambiarSeccionGlobal) alCambiarSeccionGlobal(s);
-        }}
-      />
-      
+    <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
           <SeccionCabecera
@@ -253,7 +237,7 @@ export const VistaUbicaciones: React.FC<PropiedadesVistaUbicaciones> = ({
         alCancelar={() => setUbicacionAEliminar(null)}
         variante="peligro"
       />
-    </div>
+    </>
   );
 };
 

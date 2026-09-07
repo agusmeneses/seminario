@@ -1,9 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { UserX } from "lucide-react";
-import {
-  BarraLateral,
-  TipoSeccionBarraLateral,
-} from "../../components/BarraLateral";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
@@ -14,15 +10,7 @@ import { ProveedorTabla, ProveedorInsercion } from "../../types/database";
 import { Proveedor, FormularioNuevoProveedor } from "../../types/proveedor";
 import estilos from "./VistaProveedores.module.css";
 
-interface PropiedadesVistaProveedores {
-  alCambiarSeccionGlobal?: (seccion: TipoSeccionBarraLateral) => void;
-}
-
-export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
-  alCambiarSeccionGlobal,
-}) => {
-  const [seccionActiva, setSeccionActiva] =
-    useState<TipoSeccionBarraLateral>("proveedores");
+export const VistaProveedores: React.FC = () => {
 
   const [listaProveedores, setListaProveedores] = useState<Proveedor[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -205,15 +193,7 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
     : undefined;
 
   return (
-    <div className={estilos.contenedorPrincipal}>
-      <BarraLateral
-        seccionActiva={seccionActiva}
-        alCambiarSeccion={(s) => {
-          setSeccionActiva(s);
-          if (alCambiarSeccionGlobal) alCambiarSeccionGlobal(s);
-        }}
-      />
-
+    <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
           <SeccionCabecera titulo="Proveedores" />
@@ -258,7 +238,7 @@ export const VistaProveedores: React.FC<PropiedadesVistaProveedores> = ({
         alCancelar={() => setProveedorAEliminar(null)}
         variante="peligro"
       />
-    </div>
+    </>
   );
 };
 

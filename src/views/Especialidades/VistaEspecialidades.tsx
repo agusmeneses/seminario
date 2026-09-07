@@ -1,9 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Tag } from "lucide-react";
-import {
-  BarraLateral,
-  TipoSeccionBarraLateral,
-} from "../../components/BarraLateral";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
@@ -16,17 +12,7 @@ import estilos from "./VistaEspecialidades.module.css";
 
 const CUIT_EMPRESA_POR_DEFECTO = 20123456789;
 
-interface PropiedadesVistaEspecialidades {
-  alCambiarSeccionGlobal?: (
-    seccionSeleccionada: TipoSeccionBarraLateral,
-  ) => void;
-}
-
-export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
-  alCambiarSeccionGlobal,
-}) => {
-  const [seccionActiva, setSeccionActiva] =
-    useState<TipoSeccionBarraLateral>("especialidades");
+export const VistaEspecialidades: React.FC = () => {
 
   const [listaEspecialidades, setListaEspecialidades] = useState<
     Especialidad[]
@@ -214,14 +200,7 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
     : undefined;
 
   return (
-    <div className={estilos.contenedorPrincipal}>
-      <BarraLateral
-        seccionActiva={seccionActiva}
-        alCambiarSeccion={(s) => {
-          setSeccionActiva(s);
-          if (alCambiarSeccionGlobal) alCambiarSeccionGlobal(s);
-        }}
-      />
+    <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
           <SeccionCabecera titulo="Especialidades" />
@@ -266,7 +245,7 @@ export const VistaEspecialidades: React.FC<PropiedadesVistaEspecialidades> = ({
         alCancelar={() => setEspecialidadAEliminar(null)}
         variante="peligro"
       />
-    </div>
+    </>
   );
 };
 

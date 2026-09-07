@@ -1,8 +1,4 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import {
-  BarraLateral,
-  TipoSeccionBarraLateral,
-} from "../../components/BarraLateral";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -21,15 +17,7 @@ import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import estilos from "./VistaEquipos.module.css";
 
-interface PropiedadesVistaEquipos {
-  alCambiarSeccionGlobal?: (seccion: TipoSeccionBarraLateral) => void;
-}
-
-export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
-  alCambiarSeccionGlobal,
-}) => {
-  const [seccionActiva, setSeccionActiva] =
-    useState<TipoSeccionBarraLateral>("equipos_gestion");
+export const VistaEquipos: React.FC = () => {
 
   const [listaEquipos, setListaEquipos] = useState<Equipo[]>([]);
   const [tiposEquipo, setTiposEquipo] = useState<TipoEquipo[]>([]);
@@ -285,12 +273,7 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
     }
   };
 
-  const manejarCambioSeccion = (seccion: TipoSeccionBarraLateral) => {
-    setSeccionActiva(seccion);
-    if (alCambiarSeccionGlobal) {
-      alCambiarSeccionGlobal(seccion);
-    }
-  };
+
 
   const columnas: ColumnaTabla<Equipo>[] = [
     { clave: "id", titulo: "ID" },
@@ -342,12 +325,7 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
   ];
 
   return (
-    <div className={estilos.contenedorPrincipal}>
-      <BarraLateral
-        seccionActiva={seccionActiva}
-        alCambiarSeccion={manejarCambioSeccion}
-      />
-
+    <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
           <SeccionCabecera titulo="Equipos" />
@@ -394,7 +372,7 @@ export const VistaEquipos: React.FC<PropiedadesVistaEquipos> = ({
         alCancelar={() => setEquipoAEliminar(null)}
         variante="peligro"
       />
-    </div>
+    </>
   );
 };
 

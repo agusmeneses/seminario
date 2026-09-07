@@ -1,9 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { UserX } from "lucide-react";
-import {
-  BarraLateral,
-  TipoSeccionBarraLateral,
-} from "../../components/BarraLateral";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { TarjetasMetricas } from "../../components/TarjetasMetricas";
 import { BarraFiltros } from "../../components/BarraFiltros";
@@ -27,17 +23,7 @@ import estilos from "./VistaUsuarios.module.css";
 
 const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
 
-interface PropiedadesVistaUsuarios {
-  alCambiarSeccionGlobal?: (
-    seccionSeleccionada: TipoSeccionBarraLateral,
-  ) => void;
-}
-
-export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
-  alCambiarSeccionGlobal,
-}) => {
-  const [seccionActiva, setSeccionActiva] =
-    useState<TipoSeccionBarraLateral>("usuarios");
+export const VistaUsuarios: React.FC = () => {
   const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
   const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(
     CUIT_EMPRESA_POR_DEFECTO,
@@ -451,14 +437,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
       : undefined;
 
   return (
-    <div className={estilos.contenedorPrincipal}>
-      <BarraLateral
-        seccionActiva={seccionActiva}
-        alCambiarSeccion={(s) => {
-          setSeccionActiva(s);
-          if (alCambiarSeccionGlobal) alCambiarSeccionGlobal(s);
-        }}
-      />
+    <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
           <SeccionCabecera titulo="Usuarios" />
@@ -507,7 +486,7 @@ export const VistaUsuarios: React.FC<PropiedadesVistaUsuarios> = ({
         alCancelar={() => setUsuarioAEliminar(null)}
         variante="peligro"
       />
-    </div>
+    </>
   );
 };
 
