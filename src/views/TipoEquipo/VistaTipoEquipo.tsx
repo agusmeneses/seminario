@@ -12,6 +12,9 @@ import { TipoEquipoTabla } from "../../types/database";
 import { TipoEquipo, FormularioNuevoTipoEquipo } from "../../types/tipoEquipo";
 import estilos from "./VistaTipoEquipo.module.css";
 
+// Límite de caracteres a partir del cual una descripción se considera extensa y muestra el botón ver más
+const LIMITE_CARACTERES_DESCRIPCION = 45;
+
 export const VistaTipoEquipo: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
 
@@ -26,6 +29,23 @@ export const VistaTipoEquipo: React.FC = () => {
 
   const [tipoEquipoEditando, setTipoEquipoEditando] =
     useState<TipoEquipo | null>(null);
+
+  // Estado para controlar qué filas tienen la descripción expandida
+  const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<
+    Set<number>
+  >(new Set());
+
+  const alternarExpansionDescripcion = useCallback((id: number) => {
+    setIdsDescripcionesExpandidas((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(id)) {
+        nuevo.delete(id);
+      } else {
+        nuevo.add(id);
+      }
+      return nuevo;
+    });
+  }, []);
 
   const cargarTiposEquipoDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -185,17 +205,93 @@ export const VistaTipoEquipo: React.FC = () => {
     setModalAbierto(true);
   };
 
-  const columnas: ColumnaTabla<TipoEquipo>[] = [
-    { clave: "id", titulo: "ID", ancho: "60px" },
-    { clave: "nombre", titulo: "Nombre" },
-    { clave: "descripcion", titulo: "Descripción" },
-    { 
-      clave: "cantidadEquipos", 
-      titulo: "Equipos",
-      ancho: "80px",
-      renderizar: (fila) => fila.cantidadEquipos || 0 
-    },
-  ];
+  const columnas: ColumnaTabla<TipoEquipo>[] = useMemo(
+    () => [
+      { clave: "id", titulo: "ID", ancho: "60px" },
+      { clave: "nombre", titulo: "Nombre" },
+      {
+        clave: "descripcion",
+        titulo: "Descripción",
+        claseCelda: estilos.columnaDescripcion,
+        renderizar: (fila) => {
+          const descripcion = fila.descripcion?.trim() || "Sin descripción";
+          if (descripcion === "Sin descripción" || descripcion === "") {
+            return (
+              <span className={estilos.descripcionVacia}>
+                {descripcion || "Sin descripción"}
+              </span>
+            );
+          }
+
+          const requiereTruncado =
+            descripcion.length > LIMITE_CARACTERES_DESCRIPCION;
+          const estaExpandido = idsDescripcionesExpandidas.has(fila.id);
+
+          if (!requiereTruncado) {
+            return (
+              <div className={estilos.contenedorColapsado}>
+                <span className={estilos.textoColapsado} title={descripcion}>
+                  {descripcion}
+                </span>
+              </div>
+            );
+          }
+
+          if (estaExpandido) {
+            return (
+              <div className={estilos.contenedorExpandido}>
+                <span className={estilos.textoExpandido}>
+                  {descripcion}{" "}
+                </span>
+                <button
+                  type="button"
+                  className={estilos.botonVerMas}
+                  onClick={(evento) => {
+                    evento.stopPropagation();
+                    alternarExpansionDescripcion(fila.id);
+                  }}
+                  aria-expanded={true}
+                  aria-label="Ver menos descripción"
+                >
+                  Ver menos
+                </button>
+              </div>
+            );
+          }
+
+          return (
+            <div className={estilos.contenedorColapsado}>
+              <span
+                className={estilos.textoColapsado}
+                title={descripcion}
+              >
+                {descripcion}
+              </span>
+              <button
+                type="button"
+                className={estilos.botonVerMas}
+                onClick={(evento) => {
+                  evento.stopPropagation();
+                  alternarExpansionDescripcion(fila.id);
+                }}
+                aria-expanded={false}
+                aria-label="Ver más descripción"
+              >
+                Ver más
+              </button>
+            </div>
+          );
+        },
+      },
+      { 
+        clave: "cantidadEquipos", 
+        titulo: "Equipos",
+        ancho: "80px",
+        renderizar: (fila) => fila.cantidadEquipos || 0 
+      },
+    ],
+    [idsDescripcionesExpandidas, alternarExpansionDescripcion]
+  );
 
   const datosFormularioIniciales:
     | Partial<FormularioNuevoTipoEquipo>
