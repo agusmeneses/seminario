@@ -136,7 +136,7 @@
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
-  color: var(--color-primario-brillante);
+  color: #65b6b0;
   cursor: pointer;
   display: inline-block;
   line-height: inherit;
@@ -145,7 +145,7 @@
 }
 
 .botonVerMas:hover {
-  color: var(--color-texto-principal);
+  color: #65b6b0;
   text-decoration: underline;
 }
 
@@ -187,4 +187,3 @@
   display: block;
   text-align: center;
 }
-
