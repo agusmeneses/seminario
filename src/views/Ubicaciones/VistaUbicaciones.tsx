@@ -149,7 +149,7 @@ export const VistaUbicaciones: React.FC = () => {
 
     if (error) throw new Error(error.message);
     if (count && count > 0) {
-      throw new Error('Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.');
+      throw new Error('Error al eliminar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.');
     }
   };
 
