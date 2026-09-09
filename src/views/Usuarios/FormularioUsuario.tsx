@@ -12,8 +12,6 @@ import { FormularioNuevoUsuario, RolUsuario, Usuario } from "../../types/usuario
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { EspecialidadTabla } from "../../types/database";
 import { ModalFormulario } from "../../components/ModalFormulario";
-import { useNotificacion } from "../../context/ContextoNotificacion";
-import { construirMensajeErrorValidacion } from "../../lib/utilsValidacion";
 import estilos from "../../components/ModalFormulario.module.css"; // Reutilizamos los estilos del ModalFormulario para los campos
 import estilosVista from "./VistaUsuarios.module.css";
 
@@ -43,7 +41,6 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   datosIniciales,
   usuariosExistentes,
 }) => {
-  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] =
     useState<FormularioNuevoUsuario>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<
@@ -181,14 +178,14 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
     const nuevosErrores: Record<string, string> = {};
 
     if (!datosFormulario.nombre.trim()) {
-      nuevosErrores.nombre = "Obligatorio.";
+      nuevosErrores.nombre = "Campo obligatorio.";
     } else if (datosFormulario.nombre.trim().length > 60) {
       nuevosErrores.nombre = "Máx 60 carac.";
     }
 
     const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!datosFormulario.correo.trim()) {
-      nuevosErrores.correo = "Obligatorio.";
+      nuevosErrores.correo = "Campo obligatorio.";
     } else if (datosFormulario.correo.trim().length > 60) {
       nuevosErrores.correo = "Máx 60 carac.";
     } else if (!regexEmail.test(datosFormulario.correo.trim())) {
@@ -196,7 +193,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
     }
 
     if (!datosFormulario.legajo.trim()) {
-      nuevosErrores.legajo = "Obligatorio.";
+      nuevosErrores.legajo = "Campo obligatorio.";
     } else if (!/^\d+$/.test(datosFormulario.legajo.trim())) {
       nuevosErrores.legajo = "Solo números.";
     }
@@ -237,19 +234,21 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
     }
 
     if (datosFormulario.tipo === "Técnico" && !datosFormulario.especialidadId) {
-      nuevosErrores.especialidadId = "Obligatoria para técnicos.";
+      nuevosErrores.especialidadId = "Campo obligatorio.";
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
-      mostrarNotificacion(
-        construirMensajeErrorValidacion(nuevosErrores, esEdicion),
-        "error",
-      );
       return;
     }
 
     await alGuardar(datosFormulario);
+  };
+
+  const renderizarErrorCampo = (campo: keyof FormularioNuevoUsuario) => {
+    const error = erroresValidacion[campo];
+    if (!error) return null;
+    return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
   };
 
   const rolesDisponibles: RolUsuario[] = [
@@ -289,6 +288,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               disabled={estaGuardando || esEdicion} // El legajo no debería cambiarse idealmente si es PK
             />
           </div>
+          {renderizarErrorCampo("legajo")}
         </div>
 
         <div className={`${estilos.halfField} ${estilosVista.campoNombre}`}>
@@ -311,6 +311,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               disabled={estaGuardando}
             />
           </div>
+          {renderizarErrorCampo("nombre")}
         </div>
       </div>
 
@@ -334,6 +335,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
             disabled={estaGuardando}
           />
         </div>
+        {renderizarErrorCampo("correo")}
       </div>
 
       <div className={estilos.fieldRow}>
@@ -357,6 +359,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               disabled={estaGuardando}
             />
           </div>
+          {renderizarErrorCampo("telefono")}
         </div>
 
         <div className={estilos.halfField}>
@@ -438,7 +441,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
                 className={`${estilos.dropdownIconPersonalizado} ${menuEspecialidadAbierto ? estilos.dropdownIconRotado : ""}`}
               />
             </button>
-            {menuEspecialidadAbierto && (
+          {menuEspecialidadAbierto && (
               <div className={estilos.listaOpcionesPersonalizada}>
                 {especialidades.map((esp) => (
                   <button
@@ -453,6 +456,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               </div>
             )}
           </div>
+          {renderizarErrorCampo("especialidadId")}
         </div>
       )}
     </ModalFormulario>

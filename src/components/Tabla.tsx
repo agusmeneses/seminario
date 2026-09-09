@@ -170,8 +170,8 @@ export function Tabla<T>({
                             <button
                               type="button"
                               className={estilos.botonEliminar}
-                              title="Eliminar"
-                              aria-label="Eliminar registro"
+                              title="Inhabilitar"
+                              aria-label="Inhabilitar registro"
                               onClick={() => alEliminar(fila)}
                             >
                               <Trash2 size={14} />

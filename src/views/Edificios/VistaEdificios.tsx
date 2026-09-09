@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { RotateCcw } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -12,6 +13,11 @@ import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import estilos from "./VistaEdificios.module.css";
 
 const CUIT_AGUS_EMPRESA = 20429945284;
+
+const formatearNombreEdificio = (edificio: Edificio): string => {
+  const nombre = edificio.nombre.trim();
+  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+};
 
 export const VistaEdificios: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -125,7 +131,37 @@ export const VistaEdificios: React.FC = () => {
       }
     }
   };
+  const restaurarEdificio = async (edificioRecuperar: Edificio) => {
+    try {
+      const { error } = await supabaseCliente
+        .from("Edificio")
+        .update({ ED_activo: true })
+        .eq("ED_ID", edificioRecuperar.id);
+
+      if (error) throw new Error(error.message);
+
+      setListaEdificios((previos) => {
+        if (previos.some((edificio) => edificio.id === edificioRecuperar.id)) {
+          return previos;
+        }
+        return [...previos, edificioRecuperar].sort((a, b) => a.id - b.id);
+      });
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreEdificio(edificioRecuperar)}" con éxito`,
+        "exito",
+      );
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error
+        ? errorCapturado.message
+        : "Error al recuperar el edificio.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
   const manejarEliminarEdificio = async (edificioAEliminar: Edificio) => {
+    const edificioCopia = { ...edificioAEliminar };
     try {
       const { count, error: errorVerificacion } = await supabaseCliente
         .from("Ubicacion")
@@ -135,7 +171,7 @@ export const VistaEdificios: React.FC = () => {
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
-        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
       }
 
       const { error } = await supabaseCliente
@@ -145,8 +181,20 @@ export const VistaEdificios: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      await cargarDatos();
-      mostrarNotificacion("Se borró el elemento con éxito", "exito");
+      setListaEdificios((previos) =>
+        previos.filter((edificio) => edificio.id !== edificioCopia.id),
+      );
+      mostrarNotificacion(
+        `Se borró "${formatearNombreEdificio(edificioCopia)}" con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarEdificio(edificioCopia),
+        },
+      );
     } catch (err: unknown) {
       if (err instanceof Error) {
         mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");

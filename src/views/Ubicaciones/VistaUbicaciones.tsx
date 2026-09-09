@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, RotateCcw } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
@@ -13,6 +13,11 @@ import { Ubicacion, FormularioNuevaUbicacion } from '../../types/ubicacion';
 import { Edificio } from '../../types/edificio';
 import { coincideBusqueda } from '../../lib/utilsBusqueda';
 import estilos from './VistaUbicaciones.module.css';
+
+const formatearNombreUbicacion = (ubicacion: Ubicacion): string => {
+  const nombre = `Piso ${ubicacion.piso} - Oficina ${ubicacion.oficina}`.trim();
+  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+};
 
 export const VistaUbicaciones: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -127,13 +132,65 @@ export const VistaUbicaciones: React.FC = () => {
     }
   };
 
-  const abrirModalEliminar = (ubicacion: Ubicacion) => {
-    setUbicacionAEliminar(ubicacion);
+  const verificarUbicacionPuedeEliminarse = async (ubicacionId: number) => {
+    const { count, error } = await supabaseCliente
+      .from('Equipo')
+      .select('EQP_ID', { count: 'exact', head: true })
+      .eq('UBI_ID', ubicacionId)
+      .eq('EQP_activo', true);
+
+    if (error) throw new Error(error.message);
+    if (count && count > 0) {
+      throw new Error('No se puede eliminar porque el elemento está relacionado a otros elementos activos.');
+    }
+  };
+
+  const abrirModalEliminar = async (ubicacion: Ubicacion) => {
+    try {
+      await verificarUbicacionPuedeEliminarse(ubicacion.id);
+      setUbicacionAEliminar(ubicacion);
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error
+        ? errorCapturado.message
+        : 'Error al eliminar la ubicación.';
+      console.error(desc);
+      mostrarNotificacion(`Error al eliminar: ${desc}`, 'error');
+    }
   };
 
   const cerrarModalEliminar = () => {
     if (estaEliminando) return;
     setUbicacionAEliminar(null);
+  };
+
+  const restaurarUbicacion = async (ubicacionRecuperar: Ubicacion) => {
+    try {
+      const { error } = await supabaseCliente
+        .from('Ubicacion')
+        .update({ UBI_activo: true })
+        .eq('UBI_ID', ubicacionRecuperar.id);
+
+      if (error) throw new Error(error.message);
+
+      setListaUbicaciones((previas) => {
+        if (previas.some((ubicacion) => ubicacion.id === ubicacionRecuperar.id)) {
+          return previas;
+        }
+
+        return [...previas, ubicacionRecuperar].sort((a, b) => a.id - b.id);
+      });
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreUbicacion(ubicacionRecuperar)}" con éxito`,
+        'exito',
+      );
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error
+        ? errorCapturado.message
+        : 'Error al recuperar la ubicación.';
+      console.error(desc);
+      mostrarNotificacion(desc, 'error');
+    }
   };
 
   const confirmarEliminarUbicacion = async () => {
@@ -142,16 +199,7 @@ export const VistaUbicaciones: React.FC = () => {
     const ubicacionCopia = { ...ubicacionAEliminar };
     setEstaEliminando(true);
     try {
-      const { count, error: errorVerificacion } = await supabaseCliente
-        .from('Equipo')
-        .select('EQP_ID', { count: 'exact', head: true })
-        .eq('UBI_ID', ubicacionCopia.id)
-        .eq('EQP_activo', true);
-
-      if (errorVerificacion) throw new Error(errorVerificacion.message);
-      if (count && count > 0) {
-        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
-      }
+      await verificarUbicacionPuedeEliminarse(ubicacionCopia.id);
 
       const { error } = await supabaseCliente
         .from('Ubicacion')
@@ -160,12 +208,24 @@ export const VistaUbicaciones: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      await cargarUbicacionesDesdeSupabase();
+      setListaUbicaciones((previas) =>
+        previas.filter((ubicacion) => ubicacion.id !== ubicacionCopia.id),
+      );
       setUbicacionAEliminar(null);
-      mostrarNotificacion("Se borró el elemento con éxito", "exito");
+      mostrarNotificacion(
+        `Se borró "${formatearNombreUbicacion(ubicacionCopia)}" con éxito`,
+        'exito',
+        {
+          textoBoton: 'Deshacer cambios',
+          varianteBoton: 'cancelar',
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarUbicacion(ubicacionCopia),
+        },
+      );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        mostrarNotificacion(err.message, "error");
+        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
       }
       setUbicacionAEliminar(null);
     } finally {

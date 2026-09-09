@@ -200,7 +200,7 @@ export const VistaProveedores: React.FC = () => {
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
         throw new Error(
-          "Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.",
+          "No se puede eliminar porque el elemento está relacionado a otros elementos activos.",
         );
       }
 
@@ -228,7 +228,7 @@ export const VistaProveedores: React.FC = () => {
       });
     } catch (errorCapturado: unknown) {
       if (errorCapturado instanceof Error) {
-        mostrarNotificacion(errorCapturado.message, "error");
+        mostrarNotificacion(`Error al eliminar: ${errorCapturado.message}`, "error");
       } else {
         mostrarNotificacion(
           "Ocurrió un error inesperado al eliminar el proveedor.",

@@ -14,8 +14,6 @@ import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import { ModalFormulario } from "../../components/ModalFormulario";
 import { SelectorFecha } from "../../components/SelectorFecha";
-import { useNotificacion } from "../../context/ContextoNotificacion";
-import { construirMensajeErrorValidacion } from "../../lib/utilsValidacion";
 import estilos from "../../components/ModalFormulario.module.css";
 
 interface PropiedadesFormularioEquipo {
@@ -56,7 +54,6 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
   ubicaciones,
   equiposExistentes,
 }) => {
-  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] =
     useState<FormularioNuevoEquipo>(estadoInicial);
   const [erroresValidacion, setErroresValidacion] = useState<
@@ -157,7 +154,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     e.preventDefault();
     const errores: Record<string, string> = {};
 
-    if (!datosFormulario.nombre.trim()) errores.nombre = "Obligatorio.";
+    if (!datosFormulario.nombre.trim()) errores.nombre = "Campo obligatorio.";
     else if (datosFormulario.nombre.trim().length > 120)
       errores.nombre = "Max 120 carac.";
     else if (
@@ -170,21 +167,21 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     )
       errores.nombre = "Ya existe ese nombre.";
 
-    if (!datosFormulario.modelo.trim()) errores.modelo = "Obligatorio.";
+    if (!datosFormulario.modelo.trim()) errores.modelo = "Campo obligatorio.";
     else if (datosFormulario.modelo.trim().length > 80)
       errores.modelo = "Max 80 carac.";
 
-    if (esEdicion && !datosFormulario.marca.trim()) {
-      errores.marca = "Obligatorio.";
+    if (!datosFormulario.marca.trim()) {
+      errores.marca = "Campo obligatorio.";
     } else if (datosFormulario.marca.trim().length > 60) {
       errores.marca = "Max 60 carac.";
     }
 
-    if (!datosFormulario.teqId) errores.teqId = "Obligatorio.";
-    if (!datosFormulario.provCuit) errores.provCuit = "Obligatorio.";
-    if (!datosFormulario.ubiId) errores.ubiId = "Obligatorio.";
+    if (!datosFormulario.teqId) errores.teqId = "Debe seleccionar un tipo de equipo.";
+    if (!datosFormulario.provCuit) errores.provCuit = "Debe seleccionar un proveedor.";
+    if (!datosFormulario.ubiId) errores.ubiId = "Debe seleccionar una ubicación.";
     if (!datosFormulario.fechaCompra) {
-      errores.fechaCompra = "Obligatorio.";
+      errores.fechaCompra = "Campo obligatorio.";
     } else {
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
@@ -196,11 +193,16 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
 
     if (Object.keys(errores).length > 0) {
       setErroresValidacion(errores);
-      mostrarNotificacion(construirMensajeErrorValidacion(errores, esEdicion), "error");
       return;
     }
 
     await alGuardar(datosFormulario);
+  };
+
+  const renderizarErrorCampo = (campo: keyof FormularioNuevoEquipo) => {
+    const error = erroresValidacion[campo];
+    if (!error) return null;
+    return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
   };
 
   return (
@@ -232,6 +234,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             disabled={estaGuardando}
           />
         </div>
+        {renderizarErrorCampo("nombre")}
       </div>
 
       <div className={estilos.fieldRow}>
@@ -255,6 +258,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               disabled={estaGuardando || esEdicion}
             />
           </div>
+          {renderizarErrorCampo("modelo")}
         </div>
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
@@ -276,6 +280,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               disabled={estaGuardando || esEdicion}
             />
           </div>
+          {renderizarErrorCampo("marca")}
         </div>
       </div>
 
@@ -333,6 +338,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             </div>
           )}
         </div>
+        {renderizarErrorCampo("teqId")}
       </div>
 
       <div className={estilos.field}>
@@ -393,6 +399,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             </div>
           )}
         </div>
+        {renderizarErrorCampo("provCuit")}
       </div>
 
       <div className={estilos.fieldRow}>
@@ -408,6 +415,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             conError={!!erroresValidacion.fechaCompra}
             maxHoy={true}
           />
+          {renderizarErrorCampo("fechaCompra")}
         </div>
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
@@ -521,6 +529,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             </div>
           )}
         </div>
+        {renderizarErrorCampo("ubiId")}
       </div>
     </ModalFormulario>
   );
