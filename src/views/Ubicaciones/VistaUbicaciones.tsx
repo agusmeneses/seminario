@@ -163,10 +163,7 @@ export const VistaUbicaciones: React.FC = () => {
 
       const { error } = await supabaseCliente
         .from('Ubicacion')
-        .update({
-          UBI_activo: false,
-          UBI_fecha_baja: new Date().toISOString(),
-        })
+        .update({ UBI_activo: false })
         .eq('UBI_ID', ubicacionCopia.id);
 
       if (error) throw new Error(error.message);
