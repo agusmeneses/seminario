@@ -410,9 +410,9 @@ export const VistaUsuarios: React.FC = () => {
       );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        mostrarNotificacion(err.message, "error");
+        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
       } else {
-        mostrarNotificacion("Error al eliminar.", "error");
+        mostrarNotificacion("Error al eliminar: No se pudo eliminar el usuario.", "error");
       }
     }
   };

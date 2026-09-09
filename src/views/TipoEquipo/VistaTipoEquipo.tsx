@@ -202,7 +202,7 @@ export const VistaTipoEquipo: React.FC = () => {
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
-        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
       }
 
       const { data, error } = await supabaseCliente
@@ -238,7 +238,7 @@ export const VistaTipoEquipo: React.FC = () => {
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : "Error al eliminar.";
       console.error(desc);
-      mostrarNotificacion(desc, "error");
+      mostrarNotificacion(`Error al eliminar: ${desc}`, "error");
     }
   };
 

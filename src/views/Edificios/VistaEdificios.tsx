@@ -175,7 +175,7 @@ export const VistaEdificios: React.FC = () => {
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
-        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
       }
 
       const { error } = await supabaseCliente

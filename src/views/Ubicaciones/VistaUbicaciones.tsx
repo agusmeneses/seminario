@@ -149,7 +149,7 @@ export const VistaUbicaciones: React.FC = () => {
 
     if (error) throw new Error(error.message);
     if (count && count > 0) {
-      throw new Error('Error al eliminar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.');
+      throw new Error('No se puede eliminar porque el elemento está relacionado a otros elementos activos.');
     }
   };
 
@@ -162,7 +162,7 @@ export const VistaUbicaciones: React.FC = () => {
         ? errorCapturado.message
         : 'Error al eliminar la ubicación.';
       console.error(desc);
-      mostrarNotificacion(desc, 'error');
+      mostrarNotificacion(`Error al eliminar: ${desc}`, 'error');
     }
   };
 
@@ -233,7 +233,7 @@ export const VistaUbicaciones: React.FC = () => {
       );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        mostrarNotificacion(err.message, "error");
+        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
       }
       setUbicacionAEliminar(null);
     } finally {

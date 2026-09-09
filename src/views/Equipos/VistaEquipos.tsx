@@ -336,7 +336,7 @@ export const VistaEquipos: React.FC = () => {
       );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        mostrarNotificacion(err.message, "error");
+        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
       }
     }
   };
