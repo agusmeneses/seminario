@@ -203,7 +203,9 @@ export const VistaUbicaciones: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      await cargarUbicacionesDesdeSupabase();
+      setListaUbicaciones((previas) =>
+        previas.filter((ubicacion) => ubicacion.id !== ubicacionCopia.id),
+      );
       setUbicacionAEliminar(null);
       mostrarNotificacion(
         `Se borró "${formatearNombreUbicacion(ubicacionCopia)}" con éxito`,
