@@ -174,6 +174,12 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     else if (datosFormulario.modelo.trim().length > 80)
       errores.modelo = "Max 80 carac.";
 
+    if (esEdicion && !datosFormulario.marca.trim()) {
+      errores.marca = "Obligatorio.";
+    } else if (datosFormulario.marca.trim().length > 60) {
+      errores.marca = "Max 60 carac.";
+    }
+
     if (!datosFormulario.teqId) errores.teqId = "Obligatorio.";
     if (!datosFormulario.provCuit) errores.provCuit = "Obligatorio.";
     if (!datosFormulario.ubiId) errores.ubiId = "Obligatorio.";
@@ -246,15 +252,18 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               placeholder="Ej: OptiPlex 3080"
               value={datosFormulario.modelo}
               onChange={manejarCambio}
-              disabled={estaGuardando}
+              disabled={estaGuardando || esEdicion}
             />
           </div>
         </div>
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Marca </span>
+            <span className={estilos.required}>*</span>
           </p>
-          <div className={estilos.input}>
+          <div
+            className={`${estilos.input} ${erroresValidacion.marca ? estilos.inputConError : ""}`}
+          >
             <FileText size={14} className={estilos.iconoInput} />
             <input
               name="marca"
@@ -264,7 +273,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               placeholder="Ej: Dell"
               value={datosFormulario.marca}
               onChange={manejarCambio}
-              disabled={estaGuardando}
+              disabled={estaGuardando || esEdicion}
             />
           </div>
         </div>
@@ -339,9 +348,10 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             type="button"
             className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.provCuit ? estilos.inputConError : ""}`}
             onClick={() =>
+              !esEdicion &&
               setMenuAbierto(menuAbierto === "provCuit" ? null : "provCuit")
             }
-            disabled={estaGuardando}
+            disabled={estaGuardando || esEdicion}
           >
             <Building2 size={14} className={estilos.iconoInputPersonalizado} />
             <span
@@ -356,7 +366,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "provCuit" ? estilos.dropdownIconRotado : ""}`}
             />
           </button>
-          {menuAbierto === "provCuit" && (
+          {menuAbierto === "provCuit" && !esEdicion && (
             <div className={estilos.listaOpcionesPersonalizada}>
               {proveedores.length === 0 ? (
                 <div className={estilos.opcionVacia}>
@@ -394,7 +404,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           <SelectorFecha
             valor={datosFormulario.fechaCompra}
             alCambiar={(fecha) => manejarCambioFecha("fechaCompra", fecha)}
-            deshabilitado={estaGuardando}
+            deshabilitado={estaGuardando || esEdicion}
             conError={!!erroresValidacion.fechaCompra}
             maxHoy={true}
           />
@@ -411,11 +421,12 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               type="button"
               className={estilos.botonSelectPersonalizado}
               onClick={() =>
+                !esEdicion &&
                 setMenuAbierto(
                   menuAbierto === "tipoGarantia" ? null : "tipoGarantia",
                 )
               }
-              disabled={estaGuardando}
+              disabled={estaGuardando || esEdicion}
             >
               <ShieldCheck
                 size={14}
@@ -433,7 +444,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
                 className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "tipoGarantia" ? estilos.dropdownIconRotado : ""}`}
               />
             </button>
-            {menuAbierto === "tipoGarantia" && (
+            {menuAbierto === "tipoGarantia" && !esEdicion && (
               <div className={estilos.listaOpcionesPersonalizada}>
                 {OPCIONES_TIPO_GARANTIA.map((opcion) => {
                   const estaSeleccionado =
