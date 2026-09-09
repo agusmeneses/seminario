@@ -1,15 +1,24 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { UserX } from "lucide-react";
+import { UserX, RotateCcw } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioProveedor } from "./FormularioProveedor";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ProveedorTabla, ProveedorInsercion } from "../../types/database";
 import { Proveedor, FormularioNuevoProveedor } from "../../types/proveedor";
 import estilos from "./VistaProveedores.module.css";
+
+const formatearNombreEmpresa = (nombre: string): string => {
+  const nombreLimpio = nombre.trim();
+  if (nombreLimpio.length > 10) {
+    return `${nombreLimpio.slice(0, 10).trimEnd()}...`;
+  }
+  return nombreLimpio;
+};
 
 export const VistaProveedores: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -21,6 +30,11 @@ export const VistaProveedores: React.FC = () => {
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+
+  const [proveedorAEliminar, setProveedorAEliminar] = useState<Proveedor | null>(
+    null,
+  );
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const [proveedorEditando, setProveedorEditando] = useState<Proveedor | null>(
     null,
@@ -119,10 +133,11 @@ export const VistaProveedores: React.FC = () => {
       await cargarProveedoresDesdeSupabase();
       setModalAbierto(false);
       setProveedorEditando(null);
+      const nombreEmpresaFormateado = formatearNombreEmpresa(datos.nombre);
       mostrarNotificacion(
         proveedorEditando
-          ? "Se editó el elemento con éxito"
-          : "Se agregó el elemento con éxito",
+          ? `Se editó "${nombreEmpresaFormateado}" con éxito`
+          : `Se agregó "${nombreEmpresaFormateado}" con éxito`,
         "exito",
       );
     } catch (err: unknown) {
@@ -135,38 +150,102 @@ export const VistaProveedores: React.FC = () => {
     }
   };
 
-  const manejarEliminarProveedor = async (proveedorAEliminar: Proveedor) => {
+  const abrirModalEliminar = (proveedor: Proveedor) => {
+    setProveedorAEliminar(proveedor);
+  };
+
+  const cerrarModalEliminar = () => {
+    if (estaEliminando) return;
+    setProveedorAEliminar(null);
+  };
+
+  const restaurarProveedor = async (proveedorRecuperar: Proveedor) => {
+    try {
+      const { error } = await supabaseCliente
+        .from("Proveedor")
+        .update({ PROV_activo: true })
+        .eq("PROV_CUIT", proveedorRecuperar.cuit);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      setListaProveedores((previos) => {
+        if (previos.some((p) => p.cuit === proveedorRecuperar.cuit)) {
+          return previos;
+        }
+        return [...previos, proveedorRecuperar].sort(
+          (a, b) => Number(a.cuit) - Number(b.cuit),
+        );
+      });
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreEmpresa(proveedorRecuperar.nombre)}" con éxito`,
+        "exito",
+      );
+    } catch (errorCapturado: unknown) {
+      const desc =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : "Error al recuperar el proveedor.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
+  const confirmarEliminarProveedor = async () => {
+    if (!proveedorAEliminar) return;
+
+    const proveedorCopia = { ...proveedorAEliminar };
+    setEstaEliminando(true);
     try {
       const { count, error: errorVerificacion } = await supabaseCliente
         .from("Equipo")
         .select("EQP_ID", { count: "exact", head: true })
-        .eq("PROV_CUIT", proveedorAEliminar.cuit)
+        .eq("PROV_CUIT", proveedorCopia.cuit)
         .eq("EQP_activo", true);
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
-        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error(
+          "Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.",
+        );
       }
 
       const { error } = await supabaseCliente
         .from("Proveedor")
         .update({ PROV_activo: false })
-        .eq("PROV_CUIT", proveedorAEliminar.cuit);
+        .eq("PROV_CUIT", proveedorCopia.cuit);
 
       if (error) {
         throw new Error(error.message);
       }
 
       setListaProveedores((previos) =>
-        previos.filter((p) => p.cuit !== proveedorAEliminar.cuit),
+        previos.filter((p) => p.cuit !== proveedorCopia.cuit),
       );
-      mostrarNotificacion("Se borró el elemento con éxito", "exito");
+      setProveedorAEliminar(null);
+
+      const nombreEmpresaFormateado = formatearNombreEmpresa(proveedorCopia.nombre);
+      mostrarNotificacion(`Se borró "${nombreEmpresaFormateado}" con éxito`, "exito", {
+        textoBoton: "Deshacer cambios",
+        varianteBoton: "cancelar",
+        iconoBoton: <RotateCcw size={13} />,
+        duracionMs: 10000,
+        alHacerClicBoton: () => restaurarProveedor(proveedorCopia),
+      });
     } catch (errorCapturado: unknown) {
       if (errorCapturado instanceof Error) {
         mostrarNotificacion(errorCapturado.message, "error");
       } else {
-        mostrarNotificacion("Ocurrió un error inesperado al eliminar el proveedor.", "error");
+        mostrarNotificacion(
+          "Ocurrió un error inesperado al eliminar el proveedor.",
+          "error",
+        );
       }
+      setProveedorAEliminar(null);
+    } finally {
+      setEstaEliminando(false);
     }
   };
 
@@ -221,7 +300,7 @@ export const VistaProveedores: React.FC = () => {
             mensajeError={mensajeError}
             alReintentar={cargarProveedoresDesdeSupabase}
             alEditar={abrirModalEditar}
-            alEliminar={manejarEliminarProveedor}
+            alEliminar={abrirModalEliminar}
             textoVacio="No se encontraron proveedores"
             subtextoVacio="Agrega un nuevo proveedor para comenzar."
             iconoVacio={<UserX size={32} />}
@@ -238,7 +317,17 @@ export const VistaProveedores: React.FC = () => {
         proveedoresExistentes={listaProveedores}
       />
 
-
+      <ModalConfirmacion
+        estaAbierto={proveedorAEliminar !== null}
+        titulo="Eliminar proveedor"
+        mensaje={`¿Estás seguro de que deseas eliminar al proveedor "${proveedorAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        textoConfirmar="Eliminar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarEliminarProveedor}
+        alCancelar={cerrarModalEliminar}
+        estaCargando={estaEliminando}
+        variante="peligro"
+      />
     </>
   );
 };

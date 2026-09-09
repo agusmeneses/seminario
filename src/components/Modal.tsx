@@ -5,6 +5,8 @@ interface PropiedadesModal {
   estaAbierto: boolean;
   alCerrar: () => void;
   ariaLabelledby?: string;
+  anchoMaximo?: string;
+  className?: string;
   children: React.ReactNode;
 }
 
@@ -12,6 +14,8 @@ export const Modal: React.FC<PropiedadesModal> = ({
   estaAbierto,
   alCerrar,
   ariaLabelledby,
+  anchoMaximo,
+  className = '',
   children,
 }) => {
   if (!estaAbierto) {
@@ -27,7 +31,8 @@ export const Modal: React.FC<PropiedadesModal> = ({
       onClick={alCerrar}
     >
       <div
-        className={estilos.contenidoModal}
+        className={`${estilos.contenidoModal} ${className}`.trim()}
+        style={anchoMaximo ? { maxWidth: anchoMaximo } : undefined}
         onClick={(e) => e.stopPropagation()}
       >
         {children}
