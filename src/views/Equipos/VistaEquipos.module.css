@@ -90,6 +90,7 @@
   justify-content: center;
   gap: 4px;
 }
+
 .textoVencido {
   color: var(--peligro, #bb5f5fff);
 }

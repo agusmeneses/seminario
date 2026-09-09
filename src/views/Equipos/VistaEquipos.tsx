@@ -17,6 +17,21 @@ import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import estilos from "./VistaEquipos.module.css";
 
+// Mapeo descriptivo para los diferentes estados operativos de un equipo
+const MAPA_ESTADO_EQUIPO: Record<number, string> = {
+  0: "Funcional",
+  1: "En mantenimiento",
+  2: "Fuera de servicio",
+  3: "Retirado",
+};
+
+const obtenerTextoEstado = (estado: number | null): string => {
+  if (estado !== null && estado in MAPA_ESTADO_EQUIPO) {
+    return MAPA_ESTADO_EQUIPO[estado];
+  }
+  return "-";
+};
+
 export const VistaEquipos: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
   const [listaEquipos, setListaEquipos] = useState<Equipo[]>([]);
@@ -144,10 +159,12 @@ export const VistaEquipos: React.FC = () => {
     if (!q) return listaEquipos;
 
     return listaEquipos.filter((item) => {
+      const textoEstado = obtenerTextoEstado(item.estado).toLowerCase();
       return (
         item.nombre.toLowerCase().includes(q) ||
         item.modelo.toLowerCase().includes(q) ||
         item.marca.toLowerCase().includes(q) ||
+        textoEstado.includes(q) ||
         String(item.id).includes(q)
       );
     });
@@ -297,6 +314,11 @@ export const VistaEquipos: React.FC = () => {
       clave: "marca",
       titulo: "Marca",
       renderizar: (fila) => fila.marca || "-",
+    },
+    {
+      clave: "estado",
+      titulo: "Estado",
+      renderizar: (fila) => obtenerTextoEstado(fila.estado),
     },
     {
       clave: "provCuit",
