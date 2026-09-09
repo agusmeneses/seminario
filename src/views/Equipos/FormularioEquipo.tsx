@@ -171,7 +171,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     else if (datosFormulario.modelo.trim().length > 80)
       errores.modelo = "Max 80 carac.";
 
-    if (esEdicion && !datosFormulario.marca.trim()) {
+    if (!datosFormulario.marca.trim()) {
       errores.marca = "Campo obligatorio.";
     } else if (datosFormulario.marca.trim().length > 60) {
       errores.marca = "Max 60 carac.";
