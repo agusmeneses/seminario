@@ -70,7 +70,7 @@ export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
           disabled={estaCargando}
         />
         <BotonAccion
-          variante={variante === "peligro" ? "peligro" : "confirmar"}
+          variante="confirmar"
           type="button"
           texto={
             estaCargando

@@ -174,7 +174,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     else if (datosFormulario.modelo.trim().length > 80)
       errores.modelo = "Max 80 carac.";
 
-    if (esEdicion && !datosFormulario.marca.trim()) {
+    if (!datosFormulario.marca.trim()) {
       errores.marca = "Obligatorio.";
     } else if (datosFormulario.marca.trim().length > 60) {
       errores.marca = "Max 60 carac.";
@@ -183,6 +183,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     if (!datosFormulario.teqId) errores.teqId = "Obligatorio.";
     if (!datosFormulario.provCuit) errores.provCuit = "Obligatorio.";
     if (!datosFormulario.ubiId) errores.ubiId = "Obligatorio.";
+    if (!datosFormulario.tipoGarantia) errores.tipoGarantia = "Obligatorio.";
     if (!datosFormulario.fechaCompra) {
       errores.fechaCompra = "Obligatorio.";
     } else {
@@ -273,7 +274,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               placeholder="Ej: Dell"
               value={datosFormulario.marca}
               onChange={manejarCambio}
-              disabled={estaGuardando || esEdicion}
+              disabled={estaGuardando}
             />
           </div>
         </div>
@@ -412,6 +413,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Tipo de garantía </span>
+            <span className={estilos.required}>*</span>
           </p>
           <div
             className={estilos.contenedorSelectPersonalizado}
@@ -419,7 +421,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           >
             <button
               type="button"
-              className={estilos.botonSelectPersonalizado}
+              className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.tipoGarantia ? estilos.inputConError : ""}`}
               onClick={() =>
                 !esEdicion &&
                 setMenuAbierto(

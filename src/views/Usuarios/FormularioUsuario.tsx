@@ -32,7 +32,7 @@ const estadoInicialFormulario: FormularioNuevoUsuario = {
   legajo: "",
   telefono: "",
   tipo: "Usuario autorizado",
-  especialidadId: "",
+  especialidadesIds: [],
 };
 
 export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
@@ -146,7 +146,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
     setDatosFormulario((prev) => ({
       ...prev,
       tipo: nuevoTipo,
-      especialidadId: nuevoTipo === "Técnico" ? prev.especialidadId : "",
+      especialidadesIds: nuevoTipo === "Técnico" ? prev.especialidadesIds : [],
     }));
     setMenuTipoAbierto(false);
     if (erroresValidacion.tipo) {
@@ -159,15 +159,23 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   };
 
   const seleccionarEspecialidad = (idEsp: string) => {
-    setDatosFormulario((prev) => ({
-      ...prev,
-      especialidadId: idEsp,
-    }));
-    setMenuEspecialidadAbierto(false);
-    if (erroresValidacion.especialidadId) {
+    setDatosFormulario((prev) => {
+      const idsActuales = prev.especialidadesIds || [];
+      const nuevosIds = idsActuales.includes(idEsp)
+        ? idsActuales.filter((id) => id !== idEsp)
+        : [...idsActuales, idEsp];
+      
+      return {
+        ...prev,
+        especialidadesIds: nuevosIds,
+      };
+    });
+    // No cerramos el menú porque es selección múltiple
+    
+    if (erroresValidacion.especialidadesIds) {
       setErroresValidacion((prev) => {
         const nuevos = { ...prev };
-        delete nuevos.especialidadId;
+        delete nuevos.especialidadesIds;
         return nuevos;
       });
     }
@@ -236,8 +244,8 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       }
     }
 
-    if (datosFormulario.tipo === "Técnico" && !datosFormulario.especialidadId) {
-      nuevosErrores.especialidadId = "Obligatoria para técnicos.";
+    if (datosFormulario.tipo === "Técnico" && (!datosFormulario.especialidadesIds || datosFormulario.especialidadesIds.length === 0)) {
+      nuevosErrores.especialidadesIds = "Obligatoria para técnicos.";
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -416,7 +424,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
           >
             <button
               type="button"
-              className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.especialidadId ? estilos.inputConError : ""}`}
+              className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.especialidadesIds ? estilos.inputConError : ""}`}
               onClick={() =>
                 setMenuEspecialidadAbierto(!menuEspecialidadAbierto)
               }
@@ -424,14 +432,13 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
             >
               <Wrench size={14} className={estilos.iconoInputPersonalizado} />
               <span
-                className={`${estilos.textoSelectPersonalizado} ${!datosFormulario.especialidadId ? estilos.textoPlaceholderClaro : ""}`}
+                className={`${estilos.textoSelectPersonalizado} ${!(datosFormulario.especialidadesIds && datosFormulario.especialidadesIds.length > 0) ? estilos.textoPlaceholderClaro : ""}`}
               >
                 {cargandoEspecialidades
                   ? "Cargando..."
-                  : especialidades.find(
-                      (esp) =>
-                        String(esp.ESP_ID) === datosFormulario.especialidadId,
-                    )?.ESP_nombre || "Seleccione especialidad"}
+                  : datosFormulario.especialidadesIds && datosFormulario.especialidadesIds.length > 0
+                    ? `${datosFormulario.especialidadesIds.length} seleccionada(s)`
+                    : "Seleccione especialidades"}
               </span>
               <ChevronDown
                 size={14}
@@ -444,10 +451,18 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
                   <button
                     key={esp.ESP_ID}
                     type="button"
-                    className={`${estilos.opcionPersonalizada} ${String(esp.ESP_ID) === datosFormulario.especialidadId ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                    className={`${estilos.opcionPersonalizada} ${(datosFormulario.especialidadesIds || []).includes(String(esp.ESP_ID)) ? estilos.opcionPersonalizadaSeleccionada : ""}`}
                     onClick={() => seleccionarEspecialidad(String(esp.ESP_ID))}
                   >
-                    {esp.ESP_nombre}
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <input 
+                        type="checkbox" 
+                        checked={(datosFormulario.especialidadesIds || []).includes(String(esp.ESP_ID))}
+                        readOnly
+                        className={estilos.checkboxPersonalizado}
+                      />
+                      {esp.ESP_nombre}
+                    </div>
                   </button>
                 ))}
               </div>

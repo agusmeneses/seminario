@@ -83,11 +83,11 @@ export const VistaUbicaciones: React.FC = () => {
 
     return listaUbicaciones.filter((item) => {
       return (
-        String(item.id).includes(busquedaNormalizada) ||
-        String(item.idEdificio).includes(busquedaNormalizada) ||
+        String(item.id).toLowerCase().includes(busquedaNormalizada) ||
+        String(item.idEdificio).toLowerCase().includes(busquedaNormalizada) ||
         (item.nombreEdificio && item.nombreEdificio.toLowerCase().includes(busquedaNormalizada)) ||
-        String(item.piso).includes(busquedaNormalizada) ||
-        String(item.oficina).includes(busquedaNormalizada)
+        String(item.piso).toLowerCase().includes(busquedaNormalizada) ||
+        String(item.oficina).toLowerCase().includes(busquedaNormalizada)
       );
     });
   }, [listaUbicaciones, terminoBusqueda]);
