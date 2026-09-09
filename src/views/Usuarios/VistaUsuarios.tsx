@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { UserX } from "lucide-react";
+import { RotateCcw, UserX } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { TarjetasMetricas } from "../../components/TarjetasMetricas";
 import { BarraFiltros } from "../../components/BarraFiltros";
@@ -13,6 +13,7 @@ import {
   UsuarioAutorizadoTabla,
   EmpresaTabla,
 } from "../../types/database";
+import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import {
   Usuario,
   RolUsuario,
@@ -22,6 +23,11 @@ import {
 import estilos from "./VistaUsuarios.module.css";
 
 const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
+
+const formatearNombreUsuario = (usuario: Usuario): string => {
+  const nombre = usuario.nombre.trim();
+  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+};
 
 export const VistaUsuarios: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -192,15 +198,12 @@ export const VistaUsuarios: React.FC = () => {
   const usuariosFiltrados = useMemo(() => {
     return listaUsuarios.filter((usuarioActual) => {
       const coincideRol = usuarioActual.tipo === filtroRol;
-      const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
-      const coincideBusqueda =
-        busquedaNormalizada === "" ||
-        usuarioActual.nombre.toLowerCase().includes(busquedaNormalizada) ||
-        usuarioActual.correo.toLowerCase().includes(busquedaNormalizada) ||
-        usuarioActual.legajo.toLowerCase().includes(busquedaNormalizada) ||
-        usuarioActual.telefono.toLowerCase().includes(busquedaNormalizada);
+      const coincideTexto = coincideBusqueda(
+        [usuarioActual.legajo, usuarioActual.nombre],
+        terminoBusqueda
+      );
 
-      return coincideRol && coincideBusqueda;
+      return coincideRol && coincideTexto;
     });
   }, [listaUsuarios, filtroRol, terminoBusqueda]);
 
@@ -356,11 +359,53 @@ export const VistaUsuarios: React.FC = () => {
     }
   };
 
-  const manejarEliminarUsuario = async (usuarioAEliminar: Usuario) => {
+  const restaurarUsuario = async (usuarioRecuperar: Usuario) => {
     try {
-      const legajoNumerico = Number(usuarioAEliminar.legajo);
+      const legajoNumerico = Number(usuarioRecuperar.legajo);
       const resp =
-        usuarioAEliminar.tipo === "Administrador"
+        usuarioRecuperar.tipo === "Administrador"
+          ? await supabaseCliente
+              .from("Admin")
+              .update({ ADM_activo: true })
+              .eq("ADM_LEG", legajoNumerico)
+          : usuarioRecuperar.tipo === "Técnico"
+            ? await supabaseCliente
+                .from("Tecnico")
+                .update({ TEC_activo: true })
+                .eq("TEC_LEG", legajoNumerico)
+            : await supabaseCliente
+                .from("Usuario_Autorizado")
+                .update({ USAUT_activo: true })
+                .eq("USRAUT_LEG", legajoNumerico);
+
+      if (resp.error) throw new Error(resp.error.message);
+
+      setListaUsuarios((previos) => {
+        if (previos.some((usuario) => usuario.id === usuarioRecuperar.id)) {
+          return previos;
+        }
+        return [...previos, usuarioRecuperar];
+      });
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreUsuario(usuarioRecuperar)}" con éxito`,
+        "exito",
+      );
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error
+        ? errorCapturado.message
+        : "Error al recuperar el usuario.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
+  const manejarEliminarUsuario = async (usuarioAEliminar: Usuario) => {
+    const usuarioCopia = { ...usuarioAEliminar };
+    try {
+      const legajoNumerico = Number(usuarioCopia.legajo);
+      const resp =
+        usuarioCopia.tipo === "Administrador"
           ? await supabaseCliente
               .from("Admin")
               .update({ ADM_activo: false })
@@ -379,14 +424,24 @@ export const VistaUsuarios: React.FC = () => {
         throw new Error(resp.error.message);
       }
       setListaUsuarios((previos) =>
-        previos.filter((u) => u.id !== usuarioAEliminar.id),
+        previos.filter((u) => u.id !== usuarioCopia.id),
       );
-      mostrarNotificacion("Se borró el elemento con éxito", "exito");
+      mostrarNotificacion(
+        `Se borró "${formatearNombreUsuario(usuarioCopia)}" con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarUsuario(usuarioCopia),
+        },
+      );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        mostrarNotificacion(err.message, "error");
+        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
       } else {
-        mostrarNotificacion("Error al eliminar.", "error");
+        mostrarNotificacion("Error al eliminar: No se pudo eliminar el usuario.", "error");
       }
     }
   };
@@ -476,7 +531,7 @@ export const VistaUsuarios: React.FC = () => {
             alCambiarFiltro={(nuevoRol) =>
               setFiltroRol(nuevoRol as TipoFiltroRol)
             }
-            placeholderBusqueda="Buscar usuarios..."
+            placeholderBusqueda="Buscar por ID, nombre o apellido..."
             alHacerClicAgregar={abrirModalCrear}
           />
           <Tabla

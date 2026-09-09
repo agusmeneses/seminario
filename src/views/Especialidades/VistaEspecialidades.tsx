@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Tag } from "lucide-react";
+import { RotateCcw, Tag } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
@@ -10,10 +10,16 @@ import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { EspecialidadTabla } from "../../types/database";
 import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
+import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import estilos from "./VistaEspecialidades.module.css";
 
 // Límite de caracteres a partir del cual una descripción se considera extensa y muestra el botón ver más
 const LIMITE_CARACTERES_DESCRIPCION = 45;
+
+const formatearNombreEspecialidad = (especialidad: Especialidad): string => {
+  const nombre = especialidad.nombre.trim();
+  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+};
 
 export const VistaEspecialidades: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -106,16 +112,9 @@ export const VistaEspecialidades: React.FC = () => {
   }, [cargarEspecialidadesDesdeSupabase]);
 
   const especialidadesFiltradas = useMemo(() => {
-    const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
-    if (!busquedaNormalizada) return listaEspecialidades;
-
-    return listaEspecialidades.filter((esp) => {
-      return (
-        esp.nombre.toLowerCase().includes(busquedaNormalizada) ||
-        esp.descripcion.toLowerCase().includes(busquedaNormalizada) ||
-        esp.id.toLowerCase().includes(busquedaNormalizada)
-      );
-    });
+    return listaEspecialidades.filter((esp) =>
+      coincideBusqueda([esp.id, esp.nombre], terminoBusqueda)
+    );
   }, [listaEspecialidades, terminoBusqueda]);
 
   const manejarGuardarEspecialidad = async (
@@ -165,27 +164,69 @@ export const VistaEspecialidades: React.FC = () => {
     }
   };
 
+  const restaurarEspecialidad = async (especialidadRecuperar: Especialidad) => {
+    try {
+      const { error } = await supabaseCliente
+        .from("Especialidad")
+        .update({ ESP_activo: true })
+        .eq("ESP_ID", Number(especialidadRecuperar.id));
+
+      if (error) throw new Error(error.message);
+
+      setListaEspecialidades((previas) => {
+        if (previas.some((especialidad) => especialidad.id === especialidadRecuperar.id)) {
+          return previas;
+        }
+        return [...previas, especialidadRecuperar].sort((a, b) => Number(a.id) - Number(b.id));
+      });
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreEspecialidad(especialidadRecuperar)}" con éxito`,
+        "exito",
+      );
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error
+        ? errorCapturado.message
+        : "Error al recuperar la especialidad.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
   const manejarEliminarEspecialidad = async (especialidadAEliminar: Especialidad) => {
+    const especialidadCopia = { ...especialidadAEliminar };
     try {
       const { count, error: errorVerificacion } = await supabaseCliente
         .from("Especialidades_Tecnicos")
         .select("TEC_LEG", { count: "exact", head: true })
-        .eq("ESP_ID", Number(especialidadAEliminar.id))
+        .eq("ESP_ID", Number(especialidadCopia.id))
         .eq("ESPTEC_activo", true);
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
-        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
       }
       const { error } = await supabaseCliente
         .from("Especialidad")
         .update({ ESP_activo: false })
-        .eq("ESP_ID", Number(especialidadAEliminar.id));
+        .eq("ESP_ID", Number(especialidadCopia.id));
 
       if (error) throw new Error(error.message);
 
-      await cargarEspecialidadesDesdeSupabase();
-      mostrarNotificacion("Se borró el elemento con éxito", "exito");
+      setListaEspecialidades((previas) =>
+        previas.filter((especialidad) => especialidad.id !== especialidadCopia.id),
+      );
+      mostrarNotificacion(
+        `Se borró "${formatearNombreEspecialidad(especialidadCopia)}" con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarEspecialidad(especialidadCopia),
+        },
+      );
     } catch (err: unknown) {
       if (err instanceof Error) {
         mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
@@ -318,7 +359,7 @@ export const VistaEspecialidades: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar especialidad por nombre o descripción..."
+            placeholderBusqueda="Buscar por ID o nombre..."
             alHacerClicAgregar={abrirModalCrear}
           />
 

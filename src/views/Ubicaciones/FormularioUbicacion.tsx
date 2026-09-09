@@ -3,8 +3,6 @@ import { Building2, Layers, DoorClosed, ChevronDown } from 'lucide-react';
 import { FormularioNuevaUbicacion, Ubicacion } from '../../types/ubicacion';
 import { Edificio } from '../../types/edificio';
 import { ModalFormulario } from '../../components/ModalFormulario';
-import { useNotificacion } from '../../context/ContextoNotificacion';
-import { construirMensajeErrorValidacion } from '../../lib/utilsValidacion';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioUbicacion {
@@ -34,7 +32,6 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
   ubicacionesExistentes,
   ubicacionIdActual,
 }) => {
-  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevaUbicacion>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
   const [menuEdificioAbierto, setMenuEdificioAbierto] = useState<boolean>(false);
@@ -105,13 +102,13 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
     }
 
     if (!datosFormulario.piso.trim()) {
-      nuevosErrores.piso = 'Obligatorio.';
+      nuevosErrores.piso = 'Campo obligatorio.';
     } else if (!/^-?\d+$/.test(datosFormulario.piso.trim())) {
       nuevosErrores.piso = 'Debe ser entero.';
     }
 
     if (!datosFormulario.oficina.trim()) {
-      nuevosErrores.oficina = 'Obligatorio.';
+      nuevosErrores.oficina = 'Campo obligatorio.';
     }
 
     if (
@@ -133,7 +130,6 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
-      mostrarNotificacion(construirMensajeErrorValidacion(nuevosErrores, esEdicion), 'error');
       return;
     }
 
@@ -141,6 +137,13 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
   };
 
   const edificioSeleccionado = listaEdificios.find((item) => String(item.id) === datosFormulario.idEdificio);
+
+  const renderizarErrorCampo = (campo: keyof FormularioNuevaUbicacion) => {
+    const error = erroresValidacion[campo];
+    if (!error) return null;
+
+    return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
+  };
 
   return (
     <ModalFormulario
@@ -192,6 +195,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
             </div>
           )}
         </div>
+        {renderizarErrorCampo('idEdificio')}
       </div>
 
       <div className={estilos.fieldRow}>
@@ -213,6 +217,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
               disabled={estaGuardando}
             />
           </div>
+          {renderizarErrorCampo('piso')}
         </div>
 
         <div className={estilos.halfField}>
@@ -233,6 +238,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
               disabled={estaGuardando}
             />
           </div>
+          {renderizarErrorCampo('oficina')}
         </div>
       </div>
     </ModalFormulario>
