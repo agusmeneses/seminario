@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Tag, FileText } from 'lucide-react';
 import { FormularioNuevaEspecialidad, Especialidad } from '../../types/usuario';
 import { ModalFormulario } from '../../components/ModalFormulario';
-import { useNotificacion } from '../../context/ContextoNotificacion';
-import { construirMensajeErrorValidacion } from '../../lib/utilsValidacion';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioEspecialidad {
@@ -30,7 +28,6 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
   especialidadesExistentes,
   especialidadIdActual,
 }) => {
-  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevaEspecialidad>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
 
@@ -70,7 +67,7 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
     const nuevosErrores: Record<string, string> = {};
 
     if (!datosFormulario.nombre.trim()) {
-      nuevosErrores.nombre = 'Obligatorio.';
+      nuevosErrores.nombre = 'Campo obligatorio.';
     } else if (datosFormulario.nombre.trim().length > 60) {
       nuevosErrores.nombre = 'Máx 60 carac.';
     } else if (
@@ -89,11 +86,16 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
-      mostrarNotificacion(construirMensajeErrorValidacion(nuevosErrores, esEdicion), 'error');
       return;
     }
 
     await alGuardar(datosFormulario);
+  };
+
+  const renderizarErrorCampo = (campo: keyof FormularioNuevaEspecialidad) => {
+    const error = erroresValidacion[campo];
+    if (!error) return null;
+    return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
   };
 
   return (
@@ -123,6 +125,7 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
             disabled={estaGuardando}
           />
         </div>
+        {renderizarErrorCampo('nombre')}
       </div>
 
       <div className={estilos.field}>
@@ -141,6 +144,7 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
             disabled={estaGuardando}
           />
         </div>
+        {renderizarErrorCampo('descripcion')}
       </div>
     </ModalFormulario>
   );

@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Building, MapPin } from 'lucide-react';
 import { FormularioNuevoEdificio, Edificio } from '../../types/edificio';
 import { ModalFormulario } from '../../components/ModalFormulario';
-import { useNotificacion } from '../../context/ContextoNotificacion';
-import { construirMensajeErrorValidacion } from '../../lib/utilsValidacion';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioEdificio {
@@ -29,7 +27,6 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
   estaGuardando = false,
   edificiosExistentes,
 }) => {
-  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevoEdificio>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
 
@@ -65,7 +62,7 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
     const nuevosErrores: Record<string, string> = {};
 
     if (!datosFormulario.nombre.trim())
-      nuevosErrores.nombre = 'Obligatorio.';
+      nuevosErrores.nombre = 'Campo obligatorio.';
     else if (
       edificiosExistentes.some(
         (edificio) =>
@@ -76,15 +73,20 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
     )
       nuevosErrores.nombre = 'Ya existe ese nombre.';
 
-    if (!datosFormulario.direccion.trim()) nuevosErrores.direccion = 'Obligatorio.';
+    if (!datosFormulario.direccion.trim()) nuevosErrores.direccion = 'Campo obligatorio.';
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
-      mostrarNotificacion(construirMensajeErrorValidacion(nuevosErrores, !!edificioEditando), 'error');
       return;
     }
 
     alGuardar(datosFormulario);
+  };
+
+  const renderizarErrorCampo = (campo: keyof FormularioNuevoEdificio) => {
+    const error = erroresValidacion[campo];
+    if (!error) return null;
+    return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
   };
 
   return (
@@ -113,6 +115,7 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
               disabled={estaGuardando}
             />
           </div>
+          {renderizarErrorCampo('nombre')}
       </div>
 
       <div className={estilos.field}>
@@ -132,6 +135,7 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
               disabled={estaGuardando}
             />
           </div>
+          {renderizarErrorCampo('direccion')}
       </div>
     </ModalFormulario>
   );
