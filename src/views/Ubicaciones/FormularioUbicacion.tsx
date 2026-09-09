@@ -102,13 +102,13 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
     }
 
     if (!datosFormulario.piso.trim()) {
-      nuevosErrores.piso = 'Obligatorio.';
+      nuevosErrores.piso = 'Campo obligatorio.';
     } else if (!/^-?\d+$/.test(datosFormulario.piso.trim())) {
       nuevosErrores.piso = 'Debe ser entero.';
     }
 
     if (!datosFormulario.oficina.trim()) {
-      nuevosErrores.oficina = 'Obligatorio.';
+      nuevosErrores.oficina = 'Campo obligatorio.';
     }
 
     if (
