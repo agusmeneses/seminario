@@ -3,6 +3,7 @@ import { MapPin } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
+import { ModalConfirmacion } from '../../components/ModalConfirmacion';
 import { FormularioUbicacion } from './FormularioUbicacion';
 import { useNotificacion } from '../../context/ContextoNotificacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
@@ -26,6 +27,8 @@ export const VistaUbicaciones: React.FC = () => {
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
 
   const [ubicacionEditando, setUbicacionEditando] = useState<Ubicacion | null>(null);
+  const [ubicacionAEliminar, setUbicacionAEliminar] = useState<Ubicacion | null>(null);
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const cargarUbicacionesDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -132,12 +135,25 @@ export const VistaUbicaciones: React.FC = () => {
     }
   };
 
-  const manejarEliminarUbicacion = async (ubicacionAEliminar: Ubicacion) => {
+  const abrirModalEliminar = (ubicacion: Ubicacion) => {
+    setUbicacionAEliminar(ubicacion);
+  };
+
+  const cerrarModalEliminar = () => {
+    if (estaEliminando) return;
+    setUbicacionAEliminar(null);
+  };
+
+  const confirmarEliminarUbicacion = async () => {
+    if (!ubicacionAEliminar) return;
+
+    const ubicacionCopia = { ...ubicacionAEliminar };
+    setEstaEliminando(true);
     try {
       const { count, error: errorVerificacion } = await supabaseCliente
         .from('Equipo')
         .select('EQP_ID', { count: 'exact', head: true })
-        .eq('UBI_ID', ubicacionAEliminar.id)
+        .eq('UBI_ID', ubicacionCopia.id)
         .eq('EQP_activo', true);
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
@@ -147,17 +163,24 @@ export const VistaUbicaciones: React.FC = () => {
 
       const { error } = await supabaseCliente
         .from('Ubicacion')
-        .update({ UBI_activo: false })
-        .eq('UBI_ID', ubicacionAEliminar.id);
+        .update({
+          UBI_activo: false,
+          UBI_fecha_baja: new Date().toISOString(),
+        })
+        .eq('UBI_ID', ubicacionCopia.id);
 
       if (error) throw new Error(error.message);
 
       await cargarUbicacionesDesdeSupabase();
+      setUbicacionAEliminar(null);
       mostrarNotificacion("Se borró el elemento con éxito", "exito");
     } catch (err: unknown) {
       if (err instanceof Error) {
         mostrarNotificacion(err.message, "error");
       }
+      setUbicacionAEliminar(null);
+    } finally {
+      setEstaEliminando(false);
     }
   };
 
@@ -217,7 +240,7 @@ export const VistaUbicaciones: React.FC = () => {
             mensajeError={mensajeError}
             alReintentar={cargarUbicacionesDesdeSupabase}
             alEditar={abrirModalEditar}
-            alEliminar={manejarEliminarUbicacion}
+            alEliminar={abrirModalEliminar}
             textoVacio="No se encontraron ubicaciones"
             subtextoVacio="Agrega una nueva Ubicación para comenzar."
             iconoVacio={<MapPin size={32} />}
@@ -236,6 +259,17 @@ export const VistaUbicaciones: React.FC = () => {
         ubicacionIdActual={ubicacionEditando ? ubicacionEditando.id : undefined}
       />
 
+      <ModalConfirmacion
+        estaAbierto={ubicacionAEliminar !== null}
+        titulo="Eliminar ubicación"
+        mensaje={`¿Estás seguro de que deseas eliminar la ubicación "Piso ${ubicacionAEliminar?.piso ?? ''} - Oficina ${ubicacionAEliminar?.oficina ?? ''}"? Esta acción no se puede deshacer.`}
+        textoConfirmar="Eliminar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarEliminarUbicacion}
+        alCancelar={cerrarModalEliminar}
+        estaCargando={estaEliminando}
+        variante="peligro"
+      />
 
     </>
   );

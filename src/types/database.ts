@@ -90,6 +90,8 @@ export interface UbicacionTabla {
   UBI_piso: number;
   UBI_oficina: string;
   ED_ID: number;
+  UBI_activo?: boolean;
+  UBI_fecha_baja?: string | null;
 }
 
 // Definición del modelo de datos de la tabla public."Edificio"
