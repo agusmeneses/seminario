@@ -269,6 +269,20 @@ export const VistaUsuarios: React.FC = () => {
               },
             ]);
           if (resp.error) throw new Error(resp.error.message);
+
+          if (datos.especialidadId) {
+            const respEsp = await supabaseCliente
+              .from("Especialidades_Tecnicos")
+              .insert([
+                {
+                  TEC_LEG: legajoNumerico,
+                  EMP_CUIT: cuitDestino,
+                  ESP_ID: Number(datos.especialidadId),
+                  ESPTEC_activo: true,
+                },
+              ]);
+            if (respEsp.error) throw new Error(respEsp.error.message);
+          }
         } else {
           const resp = await supabaseCliente
             .from("Usuario_Autorizado")
@@ -295,10 +309,15 @@ export const VistaUsuarios: React.FC = () => {
         "exito"
       );
     } catch (errorCapturado: unknown) {
-      const desc =
+      let desc =
         errorCapturado instanceof Error
           ? errorCapturado.message
           : "Error al guardar.";
+      
+      if (desc.includes("duplicate key value violates unique constraint")) {
+        desc = "Error: Valor duplicado en un elemento inactivo";
+      }
+
       console.error(desc);
       mostrarNotificacion(desc, "error");
     } finally {
