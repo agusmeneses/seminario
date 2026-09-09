@@ -140,8 +140,30 @@ export const VistaUbicaciones: React.FC = () => {
     }
   };
 
-  const abrirModalEliminar = (ubicacion: Ubicacion) => {
-    setUbicacionAEliminar(ubicacion);
+  const verificarUbicacionPuedeEliminarse = async (ubicacionId: number) => {
+    const { count, error } = await supabaseCliente
+      .from('Equipo')
+      .select('EQP_ID', { count: 'exact', head: true })
+      .eq('UBI_ID', ubicacionId)
+      .eq('EQP_activo', true);
+
+    if (error) throw new Error(error.message);
+    if (count && count > 0) {
+      throw new Error('Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.');
+    }
+  };
+
+  const abrirModalEliminar = async (ubicacion: Ubicacion) => {
+    try {
+      await verificarUbicacionPuedeEliminarse(ubicacion.id);
+      setUbicacionAEliminar(ubicacion);
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error
+        ? errorCapturado.message
+        : 'Error al eliminar la ubicación.';
+      console.error(desc);
+      mostrarNotificacion(desc, 'error');
+    }
   };
 
   const cerrarModalEliminar = () => {
@@ -185,16 +207,7 @@ export const VistaUbicaciones: React.FC = () => {
     const ubicacionCopia = { ...ubicacionAEliminar };
     setEstaEliminando(true);
     try {
-      const { count, error: errorVerificacion } = await supabaseCliente
-        .from('Equipo')
-        .select('EQP_ID', { count: 'exact', head: true })
-        .eq('UBI_ID', ubicacionCopia.id)
-        .eq('EQP_activo', true);
-
-      if (errorVerificacion) throw new Error(errorVerificacion.message);
-      if (count && count > 0) {
-        throw new Error("Error al borrar: No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
-      }
+      await verificarUbicacionPuedeEliminarse(ubicacionCopia.id);
 
       const { error } = await supabaseCliente
         .from('Ubicacion')
