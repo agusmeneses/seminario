@@ -10,6 +10,7 @@ import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { TipoEquipoTabla } from "../../types/database";
 import { TipoEquipo, FormularioNuevoTipoEquipo } from "../../types/tipoEquipo";
+import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import estilos from "./VistaTipoEquipo.module.css";
 
 // Límite de caracteres a partir del cual una descripción se considera extensa y muestra el botón ver más
@@ -101,16 +102,9 @@ export const VistaTipoEquipo: React.FC = () => {
   }, [cargarTiposEquipoDesdeSupabase]);
 
   const tiposEquipoFiltrados = useMemo(() => {
-    const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
-    if (!busquedaNormalizada) return listaTiposEquipo;
-
-    return listaTiposEquipo.filter((item) => {
-      return (
-        item.nombre.toLowerCase().includes(busquedaNormalizada) ||
-        item.descripcion.toLowerCase().includes(busquedaNormalizada) ||
-        String(item.id).includes(busquedaNormalizada)
-      );
-    });
+    return listaTiposEquipo.filter((item) =>
+      coincideBusqueda([item.id, item.nombre], terminoBusqueda)
+    );
   }, [listaTiposEquipo, terminoBusqueda]);
 
   const manejarGuardarTipoEquipo = async (datos: FormularioNuevoTipoEquipo) => {
@@ -314,7 +308,7 @@ export const VistaTipoEquipo: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por nombre o descripción..."
+            placeholderBusqueda="Buscar por ID o nombre..."
             alHacerClicAgregar={abrirModalCrear}
           />
 

@@ -10,6 +10,7 @@ import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { EspecialidadTabla } from "../../types/database";
 import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
+import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import estilos from "./VistaEspecialidades.module.css";
 
 // Límite de caracteres a partir del cual una descripción se considera extensa y muestra el botón ver más
@@ -106,16 +107,9 @@ export const VistaEspecialidades: React.FC = () => {
   }, [cargarEspecialidadesDesdeSupabase]);
 
   const especialidadesFiltradas = useMemo(() => {
-    const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
-    if (!busquedaNormalizada) return listaEspecialidades;
-
-    return listaEspecialidades.filter((esp) => {
-      return (
-        esp.nombre.toLowerCase().includes(busquedaNormalizada) ||
-        esp.descripcion.toLowerCase().includes(busquedaNormalizada) ||
-        esp.id.toLowerCase().includes(busquedaNormalizada)
-      );
-    });
+    return listaEspecialidades.filter((esp) =>
+      coincideBusqueda([esp.id, esp.nombre], terminoBusqueda)
+    );
   }, [listaEspecialidades, terminoBusqueda]);
 
   const manejarGuardarEspecialidad = async (
@@ -318,7 +312,7 @@ export const VistaEspecialidades: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar especialidad por nombre o descripción..."
+            placeholderBusqueda="Buscar por ID o nombre..."
             alHacerClicAgregar={abrirModalCrear}
           />
 

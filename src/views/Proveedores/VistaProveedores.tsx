@@ -10,6 +10,7 @@ import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ProveedorTabla, ProveedorInsercion } from "../../types/database";
 import { Proveedor, FormularioNuevoProveedor } from "../../types/proveedor";
+import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import estilos from "./VistaProveedores.module.css";
 
 const formatearNombreEmpresa = (nombre: string): string => {
@@ -83,18 +84,9 @@ export const VistaProveedores: React.FC = () => {
   }, [cargarProveedoresDesdeSupabase]);
 
   const proveedoresFiltrados = useMemo(() => {
-    const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
-    if (!busquedaNormalizada) return listaProveedores;
-
-    return listaProveedores.filter((item) => {
-      return (
-        item.nombre.toLowerCase().includes(busquedaNormalizada) ||
-        item.correo.toLowerCase().includes(busquedaNormalizada) ||
-        item.telefono.toLowerCase().includes(busquedaNormalizada) ||
-        item.direccion.toLowerCase().includes(busquedaNormalizada) ||
-        String(item.cuit).includes(busquedaNormalizada)
-      );
-    });
+    return listaProveedores.filter((item) =>
+      coincideBusqueda([item.cuit, item.nombre, item.correo], terminoBusqueda)
+    );
   }, [listaProveedores, terminoBusqueda]);
 
   const manejarGuardarProveedor = async (datos: FormularioNuevoProveedor) => {
@@ -288,7 +280,7 @@ export const VistaProveedores: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar proveedor por nombre, CUIT, correo..."
+            placeholderBusqueda="Buscar por CUIT, empresa o correo..."
             alHacerClicAgregar={abrirModalCrear}
           />
 

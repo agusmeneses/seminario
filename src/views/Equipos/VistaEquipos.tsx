@@ -15,6 +15,7 @@ import { Equipo, FormularioNuevoEquipo } from "../../types/equipo";
 import { TipoEquipo } from "../../types/tipoEquipo";
 import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
+import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import estilos from "./VistaEquipos.module.css";
 
 // Mapeo descriptivo para los diferentes estados operativos de un equipo
@@ -155,19 +156,9 @@ export const VistaEquipos: React.FC = () => {
   }, [cargarDatos]);
 
   const equiposFiltrados = useMemo(() => {
-    const q = terminoBusqueda.toLowerCase().trim();
-    if (!q) return listaEquipos;
-
-    return listaEquipos.filter((item) => {
-      const textoEstado = obtenerTextoEstado(item.estado).toLowerCase();
-      return (
-        item.nombre.toLowerCase().includes(q) ||
-        item.modelo.toLowerCase().includes(q) ||
-        item.marca.toLowerCase().includes(q) ||
-        textoEstado.includes(q) ||
-        String(item.id).includes(q)
-      );
-    });
+    return listaEquipos.filter((item) =>
+      coincideBusqueda([item.id, item.nombre], terminoBusqueda)
+    );
   }, [listaEquipos, terminoBusqueda]);
 
   const mapaTipos = useMemo(() => {
@@ -365,7 +356,7 @@ export const VistaEquipos: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por nombre, modelo, marca..."
+            placeholderBusqueda="Buscar por ID o nombre..."
             alHacerClicAgregar={manejarAbrirModalNuevo}
           />
 
