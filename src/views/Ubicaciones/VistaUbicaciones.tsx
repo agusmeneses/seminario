@@ -11,6 +11,7 @@ import { supabaseCliente } from '../../lib/supabaseCliente';
 import { UbicacionTabla, EdificioTabla } from '../../types/database';
 import { Ubicacion, FormularioNuevaUbicacion } from '../../types/ubicacion';
 import { Edificio } from '../../types/edificio';
+import { coincideBusqueda } from '../../lib/utilsBusqueda';
 import estilos from './VistaUbicaciones.module.css';
 
 export const VistaUbicaciones: React.FC = () => {
@@ -78,18 +79,9 @@ export const VistaUbicaciones: React.FC = () => {
   }, [cargarUbicacionesDesdeSupabase]);
 
   const ubicacionesFiltradas = useMemo(() => {
-    const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
-    if (!busquedaNormalizada) return listaUbicaciones;
-
-    return listaUbicaciones.filter((item) => {
-      return (
-        String(item.id).includes(busquedaNormalizada) ||
-        String(item.idEdificio).includes(busquedaNormalizada) ||
-        (item.nombreEdificio && item.nombreEdificio.toLowerCase().includes(busquedaNormalizada)) ||
-        String(item.piso).includes(busquedaNormalizada) ||
-        String(item.oficina).includes(busquedaNormalizada)
-      );
-    });
+    return listaUbicaciones.filter((item) =>
+      coincideBusqueda([item.id, item.oficina], terminoBusqueda)
+    );
   }, [listaUbicaciones, terminoBusqueda]);
 
   const manejarGuardarUbicacion = async (datos: FormularioNuevaUbicacion) => {
@@ -225,7 +217,7 @@ export const VistaUbicaciones: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por edificio, piso u oficina..."
+            placeholderBusqueda="Buscar por ID u oficina..."
             alHacerClicAgregar={abrirModalCrear}
           />
           

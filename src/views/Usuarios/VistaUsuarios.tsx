@@ -13,6 +13,7 @@ import {
   UsuarioAutorizadoTabla,
   EmpresaTabla,
 } from "../../types/database";
+import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import {
   Usuario,
   RolUsuario,
@@ -185,15 +186,12 @@ export const VistaUsuarios: React.FC = () => {
   const usuariosFiltrados = useMemo(() => {
     return listaUsuarios.filter((usuarioActual) => {
       const coincideRol = usuarioActual.tipo === filtroRol;
-      const busquedaNormalizada = terminoBusqueda.toLowerCase().trim();
-      const coincideBusqueda =
-        busquedaNormalizada === "" ||
-        usuarioActual.nombre.toLowerCase().includes(busquedaNormalizada) ||
-        usuarioActual.correo.toLowerCase().includes(busquedaNormalizada) ||
-        usuarioActual.legajo.toLowerCase().includes(busquedaNormalizada) ||
-        usuarioActual.telefono.toLowerCase().includes(busquedaNormalizada);
+      const coincideTexto = coincideBusqueda(
+        [usuarioActual.legajo, usuarioActual.nombre],
+        terminoBusqueda
+      );
 
-      return coincideRol && coincideBusqueda;
+      return coincideRol && coincideTexto;
     });
   }, [listaUsuarios, filtroRol, terminoBusqueda]);
 
@@ -444,7 +442,7 @@ export const VistaUsuarios: React.FC = () => {
             alCambiarFiltro={(nuevoRol) =>
               setFiltroRol(nuevoRol as TipoFiltroRol)
             }
-            placeholderBusqueda="Buscar usuarios..."
+            placeholderBusqueda="Buscar por ID, nombre o apellido..."
             alHacerClicAgregar={abrirModalCrear}
           />
           <Tabla

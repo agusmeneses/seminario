@@ -8,6 +8,7 @@ import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { EdificioTabla, EmpresaTabla } from "../../types/database";
 import { Edificio, FormularioNuevoEdificio } from "../../types/edificio";
+import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import estilos from "./VistaEdificios.module.css";
 
 const CUIT_AGUS_EMPRESA = 20429945284;
@@ -74,18 +75,13 @@ export const VistaEdificios: React.FC = () => {
   }, [cargarDatos]);
 
   const edificiosFiltrados = useMemo(() => {
-    if (!terminoBusqueda.trim()) return listaEdificios;
-
-    const busquedaNormalizada = terminoBusqueda.toLowerCase();
     return listaEdificios.filter((item) => {
       const nombreEmpresa =
         listaEmpresas.find((emp) => emp.EMP_CUIT === item.cuitEmpresa)
           ?.EMP_nombre || "";
-      return (
-        item.direccion.toLowerCase().includes(busquedaNormalizada) ||
-        item.nombre.toLowerCase().includes(busquedaNormalizada) ||
-        String(item.cuitEmpresa).includes(busquedaNormalizada) ||
-        nombreEmpresa.toLowerCase().includes(busquedaNormalizada)
+      return coincideBusqueda(
+        [item.id, item.nombre, item.direccion, item.cuitEmpresa, nombreEmpresa],
+        terminoBusqueda
       );
     });
   }, [listaEdificios, terminoBusqueda, listaEmpresas]);
