@@ -1,0 +1,79 @@
+/* ModalConfirmacion — Estilos del cuadro de diálogo de confirmación */
+
+.cabecera {
+  align-items: center;
+  align-self: stretch;
+  border-bottom: 1px solid var(--color-secundario, #226d70);
+  border-top-left-radius: 7px;
+  border-top-right-radius: 7px;
+  display: flex;
+  gap: 12px;
+  padding: 15px 15px 12px;
+  position: relative;
+  width: 100%;
+}
+
+.contenedorIcono {
+  align-items: center;
+  border-radius: var(--radio-md, 8px);
+  display: flex;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+  flex-shrink: 0;
+}
+
+.iconoPeligro {
+  background-color: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #ef4444;
+}
+
+.iconoAdvertencia {
+  background-color: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #f59e0b;
+}
+
+.titulo {
+  color: #ffffff;
+  font-family: var(--fuente-titular, "Chillax-Medium", "Chillax", "Poppins", Helvetica, sans-serif);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: normal;
+  margin: 0;
+}
+
+.cuerpo {
+  align-items: flex-start;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 15px 10px;
+  position: relative;
+  width: 100%;
+}
+
+.mensaje {
+  color: rgba(255, 255, 255, 0.85);
+  font-family: var(--fuente-cuerpo, "Poppins-Light", "Poppins", Helvetica, sans-serif);
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.pie {
+  align-items: center;
+  align-self: stretch;
+  border-top: 1px solid var(--color-secundario, #226d70);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 12px 15px;
+  position: relative;
+  width: 100%;
+  margin-top: 4px;
+}

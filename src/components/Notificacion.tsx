@@ -1,15 +1,19 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Check, AlertCircle, Info } from "lucide-react";
 import { BotonAccion } from "./BotonAccion";
 import estilos from "./Notificacion.module.css";
 
 export type TipoNotificacion = "exito" | "error" | "info";
 
-interface PropiedadesNotificacion {
+export interface PropiedadesNotificacion {
   mensaje: string;
   tipo: TipoNotificacion;
   alCerrar: () => void;
   duracionMs?: number;
+  textoBoton?: string;
+  alHacerClicBoton?: () => void;
+  varianteBoton?: 'confirmar' | 'cancelar' | 'peligro';
+  iconoBoton?: React.ReactNode;
 }
 
 export const Notificacion: React.FC<PropiedadesNotificacion> = ({
@@ -17,8 +21,20 @@ export const Notificacion: React.FC<PropiedadesNotificacion> = ({
   tipo,
   alCerrar,
   duracionMs = 5000,
+  textoBoton = "Cerrar",
+  alHacerClicBoton,
+  varianteBoton = "cancelar",
+  iconoBoton,
 }) => {
   const [saliendo, setSaliendo] = useState(false);
+  const [clickeado, setClickeado] = useState(false);
+  const alCerrarRef = useRef(alCerrar);
+  const alHacerClicBotonRef = useRef(alHacerClicBoton);
+
+  useEffect(() => {
+    alCerrarRef.current = alCerrar;
+    alHacerClicBotonRef.current = alHacerClicBoton;
+  });
 
   useEffect(() => {
     const temporizadorOcultar = setTimeout(() => {
@@ -26,19 +42,24 @@ export const Notificacion: React.FC<PropiedadesNotificacion> = ({
     }, duracionMs);
 
     const temporizadorDesmontar = setTimeout(() => {
-      alCerrar();
+      alCerrarRef.current();
     }, duracionMs + 300); // 300ms de la animación de salida
 
     return () => {
       clearTimeout(temporizadorOcultar);
       clearTimeout(temporizadorDesmontar);
     };
-  }, [duracionMs, alCerrar]);
+  }, [duracionMs]);
 
-  const manejarCierreManual = () => {
+  const manejarClickBoton = () => {
+    if (clickeado) return;
+    setClickeado(true);
+    if (alHacerClicBotonRef.current) {
+      alHacerClicBotonRef.current();
+    }
     setSaliendo(true);
     setTimeout(() => {
-      alCerrar();
+      alCerrarRef.current();
     }, 300);
   };
 
@@ -54,17 +75,19 @@ export const Notificacion: React.FC<PropiedadesNotificacion> = ({
   return (
     <div
       className={`${estilos.contenedorNotificacion} ${saliendo ? estilos.saliendo : ""}`}
+      style={{ "--duracion-notificacion": `${duracionMs}ms` } as React.CSSProperties}
     >
       <div className={estilos.fondo} />
       <div className={estilos.contenido}>
         {Icono}
         <p className={estilos.mensaje}>{mensaje}</p>
       </div>
-      <div style={{ position: "relative", zIndex: 1 }}>
+      <div className={estilos.botonContenedor}>
         <BotonAccion
-          texto="Cerrar"
-          variante="cancelar"
-          onClick={manejarCierreManual}
+          texto={textoBoton}
+          variante={varianteBoton}
+          icono={iconoBoton}
+          onClick={manejarClickBoton}
         />
       </div>
     </div>

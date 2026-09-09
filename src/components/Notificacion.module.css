@@ -1,15 +1,29 @@
-.contenedorNotificacion {
+.contenedorStack {
   position: fixed;
   bottom: 30px;
   right: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 9999;
+  pointer-events: none;
+  align-items: flex-end;
+}
+
+.contenedorNotificacion {
+  position: relative;
   border-radius: 8px;
   padding: 12px 16px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  z-index: 9999;
   overflow: hidden; /* Cortamos lo que sobra del haz de luz giratorio */
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: 440px; /* Aumentado 20% a lo largo */
+  max-width: calc(100vw - 60px);
 
   /* Animación de entrada */
   animation: deslizarArriba 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -51,7 +65,7 @@
     #3cc2c2 100%
   );
   z-index: -2;
-  animation: girarLuz 5s linear forwards;
+  animation: girarLuz var(--duracion-notificacion, 5s) linear forwards;
 }
 
 .saliendo {
@@ -61,7 +75,7 @@
 @keyframes deslizarArriba {
   from {
     opacity: 0;
-    transform: translateY(50px) scale(0.9);
+    transform: translateY(20px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -76,7 +90,7 @@
   }
   to {
     opacity: 0;
-    transform: translateY(50px) scale(0.9);
+    transform: translateY(20px) scale(0.96);
   }
 }
 
@@ -95,6 +109,8 @@
   gap: 12px;
   position: relative;
   z-index: 1;
+  flex: 1;
+  min-width: 0;
 }
 
 .mensaje {
@@ -103,15 +119,27 @@
   font-size: 13px; /* Más pequeño según lo pedido */
   font-weight: 400; /* Menos bold */
   margin: 0;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.botonContenedor {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* Variantes de iconos según tipo */
 .iconoExito {
   color: #3cc2c2;
+  flex-shrink: 0;
 }
 .iconoError {
   color: #ff4d4f;
+  flex-shrink: 0;
 }
 .iconoInfo {
   color: #1890ff;
+  flex-shrink: 0;
 }
