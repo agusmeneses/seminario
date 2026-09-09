@@ -177,9 +177,9 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       errores.marca = "Max 60 carac.";
     }
 
-    if (!datosFormulario.teqId) errores.teqId = "Campo obligatorio.";
-    if (!datosFormulario.provCuit) errores.provCuit = "Campo obligatorio.";
-    if (!datosFormulario.ubiId) errores.ubiId = "Campo obligatorio.";
+    if (!datosFormulario.teqId) errores.teqId = "Debe seleccionar un tipo de equipo.";
+    if (!datosFormulario.provCuit) errores.provCuit = "Debe seleccionar un proveedor.";
+    if (!datosFormulario.ubiId) errores.ubiId = "Debe seleccionar una ubicación.";
     if (!datosFormulario.fechaCompra) {
       errores.fechaCompra = "Campo obligatorio.";
     } else {
