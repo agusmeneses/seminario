@@ -11,6 +11,8 @@ interface PropiedadesModalFormulario {
   alEnviar: (e: React.FormEvent<HTMLFormElement>) => void;
   estaGuardando?: boolean;
   textoBotonConfirmar?: string;
+  anchoMaximo?: string;
+  className?: string;
   children: React.ReactNode;
 }
 
@@ -21,6 +23,8 @@ export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
   alEnviar,
   estaGuardando = false,
   textoBotonConfirmar = "Crear",
+  anchoMaximo,
+  className,
   children,
 }) => {
   const esEdicion = textoBotonConfirmar !== "Crear";
@@ -31,6 +35,8 @@ export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
       estaAbierto={estaAbierto}
       alCerrar={alCerrar}
       ariaLabelledby="tituloModalForm"
+      anchoMaximo={anchoMaximo}
+      className={className}
     >
       {/* Cabecera */}
       <div className={estilos.header}>
