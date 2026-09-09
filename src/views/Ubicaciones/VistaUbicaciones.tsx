@@ -1,18 +1,18 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { MapPin, RotateCcw } from 'lucide-react';
-import { SeccionCabecera } from '../../components/SeccionCabecera';
-import { Tabla, ColumnaTabla } from '../../components/Tabla';
-import { BarraFiltros } from '../../components/BarraFiltros';
-import { ModalConfirmacion } from '../../components/ModalConfirmacion';
-import { FormularioUbicacion } from './FormularioUbicacion';
-import { useNotificacion } from '../../context/ContextoNotificacion';
-import { supabaseCliente } from '../../lib/supabaseCliente';
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { MapPin, RotateCcw } from "lucide-react";
+import { SeccionCabecera } from "../../components/SeccionCabecera";
+import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { BarraFiltros } from "../../components/BarraFiltros";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { FormularioUbicacion } from "./FormularioUbicacion";
+import { useNotificacion } from "../../context/ContextoNotificacion";
+import { supabaseCliente } from "../../lib/supabaseCliente";
 
-import { UbicacionTabla, EdificioTabla } from '../../types/database';
-import { Ubicacion, FormularioNuevaUbicacion } from '../../types/ubicacion';
-import { Edificio } from '../../types/edificio';
-import { coincideBusqueda } from '../../lib/utilsBusqueda';
-import estilos from './VistaUbicaciones.module.css';
+import { UbicacionTabla, EdificioTabla } from "../../types/database";
+import { Ubicacion, FormularioNuevaUbicacion } from "../../types/ubicacion";
+import { Edificio } from "../../types/edificio";
+import { coincideBusqueda } from "../../lib/utilsBusqueda";
+import estilos from "./VistaUbicaciones.module.css";
 
 const formatearNombreUbicacion = (ubicacion: Ubicacion): string => {
   const nombre = `Piso ${ubicacion.piso} - Oficina ${ubicacion.oficina}`.trim();
@@ -23,17 +23,20 @@ export const VistaUbicaciones: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
   const [listaUbicaciones, setListaUbicaciones] = useState<Ubicacion[]>([]);
   const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
-  
+
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  
+  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
 
-  const [ubicacionEditando, setUbicacionEditando] = useState<Ubicacion | null>(null);
-  const [ubicacionAEliminar, setUbicacionAEliminar] = useState<Ubicacion | null>(null);
+  const [ubicacionEditando, setUbicacionEditando] = useState<Ubicacion | null>(
+    null,
+  );
+  const [ubicacionAEliminar, setUbicacionAEliminar] =
+    useState<Ubicacion | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const cargarUbicacionesDesdeSupabase = useCallback(async () => {
@@ -42,14 +45,26 @@ export const VistaUbicaciones: React.FC = () => {
 
     try {
       const [respuestaUbicaciones, respuestaEdificios] = await Promise.all([
-        supabaseCliente.from('Ubicacion').select('*').eq('UBI_activo', true).order('UBI_ID', { ascending: true }),
-        supabaseCliente.from('Edificio').select('*').eq('ED_activo', true).order('ED_ID', { ascending: true }),
+        supabaseCliente
+          .from("Ubicacion")
+          .select("*")
+          .eq("UBI_activo", true)
+          .order("UBI_ID", { ascending: true }),
+        supabaseCliente
+          .from("Edificio")
+          .select("*")
+          .eq("ED_activo", true)
+          .order("ED_ID", { ascending: true }),
       ]);
 
-      if (respuestaUbicaciones.error) throw new Error(respuestaUbicaciones.error.message);
-      if (respuestaEdificios.error) throw new Error(respuestaEdificios.error.message);
+      if (respuestaUbicaciones.error)
+        throw new Error(respuestaUbicaciones.error.message);
+      if (respuestaEdificios.error)
+        throw new Error(respuestaEdificios.error.message);
 
-      const edificiosMapeados: Edificio[] = (respuestaEdificios.data as EdificioTabla[] || []).map((e) => ({
+      const edificiosMapeados: Edificio[] = (
+        (respuestaEdificios.data as EdificioTabla[]) || []
+      ).map((e) => ({
         id: Number(e.ED_ID),
         nombre: e.ED_nombre,
         direccion: e.ED_direccion,
@@ -61,7 +76,9 @@ export const VistaUbicaciones: React.FC = () => {
       const mapaNombres = new Map<number, string>();
       edificiosMapeados.forEach((ed) => mapaNombres.set(ed.id, ed.nombre));
 
-      const registrosMapeados: Ubicacion[] = (respuestaUbicaciones.data as UbicacionTabla[] || []).map((u) => ({
+      const registrosMapeados: Ubicacion[] = (
+        (respuestaUbicaciones.data as UbicacionTabla[]) || []
+      ).map((u) => ({
         id: Number(u.UBI_ID),
         piso: Number(u.UBI_piso),
         oficina: String(u.UBI_oficina),
@@ -71,7 +88,7 @@ export const VistaUbicaciones: React.FC = () => {
 
       setListaUbicaciones(registrosMapeados);
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error inesperado';
+      const desc = err instanceof Error ? err.message : "Error inesperado";
       console.error(desc);
       setMensajeError(desc);
     } finally {
@@ -85,7 +102,7 @@ export const VistaUbicaciones: React.FC = () => {
 
   const ubicacionesFiltradas = useMemo(() => {
     return listaUbicaciones.filter((item) =>
-      coincideBusqueda([item.id, item.oficina], terminoBusqueda)
+      coincideBusqueda([item.id, item.oficina], terminoBusqueda),
     );
   }, [listaUbicaciones, terminoBusqueda]);
 
@@ -95,18 +112,18 @@ export const VistaUbicaciones: React.FC = () => {
       if (ubicacionEditando) {
         // UPDATE
         const { error } = await supabaseCliente
-          .from('Ubicacion')
+          .from("Ubicacion")
           .update({
             UBI_piso: parseInt(datos.piso.trim(), 10),
             UBI_oficina: datos.oficina.trim(),
             ED_ID: parseInt(datos.idEdificio.trim(), 10),
           })
-          .eq('UBI_ID', ubicacionEditando.id);
+          .eq("UBI_ID", ubicacionEditando.id);
 
         if (error) throw new Error(error.message);
       } else {
         // INSERT
-        const { error } = await supabaseCliente.from('Ubicacion').insert([
+        const { error } = await supabaseCliente.from("Ubicacion").insert([
           {
             UBI_piso: parseInt(datos.piso.trim(), 10),
             UBI_oficina: datos.oficina.trim(),
@@ -120,11 +137,14 @@ export const VistaUbicaciones: React.FC = () => {
       setModalAbierto(false);
       setUbicacionEditando(null);
       mostrarNotificacion(
-        ubicacionEditando ? "Se editó el elemento con éxito" : "Se agregó el elemento con éxito",
-        "exito"
+        ubicacionEditando
+          ? "Se editó el elemento con éxito"
+          : "Se agregó el elemento con éxito",
+        "exito",
       );
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : 'Error al guardar Ubicación.';
+      const desc =
+        err instanceof Error ? err.message : "Error al guardar Ubicación.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
     } finally {
@@ -134,14 +154,16 @@ export const VistaUbicaciones: React.FC = () => {
 
   const verificarUbicacionPuedeEliminarse = async (ubicacionId: number) => {
     const { count, error } = await supabaseCliente
-      .from('Equipo')
-      .select('EQP_ID', { count: 'exact', head: true })
-      .eq('UBI_ID', ubicacionId)
-      .eq('EQP_activo', true);
+      .from("Equipo")
+      .select("EQP_ID", { count: "exact", head: true })
+      .eq("UBI_ID", ubicacionId)
+      .eq("EQP_activo", true);
 
     if (error) throw new Error(error.message);
     if (count && count > 0) {
-      throw new Error('No se puede eliminar porque el elemento está relacionado a otros elementos activos.');
+      throw new Error(
+        "No se puede eliminar porque el elemento está relacionado a otros elementos activos.",
+      );
     }
   };
 
@@ -150,11 +172,12 @@ export const VistaUbicaciones: React.FC = () => {
       await verificarUbicacionPuedeEliminarse(ubicacion.id);
       setUbicacionAEliminar(ubicacion);
     } catch (errorCapturado: unknown) {
-      const desc = errorCapturado instanceof Error
-        ? errorCapturado.message
-        : 'Error al eliminar la ubicación.';
+      const desc =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : "Error al eliminar la ubicación.";
       console.error(desc);
-      mostrarNotificacion(`Error al eliminar: ${desc}`, 'error');
+      mostrarNotificacion(`Error al eliminar: ${desc}`, "error");
     }
   };
 
@@ -166,14 +189,16 @@ export const VistaUbicaciones: React.FC = () => {
   const restaurarUbicacion = async (ubicacionRecuperar: Ubicacion) => {
     try {
       const { error } = await supabaseCliente
-        .from('Ubicacion')
+        .from("Ubicacion")
         .update({ UBI_activo: true })
-        .eq('UBI_ID', ubicacionRecuperar.id);
+        .eq("UBI_ID", ubicacionRecuperar.id);
 
       if (error) throw new Error(error.message);
 
       setListaUbicaciones((previas) => {
-        if (previas.some((ubicacion) => ubicacion.id === ubicacionRecuperar.id)) {
+        if (
+          previas.some((ubicacion) => ubicacion.id === ubicacionRecuperar.id)
+        ) {
           return previas;
         }
 
@@ -182,14 +207,15 @@ export const VistaUbicaciones: React.FC = () => {
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreUbicacion(ubicacionRecuperar)}" con éxito`,
-        'exito',
+        "exito",
       );
     } catch (errorCapturado: unknown) {
-      const desc = errorCapturado instanceof Error
-        ? errorCapturado.message
-        : 'Error al recuperar la ubicación.';
+      const desc =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : "Error al recuperar la ubicación.";
       console.error(desc);
-      mostrarNotificacion(desc, 'error');
+      mostrarNotificacion(desc, "error");
     }
   };
 
@@ -202,9 +228,9 @@ export const VistaUbicaciones: React.FC = () => {
       await verificarUbicacionPuedeEliminarse(ubicacionCopia.id);
 
       const { error } = await supabaseCliente
-        .from('Ubicacion')
+        .from("Ubicacion")
         .update({ UBI_activo: false })
-        .eq('UBI_ID', ubicacionCopia.id);
+        .eq("UBI_ID", ubicacionCopia.id);
 
       if (error) throw new Error(error.message);
 
@@ -214,10 +240,10 @@ export const VistaUbicaciones: React.FC = () => {
       setUbicacionAEliminar(null);
       mostrarNotificacion(
         `Se borró "${formatearNombreUbicacion(ubicacionCopia)}" con éxito`,
-        'exito',
+        "exito",
         {
-          textoBoton: 'Deshacer cambios',
-          varianteBoton: 'cancelar',
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
           iconoBoton: <RotateCcw size={13} />,
           duracionMs: 10000,
           alHacerClicBoton: () => restaurarUbicacion(ubicacionCopia),
@@ -244,21 +270,19 @@ export const VistaUbicaciones: React.FC = () => {
   };
 
   const columnas: ColumnaTabla<Ubicacion>[] = [
-    { clave: 'id', titulo: 'ID', ancho: "60px" },
-    { 
-      clave: 'idEdificio', 
-      titulo: 'Edificio',
-      renderizar: (fila: Ubicacion) => (
-        <span>
-          {fila.nombreEdificio}
-        </span>
-      )
+    { clave: "id", titulo: "ID", ancho: "60px" },
+    {
+      clave: "idEdificio",
+      titulo: "Edificio",
+      renderizar: (fila: Ubicacion) => <span>{fila.nombreEdificio}</span>,
     },
-    { clave: 'piso', titulo: 'Piso' },
-    { clave: 'oficina', titulo: 'Oficina' },
+    { clave: "piso", titulo: "Piso" },
+    { clave: "oficina", titulo: "Oficina" },
   ];
 
-  const datosFormularioIniciales: Partial<FormularioNuevaUbicacion> | undefined = ubicacionEditando
+  const datosFormularioIniciales:
+    | Partial<FormularioNuevaUbicacion>
+    | undefined = ubicacionEditando
     ? {
         idEdificio: String(ubicacionEditando.idEdificio),
         piso: String(ubicacionEditando.piso),
@@ -270,17 +294,15 @@ export const VistaUbicaciones: React.FC = () => {
     <>
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera
-            titulo="Ubicaciones"
-          />
-          
+          <SeccionCabecera titulo="Ubicaciones" />
+
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por ID u oficina..."
             alHacerClicAgregar={abrirModalCrear}
           />
-          
+
           <Tabla
             filas={ubicacionesFiltradas}
             obtenerIdFila={(u) => String(u.id)}
@@ -311,7 +333,7 @@ export const VistaUbicaciones: React.FC = () => {
       <ModalConfirmacion
         estaAbierto={ubicacionAEliminar !== null}
         titulo="Eliminar ubicación"
-        mensaje={`¿Estás seguro de que deseas eliminar la ubicación "Piso ${ubicacionAEliminar?.piso ?? ''} - Oficina ${ubicacionAEliminar?.oficina ?? ''}"? Esta acción no se puede deshacer.`}
+        mensaje={`¿Estás seguro de que deseas eliminar la ubicación "Piso ${ubicacionAEliminar?.piso ?? ""} - Oficina ${ubicacionAEliminar?.oficina ?? ""}"? Esta acción no se puede deshacer.`}
         textoConfirmar="Eliminar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarUbicacion}
@@ -319,7 +341,6 @@ export const VistaUbicaciones: React.FC = () => {
         estaCargando={estaEliminando}
         variante="peligro"
       />
-
     </>
   );
 };

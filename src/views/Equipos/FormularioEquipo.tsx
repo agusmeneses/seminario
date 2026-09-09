@@ -177,15 +177,20 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       errores.marca = "Max 60 carac.";
     }
 
-    if (!datosFormulario.teqId) errores.teqId = "Debe seleccionar un tipo de equipo.";
-    if (!datosFormulario.provCuit) errores.provCuit = "Debe seleccionar un proveedor.";
-    if (!datosFormulario.ubiId) errores.ubiId = "Debe seleccionar una ubicación.";
+    if (!datosFormulario.teqId)
+      errores.teqId = "Debe seleccionar un tipo de equipo.";
+    if (!datosFormulario.provCuit)
+      errores.provCuit = "Debe seleccionar un proveedor.";
+    if (!datosFormulario.ubiId)
+      errores.ubiId = "Debe seleccionar una ubicación.";
     if (!datosFormulario.fechaCompra) {
       errores.fechaCompra = "Campo obligatorio.";
     } else {
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
-      const fechaIngresada = new Date(`${datosFormulario.fechaCompra}T00:00:00`);
+      const fechaIngresada = new Date(
+        `${datosFormulario.fechaCompra}T00:00:00`,
+      );
       if (fechaIngresada > hoy) {
         errores.fechaCompra = "No puede ser futura.";
       }
@@ -277,7 +282,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               placeholder="Ej: Dell"
               value={datosFormulario.marca}
               onChange={manejarCambio}
-              disabled={estaGuardando || esEdicion}
+              disabled={estaGuardando}
             />
           </div>
           {renderizarErrorCampo("marca")}
@@ -420,6 +425,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Tipo de garantía </span>
+            <span className={estilos.required}>*</span>
           </p>
           <div
             className={estilos.contenedorSelectPersonalizado}
@@ -427,7 +433,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           >
             <button
               type="button"
-              className={estilos.botonSelectPersonalizado}
+              className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.tipoGarantia ? estilos.inputConError : ""}`}
               onClick={() =>
                 !esEdicion &&
                 setMenuAbierto(
@@ -505,7 +511,10 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             />
           </button>
           {menuAbierto === "ubiId" && (
-            <div className={estilos.listaOpcionesPersonalizada} style={{ maxHeight: '128px' }}>
+            <div
+              className={estilos.listaOpcionesPersonalizada}
+              style={{ maxHeight: "128px" }}
+            >
               {ubicaciones.length === 0 ? (
                 <div className={estilos.opcionVacia}>
                   No hay ubicaciones disponibles

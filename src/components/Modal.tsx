@@ -12,7 +12,6 @@ interface PropiedadesModal {
 
 export const Modal: React.FC<PropiedadesModal> = ({
   estaAbierto,
-  alCerrar,
   ariaLabelledby,
   anchoMaximo,
   className = '',
@@ -28,7 +27,6 @@ export const Modal: React.FC<PropiedadesModal> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby={ariaLabelledby}
-      onClick={alCerrar}
     >
       <div
         className={`${estilos.contenidoModal} ${className}`.trim()}

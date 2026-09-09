@@ -146,9 +146,9 @@ export function Tabla<T>({
                         >
                           {columna.renderizar
                             ? columna.renderizar(fila, valor)
-                            : valor != null
+                            : valor != null && String(valor).trim() !== ''
                               ? String(valor)
-                              : '-'}
+                              : <span className={estilos.textoSecundario}>Sin {columna.titulo.toLowerCase()}</span>}
                         </td>
                       );
                     })}

@@ -32,9 +32,8 @@ export const VistaProveedores: React.FC = () => {
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
 
-  const [proveedorAEliminar, setProveedorAEliminar] = useState<Proveedor | null>(
-    null,
-  );
+  const [proveedorAEliminar, setProveedorAEliminar] =
+    useState<Proveedor | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const [proveedorEditando, setProveedorEditando] = useState<Proveedor | null>(
@@ -218,14 +217,20 @@ export const VistaProveedores: React.FC = () => {
       );
       setProveedorAEliminar(null);
 
-      const nombreEmpresaFormateado = formatearNombreEmpresa(proveedorCopia.nombre);
-      mostrarNotificacion(`Se borró "${nombreEmpresaFormateado}" con éxito`, "exito", {
-        textoBoton: "Deshacer cambios",
-        varianteBoton: "cancelar",
-        iconoBoton: <RotateCcw size={13} />,
-        duracionMs: 10000,
-        alHacerClicBoton: () => restaurarProveedor(proveedorCopia),
-      });
+      const nombreEmpresaFormateado = formatearNombreEmpresa(
+        proveedorCopia.nombre,
+      );
+      mostrarNotificacion(
+        `Se borró "${nombreEmpresaFormateado}" con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarProveedor(proveedorCopia),
+        },
+      );
     } catch (errorCapturado: unknown) {
       if (errorCapturado instanceof Error) {
         mostrarNotificacion(`Error al eliminar: ${errorCapturado.message}`, "error");
@@ -312,7 +317,7 @@ export const VistaProveedores: React.FC = () => {
       <ModalConfirmacion
         estaAbierto={proveedorAEliminar !== null}
         titulo="Eliminar proveedor"
-        mensaje={`¿Estás seguro de que deseas eliminar al proveedor "${proveedorAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        mensaje={`¿Estás seguro de que deseas eliminar al proveedor "${proveedorAEliminar?.nombre || ""}"?`}
         textoConfirmar="Eliminar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarProveedor}

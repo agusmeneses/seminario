@@ -96,11 +96,13 @@ export const VistaUsuarios: React.FC = () => {
         .from("Especialidades_Tecnicos")
         .select(`
           TEC_LEG,
+          ESP_ID,
           Especialidad ( ESP_nombre )
         `)
         .eq("ESPTEC_activo", true);
 
       const especialidadesPorTecnico: Record<number, string[]> = {};
+      const especialidadesIdsPorTecnico: Record<number, string[]> = {};
       if (respuestaEspecialidadesTecnicos.data) {
         respuestaEspecialidadesTecnicos.data.forEach((registro: any) => {
           const legajo = registro.TEC_LEG;
@@ -109,7 +111,11 @@ export const VistaUsuarios: React.FC = () => {
             if (!especialidadesPorTecnico[legajo]) {
               especialidadesPorTecnico[legajo] = [];
             }
+            if (!especialidadesIdsPorTecnico[legajo]) {
+              especialidadesIdsPorTecnico[legajo] = [];
+            }
             especialidadesPorTecnico[legajo].push(nombreEspecialidad);
+            especialidadesIdsPorTecnico[legajo].push(String(registro.ESP_ID));
           }
         });
       }
@@ -126,6 +132,7 @@ export const VistaUsuarios: React.FC = () => {
         cuitEmpresa: registro.EMP_CUIT,
         estaDisponible: registro.TEC_estaDisponible,
         especialidades: especialidadesPorTecnico[registro.TEC_LEG] || [],
+        especialidadesIds: especialidadesIdsPorTecnico[registro.TEC_LEG] || [],
       }));
 
       const autorizadosMapeados: Usuario[] = (
@@ -231,6 +238,31 @@ export const VistaUsuarios: React.FC = () => {
             })
             .eq("TEC_LEG", legajoOriginalNum);
           if (resp.error) throw new Error(resp.error.message);
+
+          const especialidadesOriginales = usuarioEditando.especialidadesIds || [];
+          const especialidadesNuevas = datos.especialidadesIds || [];
+
+          // Compare arrays to see if they changed
+          const arrayEquals = (a: string[], b: string[]) => a.length === b.length && a.every((v) => b.includes(v));
+          
+          if (!arrayEquals(especialidadesOriginales, especialidadesNuevas)) {
+             await supabaseCliente
+                .from("Especialidades_Tecnicos")
+                .update({ ESPTEC_activo: false })
+                .eq("TEC_LEG", legajoOriginalNum);
+             
+             if (especialidadesNuevas.length > 0) {
+               const inserciones = especialidadesNuevas.map(idEsp => ({
+                 TEC_LEG: legajoOriginalNum,
+                 EMP_CUIT: cuitDestino,
+                 ESP_ID: Number(idEsp),
+                 ESPTEC_activo: true,
+               }));
+               await supabaseCliente
+                  .from("Especialidades_Tecnicos")
+                  .insert(inserciones);
+             }
+          }
         } else {
           const resp = await supabaseCliente
             .from("Usuario_Autorizado")
@@ -273,17 +305,16 @@ export const VistaUsuarios: React.FC = () => {
             ]);
           if (resp.error) throw new Error(resp.error.message);
 
-          if (datos.especialidadId) {
+          if (datos.especialidadesIds && datos.especialidadesIds.length > 0) {
+            const inserciones = datos.especialidadesIds.map(idEsp => ({
+              TEC_LEG: legajoNumerico,
+              EMP_CUIT: cuitDestino,
+              ESP_ID: Number(idEsp),
+              ESPTEC_activo: true,
+            }));
             const respEsp = await supabaseCliente
               .from("Especialidades_Tecnicos")
-              .insert([
-                {
-                  TEC_LEG: legajoNumerico,
-                  EMP_CUIT: cuitDestino,
-                  ESP_ID: Number(datos.especialidadId),
-                  ESPTEC_activo: true,
-                },
-              ]);
+              .insert(inserciones);
             if (respEsp.error) throw new Error(respEsp.error.message);
           }
         } else {
@@ -470,8 +501,8 @@ export const VistaUsuarios: React.FC = () => {
     });
   }
 
-  const datosFormularioIniciales: Partial<FormularioNuevoUsuario> | undefined =
-    usuarioEditando
+  const datosFormularioIniciales: Partial<FormularioNuevoUsuario> | undefined = useMemo(() => {
+    return usuarioEditando
       ? {
           nombre: usuarioEditando.nombre,
           correo: usuarioEditando.correo,
@@ -481,9 +512,10 @@ export const VistaUsuarios: React.FC = () => {
               ? usuarioEditando.telefono
               : "",
           tipo: usuarioEditando.tipo,
-          // especialidadId se buscaría si fuera necesario, pero la estructura simplificada lo ignora por ahora
+          especialidadesIds: usuarioEditando.especialidadesIds || [],
         }
       : undefined;
+  }, [usuarioEditando]);
 
   return (
     <>
