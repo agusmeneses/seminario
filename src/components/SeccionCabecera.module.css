@@ -1,0 +1,128 @@
+/* Variables locales de la cabecera */
+.cabeceraSeccion {
+  --color-fondo-boton-agregar: #143538;
+  --color-borde-boton-agregar: #2d7a7b;
+  --color-fondo-boton-agregar-hover: #1b494d;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.tituloPrincipal {
+  font-family: var(--fuente-titular, "Inter", sans-serif);
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--color-texto-principal, #333333);
+  margin: 0;
+}
+
+.contenedorUsuario {
+  display: flex;
+  align-items: center;
+}
+
+.tarjetaUsuario {
+  align-items: center;
+  border-radius: 8px;
+  display: flex;
+  gap: 12px;
+  padding: 10px 0px 10px 16px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.avatar {
+  align-items: center;
+  background: linear-gradient(
+    148deg,
+    rgba(25, 90, 91, 1) 0%,
+    rgba(102, 183, 177, 1) 100%
+  );
+  border-radius: 20px;
+  display: flex;
+  height: 35px;
+  justify-content: center;
+  width: 35px;
+  color: #ffffff;
+  font-family: var(--fuente-titular, "Inter", sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  position: relative;
+}
+
+.avatar::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  /* Haz de luz con desvanecimiento */
+  background: conic-gradient(
+    from 0deg,
+    transparent 40%,
+    rgba(60, 194, 194, 0.1) 70%,
+    #3cc2c2 100%
+  );
+  /* Recortamos el centro para que solo quede el borde (el haz de luz) */
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, black 88%);
+  mask: radial-gradient(closest-side, transparent 92%, black 94%);
+  /* Resplandor externo verde oscuro */
+  box-shadow: 0 0 10px rgba(18, 54, 56, 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tarjetaUsuario:hover {
+  background-color: rgba(18, 54, 56, 0.15);
+  cursor: pointer;
+}
+
+.tarjetaUsuario:hover .avatar::after {
+  animation: vueltaAvatar 0.7s ease-in-out forwards;
+}
+
+@keyframes vueltaAvatar {
+  0% {
+    transform: rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.informacionUsuario {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+}
+
+.nombreUsuario {
+  color: var(--color-texto-principal, #333333);
+  font-family: var(--fuente-titular, "Inter", sans-serif);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.2;
+}
+
+.rolUsuario {
+  color: var(--color-texto-secundario, #666666);
+  font-family: var(--fuente-cuerpo, "Roboto", sans-serif);
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .cabeceraSeccion {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

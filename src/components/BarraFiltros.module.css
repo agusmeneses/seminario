@@ -1,0 +1,149 @@
+/* Variables locales de la barra de filtros */
+.contenedorFiltros {
+  --ancho-busqueda: 320px;
+  --color-fondo-control: var(--color-fondo-superficie);
+  --color-borde-control: var(--color-borde-sutil);
+  --color-borde-control-focus: var(--color-primario-brillante);
+  --color-pestana-activa-bg: rgba(45, 122, 122, 0.25);
+  --color-pestana-activa-borde: var(--color-primario);
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--espacio-md);
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.grupoIzquierdo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Envoltorio del campo de búsqueda */
+.envoltorioBusqueda {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: var(--ancho-busqueda);
+  max-width: 100%;
+}
+
+.iconoBusqueda {
+  position: absolute;
+  left: 10px;
+  color: var(--color-texto-placeholder);
+  pointer-events: none;
+}
+
+.inputBusqueda {
+  width: 100%;
+  background-color: var(--color-fondo-control);
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  padding: 6px 12px 6px 34px;
+  font-size: 0.825rem;
+  color: var(--color-texto-principal);
+  outline: none;
+  transition:
+    border-color var(--transicion-rapida),
+    box-shadow var(--transicion-rapida);
+}
+
+.inputBusqueda::placeholder {
+  color: var(--color-texto-placeholder);
+}
+
+.inputBusqueda:focus {
+  border-color: var(--color-borde-control-focus);
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.15);
+}
+
+/* Contenedor del grupo de pestañas y su etiqueta */
+.envoltorioFiltros {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.etiquetaFiltro {
+  font-size: 0.85rem;
+  font-weight: 300;
+  color: var(--color-texto-secundario);
+}
+
+/* Grupo segmented de pestañas / botones de filtro */
+.grupoPestanas {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--color-fondo-control);
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  padding: 1px 0px;
+  gap: 2px;
+  position: relative;
+}
+
+/* Indicador de fondo animado */
+.indicadorAnimado {
+  position: absolute;
+  top: -1px; /* Compensar el borde del contenedor si fuera necesario, o 0 */
+  bottom: -1px;
+  background: linear-gradient(to right, #08292b, #1c5052, #08292b);
+  background-size: 200% auto;
+  border: 1px solid var(--color-pestana-activa-borde);
+  border-radius: var(--radio-md);
+  z-index: 1;
+  transition:
+    left 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+    width 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+    background-position var(--transicion-media);
+  pointer-events: none;
+}
+
+/* Al hacer hover sobre el contenedor cuando un botón activo tiene hover, mover el gradiente */
+.grupoPestanas:has(.botonPestanaActivo:hover) .indicadorAnimado {
+  background-position: right center;
+}
+
+.botonPestana {
+  position: relative;
+  z-index: 2;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-texto-secundario);
+  border-radius: var(--radio-sm);
+  transition: all var(--transicion-rapida);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  background: transparent;
+}
+
+.botonPestana:hover {
+  color: var(--color-texto-principal);
+}
+
+.botonPestanaActivo {
+  color: var(--color-texto-principal);
+}
+
+
+/* Responsividad para pantallas pequeñas */
+@media (max-width: 768px) {
+  .contenedorFiltros {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .envoltorioBusqueda {
+    width: 100%;
+  }
+
+  .grupoPestanas {
+    overflow-x: auto;
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

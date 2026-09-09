@@ -1,0 +1,277 @@
+/* DataTable — Estilos del componente genérico de tabla */
+
+.contenedorTabla {
+  width: 100%;
+  background-color: var(--color-de-fondo, #040f10);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  height: fit-content;
+  position: relative;
+}
+
+.envoltorioScroll {
+  width: 100%;
+  overflow: visible;
+  height: auto;
+}
+
+.tablaPrincipal {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: center;
+  font-size: 12px;
+  table-layout: fixed;
+}
+
+/* Cabecera */
+.filaCabecera {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-radius: 5px 5px 0 0;
+}
+
+.celdaCabecera {
+  padding: 10px;
+  font-family: var(--fuente-titular);
+  font-size: 12px;
+  font-weight: 500;
+  color: #ffffff;
+  white-space: nowrap;
+  border-right: 1px solid var(--color-secundario, #226d70);
+  border-bottom: 1px solid var(--color-secundario, #226d70);
+  text-align: center;
+  vertical-align: middle;
+  background-color: rgba(26, 76, 78, 0.65);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.celdaCabecera:last-child {
+  border-right: none;
+}
+
+.celdaAccionesCabecera {
+  width: 70px;
+  text-align: center;
+  border-bottom: 1px solid var(--color-secundario, #226d70);
+}
+
+/* Filas de datos */
+.filaDato {
+  background-color: var(--color-de-fondo, #040f10);
+  height: 38px;
+  transition: background-color var(--transicion-rapida);
+  cursor: default;
+}
+
+.filaDato:hover {
+  background-color: rgba(18, 54, 56, 0.4);
+}
+
+/* Celdas de datos */
+.celdaDato {
+  padding: 5px 10px;
+  height: 37px;
+  color: #ffffff;
+  font-family: var(--fuente-cuerpo);
+  font-size: 12px;
+  font-weight: 300;
+  border-right: 1px solid var(--color-secundario, #226d70);
+  border-bottom: 1px solid var(--color-secundario, #226d70);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.celdaDato:last-child {
+  border-right: none;
+}
+
+.filaDato:last-child .celdaDato,
+.filaDato:last-child .celdaAcciones {
+  border-bottom: none;
+}
+
+.filaDato:last-child .celdaDato:first-child {
+  border-bottom-left-radius: 5px;
+}
+
+.filaDato:last-child .celdaAcciones,
+.filaDato:last-child .celdaDato:last-child {
+  border-bottom-right-radius: 5px;
+}
+
+/* Columna de acciones */
+.celdaAcciones {
+  text-align: center;
+  padding: 5px 8px;
+  width: 70px;
+  height: 37px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-secundario, #226d70);
+}
+
+.contenedorAccionesFila {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+
+.botonEditar,
+.botonEliminar {
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.botonEditar {
+  color: #65b6b0;
+}
+
+.botonEditar:hover {
+  color: #ffffff;
+  background-color: rgba(60, 194, 194, 0.15);
+}
+
+.botonEliminar {
+  color: #65b6b0;
+}
+
+.botonEliminar:hover {
+  color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.12);
+}
+
+/* Estado de carga */
+.contenedorCarga {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-md);
+}
+
+.textoCarga {
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 300;
+}
+
+/* Estado de error */
+.celdaError {
+  padding: var(--espacio-4xl) var(--espacio-xl);
+  text-align: center;
+}
+
+.contenedorError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-sm);
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.iconoError {
+  color: var(--color-texto-error);
+}
+
+.textoError {
+  color: var(--color-texto-error);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.descripcionError {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.botonReintentar {
+  margin-top: var(--espacio-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-xs);
+  padding: var(--espacio-sm) var(--espacio-lg);
+  background-color: rgba(45, 122, 122, 0.25);
+  border: 1px solid var(--color-primario);
+  color: #65b6b0;
+  border-radius: var(--radio-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonReintentar:hover {
+  background-color: var(--color-primario);
+  color: #ffffff;
+}
+
+/* Estado vacío */
+.celdaVacia {
+  padding: var(--espacio-4xl) var(--espacio-xl);
+  text-align: center;
+}
+
+.contenedorEstadoVacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-sm);
+}
+
+.iconoVacio {
+  color: var(--color-texto-atenuado);
+}
+
+.textoEstadoVacio {
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.subtextoEstadoVacio {
+  color: var(--color-texto-atenuado);
+  font-size: 0.85rem;
+}
+
+/* Accesibilidad */
+.textoOcultoAccesibilidad {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.contenedorCargaGlobal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+}

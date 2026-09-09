@@ -2,7 +2,10 @@
 
 ## Verificación Obligatoria de Compilación y Linter
 
+Siempre seguir las indicaciones de los documentos situados en: C:\Users\maria\OneDrive\Documentos\GitHub\seminario\docs
+
 > **MANDATORIO PARA EL AGENTE:**
+>
 > 1. Cada vez que el agente realice cambios en archivos de código (`.ts`, `.tsx`, `.css`, etc.), DEBE ejecutar y validar siempre el comando de compilación:
 >    ```bash
 >    npm run build

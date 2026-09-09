@@ -13,6 +13,8 @@ export interface Usuario {
   correo: string;
   telefono: string;
   cuitEmpresa?: number;
+  estaDisponible?: boolean;
+  especialidades?: string[];
 }
 
 // Modelo principal de datos de una Especialidad para la capa de presentación
@@ -20,7 +22,7 @@ export interface Especialidad {
   id: string;
   nombre: string;
   descripcion: string;
-  cuitEmpresa?: number;
+  cantidadTecnicos?: number;
 }
 
 // Estructura para el formulario de creación de usuario
@@ -39,10 +41,3 @@ export interface FormularioNuevaEspecialidad {
   descripcion: string;
 }
 
-// Contadores de métricas del panel
-export interface MetricasUsuarios {
-  totales: number;
-  administradores: number;
-  tecnicos: number;
-  autorizados: number;
-}
