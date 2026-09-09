@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Tag } from "lucide-react";
+import { RotateCcw, Tag } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
@@ -14,6 +14,11 @@ import estilos from "./VistaTipoEquipo.module.css";
 
 // Límite de caracteres a partir del cual una descripción se considera extensa y muestra el botón ver más
 const LIMITE_CARACTERES_DESCRIPCION = 45;
+
+const formatearNombreTipoEquipo = (tipoEquipo: TipoEquipo): string => {
+  const nombre = tipoEquipo.nombre.trim();
+  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+};
 
 export const VistaTipoEquipo: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -157,7 +162,37 @@ export const VistaTipoEquipo: React.FC = () => {
     }
   };
 
+  const restaurarTipoEquipo = async (tipoEquipoRecuperar: TipoEquipo) => {
+    try {
+      const { error } = await supabaseCliente
+        .from("Tipo_Equipo")
+        .update({ TEQ_activo: true })
+        .eq("TEQ_ID", tipoEquipoRecuperar.id);
+
+      if (error) throw new Error(error.message);
+
+      setListaTiposEquipo((previos) => {
+        if (previos.some((tipoEquipo) => tipoEquipo.id === tipoEquipoRecuperar.id)) {
+          return previos;
+        }
+        return [...previos, tipoEquipoRecuperar].sort((a, b) => a.id - b.id);
+      });
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreTipoEquipo(tipoEquipoRecuperar)}" con éxito`,
+        "exito",
+      );
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error
+        ? errorCapturado.message
+        : "Error al recuperar el tipo de equipo.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
   const manejarEliminarTipoEquipo = async (tipoEquipoAEliminar: TipoEquipo) => {
+    const tipoEquipoCopia = { ...tipoEquipoAEliminar };
     try {
       const { count, error: errorVerificacion } = await supabaseCliente
         .from("Equipo")
@@ -173,7 +208,7 @@ export const VistaTipoEquipo: React.FC = () => {
       const { data, error } = await supabaseCliente
         .from("Tipo_Equipo")
         .update({ TEQ_activo: false })
-        .eq("TEQ_ID", Number(tipoEquipoAEliminar.id))
+        .eq("TEQ_ID", Number(tipoEquipoCopia.id))
         .select();
 
       if (error) {
@@ -186,8 +221,20 @@ export const VistaTipoEquipo: React.FC = () => {
         );
       }
 
-      await cargarTiposEquipoDesdeSupabase();
-      mostrarNotificacion("Se borró el elemento con éxito", "exito");
+      setListaTiposEquipo((previos) =>
+        previos.filter((tipoEquipo) => tipoEquipo.id !== tipoEquipoCopia.id),
+      );
+      mostrarNotificacion(
+        `Se borró "${formatearNombreTipoEquipo(tipoEquipoCopia)}" con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarTipoEquipo(tipoEquipoCopia),
+        },
+      );
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : "Error al eliminar.";
       console.error(desc);

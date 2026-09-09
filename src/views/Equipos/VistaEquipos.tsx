@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { RotateCcw } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
@@ -30,6 +31,11 @@ const obtenerTextoEstado = (estado: number | null): string => {
     return MAPA_ESTADO_EQUIPO[estado];
   }
   return "-";
+};
+
+const formatearNombreEquipo = (equipo: Equipo): string => {
+  const nombre = equipo.nombre.trim();
+  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
 export const VistaEquipos: React.FC = () => {
@@ -268,12 +274,42 @@ export const VistaEquipos: React.FC = () => {
     setEquipoAEditar(null);
   };
 
+  const restaurarEquipo = async (equipoRecuperar: Equipo) => {
+    try {
+      const { error } = await supabaseCliente
+        .from("Equipo")
+        .update({ EQP_activo: true })
+        .eq("EQP_ID", equipoRecuperar.id);
+
+      if (error) throw new Error(error.message);
+
+      setListaEquipos((previos) => {
+        if (previos.some((equipo) => equipo.id === equipoRecuperar.id)) {
+          return previos;
+        }
+        return [...previos, equipoRecuperar].sort((a, b) => a.id - b.id);
+      });
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreEquipo(equipoRecuperar)}" con éxito`,
+        "exito",
+      );
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error
+        ? errorCapturado.message
+        : "Error al recuperar el equipo.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
   const manejarEliminarEquipo = async (equipoAEliminar: Equipo) => {
+    const equipoCopia = { ...equipoAEliminar };
     try {
       const { data, error } = await supabaseCliente
         .from("Equipo")
         .update({ EQP_activo: false })
-        .eq("EQP_ID", equipoAEliminar.id)
+        .eq("EQP_ID", equipoCopia.id)
         .select();
 
       if (error) {
@@ -285,9 +321,19 @@ export const VistaEquipos: React.FC = () => {
       }
 
       setListaEquipos((prev) =>
-        prev.filter((e) => e.id !== equipoAEliminar.id),
+        prev.filter((e) => e.id !== equipoCopia.id),
       );
-      mostrarNotificacion("Se borró el elemento con éxito", "exito");
+      mostrarNotificacion(
+        `Se borró "${formatearNombreEquipo(equipoCopia)}" con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarEquipo(equipoCopia),
+        },
+      );
     } catch (err: unknown) {
       if (err instanceof Error) {
         mostrarNotificacion(err.message, "error");
