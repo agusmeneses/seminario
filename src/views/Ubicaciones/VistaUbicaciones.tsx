@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, RotateCcw } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
@@ -12,6 +12,11 @@ import { UbicacionTabla, EdificioTabla } from '../../types/database';
 import { Ubicacion, FormularioNuevaUbicacion } from '../../types/ubicacion';
 import { Edificio } from '../../types/edificio';
 import estilos from './VistaUbicaciones.module.css';
+
+const formatearNombreUbicacion = (ubicacion: Ubicacion): string => {
+  const nombre = `Piso ${ubicacion.piso} - Oficina ${ubicacion.oficina}`.trim();
+  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+};
 
 export const VistaUbicaciones: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -144,6 +149,36 @@ export const VistaUbicaciones: React.FC = () => {
     setUbicacionAEliminar(null);
   };
 
+  const restaurarUbicacion = async (ubicacionRecuperar: Ubicacion) => {
+    try {
+      const { error } = await supabaseCliente
+        .from('Ubicacion')
+        .update({ UBI_activo: true })
+        .eq('UBI_ID', ubicacionRecuperar.id);
+
+      if (error) throw new Error(error.message);
+
+      setListaUbicaciones((previas) => {
+        if (previas.some((ubicacion) => ubicacion.id === ubicacionRecuperar.id)) {
+          return previas;
+        }
+
+        return [...previas, ubicacionRecuperar].sort((a, b) => a.id - b.id);
+      });
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreUbicacion(ubicacionRecuperar)}" con éxito`,
+        'exito',
+      );
+    } catch (errorCapturado: unknown) {
+      const desc = errorCapturado instanceof Error
+        ? errorCapturado.message
+        : 'Error al recuperar la ubicación.';
+      console.error(desc);
+      mostrarNotificacion(desc, 'error');
+    }
+  };
+
   const confirmarEliminarUbicacion = async () => {
     if (!ubicacionAEliminar) return;
 
@@ -170,7 +205,17 @@ export const VistaUbicaciones: React.FC = () => {
 
       await cargarUbicacionesDesdeSupabase();
       setUbicacionAEliminar(null);
-      mostrarNotificacion("Se borró el elemento con éxito", "exito");
+      mostrarNotificacion(
+        `Se borró "${formatearNombreUbicacion(ubicacionCopia)}" con éxito`,
+        'exito',
+        {
+          textoBoton: 'Deshacer cambios',
+          varianteBoton: 'cancelar',
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarUbicacion(ubicacionCopia),
+        },
+      );
     } catch (err: unknown) {
       if (err instanceof Error) {
         mostrarNotificacion(err.message, "error");
