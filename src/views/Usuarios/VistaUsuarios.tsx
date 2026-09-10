@@ -582,7 +582,7 @@ export const VistaUsuarios: React.FC = () => {
       <ModalConfirmacion
         estaAbierto={usuarioAEliminar !== null}
         titulo="Inhabilitar usuario"
-        mensaje={`¿Estás seguro de que deseas inhabilitar al usuario "${usuarioAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        mensaje={`¿Estás seguro de que deseas inhabilitar al usuario "${usuarioAEliminar?.nombre || ""}"?`}
         textoConfirmar="Inhabilitar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarUsuario}

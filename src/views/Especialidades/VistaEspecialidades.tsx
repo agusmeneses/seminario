@@ -411,7 +411,7 @@ export const VistaEspecialidades: React.FC = () => {
       <ModalConfirmacion
         estaAbierto={especialidadAEliminar !== null}
         titulo="Inhabilitar especialidad"
-        mensaje={`¿Estás seguro de que deseas inhabilitar la especialidad "${especialidadAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        mensaje={`¿Estás seguro de que deseas inhabilitar la especialidad "${especialidadAEliminar?.nombre || ""}"?`}
         textoConfirmar="Inhabilitar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarEspecialidad}

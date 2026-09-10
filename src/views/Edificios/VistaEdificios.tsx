@@ -293,7 +293,7 @@ export const VistaEdificios: React.FC = () => {
       <ModalConfirmacion
         estaAbierto={edificioAEliminar !== null}
         titulo="Inhabilitar edificio"
-        mensaje={`¿Estás seguro de que deseas inhabilitar el edificio "${edificioAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        mensaje={`¿Estás seguro de que deseas inhabilitar el edificio "${edificioAEliminar?.nombre || ""}"?`}
         textoConfirmar="Inhabilitar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarEdificio}

@@ -407,7 +407,7 @@ export const VistaTipoEquipo: React.FC = () => {
       <ModalConfirmacion
         estaAbierto={tipoEquipoAEliminar !== null}
         titulo="Inhabilitar tipo de equipo"
-        mensaje={`¿Estás seguro de que deseas inhabilitar el tipo de equipo "${tipoEquipoAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        mensaje={`¿Estás seguro de que deseas inhabilitar el tipo de equipo "${tipoEquipoAEliminar?.nombre || ""}"?`}
         textoConfirmar="Inhabilitar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarTipoEquipo}

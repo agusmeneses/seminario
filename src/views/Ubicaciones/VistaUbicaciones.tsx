@@ -333,7 +333,7 @@ export const VistaUbicaciones: React.FC = () => {
       <ModalConfirmacion
         estaAbierto={ubicacionAEliminar !== null}
         titulo="Inhabilitar ubicación"
-        mensaje={`¿Estás seguro de que deseas inhabilitar la ubicación "Piso ${ubicacionAEliminar?.piso ?? ""} - Oficina ${ubicacionAEliminar?.oficina ?? ""}"? Esta acción no se puede deshacer.`}
+        mensaje={`¿Estás seguro de que deseas inhabilitar la ubicación "Piso ${ubicacionAEliminar?.piso ?? ""} - Oficina ${ubicacionAEliminar?.oficina ?? ""}"?`}
         textoConfirmar="Inhabilitar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarUbicacion}
