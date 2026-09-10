@@ -4,6 +4,7 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioEquipo } from "./FormularioEquipo";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import {
@@ -54,8 +55,10 @@ export const VistaEquipos: React.FC = () => {
 
   // Estado consolidado para el modal
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
-
   const [equipoAEditar, setEquipoAEditar] = useState<Equipo | null>(null);
+
+  const [equipoAEliminar, setEquipoAEliminar] = useState<Equipo | null>(null);
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const cargarDatos = useCallback(async () => {
     setEstaCargando(true);
@@ -294,8 +297,20 @@ export const VistaEquipos: React.FC = () => {
     }
   };
 
-  const manejarEliminarEquipo = async (equipoAEliminar: Equipo) => {
+  const abrirModalEliminar = (equipo: Equipo) => {
+    setEquipoAEliminar(equipo);
+  };
+
+  const cerrarModalEliminar = () => {
+    if (estaEliminando) return;
+    setEquipoAEliminar(null);
+  };
+
+  const confirmarEliminarEquipo = async () => {
+    if (!equipoAEliminar) return;
+
     const equipoCopia = { ...equipoAEliminar };
+    setEstaEliminando(true);
     try {
       const { data, error } = await supabaseCliente
         .from("Equipo")
@@ -308,12 +323,13 @@ export const VistaEquipos: React.FC = () => {
       }
       
       if (!data || data.length === 0) {
-        throw new Error("Supabase no permitió la eliminación (verifica RLS o referencias).");
+        throw new Error("Supabase no permitió la inhabilitación (verifica RLS o referencias).");
       }
 
       setListaEquipos((prev) =>
         prev.filter((e) => e.id !== equipoCopia.id),
       );
+      setEquipoAEliminar(null);
       mostrarNotificacion(
         `Se borró "${formatearNombreEquipo(equipoCopia)}" con éxito`,
         "exito",
@@ -327,8 +343,11 @@ export const VistaEquipos: React.FC = () => {
       );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
+        mostrarNotificacion(`Error al inhabilitar: ${err.message}`, "error");
       }
+      setEquipoAEliminar(null);
+    } finally {
+      setEstaEliminando(false);
     }
   };
 
@@ -414,7 +433,7 @@ export const VistaEquipos: React.FC = () => {
             mensajeError={mensajeError}
             alReintentar={cargarDatos}
             alEditar={manejarAbrirModalEditar}
-            alEliminar={manejarEliminarEquipo}
+            alEliminar={abrirModalEliminar}
             textoVacio="No se encontraron equipos registrados"
             subtextoVacio="Crea un nuevo equipo con el botón de agregar superior."
           />
@@ -433,7 +452,17 @@ export const VistaEquipos: React.FC = () => {
         equiposExistentes={listaEquipos}
       />
 
-
+      <ModalConfirmacion
+        estaAbierto={equipoAEliminar !== null}
+        titulo="Inhabilitar equipo"
+        mensaje={`¿Estás seguro de que deseas inhabilitar el equipo "${equipoAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        textoConfirmar="Inhabilitar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarEliminarEquipo}
+        alCancelar={cerrarModalEliminar}
+        estaCargando={estaEliminando}
+        variante="peligro"
+      />
     </>
   );
 };

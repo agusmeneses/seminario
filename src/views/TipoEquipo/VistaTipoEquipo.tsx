@@ -4,7 +4,7 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTipoEquipo } from "./FormularioTipoEquipo";
-
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
@@ -35,6 +35,9 @@ export const VistaTipoEquipo: React.FC = () => {
 
   const [tipoEquipoEditando, setTipoEquipoEditando] =
     useState<TipoEquipo | null>(null);
+
+  const [tipoEquipoAEliminar, setTipoEquipoAEliminar] = useState<TipoEquipo | null>(null);
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   // Estado para controlar qué filas tienen la descripción expandida
   const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<
@@ -185,18 +188,30 @@ export const VistaTipoEquipo: React.FC = () => {
     }
   };
 
-  const manejarEliminarTipoEquipo = async (tipoEquipoAEliminar: TipoEquipo) => {
+  const abrirModalEliminar = (tipoEquipo: TipoEquipo) => {
+    setTipoEquipoAEliminar(tipoEquipo);
+  };
+
+  const cerrarModalEliminar = () => {
+    if (estaEliminando) return;
+    setTipoEquipoAEliminar(null);
+  };
+
+  const confirmarEliminarTipoEquipo = async () => {
+    if (!tipoEquipoAEliminar) return;
+
     const tipoEquipoCopia = { ...tipoEquipoAEliminar };
+    setEstaEliminando(true);
     try {
       const { count, error: errorVerificacion } = await supabaseCliente
         .from("Equipo")
         .select("EQP_ID", { count: "exact", head: true })
-        .eq("TEQ_ID", tipoEquipoAEliminar.id)
+        .eq("TEQ_ID", tipoEquipoCopia.id)
         .eq("EQP_activo", true);
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
-        throw new Error("No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
       }
 
       const { data, error } = await supabaseCliente
@@ -211,13 +226,14 @@ export const VistaTipoEquipo: React.FC = () => {
 
       if (!data || data.length === 0) {
         throw new Error(
-          "Supabase no permitió la eliminación (verifica RLS o FKs).",
+          "Supabase no permitió la inhabilitación (verifica RLS o FKs).",
         );
       }
 
       setListaTiposEquipo((previos) =>
         previos.filter((tipoEquipo) => tipoEquipo.id !== tipoEquipoCopia.id),
       );
+      setTipoEquipoAEliminar(null);
       mostrarNotificacion(
         `Se borró "${formatearNombreTipoEquipo(tipoEquipoCopia)}" con éxito`,
         "exito",
@@ -230,9 +246,12 @@ export const VistaTipoEquipo: React.FC = () => {
         },
       );
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : "Error al eliminar.";
+      const desc = err instanceof Error ? err.message : "Error al inhabilitar.";
       console.error(desc);
-      mostrarNotificacion(`Error al eliminar: ${desc}`, "error");
+      mostrarNotificacion(`Error al inhabilitar: ${desc}`, "error");
+      setTipoEquipoAEliminar(null);
+    } finally {
+      setEstaEliminando(false);
     }
   };
 
@@ -367,7 +386,7 @@ export const VistaTipoEquipo: React.FC = () => {
             mensajeError={mensajeError}
             alReintentar={cargarTiposEquipoDesdeSupabase}
             alEditar={abrirModalEditar}
-            alEliminar={manejarEliminarTipoEquipo}
+            alEliminar={abrirModalEliminar}
             textoVacio="No se encontraron tipos de equipo"
             subtextoVacio="Agrega un nuevo tipo de equipo para comenzar."
             iconoVacio={<Tag size={32} />}
@@ -385,7 +404,17 @@ export const VistaTipoEquipo: React.FC = () => {
         tipoEquipoIdActual={tipoEquipoEditando?.id}
       />
 
-
+      <ModalConfirmacion
+        estaAbierto={tipoEquipoAEliminar !== null}
+        titulo="Inhabilitar tipo de equipo"
+        mensaje={`¿Estás seguro de que deseas inhabilitar el tipo de equipo "${tipoEquipoAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        textoConfirmar="Inhabilitar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarEliminarTipoEquipo}
+        alCancelar={cerrarModalEliminar}
+        estaCargando={estaEliminando}
+        variante="peligro"
+      />
     </>
   );
 };

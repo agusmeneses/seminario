@@ -4,6 +4,7 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioEdificio } from "./FormularioEdificio";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -32,6 +33,9 @@ export const VistaEdificios: React.FC = () => {
   const [edificioEditando, setEdificioEditando] = useState<Edificio | null>(
     null,
   );
+
+  const [edificioAEliminar, setEdificioAEliminar] = useState<Edificio | null>(null);
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const cargarDatos = useCallback(async () => {
     setEstaCargando(true);
@@ -160,30 +164,43 @@ export const VistaEdificios: React.FC = () => {
     }
   };
 
-  const manejarEliminarEdificio = async (edificioAEliminar: Edificio) => {
+  const abrirModalEliminar = (edificio: Edificio) => {
+    setEdificioAEliminar(edificio);
+  };
+
+  const cerrarModalEliminar = () => {
+    if (estaEliminando) return;
+    setEdificioAEliminar(null);
+  };
+
+  const confirmarEliminarEdificio = async () => {
+    if (!edificioAEliminar) return;
+
     const edificioCopia = { ...edificioAEliminar };
+    setEstaEliminando(true);
     try {
       const { count, error: errorVerificacion } = await supabaseCliente
         .from("Ubicacion")
         .select("UBI_ID", { count: "exact", head: true })
-        .eq("ED_ID", edificioAEliminar.id)
+        .eq("ED_ID", edificioCopia.id)
         .eq("UBI_activo", true);
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
-        throw new Error("No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
       }
 
       const { error } = await supabaseCliente
         .from("Edificio")
         .update({ ED_activo: false })
-        .eq("ED_ID", edificioAEliminar.id);
+        .eq("ED_ID", edificioCopia.id);
 
       if (error) throw new Error(error.message);
 
       setListaEdificios((previos) =>
         previos.filter((edificio) => edificio.id !== edificioCopia.id),
       );
+      setEdificioAEliminar(null);
       mostrarNotificacion(
         `Se borró "${formatearNombreEdificio(edificioCopia)}" con éxito`,
         "exito",
@@ -197,8 +214,11 @@ export const VistaEdificios: React.FC = () => {
       );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
+        mostrarNotificacion(`Error al inhabilitar: ${err.message}`, "error");
       }
+      setEdificioAEliminar(null);
+    } finally {
+      setEstaEliminando(false);
     }
   };
 
@@ -257,7 +277,7 @@ export const VistaEdificios: React.FC = () => {
             obtenerIdFila={(fila) => fila.id}
             estaCargando={estaCargando}
             alEditar={abrirModalEditar}
-            alEliminar={manejarEliminarEdificio}
+            alEliminar={abrirModalEliminar}
           />
         </div>
       </main>
@@ -268,6 +288,18 @@ export const VistaEdificios: React.FC = () => {
         alGuardar={manejarGuardarEdificio}
         edificioEditando={datosFormularioIniciales}
         edificiosExistentes={listaEdificios}
+      />
+
+      <ModalConfirmacion
+        estaAbierto={edificioAEliminar !== null}
+        titulo="Inhabilitar edificio"
+        mensaje={`¿Estás seguro de que deseas inhabilitar el edificio "${edificioAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        textoConfirmar="Inhabilitar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarEliminarEdificio}
+        alCancelar={cerrarModalEliminar}
+        estaCargando={estaEliminando}
+        variante="peligro"
       />
     </>
   );

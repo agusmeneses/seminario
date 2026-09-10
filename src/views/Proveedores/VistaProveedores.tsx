@@ -199,7 +199,7 @@ export const VistaProveedores: React.FC = () => {
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
         throw new Error(
-          "No se puede eliminar porque el elemento está relacionado a otros elementos activos.",
+          "No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.",
         );
       }
 
@@ -233,10 +233,10 @@ export const VistaProveedores: React.FC = () => {
       );
     } catch (errorCapturado: unknown) {
       if (errorCapturado instanceof Error) {
-        mostrarNotificacion(`Error al eliminar: ${errorCapturado.message}`, "error");
+        mostrarNotificacion(`Error al inhabilitar: ${errorCapturado.message}`, "error");
       } else {
         mostrarNotificacion(
-          "Ocurrió un error inesperado al eliminar el proveedor.",
+          "Ocurrió un error inesperado al inhabilitar el proveedor.",
           "error",
         );
       }
@@ -316,9 +316,9 @@ export const VistaProveedores: React.FC = () => {
 
       <ModalConfirmacion
         estaAbierto={proveedorAEliminar !== null}
-        titulo="Eliminar proveedor"
+        titulo="Inhabilitar proveedor"
         mensaje={`¿Estás seguro de que deseas eliminar al proveedor "${proveedorAEliminar?.nombre || ""}"?`}
-        textoConfirmar="Eliminar"
+        textoConfirmar="Inhabilitar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarProveedor}
         alCancelar={cerrarModalEliminar}

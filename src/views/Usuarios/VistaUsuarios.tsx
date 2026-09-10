@@ -5,6 +5,7 @@ import { TarjetasMetricas } from "../../components/TarjetasMetricas";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioUsuario } from "./FormularioUsuario";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import {
@@ -45,6 +46,9 @@ export const VistaUsuarios: React.FC = () => {
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
+
+  const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(null);
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
 
   const cargarUsuariosDesdeSupabase = useCallback(async () => {
@@ -400,8 +404,20 @@ export const VistaUsuarios: React.FC = () => {
     }
   };
 
-  const manejarEliminarUsuario = async (usuarioAEliminar: Usuario) => {
+  const abrirModalEliminar = (usuario: Usuario) => {
+    setUsuarioAEliminar(usuario);
+  };
+
+  const cerrarModalEliminar = () => {
+    if (estaEliminando) return;
+    setUsuarioAEliminar(null);
+  };
+
+  const confirmarEliminarUsuario = async () => {
+    if (!usuarioAEliminar) return;
+
     const usuarioCopia = { ...usuarioAEliminar };
+    setEstaEliminando(true);
     try {
       const legajoNumerico = Number(usuarioCopia.legajo);
       const resp =
@@ -410,7 +426,7 @@ export const VistaUsuarios: React.FC = () => {
               .from("Admin")
               .update({ ADM_activo: false })
               .eq("ADM_LEG", legajoNumerico)
-          : usuarioAEliminar.tipo === "Técnico"
+          : usuarioCopia.tipo === "Técnico"
             ? await supabaseCliente
                 .from("Tecnico")
                 .update({ TEC_activo: false })
@@ -426,6 +442,7 @@ export const VistaUsuarios: React.FC = () => {
       setListaUsuarios((previos) =>
         previos.filter((u) => u.id !== usuarioCopia.id),
       );
+      setUsuarioAEliminar(null);
       mostrarNotificacion(
         `Se borró "${formatearNombreUsuario(usuarioCopia)}" con éxito`,
         "exito",
@@ -439,10 +456,13 @@ export const VistaUsuarios: React.FC = () => {
       );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
+        mostrarNotificacion(`Error al inhabilitar: ${err.message}`, "error");
       } else {
-        mostrarNotificacion("Error al eliminar: No se pudo eliminar el usuario.", "error");
+        mostrarNotificacion("Error al inhabilitar: No se pudo eliminar el usuario.", "error");
       }
+      setUsuarioAEliminar(null);
+    } finally {
+      setEstaEliminando(false);
     }
   };
 
@@ -542,7 +562,7 @@ export const VistaUsuarios: React.FC = () => {
             mensajeError={mensajeError}
             alReintentar={cargarUsuariosDesdeSupabase}
             alEditar={abrirModalEditar}
-            alEliminar={manejarEliminarUsuario}
+            alEliminar={abrirModalEliminar}
             textoVacio="No se encontraron usuarios"
             subtextoVacio="Intenta cambiar los filtros o agrega un usuario nuevo."
             iconoVacio={<UserX size={32} />}
@@ -559,7 +579,17 @@ export const VistaUsuarios: React.FC = () => {
         usuariosExistentes={listaUsuarios}
       />
 
-
+      <ModalConfirmacion
+        estaAbierto={usuarioAEliminar !== null}
+        titulo="Inhabilitar usuario"
+        mensaje={`¿Estás seguro de que deseas inhabilitar al usuario "${usuarioAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        textoConfirmar="Inhabilitar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarEliminarUsuario}
+        alCancelar={cerrarModalEliminar}
+        estaCargando={estaEliminando}
+        variante="peligro"
+      />
     </>
   );
 };

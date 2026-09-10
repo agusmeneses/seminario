@@ -4,7 +4,7 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEspecialidad } from "./FormularioEspecialidad";
-
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
@@ -38,6 +38,9 @@ export const VistaEspecialidades: React.FC = () => {
 
   const [especialidadEditando, setEspecialidadEditando] =
     useState<Especialidad | null>(null);
+
+  const [especialidadAEliminar, setEspecialidadAEliminar] = useState<Especialidad | null>(null);
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   // Estado para controlar qué filas tienen la descripción expandida
   const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<
@@ -193,8 +196,20 @@ export const VistaEspecialidades: React.FC = () => {
     }
   };
 
-  const manejarEliminarEspecialidad = async (especialidadAEliminar: Especialidad) => {
+  const abrirModalEliminar = (especialidad: Especialidad) => {
+    setEspecialidadAEliminar(especialidad);
+  };
+
+  const cerrarModalEliminar = () => {
+    if (estaEliminando) return;
+    setEspecialidadAEliminar(null);
+  };
+
+  const confirmarEliminarEspecialidad = async () => {
+    if (!especialidadAEliminar) return;
+
     const especialidadCopia = { ...especialidadAEliminar };
+    setEstaEliminando(true);
     try {
       const { count, error: errorVerificacion } = await supabaseCliente
         .from("Especialidades_Tecnicos")
@@ -204,7 +219,7 @@ export const VistaEspecialidades: React.FC = () => {
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
-        throw new Error("No se puede eliminar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
       }
       const { error } = await supabaseCliente
         .from("Especialidad")
@@ -216,6 +231,7 @@ export const VistaEspecialidades: React.FC = () => {
       setListaEspecialidades((previas) =>
         previas.filter((especialidad) => especialidad.id !== especialidadCopia.id),
       );
+      setEspecialidadAEliminar(null);
       mostrarNotificacion(
         `Se borró "${formatearNombreEspecialidad(especialidadCopia)}" con éxito`,
         "exito",
@@ -229,8 +245,11 @@ export const VistaEspecialidades: React.FC = () => {
       );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
+        mostrarNotificacion(`Error al inhabilitar: ${err.message}`, "error");
       }
+      setEspecialidadAEliminar(null);
+    } finally {
+      setEstaEliminando(false);
     }
   };
 
@@ -371,7 +390,7 @@ export const VistaEspecialidades: React.FC = () => {
             mensajeError={mensajeError}
             alReintentar={cargarEspecialidadesDesdeSupabase}
             alEditar={abrirModalEditar}
-            alEliminar={manejarEliminarEspecialidad}
+            alEliminar={abrirModalEliminar}
             textoVacio="No se encontraron especialidades"
             subtextoVacio="Agrega una nueva especialidad para comenzar."
             iconoVacio={<Tag size={32} />}
@@ -389,7 +408,17 @@ export const VistaEspecialidades: React.FC = () => {
         especialidadIdActual={especialidadEditando ? especialidadEditando.id : undefined}
       />
 
-
+      <ModalConfirmacion
+        estaAbierto={especialidadAEliminar !== null}
+        titulo="Inhabilitar especialidad"
+        mensaje={`¿Estás seguro de que deseas inhabilitar la especialidad "${especialidadAEliminar?.nombre || ""}"? Esta acción no se puede deshacer.`}
+        textoConfirmar="Inhabilitar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarEliminarEspecialidad}
+        alCancelar={cerrarModalEliminar}
+        estaCargando={estaEliminando}
+        variante="peligro"
+      />
     </>
   );
 };

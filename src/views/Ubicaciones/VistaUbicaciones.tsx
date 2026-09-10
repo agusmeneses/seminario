@@ -162,7 +162,7 @@ export const VistaUbicaciones: React.FC = () => {
     if (error) throw new Error(error.message);
     if (count && count > 0) {
       throw new Error(
-        "No se puede eliminar porque el elemento está relacionado a otros elementos activos.",
+        "No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.",
       );
     }
   };
@@ -175,9 +175,9 @@ export const VistaUbicaciones: React.FC = () => {
       const desc =
         errorCapturado instanceof Error
           ? errorCapturado.message
-          : "Error al eliminar la ubicación.";
+          : "Error al inhabilitar la ubicación.";
       console.error(desc);
-      mostrarNotificacion(`Error al eliminar: ${desc}`, "error");
+      mostrarNotificacion(`Error al inhabilitar: ${desc}`, "error");
     }
   };
 
@@ -251,7 +251,7 @@ export const VistaUbicaciones: React.FC = () => {
       );
     } catch (err: unknown) {
       if (err instanceof Error) {
-        mostrarNotificacion(`Error al eliminar: ${err.message}`, "error");
+        mostrarNotificacion(`Error al inhabilitar: ${err.message}`, "error");
       }
       setUbicacionAEliminar(null);
     } finally {
@@ -332,9 +332,9 @@ export const VistaUbicaciones: React.FC = () => {
 
       <ModalConfirmacion
         estaAbierto={ubicacionAEliminar !== null}
-        titulo="Eliminar ubicación"
-        mensaje={`¿Estás seguro de que deseas eliminar la ubicación "Piso ${ubicacionAEliminar?.piso ?? ""} - Oficina ${ubicacionAEliminar?.oficina ?? ""}"? Esta acción no se puede deshacer.`}
-        textoConfirmar="Eliminar"
+        titulo="Inhabilitar ubicación"
+        mensaje={`¿Estás seguro de que deseas inhabilitar la ubicación "Piso ${ubicacionAEliminar?.piso ?? ""} - Oficina ${ubicacionAEliminar?.oficina ?? ""}"? Esta acción no se puede deshacer.`}
+        textoConfirmar="Inhabilitar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarUbicacion}
         alCancelar={cerrarModalEliminar}
