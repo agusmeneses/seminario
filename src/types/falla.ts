@@ -8,7 +8,6 @@ export interface Falla {
 
 // Estructura de datos utilizada en el formulario de creación y edición de una Falla Genérica
 export interface FormularioNuevaFalla {
-  id?: string;
   nombre: string;
   descripcion: string;
 }

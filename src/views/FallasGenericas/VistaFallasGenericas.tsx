@@ -110,18 +110,13 @@ export const VistaFallasGenericas: React.FC = () => {
 
         if (error) throw new Error(error.message);
       } else {
-        // En creación, si se especificó ID manual se envía, de lo contrario se deja a la secuencia
-        const cargaUtil: Record<string, unknown> = {
-          FA_nombre: datos.nombre.trim(),
-          FA_descripcion: datos.descripcion.trim(),
-          FA_activo: true,
-        };
-
-        if (datos.id && datos.id.trim()) {
-          cargaUtil.FA_ID = Number(datos.id.trim());
-        }
-
-        const { error } = await supabaseCliente.from("Falla").insert([cargaUtil]);
+        const { error } = await supabaseCliente.from("Falla").insert([
+          {
+            FA_nombre: datos.nombre.trim(),
+            FA_descripcion: datos.descripcion.trim(),
+            FA_activo: true,
+          },
+        ]);
         if (error) throw new Error(error.message);
       }
 
@@ -326,7 +321,6 @@ export const VistaFallasGenericas: React.FC = () => {
 
   const datosFormularioIniciales: Partial<FormularioNuevaFalla> | undefined = fallaEditando
     ? {
-        id: String(fallaEditando.id),
         nombre: fallaEditando.nombre,
         descripcion: fallaEditando.descripcion,
       }

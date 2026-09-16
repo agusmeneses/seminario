@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Tag, FileText, Hash } from 'lucide-react';
+import { Tag, FileText } from 'lucide-react';
 import { FormularioNuevaFalla, Falla } from '../../types/falla';
 import { ModalFormulario } from '../../components/ModalFormulario';
 import estilos from '../../components/ModalFormulario.module.css';
@@ -15,7 +15,6 @@ interface PropiedadesFormularioFallaGenerica {
 }
 
 const estadoInicialFormulario: FormularioNuevaFalla = {
-  id: '',
   nombre: '',
   descripcion: '',
 };
@@ -38,7 +37,6 @@ export const FormularioFallaGenerica: React.FC<PropiedadesFormularioFallaGeneric
     if (estaAbierto) {
       if (datosIniciales) {
         setDatosFormulario({
-          id: fallaIdActual ? String(fallaIdActual) : (datosIniciales.id || ''),
           nombre: datosIniciales.nombre || '',
           descripcion: datosIniciales.descripcion || '',
         });
@@ -70,16 +68,6 @@ export const FormularioFallaGenerica: React.FC<PropiedadesFormularioFallaGeneric
   const manejarEnvio = async (eventoSubmit: React.FormEvent<HTMLFormElement>) => {
     eventoSubmit.preventDefault();
     const nuevosErrores: Record<string, string> = {};
-
-    // Validación de ID en caso de creación con ID manual
-    if (!esEdicion && datosFormulario.id && datosFormulario.id.trim()) {
-      const idTrim = datosFormulario.id.trim();
-      if (!/^\d+$/.test(idTrim) || Number(idTrim) <= 0) {
-        nuevosErrores.id = 'Debe ser un número entero positivo.';
-      } else if (fallasExistentes.some((f) => f.id === Number(idTrim))) {
-        nuevosErrores.id = 'Ya existe ese ID.';
-      }
-    }
 
     // Nombre obligatorio
     const nombreTrim = datosFormulario.nombre.trim();
@@ -132,49 +120,6 @@ export const FormularioFallaGenerica: React.FC<PropiedadesFormularioFallaGeneric
       estaGuardando={estaGuardando}
       textoBotonConfirmar={esEdicion ? 'Guardar cambios' : 'Crear'}
     >
-      {/* Campo ID: Bloqueado/no editable en edición */}
-      {esEdicion ? (
-        <div className={estilos.field}>
-          <p className={estilos.label}>
-            <span className={estilos.labelText}>ID</span>
-          </p>
-          <div className={estilos.input}>
-            <Hash size={14} className={estilos.iconoInput} />
-            <input
-              name="id"
-              type="text"
-              className={estilos.inputElemento}
-              value={fallaIdActual !== undefined ? String(fallaIdActual) : datosFormulario.id}
-              disabled={true}
-              readOnly
-            />
-          </div>
-        </div>
-      ) : (
-        <div className={estilos.field}>
-          <p className={estilos.label}>
-            <span className={estilos.labelText}>ID</span>
-            <span className={estilos.labelText} style={{ opacity: 0.65, fontSize: '10px', marginLeft: '6px' }}>
-              (Opcional - autogenerado por defecto)
-            </span>
-          </p>
-          <div className={`${estilos.input} ${erroresValidacion.id ? estilos.inputConError : ''}`}>
-            <Hash size={14} className={estilos.iconoInput} />
-            <input
-              name="id"
-              type="text"
-              inputMode="numeric"
-              className={estilos.inputElemento}
-              placeholder="Autogenerado"
-              value={datosFormulario.id || ''}
-              onChange={manejarCambio}
-              disabled={estaGuardando}
-            />
-          </div>
-          {renderizarErrorCampo('id')}
-        </div>
-      )}
-
       {/* Campo Nombre */}
       <div className={estilos.field}>
         <p className={estilos.label}>
