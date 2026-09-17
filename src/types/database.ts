@@ -110,4 +110,73 @@ export interface EdificioInsercion {
   ED_activo?: boolean;
 }
 
+// Definición del modelo de datos de la tabla public."Tarea_Generica"
+export interface TareaGenericaTabla {
+  TAR_ID: number;
+  ESP_ID: number;
+  TAR_nombre: string;
+  TAR_descripcion: string | null;
+  TAR_activo: boolean;
+}
 
+export interface TareaGenericaInsercion {
+  ESP_ID: number;
+  TAR_nombre: string;
+  TAR_descripcion?: string | null;
+  TAR_activo?: boolean;
+}
+
+// Definición del modelo de datos de la tabla public."Orden_Reparacion"
+export interface ORTabla {
+  OR_ID: number;
+  PLMNTPR_ID?: number | null;
+  EQUIPO_ID: number;
+  OR_descripcion: string;
+  OR_estado: number;
+  OR_prioridad: number;
+  OR_fecha_alta: string;
+  OR_fecha_fin?: string | null;
+  OR_activo: boolean;
+}
+
+export interface ORInsercion {
+  PLMNTPR_ID?: number | null;
+  EQUIPO_ID: number;
+  OR_descripcion: string;
+  OR_estado?: number;
+  OR_prioridad: number;
+  OR_fecha_alta?: string;
+  OR_fecha_fin?: string | null;
+  OR_activo?: boolean;
+}
+
+// Definición del modelo de datos de la tabla public."Linea_Tarea"
+export interface LineaTareaTabla {
+  OR_ID: number;
+  LINTAR_NRO: number;
+  TAR_ID: number | null;
+  TEC_LEG?: number | null;
+  EMPEX_CUIT: number;
+  LINTAR_fecha_hr_ini_estimada: string | null;
+  LINTAR_fecha_hr_fin_estimada: string | null;
+  LINTAR_fecha_hr_ini_real: string | null;
+  LINTAR_fecha_hr_fin_real: string | null;
+  LINTAR_estado: number;
+  EMP_CUIT: number;
+  LINTAR_activo: boolean;
+}
+
+// Interfaz para la inserción de registros en la tabla "Linea_Tarea"
+export interface LineaTareaInsercion {
+  OR_ID: number;
+  TAR_ID: number | null;
+  TEC_LEG?: number | null;
+  EMPEX_CUIT: number;
+  LINTAR_fecha_hr_ini_estimada?: string | null;
+  LINTAR_fecha_hr_fin_estimada?: string | null;
+  LINTAR_fecha_hr_ini_real?: string | null;
+  LINTAR_fecha_hr_fin_real?: string | null;
+  LINTAR_estado?: number;
+  EMP_CUIT: number;
+  LINTAR_activo?: boolean;
+}
