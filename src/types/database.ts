@@ -110,6 +110,31 @@ export interface EdificioInsercion {
   ED_activo?: boolean;
 }
 
+// Definición del modelo de datos de la tabla public."Empresa_Externa"
+export interface EmpresaExternaTabla {
+  EMPEX_CUIT: number;
+  EMPEX_nombre: string;
+  EMPEX_correo: string;
+  EMPEX_telefono: string;
+  EMPEX_activo?: boolean;
+}
+
+// Interfaz para la inserción de registros en la tabla "Empresa_Externa"
+export interface EmpresaExternaInsercion {
+  EMPEX_CUIT: number;
+  EMPEX_nombre: string;
+  EMPEX_correo: string;
+  EMPEX_telefono: string;
+  EMPEX_activo?: boolean;
+}
+
+// Definición del modelo de datos de la tabla public."Especialidades_EmpresaExterna"
+export interface EspecialidadEmpresaExternaTabla {
+  EMPEX_CUIT: number;
+  ESP_ID: number;
+  ESPEMPEX_activo?: boolean;
+}
+
 // Definición del modelo de datos de la tabla public."Falla"
 export interface FallaTabla {
   FA_ID: number;

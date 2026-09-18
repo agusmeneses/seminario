@@ -8,6 +8,7 @@ import { VistaEquipos } from './views/Equipos/VistaEquipos';
 import { VistaProveedores } from './views/Proveedores/VistaProveedores';
 import { VistaEdificios } from './views/Edificios/VistaEdificios';
 import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
+import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
 import { VistaFallasGenericas } from './views/FallasGenericas/VistaFallasGenericas';
 import estilos from './App.module.css';
 
@@ -28,6 +29,8 @@ export const App: React.FC = () => {
         return <VistaEdificios />;
       case 'ubicaciones':
         return <VistaUbicaciones />;
+      case 'empresas_externas':
+        return <VistaEmpresasExternas />;
       case 'fallas_genericas':
         return <VistaFallasGenericas />;
       default:
