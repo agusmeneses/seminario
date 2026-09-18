@@ -12,6 +12,7 @@ interface PropiedadesFormularioEmpresaExterna {
   estaGuardando?: boolean;
   alCerrar: () => void;
   alGuardar: (datosEmpresa: FormularioNuevaEmpresaExterna) => Promise<void> | void;
+  datosIniciales?: Partial<FormularioNuevaEmpresaExterna>;
   empresasExistentes: EmpresaExterna[];
 }
 
@@ -28,6 +29,7 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
   estaGuardando = false,
   alCerrar,
   alGuardar,
+  datosIniciales,
   empresasExistentes,
 }) => {
   const [datosFormulario, setDatosFormulario] =
@@ -42,10 +44,21 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
     useState<boolean>(false);
 
   const refSelectEspecialidad = useRef<HTMLDivElement>(null);
+  const esEdicion = !!datosIniciales && Object.keys(datosIniciales).length > 0;
 
   useEffect(() => {
     if (estaAbierto) {
-      setDatosFormulario(estadoInicialFormulario);
+      if (datosIniciales) {
+        setDatosFormulario({
+          cuit: datosIniciales.cuit || "",
+          nombre: datosIniciales.nombre || "",
+          correo: datosIniciales.correo || "",
+          telefono: datosIniciales.telefono || "",
+          especialidadesIds: datosIniciales.especialidadesIds || [],
+        });
+      } else {
+        setDatosFormulario(estadoInicialFormulario);
+      }
       setErroresValidacion({});
       setMenuEspecialidadAbierto(false);
 
@@ -70,7 +83,7 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
 
       cargarEspecialidades();
     }
-  }, [estaAbierto]);
+  }, [estaAbierto, datosIniciales]);
 
   // Manejo de clic fuera para cerrar el menú desplegable de especialidades
   useEffect(() => {
@@ -141,9 +154,16 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
       datosFormulario.cuit.trim().length !== 11
     ) {
       nuevosErrores.cuit = "Formato incorrecto.";
-    } else if (
+    }
+
+    const cuitActualEdicion = esEdicion ? datosFormulario.cuit.trim() : null;
+    if (
+      !nuevosErrores.cuit &&
+      datosFormulario.cuit.trim() &&
       empresasExistentes.some(
-        (empresa) => String(empresa.cuit) === datosFormulario.cuit.trim(),
+        (empresa) =>
+          String(empresa.cuit) !== cuitActualEdicion &&
+          String(empresa.cuit) === datosFormulario.cuit.trim(),
       )
     ) {
       nuevosErrores.cuit = "Ya existe ese CUIT.";
@@ -212,10 +232,10 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
     <ModalFormulario
       estaAbierto={estaAbierto}
       alCerrar={alCerrar}
-      titulo="Nueva empresa externa"
+      titulo={esEdicion ? "Editar empresa externa" : "Nueva empresa externa"}
       alEnviar={manejarEnvio}
       estaGuardando={estaGuardando}
-      textoBotonConfirmar="Crear"
+      textoBotonConfirmar={esEdicion ? "Guardar cambios" : "Crear"}
       anchoMaximo="418px"
     >
       {/* Fila 1: CUIT (35%) y Nombre (65%) */}
@@ -242,7 +262,7 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
               placeholder="30123456789"
               value={datosFormulario.cuit}
               onChange={manejarCambio}
-              disabled={estaGuardando}
+              disabled={estaGuardando || esEdicion}
             />
           </div>
           {renderizarErrorCampo("cuit")}

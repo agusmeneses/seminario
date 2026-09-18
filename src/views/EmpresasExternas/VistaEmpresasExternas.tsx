@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Building } from "lucide-react";
+import { Building, RotateCcw } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEmpresaExterna } from "./FormularioEmpresaExterna";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -32,6 +33,17 @@ export const VistaEmpresasExternas: React.FC = () => {
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+
+  // Estados para edición
+  const [empresaEditando, setEmpresaEditando] = useState<EmpresaExterna | null>(
+    null,
+  );
+
+  // Estados para inhabilitación / baja lógica
+  const [empresaAEliminar, setEmpresaAEliminar] = useState<EmpresaExterna | null>(
+    null,
+  );
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const cargarEmpresasDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -85,6 +97,8 @@ export const VistaEmpresasExternas: React.FC = () => {
 
       // Agrupar especialidades por EMPEX_CUIT
       const especialidadesPorEmpresa: Record<number, string[]> = {};
+      const especialidadesIdsPorEmpresa: Record<number, string[]> = {};
+
       if (respuestaEspecialidades.data) {
         respuestaEspecialidades.data.forEach((reg: any) => {
           const cuit = reg.EMPEX_CUIT;
@@ -96,7 +110,11 @@ export const VistaEmpresasExternas: React.FC = () => {
             if (!especialidadesPorEmpresa[cuit]) {
               especialidadesPorEmpresa[cuit] = [];
             }
+            if (!especialidadesIdsPorEmpresa[cuit]) {
+              especialidadesIdsPorEmpresa[cuit] = [];
+            }
             especialidadesPorEmpresa[cuit].push(nombreEsp);
+            especialidadesIdsPorEmpresa[cuit].push(String(reg.ESP_ID));
           }
         });
       }
@@ -110,6 +128,7 @@ export const VistaEmpresasExternas: React.FC = () => {
         telefono: registro.EMPEX_telefono,
         activo: registro.EMPEX_activo,
         especialidades: especialidadesPorEmpresa[registro.EMPEX_CUIT] || [],
+        especialidadesIds: especialidadesIdsPorEmpresa[registro.EMPEX_CUIT] || [],
       }));
 
       setListaEmpresas(registrosMapeados);
@@ -149,71 +168,138 @@ export const VistaEmpresasExternas: React.FC = () => {
     try {
       const cuitNumerico = Number(datos.cuit.trim());
 
-      // 1. Insertar en la tabla Empresa_Externa
-      const objetoInsert: EmpresaExternaInsercion = {
-        EMPEX_CUIT: cuitNumerico,
-        EMPEX_nombre: datos.nombre.trim(),
-        EMPEX_correo: datos.correo.trim(),
-        EMPEX_telefono: datos.telefono.trim(),
-        EMPEX_activo: true,
-      };
+      if (empresaEditando) {
+        // --- EDICIÓN (HU-34) ---
+        // 1. Actualizar Empresa_Externa
+        const { error: errorEmpresa } = await supabaseCliente
+          .from("Empresa_Externa")
+          .update({
+            EMPEX_nombre: datos.nombre.trim(),
+            EMPEX_correo: datos.correo.trim(),
+            EMPEX_telefono: datos.telefono.trim(),
+          })
+          .eq("EMPEX_CUIT", cuitNumerico);
 
-      const { error: errorEmpresa } = await supabaseCliente
-        .from("Empresa_Externa")
-        .insert([objetoInsert]);
+        if (errorEmpresa) throw new Error(errorEmpresa.message);
 
-      if (errorEmpresa) {
-        if (errorEmpresa.code === "23505") {
-          throw new Error("Ya existe una empresa registrada con ese CUIT.");
-        }
-        throw new Error(errorEmpresa.message);
-      }
+        // 2. Actualizar especialidades asociadas en Especialidades_EmpresaExterna
+        // Inactivar especialidades anteriores
+        await supabaseCliente
+          .from("Especialidades_EmpresaExterna")
+          .update({ ESPEMPEX_activo: false })
+          .eq("EMPEX_CUIT", cuitNumerico);
 
-      // 2. Insertar en la tabla Especialidades_EmpresaExterna
-      if (datos.especialidadesIds && datos.especialidadesIds.length > 0) {
-        const insercionesEspecialidades = datos.especialidadesIds.map(
-          (idEsp) => ({
+        // Upsert de las especialidades seleccionadas
+        if (datos.especialidadesIds && datos.especialidadesIds.length > 0) {
+          const upsertEspecialidades = datos.especialidadesIds.map((idEsp) => ({
             EMPEX_CUIT: cuitNumerico,
             ESP_ID: Number(idEsp),
             ESPEMPEX_activo: true,
-          }),
+          }));
+
+          const { error: errorUpsert } = await supabaseCliente
+            .from("Especialidades_EmpresaExterna")
+            .upsert(upsertEspecialidades, { onConflict: "EMPEX_CUIT,ESP_ID" });
+
+          if (errorUpsert) throw new Error(errorUpsert.message);
+        }
+
+        // 3. Actualizar estado local reactivamente sin recargar
+        const nombresEspecialidades = (datos.especialidadesIds || []).map(
+          (idEsp) => mapaCatalogoEspecialidades[idEsp] || "Especialidad",
         );
 
-        const { error: errorEspecialidades } = await supabaseCliente
-          .from("Especialidades_EmpresaExterna")
-          .insert(insercionesEspecialidades);
+        setListaEmpresas((previas) =>
+          previas
+            .map((emp) =>
+              emp.cuit === cuitNumerico
+                ? {
+                    ...emp,
+                    nombre: datos.nombre.trim(),
+                    correo: datos.correo.trim(),
+                    telefono: datos.telefono.trim(),
+                    especialidades: nombresEspecialidades,
+                    especialidadesIds: datos.especialidadesIds || [],
+                  }
+                : emp,
+            )
+            .sort((a, b) => a.nombre.localeCompare(b.nombre)),
+        );
 
-        if (errorEspecialidades) {
-          throw new Error(errorEspecialidades.message);
+        setModalAbierto(false);
+        setEmpresaEditando(null);
+        mostrarNotificacion(
+          `Se editó "${formatearNombreEmpresa(datos.nombre)}" con éxito`,
+          "exito",
+        );
+      } else {
+        // --- CREACIÓN (HU-32) ---
+        // 1. Insertar en Empresa_Externa
+        const objetoInsert: EmpresaExternaInsercion = {
+          EMPEX_CUIT: cuitNumerico,
+          EMPEX_nombre: datos.nombre.trim(),
+          EMPEX_correo: datos.correo.trim(),
+          EMPEX_telefono: datos.telefono.trim(),
+          EMPEX_activo: true,
+        };
+
+        const { error: errorEmpresa } = await supabaseCliente
+          .from("Empresa_Externa")
+          .insert([objetoInsert]);
+
+        if (errorEmpresa) {
+          if (errorEmpresa.code === "23505") {
+            throw new Error("Ya existe una empresa registrada con ese CUIT.");
+          }
+          throw new Error(errorEmpresa.message);
         }
+
+        // 2. Insertar en Especialidades_EmpresaExterna
+        if (datos.especialidadesIds && datos.especialidadesIds.length > 0) {
+          const insercionesEspecialidades = datos.especialidadesIds.map(
+            (idEsp) => ({
+              EMPEX_CUIT: cuitNumerico,
+              ESP_ID: Number(idEsp),
+              ESPEMPEX_activo: true,
+            }),
+          );
+
+          const { error: errorEspecialidades } = await supabaseCliente
+            .from("Especialidades_EmpresaExterna")
+            .insert(insercionesEspecialidades);
+
+          if (errorEspecialidades) {
+            throw new Error(errorEspecialidades.message);
+          }
+        }
+
+        // 3. Actualizar estado local reactivamente
+        const nombresEspecialidades = (datos.especialidadesIds || []).map(
+          (idEsp) => mapaCatalogoEspecialidades[idEsp] || "Especialidad",
+        );
+
+        const nuevaEmpresa: EmpresaExterna = {
+          cuit: cuitNumerico,
+          nombre: datos.nombre.trim(),
+          correo: datos.correo.trim(),
+          telefono: datos.telefono.trim(),
+          activo: true,
+          especialidades: nombresEspecialidades,
+          especialidadesIds: datos.especialidadesIds || [],
+        };
+
+        setListaEmpresas((previas) =>
+          [...previas, nuevaEmpresa].sort((a, b) =>
+            a.nombre.localeCompare(b.nombre),
+          ),
+        );
+
+        setModalAbierto(false);
+        mostrarNotificacion(
+          `Se agregó "${formatearNombreEmpresa(datos.nombre)}" con éxito`,
+          "exito",
+        );
       }
-
-      // 3. Actualizar estado local reactivamente sin necesidad de recargar la página
-      const nombresEspecialidades = (datos.especialidadesIds || []).map(
-        (idEsp) => mapaCatalogoEspecialidades[idEsp] || "Especialidad",
-      );
-
-      const nuevaEmpresa: EmpresaExterna = {
-        cuit: cuitNumerico,
-        nombre: datos.nombre.trim(),
-        correo: datos.correo.trim(),
-        telefono: datos.telefono.trim(),
-        activo: true,
-        especialidades: nombresEspecialidades,
-      };
-
-      setListaEmpresas((previas) =>
-        [...previas, nuevaEmpresa].sort((a, b) =>
-          a.nombre.localeCompare(b.nombre),
-        ),
-      );
-
-      setModalAbierto(false);
-      const nombreEmpresaFormateado = formatearNombreEmpresa(datos.nombre);
-      mostrarNotificacion(
-        `Se agregó "${nombreEmpresaFormateado}" con éxito`,
-        "exito",
-      );
     } catch (err: unknown) {
       const desc =
         err instanceof Error ? err.message : "Error al guardar empresa externa.";
@@ -224,9 +310,118 @@ export const VistaEmpresasExternas: React.FC = () => {
     }
   };
 
+  // --- INHABILITACIÓN / BAJA LÓGICA (HU-33) ---
+  const abrirModalEliminar = (empresa: EmpresaExterna) => {
+    setEmpresaAEliminar(empresa);
+  };
+
+  const cerrarModalEliminar = () => {
+    if (estaEliminando) return;
+    setEmpresaAEliminar(null);
+  };
+
+  const restaurarEmpresa = async (empresaRecuperar: EmpresaExterna) => {
+    try {
+      const { error } = await supabaseCliente
+        .from("Empresa_Externa")
+        .update({ EMPEX_activo: true })
+        .eq("EMPEX_CUIT", empresaRecuperar.cuit);
+
+      if (error) throw new Error(error.message);
+
+      setListaEmpresas((previas) => {
+        if (previas.some((e) => e.cuit === empresaRecuperar.cuit)) {
+          return previas;
+        }
+        return [...previas, empresaRecuperar].sort((a, b) =>
+          a.nombre.localeCompare(b.nombre),
+        );
+      });
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreEmpresa(empresaRecuperar.nombre)}" con éxito`,
+        "exito",
+      );
+    } catch (errorCapturado: unknown) {
+      const desc =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : "Error al recuperar la empresa externa.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
+  const confirmarEliminarEmpresa = async () => {
+    if (!empresaAEliminar) return;
+
+    const empresaCopia = { ...empresaAEliminar };
+    setEstaEliminando(true);
+    try {
+      // Baja lógica estricta: UPDATE EMPEX_activo = false (NO DELETE)
+      const { error } = await supabaseCliente
+        .from("Empresa_Externa")
+        .update({ EMPEX_activo: false })
+        .eq("EMPEX_CUIT", empresaCopia.cuit);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      // Remover inmediatamente de la lista activa en pantalla
+      setListaEmpresas((previas) =>
+        previas.filter((e) => e.cuit !== empresaCopia.cuit),
+      );
+      setEmpresaAEliminar(null);
+
+      const nombreFormateado = formatearNombreEmpresa(empresaCopia.nombre);
+      mostrarNotificacion(
+        `Se borró "${nombreFormateado}" con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarEmpresa(empresaCopia),
+        },
+      );
+    } catch (errorCapturado: unknown) {
+      const desc =
+        errorCapturado instanceof Error
+          ? `Error al inhabilitar: ${errorCapturado.message}`
+          : "Error inesperado al inhabilitar la empresa externa.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+      setEmpresaAEliminar(null);
+    } finally {
+      setEstaEliminando(false);
+    }
+  };
+
   const abrirModalCrear = () => {
+    setEmpresaEditando(null);
     setModalAbierto(true);
   };
+
+  const abrirModalEditar = (empresa: EmpresaExterna) => {
+    setEmpresaEditando(empresa);
+    setModalAbierto(true);
+  };
+
+  const datosFormularioIniciales:
+    | Partial<FormularioNuevaEmpresaExterna>
+    | undefined = useMemo(() => {
+    return empresaEditando
+      ? {
+          cuit: String(empresaEditando.cuit),
+          nombre: empresaEditando.nombre,
+          correo: empresaEditando.correo,
+          telefono: empresaEditando.telefono,
+          especialidadesIds: empresaEditando.especialidadesIds || [],
+        }
+      : undefined;
+  }, [empresaEditando]);
 
   const columnas: ColumnaTabla<EmpresaExterna>[] = [
     { clave: "cuit", titulo: "CUIT", ancho: "120px" },
@@ -263,6 +458,8 @@ export const VistaEmpresasExternas: React.FC = () => {
             estaCargando={estaCargando}
             mensajeError={mensajeError}
             alReintentar={cargarEmpresasDesdeSupabase}
+            alEditar={abrirModalEditar}
+            alEliminar={abrirModalEliminar}
             textoVacio="No se encontraron empresas externas"
             subtextoVacio="Agrega una nueva empresa externa para comenzar."
             iconoVacio={<Building size={32} />}
@@ -272,10 +469,28 @@ export const VistaEmpresasExternas: React.FC = () => {
 
       <FormularioEmpresaExterna
         estaAbierto={modalAbierto}
-        alCerrar={() => setModalAbierto(false)}
+        alCerrar={() => {
+          setModalAbierto(false);
+          setEmpresaEditando(null);
+        }}
         alGuardar={manejarGuardarEmpresa}
         estaGuardando={estaGuardando}
+        datosIniciales={datosFormularioIniciales}
         empresasExistentes={listaEmpresas}
+      />
+
+      <ModalConfirmacion
+        estaAbierto={empresaAEliminar !== null}
+        titulo="Inhabilitar empresa externa"
+        mensaje={`¿Estás seguro de que deseas inhabilitar la empresa externa "${
+          empresaAEliminar?.nombre || ""
+        }"?`}
+        textoConfirmar="Inhabilitar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarEliminarEmpresa}
+        alCancelar={cerrarModalEliminar}
+        estaCargando={estaEliminando}
+        variante="peligro"
       />
     </>
   );

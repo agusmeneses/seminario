@@ -6,6 +6,7 @@ export interface EmpresaExterna {
   telefono: string;
   activo?: boolean;
   especialidades: string[];
+  especialidadesIds?: string[];
 }
 
 // Estructura de datos utilizada en el formulario de creación de una Empresa Externa
