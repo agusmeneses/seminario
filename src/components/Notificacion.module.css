@@ -22,7 +22,7 @@
   overflow: hidden; /* Cortamos lo que sobra del haz de luz giratorio */
   pointer-events: auto;
   box-sizing: border-box;
-  width: 440px; /* Aumentado 20% a lo largo */
+  width: 480px; /* Tamaño adaptado para evitar salto de línea con botón deshacer */
   max-width: calc(100vw - 60px);
 
   /* Animación de entrada */
@@ -120,7 +120,9 @@
   font-weight: 400; /* Menos bold */
   margin: 0;
   line-height: 1.4;
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .botonContenedor {
