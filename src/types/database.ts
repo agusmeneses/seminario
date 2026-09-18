@@ -135,6 +135,10 @@ export interface EspecialidadEmpresaExternaTabla {
   ESPEMPEX_activo?: boolean;
 }
 
-
-
-
+// Definición del modelo de datos de la tabla public."Falla"
+export interface FallaTabla {
+  FA_ID: number;
+  FA_nombre: string;
+  FA_descripcion: string;
+  FA_activo: boolean;
+}

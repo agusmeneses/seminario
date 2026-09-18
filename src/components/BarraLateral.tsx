@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { User, Briefcase, Layers, Truck, MapPin, Monitor, Building2, Building, ChevronLeft, ChevronRight, LucideIcon } from 'lucide-react';
+import { User, Briefcase, Layers, Truck, MapPin, Monitor, Building2, Building, ChevronLeft, ChevronRight, LucideIcon, AlertTriangle } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import estilos from './BarraLateral.module.css';
 
@@ -11,8 +11,8 @@ export type TipoSeccionBarraLateral =
   | 'proveedores'
   | 'edificios'
   | 'ubicaciones'
-  | 'empresas_externas';
-
+  | 'empresas_externas'
+  | 'fallas_genericas';
 
 interface PropiedadesBarraLateral {
   seccionActiva: TipoSeccionBarraLateral;
@@ -77,6 +77,11 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       id: 'empresas_externas',
       etiqueta: 'Empresas externas',
       Icono: Building,
+    },
+    {
+      id: 'fallas_genericas',
+      etiqueta: 'Fallas genéricas',
+      Icono: AlertTriangle,
     },
   ];
 
