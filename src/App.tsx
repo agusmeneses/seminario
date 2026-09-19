@@ -8,6 +8,7 @@ import { VistaEquipos } from './views/Equipos/VistaEquipos';
 import { VistaProveedores } from './views/Proveedores/VistaProveedores';
 import { VistaEdificios } from './views/Edificios/VistaEdificios';
 import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
+import { VistaOR } from './views/OR/VistaOR';
 import estilos from './App.module.css';
 
 export const App: React.FC = () => {
@@ -21,6 +22,8 @@ export const App: React.FC = () => {
         return <VistaTipoEquipo />;
       case 'equipos_gestion':
         return <VistaEquipos />;
+      case 'ordenes_reparacion':
+        return <VistaOR />;
       case 'proveedores':
         return <VistaProveedores />;
       case 'edificios':

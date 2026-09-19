@@ -1,56 +1,90 @@
+// Estados posibles para una Orden de Reparación
+// 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada
+export type EstadoOR = 0 | 1 | 2 | 3;
+
+export const MAPA_ESTADO_OR: Record<EstadoOR, string> = {
+  0: "Abierta",
+  1: "Cerrada",
+  2: "Suspendida",
+  3: "Cancelada",
+};
+
+// Prioridades posibles para una Orden de Reparación
+// 0: Baja, 1: Media, 2: Alta
+export type PrioridadOR = 0 | 1 | 2;
+
+export const MAPA_PRIORIDAD_OR: Record<PrioridadOR, string> = {
+  0: "Baja",
+  1: "Media",
+  2: "Alta",
+};
+
+// Estados posibles para una Línea de Tarea
+// 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada
+export type EstadoLineaTarea = 0 | 1 | 2 | 3;
+
+export const MAPA_ESTADO_LINEA_TAREA: Record<EstadoLineaTarea, string> = {
+  0: "Pendiente",
+  1: "En curso",
+  2: "Suspendida",
+  3: "Completada",
+};
+
 export interface TareaGenerica {
-    tar_id: string;
-    esp_id: string;
-    esp_nombre: string;
-    nombre: string;
-    descripcion: string | null;
-    activo: boolean;
+  tar_id: string;
+  esp_id: string;
+  esp_nombre: string;
+  nombre: string;
+  descripcion: string | null;
+  activo: boolean;
 }
 
 export interface OR {
-    or_id: string;
-    plmn_id: string;
-    eqp_id: string;
-    eqp_nombre: string;
-    descripcion: string;
-    estado: number;
-    prioridad: number;
-    fecha_alta: string;
-    fecha_fin: string | null;
-    activo: boolean;
+  or_id: string;
+  plmn_id: string;
+  eqp_id: string;
+  eqp_nombre: string;
+  descripcion: string;
+  estado: EstadoOR;
+  prioridad: PrioridadOR;
+  fecha_alta: string;
+  fecha_fin: string | null;
+  activo: boolean;
 }
 
 export interface LineaTarea {
-    or_id: string;
-    lintar_nro: number;
-    tar_id: string;
-    tar_nombre: string;
-    tec_leg: string;
-    tec_nombre: string;
-    emp_cuit: string;
-    lintar_fecha_hr_ini_estimada: string;
-    lintar_fecha_hr_fin_estimada: string;
-    lintar_fecha_hr_ini_real: string | null;
-    lintar_fecha_hr_fin_real: string | null;
-    lintar_estado: number;
-    activo: boolean;
+  or_id: string;
+  lintar_nro: number;
+  tar_id: string;
+  tar_nombre: string;
+  tec_leg: string;
+  tec_nombre: string;
+  emp_cuit: string;
+  lintar_fecha_hr_ini_estimada: string;
+  lintar_fecha_hr_fin_estimada: string;
+  lintar_fecha_hr_ini_real: string | null;
+  lintar_fecha_hr_fin_real: string | null;
+  lintar_estado: EstadoLineaTarea;
+  activo: boolean;
 }
 
 export interface FormularioOR {
-    eqp_id: string;
-    descripcion: string;
-    prioridad: number;
-    tareas: {
-        tar_id: string;
-        tec_leg: string;
-        fecha_ini_estimada: string;
-        fecha_fin_estimada: string;
-    }[];
-}
-
-export interface FormularioLineaTarea {
+  eqp_id: string;
+  descripcion: string;
+  prioridad: PrioridadOR;
+  tareas: {
     tar_id: string;
     tec_leg: string;
     fecha_ini_estimada: string;
     fecha_fin_estimada: string;
+    estado?: EstadoLineaTarea;
+  }[];
+}
+
+export interface FormularioLineaTarea {
+  tar_id: string;
+  tec_leg: string;
+  fecha_ini_estimada: string;
+  fecha_fin_estimada: string;
+  estado?: EstadoLineaTarea;
 }
