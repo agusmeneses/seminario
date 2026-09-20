@@ -63,10 +63,11 @@ export const VistaEstablecerContrasena: React.FC = () => {
           '¡Contraseña establecida con éxito! Redirigiendo al sistema...',
           'exito'
         );
-        // Redirigir al sistema después de un breve momento
+        // Limpiar el hash sin recargar la página (evita el parpadeo blanco)
         setTimeout(() => {
-          window.location.hash = '';
-          window.location.href = '/';
+          window.history.replaceState(null, '', window.location.pathname);
+          // Disparar el evento de cambio de estado para que React re-evalúe la ruta
+          window.dispatchEvent(new Event('hashchange'));
         }, 2500);
       }
     } catch (err) {

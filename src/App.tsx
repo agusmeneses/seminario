@@ -31,10 +31,16 @@ const ContenidoPrincipal: React.FC = () => {
 
   // Detectar si el usuario llegó desde un enlace de invitación de Supabase
   useEffect(() => {
-    const hash = window.location.hash;
-    if (hash && (hash.includes('type=invite') || hash.includes('type=recovery'))) {
-      setEsInvitacion(true);
-    }
+    const verificarHash = () => {
+      const hash = window.location.hash;
+      setEsInvitacion(
+        !!(hash && (hash.includes('type=invite') || hash.includes('type=recovery')))
+      );
+    };
+
+    verificarHash(); // Verificar al montar
+    window.addEventListener('hashchange', verificarHash);
+    return () => window.removeEventListener('hashchange', verificarHash);
   }, []);
 
   if (estaCargando) {
