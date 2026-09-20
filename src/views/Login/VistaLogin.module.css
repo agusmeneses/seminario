@@ -77,7 +77,6 @@
   box-sizing: border-box;
   background: #061416;
   border-radius: 8px;
-  padding: 34px 32px 30px;
   position: relative;
   overflow: hidden;
 }
@@ -110,6 +109,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  flex: 1;
 }
 
 .campoGrupo {
@@ -272,4 +272,87 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* ── Animación de deslizamiento entre Login y Recuperar ── */
+.pistaDeslizante {
+  display: flex;
+  width: 200%;
+  transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.deslizarIzquierda {
+  transform: translateX(-50%);
+}
+
+.panel {
+  width: 50%;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 34px 32px 30px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Panel de recuperación ── */
+.textoRecuperacion {
+  font-size: 13px;
+  color: #ffffff;
+  font-weight: 300;
+  line-height: 1.5;
+  margin: 0 0 4px;
+}
+
+.botonVolver {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #4fa89f;
+  font-size: 12.5px;
+  font-family: inherit;
+  padding: 0;
+  margin-top: auto;
+  padding-top: 12px;
+  transition: opacity 0.2s ease;
+}
+
+.botonVolver:hover {
+  opacity: 0.75;
+}
+
+.botonVolver:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Estado de éxito de recuperación ── */
+.contenedorExitoRecuperacion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 0 8px;
+  flex: 1;
+}
+
+.iconoExitoRecuperacion {
+  color: #4fa89f;
+}
+
+.tituloExitoRecuperacion {
+  font-size: 16px;
+  font-weight: 500;
+  color: #ffffff;
+  margin: 0;
+}
+
+.textoExitoRecuperacion {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 300;
+  line-height: 1.55;
+  margin: 0 0 4px;
 }

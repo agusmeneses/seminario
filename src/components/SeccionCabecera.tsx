@@ -69,7 +69,6 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
   const manejarCerrarSesion = async () => {
     setMenuAbierto(false);
     await cerrarSesion();
-    mostrarNotificacion("Sesión cerrada correctamente.", "exito");
   };
 
   return (

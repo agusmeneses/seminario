@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Lock, Eye, EyeOff, Loader2, CheckCircle } from 'lucide-react';
+import { Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { FondoAnimadoLogin } from '../../components/FondoAnimadoLogin/FondoAnimadoLogin';
 import { LogoPrisma } from '../../components/LogoPrisma';
 import { BotonAccion } from '../../components/BotonAccion';
@@ -17,6 +17,9 @@ export const VistaEstablecerContrasena: React.FC = () => {
   const [estaEnviando, setEstaEnviando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
   const [exitoso, setExitoso] = useState<boolean>(false);
+
+  // Detectar si es recuperación de contraseña o primer establecimiento (invite)
+  const esRecuperacion = window.location.hash.includes('type=recovery');
 
   // Al montar, verificar si la URL tiene los parámetros de recuperación de Supabase
   useEffect(() => {
@@ -102,19 +105,19 @@ export const VistaEstablecerContrasena: React.FC = () => {
 
             {exitoso ? (
               <div className={estilos.contenedorExito}>
-                <CheckCircle size={48} className={estilos.iconoExito} />
                 <h3 className={estilos.tituloExito}>
-                  ¡Contraseña establecida!
+                  Contraseña creada
                 </h3>
                 <p className={estilos.textoExito}>
-                  Tu cuenta está lista. Serás redirigido al sistema en unos
-                  segundos...
+                  Serás redirigido al sistema en unos segundos...
                 </p>
               </div>
             ) : (
               <>
                 <p className={estilos.textoInstruccion}>
-                  Bienvenido, establece una contraseña segura para tu cuenta.
+                  {esRecuperacion
+                    ? 'Establecé tu nueva contraseña para recuperar el acceso.'
+                    : 'Bienvenido, establece una contraseña segura para tu cuenta.'}
                 </p>
                 <form
                   onSubmit={manejarEnvio}
@@ -204,7 +207,9 @@ export const VistaEstablecerContrasena: React.FC = () => {
                     texto={
                       estaEnviando
                         ? 'Guardando...'
-                        : 'Establecer contraseña'
+                        : esRecuperacion
+                          ? 'Guardar nueva contraseña'
+                          : 'Establecer contraseña'
                     }
                     icono={
                       estaEnviando ? (
