@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ProveedorNotificacion } from './context/ContextoNotificacion';
 import {
   ProveedorAutenticacion,
@@ -10,6 +10,7 @@ import {
 } from './components/BarraLateral';
 import { CuboAnimado } from './components/CuboAnimado';
 import { VistaLogin } from './views/Login/VistaLogin';
+import { VistaEstablecerContrasena } from './views/EstablecerContrasena/VistaEstablecerContrasena';
 import { VistaUsuarios } from './views/Usuarios/VistaUsuarios';
 import { VistaEspecialidades } from './views/Especialidades/VistaEspecialidades';
 import { VistaTipoEquipo } from './views/TipoEquipo/VistaTipoEquipo';
@@ -26,6 +27,15 @@ const ContenidoPrincipal: React.FC = () => {
   const { usuario, sesion, estaCargando } = useAutenticacion();
   const [seccionActiva, setSeccionActiva] =
     useState<TipoSeccionBarraLateral>('usuarios');
+  const [esInvitacion, setEsInvitacion] = useState<boolean>(false);
+
+  // Detectar si el usuario llegó desde un enlace de invitación de Supabase
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && (hash.includes('type=invite') || hash.includes('type=recovery'))) {
+      setEsInvitacion(true);
+    }
+  }, []);
 
   if (estaCargando) {
     return (
@@ -34,6 +44,11 @@ const ContenidoPrincipal: React.FC = () => {
         <span className={estilos.textoCargando}>Cargando...</span>
       </div>
     );
+  }
+
+  // Si es una invitación, mostrar la vista para establecer contraseña
+  if (esInvitacion) {
+    return <VistaEstablecerContrasena />;
   }
 
   if (!sesion || !usuario) {

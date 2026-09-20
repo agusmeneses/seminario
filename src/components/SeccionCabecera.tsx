@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { User, Moon, LogOut, ChevronDown } from "lucide-react";
+import { User, Moon, LogOut } from "lucide-react";
 import { useAutenticacion } from "../context/ContextoAutenticacion";
 import { useNotificacion } from "../context/ContextoNotificacion";
 import estilos from "./SeccionCabecera.module.css";
@@ -95,12 +95,6 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
           <div className={estilos.avatar} aria-hidden="true">
             {inicialesMostrar}
           </div>
-          <ChevronDown
-            size={14}
-            className={`${estilos.iconoFlecha} ${
-              menuAbierto ? estilos.iconoFlechaRotado : ""
-            }`}
-          />
         </div>
 
         {/* Menú Desplegable */}

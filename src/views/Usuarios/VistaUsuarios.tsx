@@ -336,24 +336,23 @@ export const VistaUsuarios: React.FC = () => {
           if (resp.error) throw new Error(resp.error.message);
         }
 
-        // Crear la cuenta en Supabase Auth con contraseña genérica = legajo
+        // Invitar al usuario mediante Edge Function (recibirá un correo para crear su contraseña)
         try {
-          const resAuth = await supabaseCliente.auth.signUp({
-            email: datos.correo,
-            password: String(datos.legajo),
-            options: {
-              data: {
+          const resAuth = await supabaseCliente.functions.invoke('crear-usuario', {
+            body: {
+              email: datos.correo,
+              user_metadata: {
                 nombre: datos.nombre,
                 legajo: legajoNumerico,
                 rol: datos.tipo,
-              },
-            },
+              }
+            }
           });
           if (resAuth.error) {
-            console.warn("Advertencia en Supabase Auth:", resAuth.error.message);
+            console.warn("Advertencia al invitar usuario:", resAuth.error.message);
           }
         } catch (errAuth) {
-          console.warn("No se pudo crear el Auth user en Supabase:", errAuth);
+          console.warn("Error inesperado al invitar el usuario:", errAuth);
         }
       }
 
@@ -363,7 +362,7 @@ export const VistaUsuarios: React.FC = () => {
       mostrarNotificacion(
         usuarioEditando
           ? "Se editó el elemento con éxito"
-          : `Se creó el usuario con éxito. Credenciales: ${datos.correo} / Clave (Legajo): ${datos.legajo}`,
+          : "Se creó el usuario con éxito.",
         "exito"
       );
     } catch (errorCapturado: unknown) {
