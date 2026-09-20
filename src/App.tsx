@@ -31,7 +31,7 @@ const ContenidoPrincipal: React.FC = () => {
     return (
       <div className={estilos.contenedorCargando}>
         <CuboAnimado size={50} modo="cargando" />
-        <span className={estilos.textoCargando}>Cargando PRISMA...</span>
+        <span className={estilos.textoCargando}>Cargando...</span>
       </div>
     );
   }

@@ -143,8 +143,10 @@ export const ProveedorAutenticacion: React.FC<{
   );
 
   const cargarUsuarioYPerfil = useCallback(
-    async (sesionActual: Session | null) => {
-      setEstaCargando(true);
+    async (sesionActual: Session | null, esCargaInicial = false) => {
+      if (esCargaInicial) {
+        setEstaCargando(true);
+      }
       if (!sesionActual || !sesionActual.user) {
         setSesion(null);
         setUsuarioSupabase(null);
@@ -171,14 +173,14 @@ export const ProveedorAutenticacion: React.FC<{
   useEffect(() => {
     // Verificar sesión inicial
     supabaseCliente.auth.getSession().then(({ data: { session } }) => {
-      cargarUsuarioYPerfil(session);
+      cargarUsuarioYPerfil(session, true);
     });
 
     // Escuchar cambios de autenticación
     const {
       data: { subscription },
     } = supabaseCliente.auth.onAuthStateChange((_event, session) => {
-      cargarUsuarioYPerfil(session);
+      cargarUsuarioYPerfil(session, false);
     });
 
     return () => {
