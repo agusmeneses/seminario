@@ -31,16 +31,18 @@ const ContenidoPrincipal: React.FC = () => {
 
   // Detectar si el usuario llegó desde un enlace de invitación de Supabase
   useEffect(() => {
-    const verificarHash = () => {
-      const hash = window.location.hash;
-      setEsInvitacion(
-        !!(hash && (hash.includes('type=invite') || hash.includes('type=recovery')))
-      );
-    };
+    // Verificar el hash inicial al montar el componente
+    const hash = window.location.hash;
+    if (hash && (hash.includes('type=invite') || hash.includes('type=recovery'))) {
+      setEsInvitacion(true);
+    }
 
-    verificarHash(); // Verificar al montar
-    window.addEventListener('hashchange', verificarHash);
-    return () => window.removeEventListener('hashchange', verificarHash);
+    // Escuchar el evento personalizado que dispara VistaEstablecerContrasena
+    // al completar el flujo (NO usamos hashchange para evitar race condition
+    // con el SDK de Supabase que borra el hash automáticamente)
+    const manejarContrasenaEstablecida = () => setEsInvitacion(false);
+    window.addEventListener('prisma:passwordset', manejarContrasenaEstablecida);
+    return () => window.removeEventListener('prisma:passwordset', manejarContrasenaEstablecida);
   }, []);
 
   if (estaCargando) {

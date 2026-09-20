@@ -63,11 +63,10 @@ export const VistaEstablecerContrasena: React.FC = () => {
           '¡Contraseña establecida con éxito! Redirigiendo al sistema...',
           'exito'
         );
-        // Limpiar el hash sin recargar la página (evita el parpadeo blanco)
+        // Limpiar el hash y notificar a App.tsx que el flujo de invitación terminó
         setTimeout(() => {
           window.history.replaceState(null, '', window.location.pathname);
-          // Disparar el evento de cambio de estado para que React re-evalúe la ruta
-          window.dispatchEvent(new Event('hashchange'));
+          window.dispatchEvent(new CustomEvent('prisma:passwordset'));
         }, 2500);
       }
     } catch (err) {

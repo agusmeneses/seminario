@@ -284,18 +284,21 @@ export const VistaUsuarios: React.FC = () => {
 
         // Si el correo fue modificado, debemos actualizar Supabase Auth
         if (datos.correo !== usuarioEditando.correo) {
-          try {
-            const resAuth = await supabaseCliente.functions.invoke('actualizar-auth-usuario', {
-              body: {
-                oldEmail: usuarioEditando.correo,
-                newEmail: datos.correo,
-              }
-            });
-            if (resAuth.error) {
-              console.warn("Advertencia al actualizar correo en Auth:", resAuth.error.message);
+          const resAuth = await supabaseCliente.functions.invoke('actualizar-auth-usuario', {
+            body: {
+              oldEmail: usuarioEditando.correo,
+              newEmail: datos.correo,
             }
-          } catch (errAuth) {
-            console.warn("Error inesperado al actualizar correo en Auth:", errAuth);
+          });
+
+          if (resAuth.error) {
+            throw new Error(`Error al actualizar el correo en Auth: ${resAuth.error.message}`);
+          }
+
+          // Verificar si la función devolvió un error en el body
+          const bodyData = resAuth.data as { error?: string } | null;
+          if (bodyData?.error) {
+            throw new Error(`Error al actualizar el correo en Auth: ${bodyData.error}`);
           }
         }
       } else {
