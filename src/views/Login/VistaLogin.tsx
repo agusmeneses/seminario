@@ -45,7 +45,6 @@ export const VistaLogin: React.FC = () => {
           mensaje = 'El correo electrónico no ha sido confirmado aún.';
         }
         setMensajeError(mensaje);
-        mostrarNotificacion(mensaje, 'error');
       } else {
         mostrarNotificacion('¡Sesión iniciada con éxito!', 'exito');
       }
@@ -53,7 +52,6 @@ export const VistaLogin: React.FC = () => {
       const msg =
         err instanceof Error ? err.message : 'Error inesperado al iniciar sesión';
       setMensajeError(msg);
-      mostrarNotificacion(msg, 'error');
     } finally {
       setEstaEnviando(false);
     }

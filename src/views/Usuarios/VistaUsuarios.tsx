@@ -14,6 +14,7 @@ import {
   UsuarioAutorizadoTabla,
   EmpresaTabla,
 } from "../../types/database";
+import { useAutenticacion } from "../../context/ContextoAutenticacion";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import {
   Usuario,
@@ -32,6 +33,7 @@ const formatearNombreUsuario = (usuario: Usuario): string => {
 
 export const VistaUsuarios: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
+  const { usuario } = useAutenticacion();
   const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
   const [cuitEmpresaActual, setCuitEmpresaActual] = useState<number>(
     CUIT_EMPRESA_POR_DEFECTO,
@@ -279,6 +281,23 @@ export const VistaUsuarios: React.FC = () => {
             .eq("USRAUT_LEG", legajoOriginalNum);
           if (resp.error) throw new Error(resp.error.message);
         }
+
+        // Si el correo fue modificado, debemos actualizar Supabase Auth
+        if (datos.correo !== usuarioEditando.correo) {
+          try {
+            const resAuth = await supabaseCliente.functions.invoke('actualizar-auth-usuario', {
+              body: {
+                oldEmail: usuarioEditando.correo,
+                newEmail: datos.correo,
+              }
+            });
+            if (resAuth.error) {
+              console.warn("Advertencia al actualizar correo en Auth:", resAuth.error.message);
+            }
+          } catch (errAuth) {
+            console.warn("Error inesperado al actualizar correo en Auth:", errAuth);
+          }
+        }
       } else {
         // CREACIÓN
         if (datos.tipo === "Administrador") {
@@ -423,8 +442,12 @@ export const VistaUsuarios: React.FC = () => {
     }
   };
 
-  const abrirModalEliminar = (usuario: Usuario) => {
-    setUsuarioAEliminar(usuario);
+  const abrirModalEliminar = (usuarioAEliminarProp: Usuario) => {
+    if (usuarioAEliminarProp.correo === usuario?.email) {
+      mostrarNotificacion("No puedes inhabilitar tu propio perfil.", "error");
+      return;
+    }
+    setUsuarioAEliminar(usuarioAEliminarProp);
   };
 
   const cerrarModalEliminar = () => {
@@ -463,7 +486,7 @@ export const VistaUsuarios: React.FC = () => {
       );
       setUsuarioAEliminar(null);
       mostrarNotificacion(
-        `Se borró "${formatearNombreUsuario(usuarioCopia)}" con éxito`,
+        `Se inhabilitó "${formatearNombreUsuario(usuarioCopia)}" con éxito`,
         "exito",
         {
           textoBoton: "Deshacer cambios",
@@ -477,7 +500,7 @@ export const VistaUsuarios: React.FC = () => {
       if (err instanceof Error) {
         mostrarNotificacion(`Error al inhabilitar: ${err.message}`, "error");
       } else {
-        mostrarNotificacion("Error al inhabilitar: No se pudo eliminar el usuario.", "error");
+        mostrarNotificacion("Error al inhabilitar: No se pudo inhabilitar el usuario.", "error");
       }
       setUsuarioAEliminar(null);
     } finally {
@@ -582,6 +605,7 @@ export const VistaUsuarios: React.FC = () => {
             alReintentar={cargarUsuariosDesdeSupabase}
             alEditar={abrirModalEditar}
             alEliminar={abrirModalEliminar}
+            deshabilitarEliminar={(fila) => fila.correo === usuario?.email}
             textoVacio="No se encontraron usuarios"
             subtextoVacio="Intenta cambiar los filtros o agrega un usuario nuevo."
             iconoVacio={<UserX size={32} />}

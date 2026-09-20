@@ -23,6 +23,7 @@ export interface UsuarioAutenticado {
   legajo: number | string;
   cuitEmpresa: number;
   estaDisponible?: boolean;
+  activo: boolean;
 }
 
 interface ContextoAutenticacionValores {
@@ -64,7 +65,6 @@ export const ProveedorAutenticacion: React.FC<{
           .from('Admin')
           .select('*')
           .ilike('ADM_correo', emailNormalizado)
-          .eq('ADM_activo', true)
           .maybeSingle();
 
         if (!errorAdmin && dataAdmin) {
@@ -76,6 +76,7 @@ export const ProveedorAutenticacion: React.FC<{
             rol: 'Administrador',
             legajo: adminObj.ADM_LEG,
             cuitEmpresa: adminObj.EMP_CUIT,
+            activo: adminObj.ADM_activo,
           };
         }
 
@@ -84,7 +85,6 @@ export const ProveedorAutenticacion: React.FC<{
           .from('Tecnico')
           .select('*')
           .ilike('TEC_correo', emailNormalizado)
-          .eq('TEC_activo', true)
           .maybeSingle();
 
         if (!errorTecnico && dataTecnico) {
@@ -97,6 +97,7 @@ export const ProveedorAutenticacion: React.FC<{
             legajo: tecObj.TEC_LEG,
             cuitEmpresa: tecObj.EMP_CUIT,
             estaDisponible: tecObj.TEC_estaDisponible,
+            activo: tecObj.TEC_activo,
           };
         }
 
@@ -106,7 +107,6 @@ export const ProveedorAutenticacion: React.FC<{
             .from('Usuario_Autorizado')
             .select('*')
             .ilike('USRAUT_correo', emailNormalizado)
-            .eq('USAUT_activo', true)
             .maybeSingle();
 
         if (!errorAutorizado && dataAutorizado) {
@@ -118,6 +118,7 @@ export const ProveedorAutenticacion: React.FC<{
             rol: 'Usuario autorizado',
             legajo: autObj.USRAUT_LEG,
             cuitEmpresa: autObj.EMP_CUIT,
+            activo: autObj.USAUT_activo,
           };
         }
 
@@ -133,6 +134,7 @@ export const ProveedorAutenticacion: React.FC<{
           rol: 'Administrador',
           legajo: 9999,
           cuitEmpresa: 20429945284,
+          activo: true, // Perfil por defecto de desarrollo
         };
       } catch (err) {
         console.error('Error buscando perfil de usuario:', err);
@@ -161,6 +163,16 @@ export const ProveedorAutenticacion: React.FC<{
       const email = sesionActual.user.email;
       if (email) {
         const perfil = await buscarPerfilPorEmail(email, sesionActual.user.id);
+        
+        if (perfil && !perfil.activo) {
+          await supabaseCliente.auth.signOut();
+          setSesion(null);
+          setUsuarioSupabase(null);
+          setUsuario(null);
+          setEstaCargando(false);
+          return;
+        }
+
         setUsuario(perfil);
       } else {
         setUsuario(null);
@@ -202,7 +214,14 @@ export const ProveedorAutenticacion: React.FC<{
         return { error: new Error(error.message) };
       }
 
-      if (data.session) {
+      if (data.session && data.user?.email) {
+        const perfil = await buscarPerfilPorEmail(data.user.email, data.user.id);
+        
+        if (perfil && !perfil.activo) {
+          await supabaseCliente.auth.signOut();
+          return { error: new Error('Este perfil esta inhabilitado') };
+        }
+        
         await cargarUsuarioYPerfil(data.session);
       }
 

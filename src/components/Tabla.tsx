@@ -35,6 +35,7 @@ export interface PropiedadesDataTable<T> {
   // Acciones por fila (botones visibles)
   alEditar?: (fila: T) => void;
   alEliminar?: (fila: T) => void;
+  deshabilitarEliminar?: (fila: T) => boolean;
 }
 
 export function Tabla<T>({
@@ -52,6 +53,7 @@ export function Tabla<T>({
   ariaLabel = 'Tabla de datos',
   alEditar,
   alEliminar,
+  deshabilitarEliminar,
 }: PropiedadesDataTable<T>) {
   const tieneAcciones = !!(alEditar || alEliminar);
   const totalColumnas = columnas.length + (tieneAcciones ? 1 : 0);
@@ -173,6 +175,7 @@ export function Tabla<T>({
                               title="Inhabilitar"
                               aria-label="Inhabilitar registro"
                               onClick={() => alEliminar(fila)}
+                              disabled={deshabilitarEliminar ? deshabilitarEliminar(fila) : false}
                             >
                               <Trash2 size={14} />
                             </button>
