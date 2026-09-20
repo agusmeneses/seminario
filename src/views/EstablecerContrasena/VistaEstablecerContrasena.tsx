@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { FondoAnimadoLogin } from '../../components/FondoAnimadoLogin/FondoAnimadoLogin';
+import { FondoAnimadoLogin } from '../../components/FondoAnimadoLogin';
 import { LogoPrisma } from '../../components/LogoPrisma';
 import { BotonAccion } from '../../components/BotonAccion';
 import { supabaseCliente } from '../../lib/supabaseCliente';

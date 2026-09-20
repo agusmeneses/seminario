@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Mail, Lock, Eye, EyeOff, Loader2, ArrowLeft } from 'lucide-react';
-import { FondoAnimadoLogin } from '../../components/FondoAnimadoLogin/FondoAnimadoLogin';
+import { FondoAnimadoLogin } from '../../components/FondoAnimadoLogin';
 import { LogoPrisma } from '../../components/LogoPrisma';
 import { BotonAccion } from '../../components/BotonAccion';
 import { useAutenticacion } from '../../context/ContextoAutenticacion';
