@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { FondoAnimadoLogin } from '../../components/FondoAnimadoLogin/FondoAnimadoLogin';
 import { LogoPrisma } from '../../components/LogoPrisma';
-import { CuboAnimado } from '../../components/CuboAnimado';
 import { BotonAccion } from '../../components/BotonAccion';
 import { useAutenticacion } from '../../context/ContextoAutenticacion';
 import { useNotificacion } from '../../context/ContextoNotificacion';
@@ -170,8 +169,8 @@ export const VistaLogin: React.FC = () => {
                 variante="confirmar"
                 disabled={estaEnviando}
                 className={estilos.botonIngresar}
-                texto={estaEnviando ? undefined : "Ingresar"}
-                icono={estaEnviando ? <CuboAnimado size={20} modo="cargando" /> : undefined}
+                texto={estaEnviando ? "Ingresando..." : "Ingresar"}
+                icono={estaEnviando ? <Loader2 size={18} className={estilos.iconoGiratorio} /> : undefined}
               />
             </form>
           </div>
