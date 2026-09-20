@@ -335,6 +335,26 @@ export const VistaUsuarios: React.FC = () => {
             ]);
           if (resp.error) throw new Error(resp.error.message);
         }
+
+        // Crear la cuenta en Supabase Auth con contraseña genérica = legajo
+        try {
+          const resAuth = await supabaseCliente.auth.signUp({
+            email: datos.correo,
+            password: String(datos.legajo),
+            options: {
+              data: {
+                nombre: datos.nombre,
+                legajo: legajoNumerico,
+                rol: datos.tipo,
+              },
+            },
+          });
+          if (resAuth.error) {
+            console.warn("Advertencia en Supabase Auth:", resAuth.error.message);
+          }
+        } catch (errAuth) {
+          console.warn("No se pudo crear el Auth user en Supabase:", errAuth);
+        }
       }
 
       await cargarUsuariosDesdeSupabase();
@@ -343,7 +363,7 @@ export const VistaUsuarios: React.FC = () => {
       mostrarNotificacion(
         usuarioEditando
           ? "Se editó el elemento con éxito"
-          : "Se agregó el elemento con éxito",
+          : `Se creó el usuario con éxito. Credenciales: ${datos.correo} / Clave (Legajo): ${datos.legajo}`,
         "exito"
       );
     } catch (errorCapturado: unknown) {

@@ -18,6 +18,7 @@
 }
 
 .contenedorUsuario {
+  position: relative;
   display: flex;
   align-items: center;
 }
@@ -27,8 +28,17 @@
   border-radius: 8px;
   display: flex;
   gap: 12px;
-  padding: 10px 0px 10px 16px;
+  padding: 8px 12px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.tarjetaUsuarioActive {
+  background-color: rgba(18, 54, 56, 0.25);
+  border-color: rgba(60, 194, 194, 0.3);
 }
 
 .avatar {
@@ -48,6 +58,7 @@
   font-size: 13px;
   font-weight: 600;
   position: relative;
+  flex-shrink: 0;
 }
 
 .avatar::after {
@@ -58,17 +69,14 @@
   right: -4px;
   bottom: -4px;
   border-radius: 50%;
-  /* Haz de luz con desvanecimiento */
   background: conic-gradient(
     from 0deg,
     transparent 40%,
     rgba(60, 194, 194, 0.1) 70%,
     #3cc2c2 100%
   );
-  /* Recortamos el centro para que solo quede el borde (el haz de luz) */
   -webkit-mask: radial-gradient(closest-side, transparent 86%, black 88%);
   mask: radial-gradient(closest-side, transparent 92%, black 94%);
-  /* Resplandor externo verde oscuro */
   box-shadow: 0 0 10px rgba(18, 54, 56, 0.8);
   opacity: 0;
   pointer-events: none;
@@ -103,21 +111,131 @@
 .informacionUsuario {
   display: flex;
   flex-direction: column;
-  align-items: end;
+  align-items: flex-end;
 }
 
 .nombreUsuario {
-  color: var(--color-texto-principal, #333333);
+  color: var(--color-texto-principal, #ffffff);
   font-family: var(--fuente-titular, "Inter", sans-serif);
   font-size: 14px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.2;
 }
 
 .rolUsuario {
-  color: var(--color-texto-secundario, #666666);
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.6));
   font-family: var(--fuente-cuerpo, "Roboto", sans-serif);
   font-size: 11px;
+}
+
+.iconoFlecha {
+  color: rgba(255, 255, 255, 0.5);
+  transition: transform 0.2s ease;
+  margin-left: 2px;
+}
+
+.iconoFlechaRotado {
+  transform: rotate(180deg);
+}
+
+/* Menú Desplegable (Dropdown) */
+.menuDesplegable {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 230px;
+  background: #081b1d;
+  border: 1px solid #124549;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: despliegueMenu 0.18s ease-out forwards;
+}
+
+@keyframes despliegueMenu {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.menuEncabezado {
+  padding: 10px 12px;
+  border-bottom: 1px solid #124549;
+  margin-bottom: 4px;
+}
+
+.menuEncabezadoNombre {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #ffffff;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menuEncabezadoRol {
+  font-size: 11px;
+  color: #4fa89f;
+  display: block;
+  margin-top: 2px;
+}
+
+.opcionMenu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  font-family: inherit;
+  border-radius: 5px;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.opcionMenu:hover:not(:disabled) {
+  background: rgba(37, 108, 102, 0.25);
+  color: #ffffff;
+}
+
+.opcionMenuDeshabilitada {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.opcionMenuCerrarSesion {
+  color: #fca5a5;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: 4px;
+  padding-top: 10px;
+}
+
+.opcionMenuCerrarSesion:hover {
+  background: rgba(239, 68, 68, 0.15) !important;
+  color: #ef4444 !important;
+}
+
+.etiquetaProximamente {
+  font-size: 9px;
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  margin-left: auto;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 @media (max-width: 600px) {

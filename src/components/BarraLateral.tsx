@@ -1,6 +1,20 @@
-import React, { useState, useCallback } from 'react';
-import { User, Briefcase, Layers, Truck, MapPin, Monitor, Building2, Building, ChevronLeft, ChevronRight, LucideIcon, AlertTriangle } from 'lucide-react';
+import React, { useState, useCallback, useMemo } from 'react';
+import {
+  User,
+  Briefcase,
+  Layers,
+  Truck,
+  MapPin,
+  Monitor,
+  Building2,
+  Building,
+  ChevronLeft,
+  ChevronRight,
+  LucideIcon,
+  AlertTriangle,
+} from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
+import { useAutenticacion } from '../context/ContextoAutenticacion';
 import estilos from './BarraLateral.module.css';
 
 export type TipoSeccionBarraLateral =
@@ -30,10 +44,11 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
   seccionActiva,
   alCambiarSeccion,
 }) => {
+  const { usuario } = useAutenticacion();
   const [estaAnclada, setEstaAnclada] = useState<boolean>(leerEstadoAnclada);
 
   // Lista de opciones de navegación del menú lateral
-  const elementosNavegacion: Array<{
+  const todosElementos: Array<{
     id: TipoSeccionBarraLateral;
     etiqueta: string;
     Icono: LucideIcon;
@@ -85,6 +100,16 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
     },
   ];
 
+  const elementosNavegacion = useMemo(() => {
+    if (usuario?.rol === 'Técnico') {
+      return todosElementos.filter((item) => item.id === 'equipos_gestion');
+    }
+    if (usuario?.rol === 'Usuario autorizado') {
+      return [];
+    }
+    return todosElementos;
+  }, [usuario]);
+
   const toggleAnclar = useCallback(() => {
     setEstaAnclada((prev) => {
       const nuevo = !prev;
@@ -95,21 +120,18 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
 
   return (
     <>
-      {/* Espaciador que ocupa el lugar de la barra en el layout flex.
-          Su ancho transiciona suavemente entre 227px (anclada) y 62px (contraída),
-          haciendo que el contenido se deslice fluidamente. */}
       <div
         className={`${estilos.espaciadorBarra} ${
           estaAnclada ? estilos.espaciadorAnclado : estilos.espaciadorContraido
         }`}
       />
 
-      {/* La barra lateral — siempre position fixed, se contrae y expande ella misma */}
       <aside
-        className={`${estilos.BarraLateral} ${!estaAnclada ? estilos.barraContraida : ''}`}
+        className={`${estilos.BarraLateral} ${
+          !estaAnclada ? estilos.barraContraida : ''
+        }`}
         aria-label="Navegación principal"
       >
-        {/* Cabecera del BarraLateral con el logotipo de Prisma */}
         <div className={estilos.cabeceraLogo}>
           <LogoPrisma tamano="mediano" mostrarTexto={true} />
           <button
@@ -122,7 +144,6 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
           </button>
         </div>
 
-        {/* Menú de enlaces de navegación */}
         <nav className={estilos.navegacion}>
           <ul className={estilos.listaNavegacion}>
             {elementosNavegacion.map((elemento) => {
@@ -140,7 +161,9 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
                     aria-current={estaActivo ? 'page' : undefined}
                   >
                     <ComponenteIcono size={20} className={estilos.iconoNav} />
-                    <span className={estilos.etiquetaNav}>{elemento.etiqueta}</span>
+                    <span className={estilos.etiquetaNav}>
+                      {elemento.etiqueta}
+                    </span>
                   </button>
                 </li>
               );

@@ -13,3 +13,21 @@
   min-width: 0;
   overflow-y: auto;
 }
+
+.contenedorCargando {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  width: 100vw;
+  align-items: center;
+  justify-content: center;
+  background-color: #041012;
+  gap: 16px;
+}
+
+.textoCargando {
+  color: #4fa89f;
+  font-family: 'Chillax', 'Poppins', sans-serif;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
