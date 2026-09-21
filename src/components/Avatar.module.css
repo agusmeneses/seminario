@@ -1,0 +1,18 @@
+.avatarCircle {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  color: #ffffff;
+  flex-shrink: 0;
+  border: 1.5px solid var(--color-fondo-panel, #071a1c);
+}
+
+.tecnico {
+  background: linear-gradient(135deg, #4fa89f, #256c66);
+}
+
+.empresa {
+  background: linear-gradient(135deg, #eab308, #b45309);
+}

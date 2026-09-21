@@ -1,22 +1,70 @@
-/* FormularioOR — Estilos para el formulario de Órdenes de Reparación */
+/* FormularioOR.module.css - Estilos para Nueva Orden */
 
-/* ===== Layout principal ===== */
-.filaDividida {
+.contenedorModal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 680px;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+/* Header */
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 15px 12px;
+  border-bottom: 1px solid var(--color-secundario, #226d70);
+}
+
+.modalHeaderLeft {
+  display: flex;
+  flex-direction: column;
+}
+
+
+
+.modalTitle {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-weight: 500;
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.closeIconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-borde-sutil, #124549);
+  cursor: pointer;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+
+.closeIconBtn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Body */
+.modalBody {
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fila {
   display: flex;
   gap: 14px;
-  width: 100%;
 }
 
-.colEquipo {
-  flex: 2;
-}
-
-.colPrioridad {
-  flex: 1;
-}
-
-/* ===== Labels modernos ===== */
-.labelModern {
+/* Inputs & Labels */
+.fieldLabel {
   font-size: 12.5px;
   color: rgba(255, 255, 255, 0.72);
   font-weight: 500;
@@ -24,111 +72,160 @@
   margin-bottom: 7px;
 }
 
-.requiredStar {
-  color: var(--color-primario-brillante);
+.asterisk {
+  color: #4fa89f;
 }
 
-/* ===== ComboBox / Inputs ===== */
-.comboBoxInputContenedor {
+.inputField {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-borde-principal);
-  border-radius: 7px;
-  background: var(--color-fondo-input);
-  cursor: text;
-  width: 100%;
+  padding: 8px 10px;
+  background-color: var(--color-primario, #1a4c4e);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  min-height: 34px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   position: relative;
 }
 
-.inputComboBox {
-  flex: 1;
+.inputField:focus-within {
+  border-color: #3cc2c2;
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.2);
+}
+
+.inputElement {
   background: transparent;
   border: none;
-  color: var(--color-texto-principal);
-  font-family: inherit;
-  font-size: 13.5px;
   outline: none;
+  color: #ffffff;
+  font-size: 11px;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
   width: 100%;
 }
-.inputComboBox::placeholder {
-  color: var(--color-texto-atenuado);
-}
-.inputComboBox:disabled {
-  cursor: not-allowed;
-}
 
-/* ===== Sección Tareas (contenedor) ===== */
-.seccionTareas {
-  align-self: stretch;
-  border: 1px solid var(--color-borde-principal);
-  border-radius: 9px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  margin-top: 4px;
-}
-
-.cabeceraTareas {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--color-fondo-input);
-  border-bottom: 1px solid var(--color-borde-principal);
-  padding: 12px 16px;
-}
-
-.tituloTareas {
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-
-.tituloIcono {
-  color: var(--color-primario-brillante);
-}
-
-.contadorTareas {
-  margin-left: auto;
-  font-size: 11.5px;
+.inputElement::placeholder {
   color: rgba(255, 255, 255, 0.24);
 }
 
-/* ===== Cuerpo: Lista de tareas confirmadas ===== */
-.cuerpoTareas {
-  padding: 10px 12px;
+.textareaField {
+  display: flex;
+  gap: 9px;
+  padding: 10px;
+  background-color: var(--color-primario, #1a4c4e);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.textareaField:focus-within {
+  border-color: #3cc2c2;
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.2);
+}
+
+.textareaElement {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 11px;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  width: 100%;
+  min-height: 80px;
+  resize: vertical;
+}
+
+.textareaElement::placeholder {
+  color: rgba(255, 255, 255, 0.24);
+}
+
+/* Seccion Tareas */
+.tareasSection {
+  border: 1px solid var(--color-borde-sutil, #124549);
+  border-radius: 6px;
+  background: rgba(8, 23, 25, 0.7);
+  display: flex;
+  flex-direction: column;
+}
+
+.tareasHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--color-fondo-input, #0a2225);
+  border-bottom: 1px solid var(--color-borde-sutil, #124549);
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.tareasHeaderTitle {
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.tareasHeaderCount {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.24);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.btnAddRow {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-primario, #256c66), #1a504c);
+  cursor: pointer;
+  border: none;
+  color: #ffffff;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.btnAddRow:hover {
+  filter: brightness(1.2);
+}
+
+.btnAddRow:active {
+  transform: scale(0.95);
+}
+
+.tareasList {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 10px 12px;
+  max-height: 220px;
+  overflow-y: auto;
 }
 
-.cuerpoTareas:empty,
-.textoSubtareaVacia {
-  font-size: 12.5px;
-  color: var(--color-texto-atenuado);
+.tareasListEmpty {
+  padding: 22px 16px;
+}
+
+.emptyText {
   text-align: center;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.46);
   font-style: italic;
-  padding: 14px 0;
-  margin: 0;
 }
 
-/* Tarjeta de línea de tarea confirmada */
-.tarjetaLineaTarea {
+.taskItem {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
   border-radius: 7px;
-  background: var(--color-fondo-input);
-  border: 1px solid var(--color-borde-principal);
+  background: var(--color-fondo-input, #0a2225);
+  border: 1px solid var(--color-borde-sutil, #124549);
 }
 
-.iconoLineaTarea {
+.taskIcon {
   width: 26px;
   height: 26px;
   border-radius: 6px;
@@ -139,133 +236,204 @@
   flex-shrink: 0;
 }
 
-.infoLineaTarea {
+.taskInfo {
   flex: 1;
   min-width: 0;
 }
 
-.nombreLineaTarea {
-  font-size: 13px;
-  color: var(--color-texto-principal);
+.taskName {
+  font-size: 11px;
+  color: #ffffff;
 }
 
-.metaLineaTarea {
-  font-size: 11.5px;
-  color: var(--color-texto-secundario);
+.taskMeta {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.46);
   margin-top: 1px;
 }
 
-.botonQuitarLinea {
+.btnAction {
   width: 24px;
   height: 24px;
   border-radius: 5px;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
   background: transparent;
   border: none;
-  color: var(--color-texto-atenuado);
-  cursor: pointer;
-  transition: all var(--transicion-rapida);
-  flex-shrink: 0;
+  transition: background 0.15s ease;
 }
-.botonQuitarLinea:hover {
-  color: var(--color-texto-error);
+
+.btnAction:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.btnActionDelete {
+  color: rgba(255, 255, 255, 0.24);
+}
+
+.btnActionDelete:hover {
+  color: #ef4444;
   background: rgba(239, 68, 68, 0.1);
 }
 
-/* ===== Composer (agregar nueva línea) ===== */
-.composerContenedor {
-  padding: 12px;
-  border-top: 1px dashed var(--color-borde-principal);
+/* Composer Inline */
+.inlineComposer {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px dashed var(--color-borde-sutil, #124549);
+  align-items: center;
 }
 
-.composerSelect {
+.inlineRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.inlineInputBox {
+  flex: 1;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 9px 11px;
-  border: 1px solid var(--color-borde-principal);
-  border-radius: 6px;
-  background: var(--color-fondo-principal);
-  cursor: pointer;
+  gap: 6px;
+  padding: 6px 10px;
+  background-color: var(--color-primario, #1a4c4e);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
   position: relative;
+  min-height: 34px;
 }
 
-.composerTextoPlaceholder {
-  font-size: 12.5px;
-  color: var(--color-texto-atenuado);
-  flex: 1;
-}
-
-.composerTextoSeleccionado {
-  font-size: 12.5px;
-  color: var(--color-texto-principal);
-  flex: 1;
-}
-
-.composerFilaInferior {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-/* Toggle Técnico / Externa */
-.toggleTipoAsignacion {
+.typeToggle {
   display: flex;
   gap: 4px;
   padding: 3px;
-  border: 1px solid var(--color-borde-principal);
+  border: 1px solid var(--color-borde-sutil, #124549);
   border-radius: 6px;
-  background: var(--color-fondo-principal);
-  flex-shrink: 0;
+  background: var(--color-fondo-principal, #041012);
 }
 
-.toggleOpcion {
-  padding: 6px 12px;
+.typeBtn {
+  padding: 6px 10px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 11px;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
   cursor: pointer;
-  color: var(--color-texto-secundario);
-  background: transparent;
   display: flex;
   align-items: center;
-  gap: 5px;
-  transition: all var(--transicion-rapida);
-  user-select: none;
+  justify-content: center;
+  transition: all 0.3s ease;
+  border: none;
 }
 
-.toggleOpcionActiva {
+.typeBtnActive {
+  background: linear-gradient(135deg, var(--color-primario, #256c66), #14413d);
   color: #ffffff;
-  background: linear-gradient(135deg, var(--color-primario), #14413d);
 }
 
-.composerSelectAsignado {
-  flex: 1;
+.typeBtnInactive {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.46);
 }
 
-/* Botón + para agregar */
-.botonAgregarLinea {
+.btnText {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 0;
+  opacity: 0;
+  transition: max-width 0.2s linear, opacity 0.2s ease, margin-left 0.2s ease;
+}
+
+.typeBtnActive .btnText {
+  max-width: 100px;
+  opacity: 1;
+  margin-left: 5px;
+}
+
+.btnSaveInline {
   width: 34px;
   height: 34px;
+  min-width: 34px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(137deg, rgba(51, 122, 124, 1) 0%, rgba(25, 90, 91, 1) 83%);
+  border: 1px solid #226d70;
+  cursor: pointer;
+  color: #ffffff;
+}
+
+.btnSaveInline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btnCancelInline {
+  width: 28px;
+  height: 28px;
   border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-primario), #1a504c);
-  border: none;
+  background: transparent;
+  border: 1px solid var(--color-borde-sutil);
   cursor: pointer;
-  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.46);
+}
+
+/* Footer */
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--color-borde-sutil, #124549);
+}
+
+.btnCancel {
+  padding: 10px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--color-borde-sutil, #124549);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.46);
+  font-size: 13.5px;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.btnCancel:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #4fa89f;
+}
+
+.btnSubmit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 6px;
+  border: none;
   color: #ffffff;
-  transition: opacity var(--transicion-rapida);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  background: linear-gradient(135deg, var(--color-primario, #256c66), #1a504c);
+  cursor: pointer;
+  transition: filter 0.15s ease, opacity 0.15s ease;
 }
-.botonAgregarLinea:hover {
-  opacity: 0.85;
+
+.btnSubmit:hover:not(:disabled) {
+  filter: brightness(1.2);
 }
-.botonAgregarLinea:disabled {
+
+.btnSubmit:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+

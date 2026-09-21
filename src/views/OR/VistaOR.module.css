@@ -10,6 +10,10 @@
   box-sizing: border-box;
 }
 
+:global(body.modal-abierto) .areaContenido {
+  overflow: hidden;
+}
+
 .envoltorioContenido {
   display: flex;
   flex-direction: column;

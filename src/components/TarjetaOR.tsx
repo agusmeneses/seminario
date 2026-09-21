@@ -1,6 +1,7 @@
 import React from "react";
 import { Monitor, Trash2, Edit2 } from "lucide-react";
 import estilos from "./TarjetaOR.module.css";
+import { Avatar } from "./Avatar";
 import type { OR, PrioridadOR, EstadoOR } from "../types/or";
 
 interface PropiedadesTarjetaOR {
@@ -52,6 +53,40 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   const tareasTotal = tareasActivas.length;
   const tareasHechas = tareasActivas.filter(lt => lt.LINTAR_estado === 3).length; // 3 = Completada
   const progressPct = tareasTotal ? Math.round((tareasHechas / tareasTotal) * 100) : 0;
+
+  // Extraer asignados para los avatares
+  const asignadosUnicos: { id: string; nombre: string; tipo: "tecnico" | "empresa" }[] = [];
+  tareasActivas.forEach((t) => {
+    if (t.TEC_LEG) {
+      if (!asignadosUnicos.some(a => a.id === `TEC_${t.TEC_LEG}`)) {
+        const nombreTec = t.Tecnico?.TEC_nya || `Técnico #${t.TEC_LEG}`;
+        asignadosUnicos.push({
+          id: `TEC_${t.TEC_LEG}`,
+          nombre: nombreTec,
+          tipo: "tecnico"
+        });
+      }
+    } else if (t.EMPEX_CUIT) {
+      if (!asignadosUnicos.some(a => a.id === `EMP_${t.EMPEX_CUIT}`)) {
+        let empexObj = t.Empresa_Externa as any;
+        let nombreEmp = `Empresa Externa`;
+        if (empexObj) {
+          nombreEmp = Array.isArray(empexObj) ? empexObj[0]?.EMPEX_nombre : empexObj.EMPEX_nombre;
+        }
+        
+        asignadosUnicos.push({
+          id: `EMP_${t.EMPEX_CUIT}`,
+          nombre: nombreEmp || `Empresa Externa`,
+          tipo: "empresa"
+        });
+      }
+    }
+  });
+
+  const asignadosFull = asignadosUnicos.map((asig) => {
+    const initials = asig.nombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
+    return { ...asig, initials };
+  });
 
   return (
     <div className={estilos.tarjeta} onClick={() => alHacerClic(orden)}>
@@ -105,15 +140,28 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             </div>
           </div>
 
-          {/* Progreso */}
-          <div className={estilos.progresoContenedor}>
-            <div className={estilos.progresoCabecera}>
-              <span>TAREAS</span>
-              <span>{tareasHechas}/{tareasTotal}</span>
+          <div className={estilos.progresoYAsignados}>
+            {/* Progreso */}
+            <div className={estilos.progresoContenedor}>
+              <div className={estilos.progresoCabecera}>
+                <span>TAREAS</span>
+                <span>{tareasHechas}/{tareasTotal}</span>
+              </div>
+              <div className={estilos.barraFondo}>
+                <div className={estilos.barraLlena} style={{ width: `${progressPct}%` }} />
+              </div>
             </div>
-            <div className={estilos.barraFondo}>
-              <div className={estilos.barraLlena} style={{ width: `${progressPct}%` }} />
-            </div>
+
+            {/* Asignados (Avatares) */}
+            {asignadosFull.length > 0 && (
+              <div className={estilos.avatarList}>
+                {asignadosFull.map((a, i) => (
+                  <div key={i} className={estilos.avatarWrapper} style={{ zIndex: asignadosFull.length - i }}>
+                    <Avatar initials={a.initials} size={28} tipo={a.tipo} title={a.nombre} />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className={estilos.acciones}>

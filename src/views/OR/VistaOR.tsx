@@ -1,13 +1,21 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, Wrench } from "lucide-react";
+import {
+  Wrench,
+  RotateCcw,
+  AlertCircle,
+  RefreshCw,
+} from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { CuboAnimado } from "../../components/CuboAnimado";
 import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion } from "./FormularioOR";
 import { ModalTareasOR } from "./ModalTareasOR";
 import { TarjetaOR } from "../../components/TarjetaOR";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
+import estilos from "./VistaOR.module.css";
+import estilosTabla from "../../components/Tabla.module.css";
 import {
   OR,
   FormularioOR as TipoFormularioOR,
@@ -17,11 +25,9 @@ import {
 } from "../../types/or";
 import {
   EquipoTabla,
-  TecnicoTabla,
-  TareaGenericaTabla,
 } from "../../types/database";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./VistaOR.module.css";
+
 
 export const VistaOR: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -56,7 +62,7 @@ export const VistaOR: React.FC = () => {
       const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo] = await Promise.all([
         supabaseCliente
           .from("OR")
-          .select("*, Linea_Tarea(LINTAR_estado, LINTAR_activo)")
+          .select("*, Linea_Tarea(LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
           .eq("OR_activo", true)
           .order("OR_ID", { ascending: false }),
         supabaseCliente
@@ -66,19 +72,19 @@ export const VistaOR: React.FC = () => {
           .order("EQP_nombre", { ascending: true }),
         supabaseCliente
           .from("Tecnico")
-          .select("TEC_LEG, TEC_nya, EMP_CUIT")
+          .select("TEC_LEG, TEC_nya, EMP_CUIT, Especialidades_Tecnicos(ESP_ID)")
           .eq("TEC_activo", true)
           .order("TEC_nya", { ascending: true }),
         supabaseCliente
           .from("Tarea_Generica")
-          .select("TAR_ID, TAR_nombre")
+          .select("TAR_ID, TAR_nombre, ESP_ID")
           .eq("TAR_activo", true)
           .order("TAR_nombre", { ascending: true }),
         supabaseCliente
           .from("Empresa_Externa")
-          .select("EMP_CUIT, EMP_nombre")
-          .eq("EMP_activo", true)
-          .order("EMP_nombre", { ascending: true }),
+          .select("EMPEX_CUIT, EMPEX_nombre, Especialidades_EmpresaExterna(ESP_ID)")
+          .eq("EMPEX_activo", true)
+          .order("EMPEX_nombre", { ascending: true }),
         supabaseCliente
           .from("Tipo_Equipo")
           .select("TEQ_ID, TEQ_nombre")
@@ -119,29 +125,32 @@ export const VistaOR: React.FC = () => {
 
       // Mapear técnicos
       const tecnicosMapeados: TecnicoOpcion[] = (
-        (resTecnicos.data as (TecnicoTabla & { EMP_CUIT: number })[]) || []
+        (resTecnicos.data as any[]) || []
       ).map((tec) => ({
         legajo: tec.TEC_LEG,
         nombre: tec.TEC_nya,
         cuitEmpresa: tec.EMP_CUIT,
+        especialidades: tec.Especialidades_Tecnicos?.map((e: any) => e.ESP_ID) || [],
       }));
       setListaTecnicos(tecnicosMapeados);
 
       // Mapear tareas genéricas
       const tareasMapeadas: TareaGenericaOpcion[] = (
-        (resTareas.data as TareaGenericaTabla[]) || []
+        (resTareas.data as any[]) || []
       ).map((tar) => ({
         id: tar.TAR_ID,
         nombre: tar.TAR_nombre,
+        especialidadId: tar.ESP_ID,
       }));
       setListaTareasGenericas(tareasMapeadas);
 
       // Mapear empresas externas
       const empresasMapeadas: EmpresaExternaOpcion[] = (
-        (resEmpresas.data as { EMP_CUIT: number; EMP_nombre: string }[]) || []
+        (resEmpresas.data as any[]) || []
       ).map((emp) => ({
-        cuit: emp.EMP_CUIT,
-        nombre: emp.EMP_nombre,
+        cuit: emp.EMPEX_CUIT,
+        nombre: emp.EMPEX_nombre,
+        especialidades: emp.Especialidades_EmpresaExterna?.map((e: any) => e.ESP_ID) || [],
       }));
       setListaEmpresas(empresasMapeadas);
 
@@ -227,16 +236,21 @@ export const VistaOR: React.FC = () => {
 
       // Si se especificaron líneas de tarea, insertarlas en Supabase
       if (datos.tareas && datos.tareas.length > 0) {
-        const lineas = datos.tareas.map((tarea) => {
+        const lineas = datos.tareas.map((tarea, index) => {
           const tecEncontrado = tarea.tec_leg ? listaTecnicos.find(
             (t) => String(t.legajo) === String(tarea.tec_leg)
           ) : null;
           
+          // Generar un timestamp único para evitar colisión de Primary Key (OR_ID, LINTAR_NRO)
+          const timestampUnico = new Date(Date.now() + index * 1000).toISOString();
+
           return {
             OR_ID: idNuevaOrden,
+            LINTAR_NRO: timestampUnico,
             TAR_ID: Number(tarea.tar_id),
             TEC_LEG: tarea.tec_leg ? Number(tarea.tec_leg) : null,
-            EMP_CUIT: tarea.empex_cuit ? Number(tarea.empex_cuit) : (tecEncontrado?.cuitEmpresa || null),
+            EMPEX_CUIT: tarea.empex_cuit ? Number(tarea.empex_cuit) : null,
+            EMP_CUIT: tecEncontrado?.cuitEmpresa || 20429945284, // CUIT de la empresa interna por defecto
             LINTAR_fecha_hr_ini_estimada: null,
             LINTAR_fecha_hr_fin_estimada: null,
             LINTAR_estado: (tarea.estado ?? 0) as EstadoLineaTarea, // 0: Pendiente
@@ -361,11 +375,25 @@ export const VistaOR: React.FC = () => {
 
           {/* Renderizado de lista de Tarjetas en lugar de Tabla */}
           {estaCargando ? (
-            <div className={estilos.estadoCarga}>Cargando órdenes...</div>
+            <div className={estilosTabla.contenedorCargaGlobal} style={{ minHeight: "400px" }}>
+              <div className={estilosTabla.contenedorCarga}>
+                <CuboAnimado modo="cargando" size={48} />
+                <p className={estilosTabla.textoCarga}>Cargando órdenes...</p>
+              </div>
+            </div>
           ) : mensajeError ? (
-            <div className={estilos.estadoError}>
-              <p>{mensajeError}</p>
-              <button onClick={cargarDatos} className={estilos.botonReintentar}>Reintentar</button>
+            <div className={estilosTabla.contenedorError} style={{ margin: "2rem auto", maxWidth: "400px" }}>
+              <AlertCircle size={36} className={estilosTabla.iconoError} />
+              <p className={estilosTabla.textoError}>Error al cargar la información</p>
+              <span className={estilosTabla.descripcionError}>{mensajeError}</span>
+              <button
+                type="button"
+                className={estilosTabla.botonReintentar}
+                onClick={cargarDatos}
+              >
+                <RefreshCw size={15} />
+                <span>Reintentar conexión</span>
+              </button>
             </div>
           ) : ordenesFiltradas.length > 0 ? (
             <div className={estilos.listaTarjetas}>
@@ -379,10 +407,12 @@ export const VistaOR: React.FC = () => {
               ))}
             </div>
           ) : (
-            <div className={estilos.estadoVacio}>
-              <Wrench size={36} className={estilos.iconoVacio} />
-              <h3>No se encontraron órdenes de reparación</h3>
-              <p>Crea una nueva orden de reparación presionando el botón '+' en la barra superior.</p>
+            <div className={estilosTabla.contenedorEstadoVacio} style={{ minHeight: "400px", justifyContent: "center" }}>
+              <div className={estilosTabla.iconoVacio}>
+                <Wrench size={32} />
+              </div>
+              <p className={estilosTabla.textoEstadoVacio}>No se encontraron órdenes de reparación</p>
+              <span className={estilosTabla.subtextoEstadoVacio}>Crea una nueva orden de reparación presionando el botón '+' en la barra superior.</span>
             </div>
           )}
         </div>

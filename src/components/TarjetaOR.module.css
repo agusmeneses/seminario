@@ -250,9 +250,29 @@
 
 .barraLlena {
   height: 100%;
+  background: linear-gradient(90deg, var(--color-primario-brillante), #51e6e6);
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--color-primario), var(--color-primario-brillante));
-  transition: width 0.3s ease;
+  transition: width 0.4s ease;
+}
+
+.progresoYAsignados {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-width: 180px;
+}
+
+.avatarList {
+  display: flex;
+  gap: -8px; /* overlap slightly */
+}
+
+.avatarWrapper {
+  margin-left: -8px;
+}
+.avatarWrapper:first-child {
+  margin-left: 0;
 }
 
 .acciones {

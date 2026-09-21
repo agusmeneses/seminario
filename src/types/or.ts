@@ -51,7 +51,14 @@ export interface OR {
   fecha_alta: string;
   fecha_fin: string | null;
   activo: boolean;
-  Linea_Tarea?: { LINTAR_estado: EstadoLineaTarea; LINTAR_activo: boolean }[];
+  Linea_Tarea?: { 
+    LINTAR_estado: EstadoLineaTarea; 
+    LINTAR_activo: boolean;
+    TEC_LEG?: number | null;
+    EMPEX_CUIT?: number | null;
+    Tecnico?: { TEC_nya: string } | null;
+    Empresa_Externa?: { EMPEX_nombre: string } | null;
+  }[];
 }
 
 export interface LineaTarea {
