@@ -26,11 +26,11 @@ interface PropiedadesModalTareasOR {
 // Meta info de Prioridad
 const getPriorityMeta = (prioridad: number) => {
   const meta: Record<number, { color: string; soft: string }> = {
-    1: { color: "#4fa89f", soft: "rgba(79,168,159,0.14)" }, // Baja
-    2: { color: "#256c66", soft: "rgba(37,108,102,0.18)" }, // Media
-    3: { color: "#c9754f", soft: "rgba(201,117,79,0.16)" }, // Alta
+    0: { color: "#3cc2c2", soft: "rgba(60,194,194,0.14)" }, // Baja
+    1: { color: "#c9b04f", soft: "rgba(201,176,79,0.14)" }, // Media
+    2: { color: "#c9754f", soft: "rgba(201,117,79,0.16)" }, // Alta
   };
-  return meta[prioridad] || meta[2];
+  return meta[prioridad] || meta[1];
 };
 
 // Meta info de Estado OR
@@ -105,7 +105,10 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
     >
       <>
         {/* Header estilo talón */}
-        <div className={estilos.ticketHeader}>
+        <div 
+          className={estilos.ticketHeader}
+          style={{ background: `linear-gradient(135deg, ${pMeta.color}44 0%, #081b1d 60%)` }}
+        >
           <div className={estilos.ticketNumberBlock}>
             <div className={estilos.ticketNumberLabel}>ORDEN N.º</div>
             <div className={estilos.ticketNumberValue}>{String(orden.or_id).padStart(3, "0")}</div>

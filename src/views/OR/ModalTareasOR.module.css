@@ -19,7 +19,7 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background-color: #081b1d !important;
+  background-color: #081b1d;
   border-top-left-radius: 8px;
   border-top-right-radius: 8px;
 }

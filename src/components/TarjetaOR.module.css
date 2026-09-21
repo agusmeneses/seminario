@@ -28,7 +28,7 @@
 }
 
 .prioridadBaja { background: linear-gradient(160deg, rgba(60,194,194,0.14), var(--color-fondo-principal)); }
-.prioridadMedia { background: linear-gradient(160deg, rgba(45,122,123,0.18), var(--color-fondo-principal)); }
+.prioridadMedia { background: linear-gradient(160deg, rgba(201,176,79,0.14), var(--color-fondo-principal)); }
 .prioridadAlta { background: linear-gradient(160deg, rgba(201,117,79,0.16), var(--color-fondo-principal)); }
 
 .stubEtiqueta {
@@ -56,7 +56,7 @@
   text-transform: uppercase;
 }
 .prioridadBaja .stubPrioridad { color: var(--color-primario-brillante); border: 1px solid rgba(60,194,194,0.55); }
-.prioridadMedia .stubPrioridad { color: var(--color-primario); border: 1px solid rgba(45,122,123,0.55); }
+.prioridadMedia .stubPrioridad { color: #c9b04f; border: 1px solid rgba(201,176,79,0.55); }
 .prioridadAlta .stubPrioridad { color: #c9754f; border: 1px solid rgba(201,117,79,0.55); }
 
 .perforacionContenedor {
