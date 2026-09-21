@@ -218,3 +218,4 @@ export interface FallaTabla {
   FA_descripcion: string;
   FA_activo: boolean;
 }
+

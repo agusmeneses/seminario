@@ -11,6 +11,7 @@ import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
 import { VistaOR } from './views/OR/VistaOR';
 import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
 import { VistaFallasGenericas } from './views/FallasGenericas/VistaFallasGenericas';
+import { VistaTareasGenericas } from './views/TareasGenericas/VistaTareasGenericas';
 import estilos from './App.module.css';
 
 export const App: React.FC = () => {
@@ -36,6 +37,8 @@ export const App: React.FC = () => {
         return <VistaEmpresasExternas />;
       case 'fallas_genericas':
         return <VistaFallasGenericas />;
+      case 'tareas_genericas':
+        return <VistaTareasGenericas />;
       default:
         return <VistaUsuarios />;
     }
