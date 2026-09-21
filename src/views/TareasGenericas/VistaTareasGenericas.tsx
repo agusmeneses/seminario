@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, RotateCcw } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTareaGenerica } from "./FormularioTareaGenerica";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { TareaGenericaTabla } from "../../types/database";
@@ -21,6 +22,11 @@ interface RegistroTareaConEspecialidad extends TareaGenericaTabla {
     | null;
 }
 
+const formatearNombreTarea = (tarea: TareaGenerica): string => {
+  const nombre = tarea.nombre.trim();
+  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+};
+
 export const VistaTareasGenericas: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
 
@@ -33,6 +39,13 @@ export const VistaTareasGenericas: React.FC = () => {
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
+
+  // Estados para modificación (HU-31)
+  const [tareaEditando, setTareaEditando] = useState<TareaGenerica | null>(null);
+
+  // Estados para inhabilitación y baja lógica (HU-30)
+  const [tareaAEliminar, setTareaAEliminar] = useState<TareaGenerica | null>(null);
+  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   // Estado para controlar qué filas tienen la descripción expandida
   const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<Set<number>>(new Set());
@@ -137,34 +150,168 @@ export const VistaTareasGenericas: React.FC = () => {
   }, [listaTareas, terminoBusqueda]);
 
   const abrirModalCrear = () => {
+    setTareaEditando(null);
     setModalAbierto(true);
+  };
+
+  const abrirModalEditar = (tarea: TareaGenerica) => {
+    setTareaEditando(tarea);
+    setModalAbierto(true);
+  };
+
+  const abrirModalEliminar = (tarea: TareaGenerica) => {
+    setTareaAEliminar(tarea);
+  };
+
+  const cerrarModalEliminar = () => {
+    if (estaEliminando) return;
+    setTareaAEliminar(null);
   };
 
   const manejarGuardarTarea = async (datos: FormularioNuevaTareaGenerica) => {
     setEstaGuardando(true);
     try {
-      const { error } = await supabaseCliente.from("Tarea_Generica").insert([
-        {
-          TAR_nombre: datos.nombre.trim(),
-          ESP_ID: Number(datos.especialidadId),
-          TAR_descripcion: datos.descripcion.trim(),
-          TAR_activo: true,
-        },
-      ]);
+      if (tareaEditando) {
+        // En edición (HU-31), el ID no se modifica
+        const { error } = await supabaseCliente
+          .from("Tarea_Generica")
+          .update({
+            TAR_nombre: datos.nombre.trim(),
+            ESP_ID: Number(datos.especialidadId),
+            TAR_descripcion: datos.descripcion.trim(),
+          })
+          .eq("TAR_ID", Number(tareaEditando.id));
 
-      if (error) {
-        throw new Error(error.message);
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        await cargarTareasDesdeSupabase();
+        setModalAbierto(false);
+        setTareaEditando(null);
+        mostrarNotificacion("Se editó el elemento con éxito", "exito");
+      } else {
+        // Creación (HU-27)
+        const { error } = await supabaseCliente.from("Tarea_Generica").insert([
+          {
+            TAR_nombre: datos.nombre.trim(),
+            ESP_ID: Number(datos.especialidadId),
+            TAR_descripcion: datos.descripcion.trim(),
+            TAR_activo: true,
+          },
+        ]);
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        await cargarTareasDesdeSupabase();
+        setModalAbierto(false);
+        mostrarNotificacion("Se agregó el elemento con éxito", "exito");
       }
-
-      await cargarTareasDesdeSupabase();
-      setModalAbierto(false);
-      mostrarNotificacion("Se agregó el elemento con éxito", "exito");
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : "Error al guardar la tarea genérica.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
     } finally {
       setEstaGuardando(false);
+    }
+  };
+
+  // Restaurar tarea inhabilitada (HU-30: Escenario 2 - Deshacer)
+  const restaurarTarea = async (tareaRecuperar: TareaGenerica) => {
+    try {
+      const { error } = await supabaseCliente
+        .from("Tarea_Generica")
+        .update({ TAR_activo: true })
+        .eq("TAR_ID", tareaRecuperar.id);
+
+      if (error) throw new Error(error.message);
+
+      setListaTareas((previos) => {
+        if (previos.some((t) => t.id === tareaRecuperar.id)) {
+          return previos;
+        }
+        return [...previos, tareaRecuperar].sort((a, b) => a.id - b.id);
+      });
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreTarea(tareaRecuperar)}" con éxito`,
+        "exito"
+      );
+    } catch (errorCapturado: unknown) {
+      const desc =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : "Error al recuperar la tarea genérica.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
+  // Confirmar inhabilitación (HU-30: Escenario 1 y 3 - Bloqueo por relaciones activas)
+  const confirmarEliminarTarea = async () => {
+    if (!tareaAEliminar) return;
+
+    const tareaCopia = { ...tareaAEliminar };
+    setEstaEliminando(true);
+    try {
+      // Escenario 3: Bloqueo de inhabilitación si cuenta con al menos una tarea asociada en Linea_Tarea
+      const { count, error: errorVerificacion } = await supabaseCliente
+        .from("Linea_Tarea")
+        .select("TAR_ID", { count: "exact", head: true })
+        .eq("TAR_ID", Number(tareaCopia.id))
+        .eq("LINTAR_activo", true);
+
+      if (errorVerificacion) {
+        // En caso de que no exista el filtro LINTAR_activo, comprobar por TAR_ID general
+        const { count: countTotal } = await supabaseCliente
+          .from("Linea_Tarea")
+          .select("TAR_ID", { count: "exact", head: true })
+          .eq("TAR_ID", Number(tareaCopia.id));
+
+        if (countTotal && countTotal > 0) {
+          throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
+        }
+      } else if (count && count > 0) {
+        throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
+      }
+
+      const { data, error } = await supabaseCliente
+        .from("Tarea_Generica")
+        .update({ TAR_activo: false })
+        .eq("TAR_ID", Number(tareaCopia.id))
+        .select();
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      if (!data || data.length === 0) {
+        throw new Error("Supabase no permitió la inhabilitación (verifica permisos o restricciones de la tabla).");
+      }
+
+      setListaTareas((previos) => previos.filter((t) => t.id !== tareaCopia.id));
+      setTareaAEliminar(null);
+
+      mostrarNotificacion(
+        `Se borró "${formatearNombreTarea(tareaCopia)}" con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarTarea(tareaCopia),
+        }
+      );
+    } catch (err: unknown) {
+      const desc = err instanceof Error ? err.message : "Error al inhabilitar.";
+      console.error(desc);
+      mostrarNotificacion(`Error al inhabilitar: ${desc}`, "error");
+      setTareaAEliminar(null);
+    } finally {
+      setEstaEliminando(false);
     }
   };
 
@@ -256,6 +403,14 @@ export const VistaTareasGenericas: React.FC = () => {
     [idsDescripcionesExpandidas, alternarExpansionDescripcion]
   );
 
+  const datosFormularioIniciales: Partial<FormularioNuevaTareaGenerica> | undefined = tareaEditando
+    ? {
+        nombre: tareaEditando.nombre,
+        especialidadId: tareaEditando.especialidadId,
+        descripcion: tareaEditando.descripcion,
+      }
+    : undefined;
+
   return (
     <>
       <main className={estilos.areaContenido}>
@@ -276,6 +431,8 @@ export const VistaTareasGenericas: React.FC = () => {
             estaCargando={estaCargando}
             mensajeError={mensajeError}
             alReintentar={cargarTareasDesdeSupabase}
+            alEditar={abrirModalEditar}
+            alEliminar={abrirModalEliminar}
             textoVacio="No se encontraron tareas genéricas"
             subtextoVacio="No hay tareas genéricas registradas o que coincidan con la búsqueda."
             iconoVacio={<ClipboardList size={32} />}
@@ -285,11 +442,28 @@ export const VistaTareasGenericas: React.FC = () => {
 
       <FormularioTareaGenerica
         estaAbierto={modalAbierto}
-        alCerrar={() => setModalAbierto(false)}
+        alCerrar={() => {
+          setModalAbierto(false);
+          setTareaEditando(null);
+        }}
         alGuardar={manejarGuardarTarea}
         estaGuardando={estaGuardando}
+        datosIniciales={datosFormularioIniciales}
         tareasExistentes={listaTareas}
+        tareaIdActual={tareaEditando?.id}
         listaEspecialidades={listaEspecialidades}
+      />
+
+      <ModalConfirmacion
+        estaAbierto={tareaAEliminar !== null}
+        titulo="Inhabilitar tarea genérica"
+        mensaje={`¿Estás seguro de que deseas inhabilitar la tarea genérica "${tareaAEliminar?.nombre || ""}"?`}
+        textoConfirmar="Inhabilitar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarEliminarTarea}
+        alCancelar={cerrarModalEliminar}
+        estaCargando={estaEliminando}
+        variante="peligro"
       />
     </>
   );
