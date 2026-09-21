@@ -3,9 +3,11 @@ import { ClipboardList } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { BarraFiltros } from "../../components/BarraFiltros";
+import { FormularioTareaGenerica } from "./FormularioTareaGenerica";
+import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { TareaGenericaTabla } from "../../types/database";
-import { TareaGenerica } from "../../types/tarea";
+import { TareaGenerica, FormularioNuevaTareaGenerica, OpcionEspecialidad } from "../../types/tarea";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import estilos from "./VistaTareasGenericas.module.css";
 
@@ -20,11 +22,17 @@ interface RegistroTareaConEspecialidad extends TareaGenericaTabla {
 }
 
 export const VistaTareasGenericas: React.FC = () => {
+  const { mostrarNotificacion } = useNotificacion();
+
   const [listaTareas, setListaTareas] = useState<TareaGenerica[]>([]);
+  const [listaEspecialidades, setListaEspecialidades] = useState<OpcionEspecialidad[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+  const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
 
   // Estado para controlar qué filas tienen la descripción expandida
   const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<Set<number>>(new Set());
@@ -46,27 +54,38 @@ export const VistaTareasGenericas: React.FC = () => {
     setMensajeError(null);
 
     try {
-      const respuesta = await supabaseCliente
-        .from("Tarea_Generica")
-        .select(`
-          TAR_ID,
-          ESP_ID,
-          TAR_nombre,
-          TAR_descripcion,
-          TAR_activo,
-          Especialidad (
+      const [respuestaTareas, respuestaEspecialidades] = await Promise.all([
+        supabaseCliente
+          .from("Tarea_Generica")
+          .select(`
+            TAR_ID,
             ESP_ID,
-            ESP_nombre
-          )
-        `)
-        .eq("TAR_activo", true)
-        .order("TAR_ID", { ascending: true });
+            TAR_nombre,
+            TAR_descripcion,
+            TAR_activo,
+            Especialidad (
+              ESP_ID,
+              ESP_nombre
+            )
+          `)
+          .eq("TAR_activo", true)
+          .order("TAR_ID", { ascending: true }),
+        supabaseCliente
+          .from("Especialidad")
+          .select("ESP_ID, ESP_nombre")
+          .eq("ESP_activo", true)
+          .order("ESP_nombre", { ascending: true }),
+      ]);
 
-      if (respuesta.error) {
-        throw new Error(respuesta.error.message);
+      if (respuestaTareas.error) {
+        throw new Error(respuestaTareas.error.message);
       }
 
-      const datosCrudos = (respuesta.data as unknown as RegistroTareaConEspecialidad[]) || [];
+      if (respuestaEspecialidades.error) {
+        throw new Error(respuestaEspecialidades.error.message);
+      }
+
+      const datosCrudos = (respuestaTareas.data as unknown as RegistroTareaConEspecialidad[]) || [];
 
       const registrosMapeados: TareaGenerica[] = datosCrudos.map((registro) => {
         const especialidad = Array.isArray(registro.Especialidad)
@@ -83,7 +102,15 @@ export const VistaTareasGenericas: React.FC = () => {
         };
       });
 
+      const especialidadesMapeadas: OpcionEspecialidad[] = (
+        (respuestaEspecialidades.data as Array<{ ESP_ID: number; ESP_nombre: string }>) || []
+      ).map((item) => ({
+        id: item.ESP_ID,
+        nombre: item.ESP_nombre,
+      }));
+
       setListaTareas(registrosMapeados);
+      setListaEspecialidades(especialidadesMapeadas);
     } catch (errorCapturado: unknown) {
       const desc =
         errorCapturado instanceof Error
@@ -108,6 +135,38 @@ export const VistaTareasGenericas: React.FC = () => {
       )
     );
   }, [listaTareas, terminoBusqueda]);
+
+  const abrirModalCrear = () => {
+    setModalAbierto(true);
+  };
+
+  const manejarGuardarTarea = async (datos: FormularioNuevaTareaGenerica) => {
+    setEstaGuardando(true);
+    try {
+      const { error } = await supabaseCliente.from("Tarea_Generica").insert([
+        {
+          TAR_nombre: datos.nombre.trim(),
+          ESP_ID: Number(datos.especialidadId),
+          TAR_descripcion: datos.descripcion.trim(),
+          TAR_activo: true,
+        },
+      ]);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      await cargarTareasDesdeSupabase();
+      setModalAbierto(false);
+      mostrarNotificacion("Se agregó el elemento con éxito", "exito");
+    } catch (err: unknown) {
+      const desc = err instanceof Error ? err.message : "Error al guardar la tarea genérica.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    } finally {
+      setEstaGuardando(false);
+    }
+  };
 
   const columnas: ColumnaTabla<TareaGenerica>[] = useMemo(
     () => [
@@ -198,29 +257,41 @@ export const VistaTareasGenericas: React.FC = () => {
   );
 
   return (
-    <main className={estilos.areaContenido}>
-      <div className={estilos.envoltorioContenido}>
-        <SeccionCabecera titulo="Tareas Genéricas" />
+    <>
+      <main className={estilos.areaContenido}>
+        <div className={estilos.envoltorioContenido}>
+          <SeccionCabecera titulo="Tareas Genéricas" />
 
-        <BarraFiltros
-          terminoBusqueda={terminoBusqueda}
-          alCambiarBusqueda={setTerminoBusqueda}
-          placeholderBusqueda="Buscar por ID, nombre o descripción..."
-        />
+          <BarraFiltros
+            terminoBusqueda={terminoBusqueda}
+            alCambiarBusqueda={setTerminoBusqueda}
+            placeholderBusqueda="Buscar por ID, nombre o descripción..."
+            alHacerClicAgregar={abrirModalCrear}
+          />
 
-        <Tabla
-          filas={tareasFiltradas}
-          obtenerIdFila={(t) => String(t.id)}
-          columnas={columnas}
-          estaCargando={estaCargando}
-          mensajeError={mensajeError}
-          alReintentar={cargarTareasDesdeSupabase}
-          textoVacio="No se encontraron tareas genéricas"
-          subtextoVacio="No hay tareas genéricas registradas o que coincidan con la búsqueda."
-          iconoVacio={<ClipboardList size={32} />}
-        />
-      </div>
-    </main>
+          <Tabla
+            filas={tareasFiltradas}
+            obtenerIdFila={(t) => String(t.id)}
+            columnas={columnas}
+            estaCargando={estaCargando}
+            mensajeError={mensajeError}
+            alReintentar={cargarTareasDesdeSupabase}
+            textoVacio="No se encontraron tareas genéricas"
+            subtextoVacio="No hay tareas genéricas registradas o que coincidan con la búsqueda."
+            iconoVacio={<ClipboardList size={32} />}
+          />
+        </div>
+      </main>
+
+      <FormularioTareaGenerica
+        estaAbierto={modalAbierto}
+        alCerrar={() => setModalAbierto(false)}
+        alGuardar={manejarGuardarTarea}
+        estaGuardando={estaGuardando}
+        tareasExistentes={listaTareas}
+        listaEspecialidades={listaEspecialidades}
+      />
+    </>
   );
 };
 

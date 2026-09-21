@@ -11,6 +11,12 @@ export interface TareaGenerica {
 // Estructura de datos utilizada en el formulario de creación y edición de una Tarea Genérica
 export interface FormularioNuevaTareaGenerica {
   nombre: string;
-  especialidadId: number;
+  especialidadId: number | string;
   descripcion: string;
+}
+
+// Estructura simplificada para el catálogo de especialidades en selectores
+export interface OpcionEspecialidad {
+  id: number;
+  nombre: string;
 }
