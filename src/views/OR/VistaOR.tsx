@@ -1,0 +1,460 @@
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  Wrench,
+  RotateCcw,
+  AlertCircle,
+  RefreshCw,
+} from "lucide-react";
+import { SeccionCabecera } from "../../components/SeccionCabecera";
+import { BarraFiltros } from "../../components/BarraFiltros";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { CuboAnimado } from "../../components/CuboAnimado";
+import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion } from "./FormularioOR";
+import { ModalTareasOR } from "./ModalTareasOR";
+import { TarjetaOR } from "../../components/TarjetaOR";
+import { useNotificacion } from "../../context/ContextoNotificacion";
+import { supabaseCliente } from "../../lib/supabaseCliente";
+import estilos from "./VistaOR.module.css";
+import estilosTabla from "../../components/Tabla.module.css";
+import {
+  OR,
+  FormularioOR as TipoFormularioOR,
+  EstadoOR,
+  PrioridadOR,
+  EstadoLineaTarea,
+} from "../../types/or";
+import {
+  EquipoTabla,
+} from "../../types/database";
+import { coincideBusqueda } from "../../lib/utilsBusqueda";
+
+
+export const VistaOR: React.FC = () => {
+  const { mostrarNotificacion } = useNotificacion();
+
+  // Estados de datos principales
+  const [listaOR, setListaOR] = useState<OR[]>([]);
+  const [listaEquipos, setListaEquipos] = useState<EquipoOpcion[]>([]);
+  const [listaTecnicos, setListaTecnicos] = useState<TecnicoOpcion[]>([]);
+  const [listaEmpresas, setListaEmpresas] = useState<EmpresaExternaOpcion[]>([]);
+  const [listaTareasGenericas, setListaTareasGenericas] = useState<TareaGenericaOpcion[]>([]);
+
+  // Estados de carga y error
+  const [estaCargando, setEstaCargando] = useState<boolean>(true);
+  const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
+  const [mensajeError, setMensajeError] = useState<string | null>(null);
+
+  // Filtros de búsqueda
+  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  // Control de modales y selección
+  const [modalCrearAbierto, setModalCrearAbierto] = useState<boolean>(false);
+  const [ordenSeleccionada, setOrdenSeleccionada] = useState<OR | null>(null);
+  const [orAInhabilitar, setOrAInhabilitar] = useState<OR | null>(null);
+  const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
+
+  // Cargar órdenes de reparación y datos auxiliares desde Supabase
+  const cargarDatos = useCallback(async () => {
+    setEstaCargando(true);
+    setMensajeError(null);
+
+    try {
+      const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo] = await Promise.all([
+        supabaseCliente
+          .from("OR")
+          .select("*, Linea_Tarea(LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .eq("OR_activo", true)
+          .order("OR_ID", { ascending: false }),
+        supabaseCliente
+          .from("Equipo")
+          .select("EQP_ID, EQP_nombre, EQP_modelo, EQP_marca, TEQ_ID")
+          .eq("EQP_activo", true)
+          .order("EQP_nombre", { ascending: true }),
+        supabaseCliente
+          .from("Tecnico")
+          .select("TEC_LEG, TEC_nya, EMP_CUIT, Especialidades_Tecnicos(ESP_ID)")
+          .eq("TEC_activo", true)
+          .order("TEC_nya", { ascending: true }),
+        supabaseCliente
+          .from("Tarea_Generica")
+          .select("TAR_ID, TAR_nombre, ESP_ID")
+          .eq("TAR_activo", true)
+          .order("TAR_nombre", { ascending: true }),
+        supabaseCliente
+          .from("Empresa_Externa")
+          .select("EMPEX_CUIT, EMPEX_nombre, Especialidades_EmpresaExterna(ESP_ID)")
+          .eq("EMPEX_activo", true)
+          .order("EMPEX_nombre", { ascending: true }),
+        supabaseCliente
+          .from("Tipo_Equipo")
+          .select("TEQ_ID, TEQ_nombre")
+          .eq("TEQ_activo", true),
+      ]);
+
+      if (resOR.error) {
+        throw new Error(`Error en tabla OR: ${resOR.error.message}`);
+      }
+      if (resEquipos.error) {
+        throw new Error(`Error en tabla Equipo: ${resEquipos.error.message}`);
+      }
+
+      // Mapear tipos de equipo
+      const mapaTiposEquipo = new Map<number, string>();
+      ((resTiposEquipo.data as { TEQ_ID: number; TEQ_nombre: string }[]) || [])
+        .forEach((t) => mapaTiposEquipo.set(t.TEQ_ID, t.TEQ_nombre));
+
+      // Mapear equipos auxiliares
+      const equiposMapeados: EquipoOpcion[] = (
+        (resEquipos.data as (EquipoTabla & { TEQ_ID: number })[]) || []
+      ).map((eq) => ({
+        id: eq.EQP_ID,
+        nombre: eq.EQP_nombre,
+        modelo: eq.EQP_modelo,
+        marca: eq.EQP_marca,
+      }));
+      setListaEquipos(equiposMapeados);
+
+      // Mapa para lookup rápido de nombre de equipo
+      const mapaEquipos = new Map<number, string>();
+      equiposMapeados.forEach((eq) => mapaEquipos.set(eq.id, eq.nombre));
+
+      // Mapa para lookup de tipo de equipo por equipo ID
+      const mapaEquipoTipo = new Map<number, string>();
+      ((resEquipos.data as (EquipoTabla & { TEQ_ID: number })[]) || [])
+        .forEach((eq) => mapaEquipoTipo.set(eq.EQP_ID, mapaTiposEquipo.get(eq.TEQ_ID) || "Equipo"));
+
+      // Mapear técnicos
+      const tecnicosMapeados: TecnicoOpcion[] = (
+        (resTecnicos.data as any[]) || []
+      ).map((tec) => ({
+        legajo: tec.TEC_LEG,
+        nombre: tec.TEC_nya,
+        cuitEmpresa: tec.EMP_CUIT,
+        especialidades: tec.Especialidades_Tecnicos?.map((e: any) => e.ESP_ID) || [],
+      }));
+      setListaTecnicos(tecnicosMapeados);
+
+      // Mapear tareas genéricas
+      const tareasMapeadas: TareaGenericaOpcion[] = (
+        (resTareas.data as any[]) || []
+      ).map((tar) => ({
+        id: tar.TAR_ID,
+        nombre: tar.TAR_nombre,
+        especialidadId: tar.ESP_ID,
+      }));
+      setListaTareasGenericas(tareasMapeadas);
+
+      // Mapear empresas externas
+      const empresasMapeadas: EmpresaExternaOpcion[] = (
+        (resEmpresas.data as any[]) || []
+      ).map((emp) => ({
+        cuit: emp.EMPEX_CUIT,
+        nombre: emp.EMPEX_nombre,
+        especialidades: emp.Especialidades_EmpresaExterna?.map((e: any) => e.ESP_ID) || [],
+      }));
+      setListaEmpresas(empresasMapeadas);
+
+      // Mapear órdenes de reparación al tipo frontend OR
+      const ordenesMapeadas: OR[] = (
+        (resOR.data as any[]) || []
+      ).map((registro) => ({
+        or_id: String(registro.OR_ID),
+        plmn_id: registro.PLMNTPR_ID ? String(registro.PLMNTPR_ID) : "",
+        eqp_id: String(registro.EQUIPO_ID),
+        eqp_nombre: mapaEquipos.get(registro.EQUIPO_ID) || `Equipo #${registro.EQUIPO_ID}`,
+        eqp_tipo_nombre: mapaEquipoTipo.get(registro.EQUIPO_ID) || "Equipo",
+        descripcion: registro.OR_descripcion || "",
+        estado: (registro.OR_estado ?? 0) as EstadoOR,
+        prioridad: (registro.OR_prioridad ?? 1) as PrioridadOR,
+        fecha_alta: registro.OR_fecha_alta || "",
+        fecha_fin: registro.OR_fecha_fin || null,
+        activo: registro.OR_activo ?? true,
+        Linea_Tarea: registro.Linea_Tarea || [],
+      }));
+
+      setListaOR(ordenesMapeadas);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Error inesperado al consultar la base de datos.";
+      console.error(msg);
+      setMensajeError(msg);
+    } finally {
+      setEstaCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarDatos();
+  }, [cargarDatos]);
+
+  // Filtrado de órdenes según búsqueda
+  const ordenesFiltradas = useMemo(() => {
+    return listaOR.filter((orden) =>
+      coincideBusqueda(
+        [
+          orden.or_id,
+          orden.eqp_nombre,
+          orden.descripcion,
+          orden.plmn_id,
+        ],
+        terminoBusqueda
+      )
+    );
+  }, [listaOR, terminoBusqueda]);
+
+  // Registrar nueva orden de reparación en Supabase
+  const manejarGuardarOR = async (datos: TipoFormularioOR) => {
+    setEstaGuardando(true);
+    try {
+      const nuevaOR = {
+        EQUIPO_ID: Number(datos.eqp_id),
+        OR_descripcion: datos.descripcion.trim(),
+        OR_prioridad: Number(datos.prioridad) as PrioridadOR,
+        OR_estado: 0 as EstadoOR, // 0: Abierta
+        OR_fecha_alta: new Date().toISOString(),
+        OR_fecha_fin: null,
+        OR_activo: true,
+        PLMNTPR_ID: null,
+      };
+
+      const { data: ordenCreada, error: errorInsercion } = await supabaseCliente
+        .from("OR")
+        .insert([nuevaOR])
+        .select();
+
+      if (errorInsercion) {
+        throw new Error(`Error al registrar orden: ${errorInsercion.message}`);
+      }
+
+      if (!ordenCreada || ordenCreada.length === 0) {
+        throw new Error("No se pudo confirmar la creación de la orden.");
+      }
+
+      const idNuevaOrden = ordenCreada[0].OR_ID;
+
+      // Si se especificaron líneas de tarea, insertarlas en Supabase
+      if (datos.tareas && datos.tareas.length > 0) {
+        const lineas = datos.tareas.map((tarea, index) => {
+          const tecEncontrado = tarea.tec_leg ? listaTecnicos.find(
+            (t) => String(t.legajo) === String(tarea.tec_leg)
+          ) : null;
+          
+          // Generar un timestamp único para evitar colisión de Primary Key (OR_ID, LINTAR_NRO)
+          const timestampUnico = new Date(Date.now() + index * 1000).toISOString();
+
+          return {
+            OR_ID: idNuevaOrden,
+            LINTAR_NRO: timestampUnico,
+            TAR_ID: Number(tarea.tar_id),
+            TEC_LEG: tarea.tec_leg ? Number(tarea.tec_leg) : null,
+            EMPEX_CUIT: tarea.empex_cuit ? Number(tarea.empex_cuit) : null,
+            EMP_CUIT: tecEncontrado?.cuitEmpresa || 20429945284, // CUIT de la empresa interna por defecto
+            LINTAR_fecha_hr_ini_estimada: null,
+            LINTAR_fecha_hr_fin_estimada: null,
+            LINTAR_estado: (tarea.estado ?? 0) as EstadoLineaTarea, // 0: Pendiente
+            LINTAR_activo: true,
+          };
+        });
+
+        const { error: errorTareas } = await supabaseCliente
+          .from("Linea_Tarea")
+          .insert(lineas);
+
+        if (errorTareas) {
+          throw new Error(`Error al registrar tareas asociadas: ${errorTareas.message}`);
+        }
+      }
+
+      await cargarDatos();
+      setModalCrearAbierto(false);
+      mostrarNotificacion("Se creó la orden de reparación con éxito", "exito");
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Error al guardar la orden.";
+      console.error(msg);
+      mostrarNotificacion(msg, "error");
+    } finally {
+      setEstaGuardando(false);
+    }
+  };
+
+  // Restaurar orden inhabilitada (deshacer cambios)
+  const restaurarOR = async (ordenRecuperar: OR) => {
+    try {
+      const { error } = await supabaseCliente
+        .from("OR")
+        .update({ OR_activo: true })
+        .eq("OR_ID", Number(ordenRecuperar.or_id));
+
+      if (error) throw new Error(error.message);
+
+      setListaOR((previas) => {
+        if (previas.some((item) => item.or_id === ordenRecuperar.or_id)) {
+          return previas;
+        }
+        return [ordenRecuperar, ...previas].sort(
+          (a, b) => Number(b.or_id) - Number(a.or_id)
+        );
+      });
+
+      mostrarNotificacion(
+        `Se recuperó la orden #${ordenRecuperar.or_id} con éxito`,
+        "exito"
+      );
+    } catch (errCapturado: unknown) {
+      const desc =
+        errCapturado instanceof Error
+          ? errCapturado.message
+          : "Error al recuperar la orden.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
+  // Confirmar inhabilitación lógica de la orden de reparación
+  const confirmarInhabilitarOR = async () => {
+    if (!orAInhabilitar) return;
+
+    const ordenCopia = { ...orAInhabilitar };
+    setEstaInhabilitando(true);
+
+    try {
+      const { error } = await supabaseCliente
+        .from("OR")
+        .update({ OR_activo: false })
+        .eq("OR_ID", Number(ordenCopia.or_id));
+
+      if (error) throw new Error(error.message);
+
+      // Inhabilitar también sus líneas de tarea asociadas
+      await supabaseCliente
+        .from("Linea_Tarea")
+        .update({ LINTAR_activo: false })
+        .eq("OR_ID", Number(ordenCopia.or_id));
+
+      setListaOR((prev) => prev.filter((o) => o.or_id !== ordenCopia.or_id));
+      setOrAInhabilitar(null);
+
+      mostrarNotificacion(
+        `Se inhabilitó la orden #${ordenCopia.or_id} con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarOR(ordenCopia),
+        }
+      );
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Error al inhabilitar la orden.";
+      console.error(msg);
+      mostrarNotificacion(msg, "error");
+      setOrAInhabilitar(null);
+    } finally {
+      setEstaInhabilitando(false);
+    }
+  };
+
+
+  return (
+    <>
+      <main className={estilos.areaContenido}>
+        <div className={estilos.envoltorioContenido}>
+          <SeccionCabecera titulo="Órdenes de Reparación" />
+
+          <BarraFiltros
+            terminoBusqueda={terminoBusqueda}
+            alCambiarBusqueda={setTerminoBusqueda}
+            placeholderBusqueda="Buscar por ID, equipo o descripción..."
+            alHacerClicAgregar={() => setModalCrearAbierto(true)}
+          />
+
+          {/* Renderizado de lista de Tarjetas en lugar de Tabla */}
+          {estaCargando ? (
+            <div className={estilosTabla.contenedorCargaGlobal} style={{ minHeight: "400px" }}>
+              <div className={estilosTabla.contenedorCarga}>
+                <CuboAnimado modo="cargando" size={48} />
+                <p className={estilosTabla.textoCarga}>Cargando órdenes...</p>
+              </div>
+            </div>
+          ) : mensajeError ? (
+            <div className={estilosTabla.contenedorError} style={{ margin: "2rem auto", maxWidth: "400px" }}>
+              <AlertCircle size={36} className={estilosTabla.iconoError} />
+              <p className={estilosTabla.textoError}>Error al cargar la información</p>
+              <span className={estilosTabla.descripcionError}>{mensajeError}</span>
+              <button
+                type="button"
+                className={estilosTabla.botonReintentar}
+                onClick={cargarDatos}
+              >
+                <RefreshCw size={15} />
+                <span>Reintentar conexión</span>
+              </button>
+            </div>
+          ) : ordenesFiltradas.length > 0 ? (
+            <div className={estilos.listaTarjetas}>
+              {ordenesFiltradas.map((orden) => (
+                <TarjetaOR
+                  key={orden.or_id}
+                  orden={orden}
+                  alEliminar={(o) => setOrAInhabilitar(o)}
+                  alHacerClic={(o) => setOrdenSeleccionada(o)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className={estilosTabla.contenedorEstadoVacio} style={{ minHeight: "400px", justifyContent: "center" }}>
+              <div className={estilosTabla.iconoVacio}>
+                <Wrench size={32} />
+              </div>
+              <p className={estilosTabla.textoEstadoVacio}>No se encontraron órdenes de reparación</p>
+              <span className={estilosTabla.subtextoEstadoVacio}>Crea una nueva orden de reparación presionando el botón '+' en la barra superior.</span>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Modal para creación de orden de reparación */}
+      <FormularioOR
+        estaAbierto={modalCrearAbierto}
+        alCerrar={() => setModalCrearAbierto(false)}
+        alGuardar={manejarGuardarOR}
+        estaGuardando={estaGuardando}
+        equipos={listaEquipos}
+        tecnicos={listaTecnicos}
+        empresasExternas={listaEmpresas}
+        tareasGenericas={listaTareasGenericas}
+      />
+
+      {/* Modal / Pop-up para ver y agregar tareas de la orden seleccionada */}
+      <ModalTareasOR
+        estaAbierto={ordenSeleccionada !== null}
+        alCerrar={() => setOrdenSeleccionada(null)}
+        orden={ordenSeleccionada}
+        tecnicos={listaTecnicos}
+        tareasGenericas={listaTareasGenericas}
+      />
+
+      {/* Modal de confirmación para inhabilitar */}
+      <ModalConfirmacion
+        estaAbierto={orAInhabilitar !== null}
+        titulo="Inhabilitar orden de reparación"
+        mensaje={`¿Estás seguro de que deseas inhabilitar la orden de reparación #${orAInhabilitar?.or_id}? Esta acción ocultará la orden y sus líneas de tarea asociadas.`}
+        textoConfirmar="Inhabilitar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarInhabilitarOR}
+        alCancelar={() => {
+          if (!estaInhabilitando) setOrAInhabilitar(null);
+        }}
+        estaCargando={estaInhabilitando}
+        variante="peligro"
+      />
+    </>
+  );
+};
+
+export default VistaOR;

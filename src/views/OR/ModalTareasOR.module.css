@@ -1,0 +1,365 @@
+/* ModalTareasOR — Estilos del pop-up de visualización de detalles de OR */
+
+.contenedorModal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%; /* El Modal ya lo restringe a 720px */
+  box-sizing: border-box;
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012)) !important;
+  border-radius: 8px !important;
+}
+
+.ticketHeader {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--color-borde-sutil);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: #081b1d !important;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.ticketNumberBlock {
+  text-align: center;
+}
+
+.ticketNumberLabel {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: rgba(255,255,255,0.24);
+}
+
+.ticketNumberValue {
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.ticketDivider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-borde-sutil);
+}
+
+.ticketInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.ticketType {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #4fa89f;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.ticketTitle {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-weight: 500;
+  font-size: 16px;
+  color: #ffffff;
+}
+
+.ticketStatusGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.closeIconBtn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-borde-sutil);
+  cursor: pointer;
+  background: var(--color-fondo-principal);
+  transition: background 0.15s ease;
+}
+
+.closeIconBtn:hover {
+  background: rgba(255,255,255,0.06);
+}
+
+.modalBody {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Descripción */
+.sectionHeader {
+  font-size: 10px;
+  color: rgba(255,255,255,0.24);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.descriptionText {
+  margin: 0;
+  font-size: 12.5px;
+  color: rgba(255,255,255,0.72);
+  line-height: 1.6;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Meta Grid */
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-borde-sutil);
+  border-bottom: 1px solid var(--color-borde-sutil);
+}
+
+.metaLabel {
+  font-size: 10px;
+  color: rgba(255,255,255,0.24);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+}
+
+.metaValue {
+  font-size: 12px;
+  color: rgba(255,255,255,0.72);
+  margin-top: 4px;
+}
+
+.metaValueMono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.metaValueFaint {
+  color: #4fa89f;
+  font-style: italic;
+}
+
+/* Avatares */
+.avatarList {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.avatarItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatarCircle {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-primario), var(--color-borde-sutil));
+  border: 1.5px solid var(--color-fondo-panel);
+  flex-shrink: 0;
+}
+
+.avatarName {
+  font-size: 12px;
+  color: rgba(255,255,255,0.72);
+}
+
+/* Progress bar de tareas */
+.tasksHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tasksLabel {
+  font-size: 10px;
+  color: rgba(255,255,255,0.24);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.tasksCount {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: #4fa89f;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.progressBarContainer {
+  height: 4px;
+  border-radius: 3px;
+  background: var(--color-borde-sutil);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.progressBarFill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-primario), #4fa89f);
+}
+
+/* Tareas List */
+.tasksList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.taskItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--color-fondo-input, #0a2225);
+  border: 1px solid var(--color-borde-sutil);
+}
+
+.taskCheckbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.taskCheckboxDone {
+  border: 1.5px solid #4fa89f;
+  background: linear-gradient(135deg, #4fa89f, var(--color-primario));
+}
+
+.taskCheckboxPending {
+  border: 1.5px solid var(--color-borde-sutil);
+  background: transparent;
+}
+
+.taskInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.taskNameDone {
+  font-size: 12px;
+  color: rgba(255,255,255,0.46);
+  text-decoration: line-through;
+}
+
+.taskNamePending {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.taskMeta {
+  font-size: 10.5px;
+  color: rgba(255,255,255,0.46);
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.emptyTasks {
+  text-align: center;
+  font-size: 12.5px;
+  color: rgba(255,255,255,0.24);
+  font-style: italic;
+  padding: 10px 0;
+}
+
+/* Pie de modal */
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--color-borde-sutil);
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: #041012;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+.botonCerrar {
+  padding: 10px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--color-borde-sutil);
+  background: transparent;
+  color: rgba(255,255,255,0.46);
+  font-size: 12.5px;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.botonCerrar:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #3cc2c2;
+}
+
+/* Helper styles for Badges */
+.badgeStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.badgePriority {
+  font-size: 10.5px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  border-radius: 20px;
+  padding: 3px 10px;
+  text-transform: uppercase;
+}
+
+.pulseDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4fa89f;
+  box-shadow: none;
+  animation: pulseDotAnim 1.6s ease-in-out infinite;
+}
+
+@keyframes pulseDotAnim {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}

@@ -73,6 +73,23 @@
   background-color: rgba(18, 54, 56, 0.4);
 }
 
+.filaClickeable {
+  cursor: pointer;
+}
+
+.filaClickeable:hover {
+  background-color: rgba(60, 194, 194, 0.09);
+}
+
+.filaSeleccionada {
+  background-color: rgba(60, 194, 194, 0.18) !important;
+  box-shadow: inset 3px 0 0 #3cc2c2;
+}
+
+.filaSeleccionada .celdaDato {
+  border-bottom-color: rgba(60, 194, 194, 0.35);
+}
+
 /* Celdas de datos */
 .celdaDato {
   padding: 5px 10px;

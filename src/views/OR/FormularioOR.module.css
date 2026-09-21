@@ -1,0 +1,439 @@
+/* FormularioOR.module.css - Estilos para Nueva Orden */
+
+.contenedorModal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 680px;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+/* Header */
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 15px 12px;
+  border-bottom: 1px solid var(--color-secundario, #226d70);
+}
+
+.modalHeaderLeft {
+  display: flex;
+  flex-direction: column;
+}
+
+
+
+.modalTitle {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-weight: 500;
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.closeIconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-borde-sutil, #124549);
+  cursor: pointer;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+
+.closeIconBtn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Body */
+.modalBody {
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fila {
+  display: flex;
+  gap: 14px;
+}
+
+/* Inputs & Labels */
+.fieldLabel {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.72);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 7px;
+}
+
+.asterisk {
+  color: #4fa89f;
+}
+
+.inputField {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  background-color: var(--color-primario, #1a4c4e);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  min-height: 34px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+.inputField:focus-within {
+  border-color: #3cc2c2;
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.2);
+}
+
+.inputElement {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 11px;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  width: 100%;
+}
+
+.inputElement::placeholder {
+  color: rgba(255, 255, 255, 0.24);
+}
+
+.textareaField {
+  display: flex;
+  gap: 9px;
+  padding: 10px;
+  background-color: var(--color-primario, #1a4c4e);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.textareaField:focus-within {
+  border-color: #3cc2c2;
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.2);
+}
+
+.textareaElement {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 11px;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  width: 100%;
+  min-height: 80px;
+  resize: vertical;
+}
+
+.textareaElement::placeholder {
+  color: rgba(255, 255, 255, 0.24);
+}
+
+/* Seccion Tareas */
+.tareasSection {
+  border: 1px solid var(--color-borde-sutil, #124549);
+  border-radius: 6px;
+  background: rgba(8, 23, 25, 0.7);
+  display: flex;
+  flex-direction: column;
+}
+
+.tareasHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--color-fondo-input, #0a2225);
+  border-bottom: 1px solid var(--color-borde-sutil, #124549);
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.tareasHeaderTitle {
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.tareasHeaderCount {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.24);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.btnAddRow {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-primario, #256c66), #1a504c);
+  cursor: pointer;
+  border: none;
+  color: #ffffff;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.btnAddRow:hover {
+  filter: brightness(1.2);
+}
+
+.btnAddRow:active {
+  transform: scale(0.95);
+}
+
+.tareasList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.tareasListEmpty {
+  padding: 22px 16px;
+}
+
+.emptyText {
+  text-align: center;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.46);
+  font-style: italic;
+}
+
+.taskItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--color-fondo-input, #0a2225);
+  border: 1px solid var(--color-borde-sutil, #124549);
+}
+
+.taskIcon {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(37, 108, 102, 0.18);
+  flex-shrink: 0;
+}
+
+.taskInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.taskName {
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.taskMeta {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.46);
+  margin-top: 1px;
+}
+
+.btnAction {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: background 0.15s ease;
+}
+
+.btnAction:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.btnActionDelete {
+  color: rgba(255, 255, 255, 0.24);
+}
+
+.btnActionDelete:hover {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* Composer Inline */
+.inlineComposer {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px dashed var(--color-borde-sutil, #124549);
+  align-items: center;
+}
+
+.inlineRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.inlineInputBox {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background-color: var(--color-primario, #1a4c4e);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  position: relative;
+  min-height: 34px;
+}
+
+.typeToggle {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--color-borde-sutil, #124549);
+  border-radius: 6px;
+  background: var(--color-fondo-principal, #041012);
+}
+
+.typeBtn {
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  border: none;
+}
+
+.typeBtnActive {
+  background: linear-gradient(135deg, var(--color-primario, #256c66), #14413d);
+  color: #ffffff;
+}
+
+.typeBtnInactive {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.46);
+}
+
+.btnText {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 0;
+  opacity: 0;
+  transition: max-width 0.2s linear, opacity 0.2s ease, margin-left 0.2s ease;
+}
+
+.typeBtnActive .btnText {
+  max-width: 100px;
+  opacity: 1;
+  margin-left: 5px;
+}
+
+.btnSaveInline {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(137deg, rgba(51, 122, 124, 1) 0%, rgba(25, 90, 91, 1) 83%);
+  border: 1px solid #226d70;
+  cursor: pointer;
+  color: #ffffff;
+}
+
+.btnSaveInline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btnCancelInline {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--color-borde-sutil);
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.46);
+}
+
+/* Footer */
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--color-borde-sutil, #124549);
+}
+
+.btnCancel {
+  padding: 10px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--color-borde-sutil, #124549);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.46);
+  font-size: 13.5px;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.btnCancel:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #4fa89f;
+}
+
+.btnSubmit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 6px;
+  border: none;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  background: linear-gradient(135deg, var(--color-primario, #256c66), #1a504c);
+  cursor: pointer;
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+.btnSubmit:hover:not(:disabled) {
+  filter: brightness(1.2);
+}
+
+.btnSubmit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+

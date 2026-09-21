@@ -1,0 +1,254 @@
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  FileText,
+  ListChecks,
+  Monitor,
+  Check,
+} from "lucide-react";
+import { Modal } from "../../components/Modal";
+import {
+  OR,
+  MAPA_PRIORIDAD_OR,
+} from "../../types/or";
+import { LineaTareaTabla } from "../../types/database";
+import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
+import { supabaseCliente } from "../../lib/supabaseCliente";
+import estilos from "./ModalTareasOR.module.css";
+
+interface PropiedadesModalTareasOR {
+  estaAbierto: boolean;
+  alCerrar: () => void;
+  orden: OR | null;
+  tecnicos: TecnicoOpcion[];
+  tareasGenericas: TareaGenericaOpcion[];
+}
+
+// Meta info de Prioridad
+const getPriorityMeta = (prioridad: number) => {
+  const meta: Record<number, { color: string; soft: string }> = {
+    1: { color: "#4fa89f", soft: "rgba(79,168,159,0.14)" }, // Baja
+    2: { color: "#256c66", soft: "rgba(37,108,102,0.18)" }, // Media
+    3: { color: "#c9754f", soft: "rgba(201,117,79,0.16)" }, // Alta
+  };
+  return meta[prioridad] || meta[2];
+};
+
+// Meta info de Estado OR
+const getEstadoMeta = (estado: number) => {
+  const meta: Record<number, { label: string; color: string; style: "outline" | "filled" | "muted" }> = {
+    0: { label: "Pendiente", color: "#4fa89f", style: "outline" },
+    1: { label: "En progreso", color: "#256c66", style: "filled" },
+    2: { label: "Resuelta", color: "rgba(255,255,255,0.46)", style: "muted" },
+    3: { label: "Cerrada", color: "rgba(255,255,255,0.46)", style: "muted" },
+  };
+  return meta[estado] || meta[0];
+};
+
+import { Avatar } from "../../components/Avatar";
+
+export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
+  estaAbierto,
+  alCerrar,
+  orden,
+  tecnicos,
+  tareasGenericas,
+}) => {
+  const [listaTareas, setListaTareas] = useState<LineaTareaTabla[]>([]);
+  const [estaCargando, setEstaCargando] = useState<boolean>(false);
+
+  // Cargar tareas asociadas a la orden desde Supabase
+  const cargarTareasDeOrden = useCallback(async () => {
+    if (!orden) return;
+    setEstaCargando(true);
+    try {
+      const { data, error } = await supabaseCliente
+        .from("Linea_Tarea")
+        .select("*, Empresa_Externa(EMPEX_nombre)")
+        .eq("OR_ID", Number(orden.or_id))
+        .eq("LINTAR_activo", true);
+
+      if (error) throw new Error(error.message);
+
+      setListaTareas((data as LineaTareaTabla[]) || []);
+    } catch (err: unknown) {
+      console.error(err instanceof Error ? err.message : "Error al cargar tareas.");
+    } finally {
+      setEstaCargando(false);
+    }
+  }, [orden]);
+
+  useEffect(() => {
+    if (estaAbierto && orden) {
+      cargarTareasDeOrden();
+    }
+  }, [estaAbierto, orden, cargarTareasDeOrden]);
+
+  if (!orden) return null;
+
+  const pMeta = getPriorityMeta(orden.prioridad);
+  const estadoMeta = getEstadoMeta(orden.estado);
+  const prioridadLabel = MAPA_PRIORIDAD_OR[orden.prioridad] || "Media";
+
+  const tareasTotal = listaTareas.length;
+  const tareasHechas = listaTareas.filter((t) => t.LINTAR_estado === 3).length; // Asumimos 3 = Completada
+  const progressPct = tareasTotal ? Math.round((tareasHechas / tareasTotal) * 100) : 0;
+
+
+
+  return (
+    <Modal
+      estaAbierto={estaAbierto}
+      alCerrar={alCerrar}
+      anchoMaximo="720px" // Adaptado al diseño
+      ariaLabelledby="tituloModalDetalle"
+      className={estilos.contenedorModal}
+    >
+      <>
+        {/* Header estilo talón */}
+        <div className={estilos.ticketHeader}>
+          <div className={estilos.ticketNumberBlock}>
+            <div className={estilos.ticketNumberLabel}>ORDEN N.º</div>
+            <div className={estilos.ticketNumberValue}>{String(orden.or_id).padStart(3, "0")}</div>
+          </div>
+          <div className={estilos.ticketDivider} />
+          <div className={estilos.ticketInfo}>
+            <div className={estilos.ticketType}>
+              <Monitor size={12} strokeWidth={2} />
+              {orden.eqp_tipo_nombre.toUpperCase()}
+            </div>
+            <h2 className={estilos.ticketTitle}>{orden.eqp_nombre}</h2>
+          </div>
+          
+          <div className={estilos.ticketStatusGroup}>
+            {/* Estado Badge */}
+            <div
+              className={estilos.badgeStatus}
+              style={{
+                border: `1px solid ${estadoMeta.style === "muted" ? "var(--color-borde-sutil)" : estadoMeta.color}`,
+                color: estadoMeta.style === "muted" ? "rgba(255,255,255,0.46)" : (estadoMeta.style === "filled" ? "#ffffff" : estadoMeta.color),
+                background: estadoMeta.style === "filled" 
+                  ? `linear-gradient(135deg, var(--color-primario), #14413d)` 
+                  : (estadoMeta.style === "muted" ? "transparent" : `${estadoMeta.color}18`),
+              }}
+            >
+              {estadoMeta.style === "filled" && (
+                <span className={estilos.pulseDot} />
+              )}
+              {estadoMeta.label}
+            </div>
+            
+            {/* Prioridad Badge */}
+            <div
+              className={estilos.badgePriority}
+              style={{
+                color: pMeta.color,
+                border: `1px solid ${pMeta.color}55`,
+              }}
+            >
+              PRIORIDAD {prioridadLabel.toUpperCase()}
+            </div>
+          </div>
+        </div>
+
+        <div className={estilos.modalBody}>
+          {/* Descripción */}
+          <div>
+            <div className={estilos.sectionHeader}>
+              <FileText size={12} /> DESCRIPCIÓN DEL PROBLEMA
+            </div>
+            <p className={estilos.descriptionText}>
+              {orden.descripcion || "Sin descripción proporcionada."}
+            </p>
+          </div>
+
+          {/* Meta grid */}
+          <div className={estilos.metaGrid}>
+            <div>
+              <div className={estilos.metaLabel}>TIPO DE MANTENIMIENTO</div>
+              <div className={estilos.metaValue}>Correctivo</div>
+            </div>
+            <div>
+              <div className={estilos.metaLabel}>FECHA ALTA</div>
+              <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
+                {new Date(orden.fecha_alta).toLocaleDateString("es-AR")}
+              </div>
+            </div>
+            <div>
+              <div className={estilos.metaLabel}>FECHA FIN</div>
+              <div className={`${estilos.metaValue} ${estilos.metaValueFaint}`}>En curso</div>
+            </div>
+          </div>
+
+
+
+          {/* Líneas de tarea */}
+          <div>
+            <div className={estilos.tasksHeader}>
+              <ListChecks size={12} color="rgba(255,255,255,0.24)" />
+              <span className={estilos.tasksLabel}>LÍNEAS DE TAREA</span>
+              <span className={estilos.tasksCount}>
+                {tareasHechas}/{tareasTotal}
+              </span>
+            </div>
+            
+            <div className={estilos.progressBarContainer}>
+              <div className={estilos.progressBarFill} style={{ width: `${progressPct}%` }} />
+            </div>
+            
+            <div className={estilos.tasksList}>
+              {estaCargando && <div className={estilos.emptyTasks}>Cargando...</div>}
+              {!estaCargando && listaTareas.length === 0 && (
+                <div className={estilos.emptyTasks}>No hay tareas asignadas a esta orden.</div>
+              )}
+              
+              {!estaCargando && listaTareas.map((l, i) => {
+                const nombreTarea = tareasGenericas.find((t) => t.id === l.TAR_ID)?.nombre || `Tarea #${l.TAR_ID}`;
+                const esCompletada = l.LINTAR_estado === 3;
+                let nombreAsignado = `Empresa #${l.EMPEX_CUIT || (l as any).EMP_CUIT}`;
+                if (l.TEC_LEG) {
+                  nombreAsignado = tecnicos.find((t) => t.legajo === l.TEC_LEG)?.nombre || `Técnico #${l.TEC_LEG}`;
+                } else {
+                  let empexObj = (l as any).Empresa_Externa;
+                  if (empexObj) {
+                    const extracted = Array.isArray(empexObj) ? empexObj[0]?.EMPEX_nombre : empexObj.EMPEX_nombre;
+                    if (extracted) nombreAsignado = extracted;
+                  }
+                }
+                const inicialesAsig = nombreAsignado.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
+                const tipoAsig = l.TEC_LEG ? "tecnico" : "empresa";
+
+                return (
+                  <div key={i} className={estilos.taskItem} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: 1 }}>
+                      <div className={`${estilos.taskCheckbox} ${esCompletada ? estilos.taskCheckboxDone : estilos.taskCheckboxPending}`}>
+                        {esCompletada && <Check size={11} color="#ffffff" />}
+                      </div>
+                      
+                      <div className={estilos.taskInfo}>
+                        <div className={esCompletada ? estilos.taskNameDone : estilos.taskNamePending}>
+                          {nombreTarea}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div style={{ marginLeft: "auto" }}>
+                      <Avatar initials={inicialesAsig} size={24} tipo={tipoAsig} title={nombreAsignado} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className={estilos.modalFooter}>
+          <button onClick={alCerrar} className={estilos.botonCerrar}>
+            Cerrar
+          </button>
+        </div>
+      </>
+    </Modal>
+  );
+};
+
+export default ModalTareasOR;

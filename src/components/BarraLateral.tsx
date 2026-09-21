@@ -12,6 +12,8 @@ import {
   ChevronRight,
   LucideIcon,
   AlertTriangle,
+  Wrench,
+  ClipboardList,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import { useAutenticacion } from '../context/ContextoAutenticacion';
@@ -22,11 +24,13 @@ export type TipoSeccionBarraLateral =
   | 'especialidades'
   | 'equipos'
   | 'equipos_gestion'
+  | 'ordenes_reparacion'
   | 'proveedores'
   | 'edificios'
   | 'ubicaciones'
   | 'empresas_externas'
-  | 'fallas_genericas';
+  | 'fallas_genericas'
+  | 'tareas_genericas';
 
 interface PropiedadesBarraLateral {
   seccionActiva: TipoSeccionBarraLateral;
@@ -74,6 +78,11 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       Icono: Monitor,
     },
     {
+      id: 'ordenes_reparacion',
+      etiqueta: 'Órdenes de reparación',
+      Icono: Wrench,
+    },
+    {
       id: 'proveedores',
       etiqueta: 'Proveedores',
       Icono: Truck,
@@ -97,6 +106,11 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       id: 'fallas_genericas',
       etiqueta: 'Fallas genéricas',
       Icono: AlertTriangle,
+    },
+    {
+      id: 'tareas_genericas',
+      etiqueta: 'Tareas genéricas',
+      Icono: ClipboardList,
     },
   ];
 
