@@ -2,45 +2,26 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { RotateCcw, Wrench } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion } from "./FormularioOR";
+import { ModalTareasOR } from "./ModalTareasOR";
+import { TarjetaOR } from "../../components/TarjetaOR";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
-import {
-  ORTabla,
-  EquipoTabla,
-  TecnicoTabla,
-  TareaGenericaTabla,
-} from "../../types/database";
 import {
   OR,
   FormularioOR as TipoFormularioOR,
   EstadoOR,
   PrioridadOR,
   EstadoLineaTarea,
-  MAPA_ESTADO_OR,
-  MAPA_PRIORIDAD_OR,
 } from "../../types/or";
-import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
-import { ModalTareasOR } from "./ModalTareasOR";
+import {
+  EquipoTabla,
+  TecnicoTabla,
+  TareaGenericaTabla,
+} from "../../types/database";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import estilos from "./VistaOR.module.css";
-
-// Función auxiliar para formatear fechas ISO a formato local legible
-const formatearFecha = (fechaStr: string | null): string => {
-  if (!fechaStr) return "-";
-  try {
-    const fecha = new Date(fechaStr);
-    if (isNaN(fecha.getTime())) return fechaStr;
-    return fecha.toLocaleDateString("es-AR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  } catch {
-    return fechaStr;
-  }
-};
 
 export const VistaOR: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -49,6 +30,7 @@ export const VistaOR: React.FC = () => {
   const [listaOR, setListaOR] = useState<OR[]>([]);
   const [listaEquipos, setListaEquipos] = useState<EquipoOpcion[]>([]);
   const [listaTecnicos, setListaTecnicos] = useState<TecnicoOpcion[]>([]);
+  const [listaEmpresas, setListaEmpresas] = useState<EmpresaExternaOpcion[]>([]);
   const [listaTareasGenericas, setListaTareasGenericas] = useState<TareaGenericaOpcion[]>([]);
 
   // Estados de carga y error
@@ -71,15 +53,15 @@ export const VistaOR: React.FC = () => {
     setMensajeError(null);
 
     try {
-      const [resOR, resEquipos, resTecnicos, resTareas] = await Promise.all([
+      const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo] = await Promise.all([
         supabaseCliente
           .from("OR")
-          .select("*")
+          .select("*, Linea_Tarea(LINTAR_estado, LINTAR_activo)")
           .eq("OR_activo", true)
           .order("OR_ID", { ascending: false }),
         supabaseCliente
           .from("Equipo")
-          .select("EQP_ID, EQP_nombre, EQP_modelo, EQP_marca")
+          .select("EQP_ID, EQP_nombre, EQP_modelo, EQP_marca, TEQ_ID")
           .eq("EQP_activo", true)
           .order("EQP_nombre", { ascending: true }),
         supabaseCliente
@@ -92,6 +74,15 @@ export const VistaOR: React.FC = () => {
           .select("TAR_ID, TAR_nombre")
           .eq("TAR_activo", true)
           .order("TAR_nombre", { ascending: true }),
+        supabaseCliente
+          .from("Empresa_Externa")
+          .select("EMP_CUIT, EMP_nombre")
+          .eq("EMP_activo", true)
+          .order("EMP_nombre", { ascending: true }),
+        supabaseCliente
+          .from("Tipo_Equipo")
+          .select("TEQ_ID, TEQ_nombre")
+          .eq("TEQ_activo", true),
       ]);
 
       if (resOR.error) {
@@ -101,9 +92,14 @@ export const VistaOR: React.FC = () => {
         throw new Error(`Error en tabla Equipo: ${resEquipos.error.message}`);
       }
 
+      // Mapear tipos de equipo
+      const mapaTiposEquipo = new Map<number, string>();
+      ((resTiposEquipo.data as { TEQ_ID: number; TEQ_nombre: string }[]) || [])
+        .forEach((t) => mapaTiposEquipo.set(t.TEQ_ID, t.TEQ_nombre));
+
       // Mapear equipos auxiliares
       const equiposMapeados: EquipoOpcion[] = (
-        (resEquipos.data as EquipoTabla[]) || []
+        (resEquipos.data as (EquipoTabla & { TEQ_ID: number })[]) || []
       ).map((eq) => ({
         id: eq.EQP_ID,
         nombre: eq.EQP_nombre,
@@ -115,6 +111,11 @@ export const VistaOR: React.FC = () => {
       // Mapa para lookup rápido de nombre de equipo
       const mapaEquipos = new Map<number, string>();
       equiposMapeados.forEach((eq) => mapaEquipos.set(eq.id, eq.nombre));
+
+      // Mapa para lookup de tipo de equipo por equipo ID
+      const mapaEquipoTipo = new Map<number, string>();
+      ((resEquipos.data as (EquipoTabla & { TEQ_ID: number })[]) || [])
+        .forEach((eq) => mapaEquipoTipo.set(eq.EQP_ID, mapaTiposEquipo.get(eq.TEQ_ID) || "Equipo"));
 
       // Mapear técnicos
       const tecnicosMapeados: TecnicoOpcion[] = (
@@ -135,20 +136,31 @@ export const VistaOR: React.FC = () => {
       }));
       setListaTareasGenericas(tareasMapeadas);
 
+      // Mapear empresas externas
+      const empresasMapeadas: EmpresaExternaOpcion[] = (
+        (resEmpresas.data as { EMP_CUIT: number; EMP_nombre: string }[]) || []
+      ).map((emp) => ({
+        cuit: emp.EMP_CUIT,
+        nombre: emp.EMP_nombre,
+      }));
+      setListaEmpresas(empresasMapeadas);
+
       // Mapear órdenes de reparación al tipo frontend OR
       const ordenesMapeadas: OR[] = (
-        (resOR.data as ORTabla[]) || []
+        (resOR.data as any[]) || []
       ).map((registro) => ({
         or_id: String(registro.OR_ID),
         plmn_id: registro.PLMNTPR_ID ? String(registro.PLMNTPR_ID) : "",
         eqp_id: String(registro.EQUIPO_ID),
         eqp_nombre: mapaEquipos.get(registro.EQUIPO_ID) || `Equipo #${registro.EQUIPO_ID}`,
+        eqp_tipo_nombre: mapaEquipoTipo.get(registro.EQUIPO_ID) || "Equipo",
         descripcion: registro.OR_descripcion || "",
         estado: (registro.OR_estado ?? 0) as EstadoOR,
         prioridad: (registro.OR_prioridad ?? 1) as PrioridadOR,
         fecha_alta: registro.OR_fecha_alta || "",
         fecha_fin: registro.OR_fecha_fin || null,
         activo: registro.OR_activo ?? true,
+        Linea_Tarea: registro.Linea_Tarea || [],
       }));
 
       setListaOR(ordenesMapeadas);
@@ -216,20 +228,17 @@ export const VistaOR: React.FC = () => {
       // Si se especificaron líneas de tarea, insertarlas en Supabase
       if (datos.tareas && datos.tareas.length > 0) {
         const lineas = datos.tareas.map((tarea) => {
-          const tecEncontrado = listaTecnicos.find(
+          const tecEncontrado = tarea.tec_leg ? listaTecnicos.find(
             (t) => String(t.legajo) === String(tarea.tec_leg)
-          );
+          ) : null;
+          
           return {
             OR_ID: idNuevaOrden,
             TAR_ID: Number(tarea.tar_id),
-            TEC_LEG: Number(tarea.tec_leg),
-            EMP_CUIT: tecEncontrado?.cuitEmpresa || 20429945284,
-            LINTAR_fecha_hr_ini_estimada: tarea.fecha_ini_estimada
-              ? new Date(tarea.fecha_ini_estimada).toISOString()
-              : null,
-            LINTAR_fecha_hr_fin_estimada: tarea.fecha_fin_estimada
-              ? new Date(tarea.fecha_fin_estimada).toISOString()
-              : null,
+            TEC_LEG: tarea.tec_leg ? Number(tarea.tec_leg) : null,
+            EMP_CUIT: tarea.empex_cuit ? Number(tarea.empex_cuit) : (tecEncontrado?.cuitEmpresa || null),
+            LINTAR_fecha_hr_ini_estimada: null,
+            LINTAR_fecha_hr_fin_estimada: null,
             LINTAR_estado: (tarea.estado ?? 0) as EstadoLineaTarea, // 0: Pendiente
             LINTAR_activo: true,
           };
@@ -336,106 +345,6 @@ export const VistaOR: React.FC = () => {
     }
   };
 
-  // Renderizadores visuales para celdas tipadas
-  const renderizarBadgePrioridad = (prioridad: PrioridadOR) => {
-    let clase = estilos.prioridadMedia;
-    if (prioridad === 0) {
-      clase = estilos.prioridadBaja;
-    } else if (prioridad === 2) {
-      clase = estilos.prioridadAlta;
-    }
-
-    const etiqueta = MAPA_PRIORIDAD_OR[prioridad] || "Media";
-
-    return (
-      <span className={`${estilos.badgePrioridad} ${clase}`}>
-        {etiqueta}
-      </span>
-    );
-  };
-
-  const renderizarBadgeEstado = (estado: EstadoOR) => {
-    let clase = estilos.estadoAbierta;
-    if (estado === 1) {
-      clase = estilos.estadoCerrada;
-    } else if (estado === 2) {
-      clase = estilos.estadoSuspendida;
-    } else if (estado === 3) {
-      clase = estilos.estadoCancelada;
-    }
-
-    const etiqueta = MAPA_ESTADO_OR[estado] || "Abierta";
-
-    return (
-      <span className={`${estilos.badgeEstado} ${clase}`}>
-        {etiqueta}
-      </span>
-    );
-  };
-
-  // Definición de las columnas de la tabla conforme a la interfaz OR
-  const columnasOR: ColumnaTabla<OR>[] = [
-    {
-      clave: "or_id",
-      titulo: "ID",
-      ancho: "60px",
-    },
-    {
-      clave: "eqp_nombre",
-      titulo: "Equipo",
-      ancho: "170px",
-      renderizar: (fila) => <strong>{fila.eqp_nombre}</strong>,
-    },
-    {
-      clave: "descripcion",
-      titulo: "Descripción",
-      renderizar: (fila) => (
-        <span className={estilos.descripcionTexto} title={fila.descripcion}>
-          {fila.descripcion || "-"}
-        </span>
-      ),
-    },
-    {
-      clave: "prioridad",
-      titulo: "Prioridad",
-      ancho: "115px",
-      renderizar: (fila) => renderizarBadgePrioridad(fila.prioridad),
-    },
-    {
-      clave: "estado",
-      titulo: "Estado",
-      ancho: "125px",
-      renderizar: (fila) => renderizarBadgeEstado(fila.estado),
-    },
-    {
-      clave: "plmn_id",
-      titulo: "Plan Mtto.",
-      ancho: "110px",
-      renderizar: (fila) =>
-        fila.plmn_id ? (
-          <span>Plan #{fila.plmn_id}</span>
-        ) : (
-          <span className={estilos.textoSinPlan}>Correctivo</span>
-        ),
-    },
-    {
-      clave: "fecha_alta",
-      titulo: "Fecha Alta",
-      ancho: "115px",
-      renderizar: (fila) => formatearFecha(fila.fecha_alta),
-    },
-    {
-      clave: "fecha_fin",
-      titulo: "Fecha Fin",
-      ancho: "115px",
-      renderizar: (fila) =>
-        fila.fecha_fin ? (
-          formatearFecha(fila.fecha_fin)
-        ) : (
-          <span className={estilos.textoEnCurso}>En curso</span>
-        ),
-    },
-  ];
 
   return (
     <>
@@ -450,20 +359,32 @@ export const VistaOR: React.FC = () => {
             alHacerClicAgregar={() => setModalCrearAbierto(true)}
           />
 
-          <Tabla
-            filas={ordenesFiltradas}
-            obtenerIdFila={(fila) => fila.or_id}
-            columnas={columnasOR}
-            estaCargando={estaCargando}
-            mensajeError={mensajeError}
-            alReintentar={cargarDatos}
-            alEliminar={(orden) => setOrAInhabilitar(orden)}
-            alHacerClicFila={(orden) => setOrdenSeleccionada(orden)}
-            idFilaSeleccionada={ordenSeleccionada?.or_id}
-            textoVacio="No se encontraron órdenes de reparación"
-            subtextoVacio="Crea una nueva orden de reparación presionando el botón '+' en la barra superior."
-            iconoVacio={<Wrench size={36} />}
-          />
+          {/* Renderizado de lista de Tarjetas en lugar de Tabla */}
+          {estaCargando ? (
+            <div className={estilos.estadoCarga}>Cargando órdenes...</div>
+          ) : mensajeError ? (
+            <div className={estilos.estadoError}>
+              <p>{mensajeError}</p>
+              <button onClick={cargarDatos} className={estilos.botonReintentar}>Reintentar</button>
+            </div>
+          ) : ordenesFiltradas.length > 0 ? (
+            <div className={estilos.listaTarjetas}>
+              {ordenesFiltradas.map((orden) => (
+                <TarjetaOR
+                  key={orden.or_id}
+                  orden={orden}
+                  alEliminar={(o) => setOrAInhabilitar(o)}
+                  alHacerClic={(o) => setOrdenSeleccionada(o)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className={estilos.estadoVacio}>
+              <Wrench size={36} className={estilos.iconoVacio} />
+              <h3>No se encontraron órdenes de reparación</h3>
+              <p>Crea una nueva orden de reparación presionando el botón '+' en la barra superior.</p>
+            </div>
+          )}
         </div>
       </main>
 
@@ -475,6 +396,7 @@ export const VistaOR: React.FC = () => {
         estaGuardando={estaGuardando}
         equipos={listaEquipos}
         tecnicos={listaTecnicos}
+        empresasExternas={listaEmpresas}
         tareasGenericas={listaTareasGenericas}
       />
 

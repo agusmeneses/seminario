@@ -5,19 +5,21 @@ import {
   FileText,
   ChevronDown,
   Plus,
-  Trash2,
-  ListTodo,
+  ListChecks,
   User,
-  Calendar,
+  Wrench,
+  Building,
+  X,
 } from "lucide-react";
+
 import type {
   FormularioOR as DatosFormularioOR,
   PrioridadOR,
-  EstadoLineaTarea,
 } from "../../types/or";
+
 import { ModalFormulario } from "../../components/ModalFormulario";
 import estilosModal from "../../components/ModalFormulario.module.css";
-import estilosTareas from "./FormularioOR.module.css";
+import estilos from "./FormularioOR.module.css";
 
 // Interface para los equipos recibidos en el selector
 export interface EquipoOpcion {
@@ -34,10 +36,25 @@ export interface TecnicoOpcion {
   cuitEmpresa?: number;
 }
 
+// Interface para las empresas externas disponibles
+export interface EmpresaExternaOpcion {
+  cuit: number;
+  nombre: string;
+}
+
 // Interface para las tareas genéricas
 export interface TareaGenericaOpcion {
   id: number;
   nombre: string;
+}
+
+// Una línea de tarea ya confirmada
+interface LineaTareaConfirmada {
+  uiId: string;
+  tar_id: string;
+  tec_leg?: string;
+  empex_cuit?: string;
+  tipoAsignacion: "tecnico" | "empresa";
 }
 
 interface PropiedadesFormularioOR {
@@ -47,6 +64,7 @@ interface PropiedadesFormularioOR {
   estaGuardando?: boolean;
   equipos: EquipoOpcion[];
   tecnicos: TecnicoOpcion[];
+  empresasExternas: EmpresaExternaOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
 }
 
@@ -63,6 +81,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   estaGuardando = false,
   equipos,
   tecnicos,
+  empresasExternas,
   tareasGenericas,
 }) => {
   // Estados del formulario principal
@@ -71,23 +90,24 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   const [descripcion, setDescripcion] = useState<string>("");
   const [errores, setErrores] = useState<Record<string, string>>({});
 
-  // Estados del subformulario para agregar tareas
-  const [tareasAgregadas, setTareasAgregadas] = useState<
-    DatosFormularioOR["tareas"]
-  >([]);
-  const [nuevaTareaId, setNuevaTareaId] = useState<string>("");
-  const [nuevoTecnicoLeg, setNuevoTecnicoLeg] = useState<string>("");
-  const [fechaIniEstimada, setFechaIniEstimada] = useState<string>("");
-  const [fechaFinEstimada, setFechaFinEstimada] = useState<string>("");
-  const [errorSubtarea, setErrorSubtarea] = useState<string | null>(null);
+  // Estado para la búsqueda de equipos
+  const [busquedaEquipo, setBusquedaEquipo] = useState<string>("");
 
-  // Estados para controlar los dropdowns abiertos
+  // Líneas de tarea confirmadas
+  const [lineasTarea, setLineasTarea] = useState<LineaTareaConfirmada[]>([]);
+
+  // Composer state (la zona inferior para agregar)
+  const [composerTipoAsignacion, setComposerTipoAsignacion] = useState<"tecnico" | "empresa">("tecnico");
+  const [composerTareaId, setComposerTareaId] = useState<string>("");
+  const [composerAsignadoId, setComposerAsignadoId] = useState<string>("");
+  const [composerBusquedaAsignado, setComposerBusquedaAsignado] = useState<string>("");
+  const [errorComposer, setErrorComposer] = useState<string | null>(null);
+
+  // Dropdowns
   const [menuAbierto, setMenuAbierto] = useState<string | null>(null);
 
   const refDropdownEquipo = useRef<HTMLDivElement>(null);
   const refDropdownPrioridad = useRef<HTMLDivElement>(null);
-  const refDropdownTarea = useRef<HTMLDivElement>(null);
-  const refDropdownTecnico = useRef<HTMLDivElement>(null);
 
   // Reiniciar estado al abrir/cerrar el modal
   useEffect(() => {
@@ -95,14 +115,15 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
       setEquipoSeleccionado("");
       setPrioridadSeleccionada(1);
       setDescripcion("");
-      setTareasAgregadas([]);
-      setNuevaTareaId("");
-      setNuevoTecnicoLeg("");
-      setFechaIniEstimada("");
-      setFechaFinEstimada("");
+      setLineasTarea([]);
+      setBusquedaEquipo("");
       setErrores({});
-      setErrorSubtarea(null);
+      setErrorComposer(null);
       setMenuAbierto(null);
+      setComposerTareaId("");
+      setComposerAsignadoId("");
+      setComposerBusquedaAsignado("");
+      setComposerTipoAsignacion("tecnico");
     }
   }, [estaAbierto]);
 
@@ -110,16 +131,11 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   useEffect(() => {
     const manejarClicFuera = (evento: MouseEvent) => {
       const objetivo = evento.target as Node;
-      if (
-        refDropdownEquipo.current &&
-        !refDropdownEquipo.current.contains(objetivo) &&
-        refDropdownPrioridad.current &&
-        !refDropdownPrioridad.current.contains(objetivo) &&
-        refDropdownTarea.current &&
-        !refDropdownTarea.current.contains(objetivo) &&
-        refDropdownTecnico.current &&
-        !refDropdownTecnico.current.contains(objetivo)
-      ) {
+      const dropdownRefs = [refDropdownEquipo, refDropdownPrioridad];
+      const clickEnDropdown = dropdownRefs.some(
+        (ref) => ref.current && ref.current.contains(objetivo)
+      );
+      if (!clickEnDropdown) {
         setMenuAbierto(null);
       }
     };
@@ -136,48 +152,38 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
     setMenuAbierto((previo) => (previo === identificador ? null : identificador));
   };
 
-  // Agregar una tarea al listado provisional
-  const manejarAgregarTarea = () => {
-    setErrorSubtarea(null);
+  // Agregar línea desde el composer
+  const manejarAgregarLinea = () => {
+    setErrorComposer(null);
 
-    if (!nuevaTareaId) {
-      setErrorSubtarea("Seleccione una tarea genérica.");
+    if (!composerTareaId) {
+      setErrorComposer("Seleccione una tarea genérica.");
       return;
     }
-    if (!nuevoTecnicoLeg) {
-      setErrorSubtarea("Seleccione el técnico a asignar.");
+    if (!composerAsignadoId) {
+      setErrorComposer(`Seleccione un ${composerTipoAsignacion === "tecnico" ? "técnico" : "empresa externa"}.`);
       return;
     }
 
-    if (fechaIniEstimada && fechaFinEstimada) {
-      const ini = new Date(fechaIniEstimada);
-      const fin = new Date(fechaFinEstimada);
-      if (fin < ini) {
-        setErrorSubtarea("La fecha fin no puede ser anterior a la de inicio.");
-        return;
-      }
-    }
+    const nueva: LineaTareaConfirmada = {
+      uiId: Math.random().toString(36).substring(7),
+      tar_id: composerTareaId,
+      tipoAsignacion: composerTipoAsignacion,
+      ...(composerTipoAsignacion === "tecnico"
+        ? { tec_leg: composerAsignadoId }
+        : { empex_cuit: composerAsignadoId }),
+    };
 
-    setTareasAgregadas((prev) => [
-      ...prev,
-      {
-        tar_id: nuevaTareaId,
-        tec_leg: nuevoTecnicoLeg,
-        fecha_ini_estimada: fechaIniEstimada,
-        fecha_fin_estimada: fechaFinEstimada,
-        estado: 0 as EstadoLineaTarea,
-      },
-    ]);
-
-    // Limpiar campos del subformulario
-    setNuevaTareaId("");
-    setNuevoTecnicoLeg("");
-    setFechaIniEstimada("");
-    setFechaFinEstimada("");
+    setLineasTarea((prev) => [...prev, nueva]);
+    // Limpiar composer
+    setComposerTareaId("");
+    setComposerAsignadoId("");
+    setComposerBusquedaAsignado("");
+    setErrorComposer(null);
   };
 
-  const manejarQuitarTarea = (indice: number) => {
-    setTareasAgregadas((prev) => prev.filter((_, i) => i !== indice));
+  const manejarQuitarLinea = (uiId: string) => {
+    setLineasTarea((prev) => prev.filter((l) => l.uiId !== uiId));
   };
 
   // Validación y envío del formulario principal
@@ -199,11 +205,17 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
       return;
     }
 
+    const tareasGuardar = lineasTarea.map((l) => ({
+      tar_id: l.tar_id,
+      tec_leg: l.tec_leg,
+      empex_cuit: l.empex_cuit,
+    }));
+
     await alGuardar({
       eqp_id: equipoSeleccionado,
       descripcion: descripcion.trim(),
       prioridad: prioridadSeleccionada,
-      tareas: tareasAgregadas,
+      tareas: tareasGuardar,
     });
   };
 
@@ -215,6 +227,17 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
     (p) => p.valor === prioridadSeleccionada,
   );
 
+  // Helper: nombre de asignado para una línea confirmada
+  const obtenerNombreAsignado = (linea: LineaTareaConfirmada): string => {
+    if (linea.tec_leg) {
+      return tecnicos.find((t) => String(t.legajo) === linea.tec_leg)?.nombre || "—";
+    }
+    if (linea.empex_cuit) {
+      return empresasExternas.find((e) => String(e.cuit) === linea.empex_cuit)?.nombre || "—";
+    }
+    return "—";
+  };
+
   return (
     <ModalFormulario
       estaAbierto={estaAbierto}
@@ -223,173 +246,163 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
       textoBotonConfirmar="Crear orden"
       alEnviar={manejarEnvio}
       estaGuardando={estaGuardando}
-      anchoMaximo="580px"
+      anchoMaximo="640px"
     >
-      {/* Campo: Equipo */}
-      <div className={estilosModal.field}>
-        <p className={estilosModal.label}>
-          <span className={estilosModal.labelText}>Equipo a reparar </span>
-          <span className={estilosModal.required}>*</span>
-        </p>
-        <div
-          ref={refDropdownEquipo}
-          className={estilosModal.contenedorSelectPersonalizado}
-        >
-          <button
-            type="button"
-            className={`${estilosModal.botonSelectPersonalizado} ${
-              errores.equipo ? estilosModal.inputConError : ""
-            }`}
-            onClick={() => toggleMenu("equipo")}
-            disabled={estaGuardando}
-          >
-            <Monitor size={14} className={estilosModal.iconoInputPersonalizado} />
-            <span
-              className={`${estilosModal.textoSelectPersonalizado} ${
-                !equipoSeleccionado ? estilosModal.textoPlaceholder : ""
-              }`}
-            >
-              {equipoSeleccionadoObj
-                ? `${equipoSeleccionadoObj.nombre} ${
-                    equipoSeleccionadoObj.modelo
-                      ? `(${equipoSeleccionadoObj.modelo})`
-                      : ""
-                  }`
-                : "Seleccionar equipo..."}
-            </span>
-            <ChevronDown
-              size={14}
-              className={`${estilosModal.dropdownIconPersonalizado} ${
-                menuAbierto === "equipo" ? estilosModal.dropdownIconRotado : ""
-              }`}
-            />
-          </button>
+      {/* Fila: Equipo + Prioridad */}
+      <div className={estilos.filaDividida}>
 
-          {menuAbierto === "equipo" && (
-            <div className={estilosModal.listaOpcionesPersonalizada}>
-              {equipos.length === 0 ? (
-                <div className={estilosModal.opcionVacia}>
-                  No hay equipos disponibles
+        {/* Campo: Equipo */}
+        <div className={estilos.colEquipo}>
+          <div className={estilosModal.field}>
+            <label className={estilos.labelModern}>
+              Equipo a reparar <span className={estilos.requiredStar}>*</span>
+            </label>
+            <div
+              ref={refDropdownEquipo}
+              className={estilos.comboBoxInputContenedor}
+              onClick={() => {
+                if (!estaGuardando) toggleMenu("equipo");
+              }}
+              style={errores.equipo ? { borderColor: 'var(--color-texto-error)' } : {}}
+            >
+              <Monitor size={15} color="var(--color-texto-secundario)" />
+              <input
+                type="text"
+                className={estilos.inputComboBox}
+                placeholder="Seleccionar equipo..."
+                value={
+                  menuAbierto === "equipo"
+                    ? busquedaEquipo
+                    : (equipoSeleccionadoObj ? `${equipoSeleccionadoObj.nombre} ${equipoSeleccionadoObj.modelo ? `(${equipoSeleccionadoObj.modelo})` : ""}` : busquedaEquipo)
+                }
+                onChange={(e) => {
+                  setBusquedaEquipo(e.target.value);
+                  if (menuAbierto !== "equipo") setMenuAbierto("equipo");
+                  if (equipoSeleccionado) setEquipoSeleccionado("");
+                  if (errores.equipo) {
+                    setErrores((prev) => { const n = { ...prev }; delete n.equipo; return n; });
+                  }
+                }}
+                onFocus={() => {
+                  setMenuAbierto("equipo");
+                  setBusquedaEquipo("");
+                }}
+                disabled={estaGuardando}
+              />
+              <ChevronDown
+                size={14}
+                className={`${estilosModal.dropdownIconPersonalizado} ${
+                  menuAbierto === "equipo" ? estilosModal.dropdownIconRotado : ""
+                }`}
+              />
+            </div>
+
+            {menuAbierto === "equipo" && (
+              <div className={estilosModal.listaOpcionesPersonalizada} style={{ width: '100%' }}>
+                {equipos.filter((eq) =>
+                  `${eq.nombre} ${eq.modelo || ""}`.toLowerCase().includes(busquedaEquipo.toLowerCase())
+                ).length === 0 ? (
+                  <div className={estilosModal.opcionVacia}>No se encontraron equipos</div>
+                ) : (
+                  equipos
+                    .filter((eq) =>
+                      `${eq.nombre} ${eq.modelo || ""}`.toLowerCase().includes(busquedaEquipo.toLowerCase())
+                    )
+                    .map((eq) => (
+                      <button
+                        key={eq.id}
+                        type="button"
+                        className={`${estilosModal.opcionPersonalizada} ${
+                          equipoSeleccionado === String(eq.id) ? estilosModal.opcionPersonalizadaSeleccionada : ""
+                        }`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEquipoSeleccionado(String(eq.id));
+                          setBusquedaEquipo("");
+                          setMenuAbierto(null);
+                          if (errores.equipo) {
+                            setErrores((prev) => { const n = { ...prev }; delete n.equipo; return n; });
+                          }
+                        }}
+                      >
+                        {eq.nombre} {eq.modelo ? `— Modelo: ${eq.modelo}` : ""}
+                      </button>
+                    ))
+                )}
+              </div>
+            )}
+            {errores.equipo && (
+              <span className={estilosModal.errorText}>{errores.equipo}</span>
+            )}
+          </div>
+        </div>
+
+        {/* Campo: Prioridad */}
+        <div className={estilos.colPrioridad}>
+          <div className={estilosModal.field}>
+            <label className={estilos.labelModern}>Prioridad</label>
+            <div ref={refDropdownPrioridad} style={{ position: 'relative' }}>
+              <div
+                className={estilos.comboBoxInputContenedor}
+                style={{ cursor: 'pointer', background: 'rgba(37,108,102,0.18)', borderColor: 'var(--color-primario)' }}
+                onClick={() => { if (!estaGuardando) toggleMenu("prioridad"); }}
+              >
+                <AlertTriangle size={15} color="var(--color-primario-brillante)" />
+                <span style={{ fontSize: '13.5px', color: '#ffffff', flex: 1, userSelect: 'none' }}>
+                  {prioridadSeleccionadaObj?.etiqueta}
+                </span>
+                <ChevronDown
+                  size={14}
+                  className={`${estilosModal.dropdownIconPersonalizado} ${
+                    menuAbierto === "prioridad" ? estilosModal.dropdownIconRotado : ""
+                  }`}
+                  color="#ffffff"
+                />
+              </div>
+
+              {menuAbierto === "prioridad" && (
+                <div className={estilosModal.listaOpcionesPersonalizada}>
+                  {OPCIONES_PRIORIDAD.map((p) => (
+                    <button
+                      key={p.valor}
+                      type="button"
+                      className={`${estilosModal.opcionPersonalizada} ${
+                        prioridadSeleccionada === p.valor ? estilosModal.opcionPersonalizadaSeleccionada : ""
+                      }`}
+                      onClick={() => {
+                        setPrioridadSeleccionada(p.valor);
+                        setMenuAbierto(null);
+                      }}
+                    >
+                      {p.etiqueta}
+                    </button>
+                  ))}
                 </div>
-              ) : (
-                equipos.map((eq) => (
-                  <button
-                    key={eq.id}
-                    type="button"
-                    className={`${estilosModal.opcionPersonalizada} ${
-                      equipoSeleccionado === String(eq.id)
-                        ? estilosModal.opcionPersonalizadaSeleccionada
-                        : ""
-                    }`}
-                    onClick={() => {
-                      setEquipoSeleccionado(String(eq.id));
-                      setMenuAbierto(null);
-                      if (errores.equipo) {
-                        setErrores((prev) => {
-                          const n = { ...prev };
-                          delete n.equipo;
-                          return n;
-                        });
-                      }
-                    }}
-                  >
-                    {eq.nombre} {eq.modelo ? `— Modelo: ${eq.modelo}` : ""}
-                  </button>
-                ))
               )}
             </div>
-          )}
-        </div>
-        {errores.equipo && (
-          <span className={estilosModal.etiquetaErrorFormato}>
-            {errores.equipo}
-          </span>
-        )}
-      </div>
-
-      {/* Campo: Prioridad */}
-      <div className={estilosModal.field}>
-        <p className={estilosModal.label}>
-          <span className={estilosModal.labelText}>Nivel de Prioridad </span>
-          <span className={estilosModal.required}>*</span>
-        </p>
-        <div
-          ref={refDropdownPrioridad}
-          className={estilosModal.contenedorSelectPersonalizado}
-        >
-          <button
-            type="button"
-            className={estilosModal.botonSelectPersonalizado}
-            onClick={() => toggleMenu("prioridad")}
-            disabled={estaGuardando}
-          >
-            <AlertTriangle
-              size={14}
-              className={estilosModal.iconoInputPersonalizado}
-            />
-            <span className={estilosModal.textoSelectPersonalizado}>
-              {prioridadSeleccionadaObj
-                ? prioridadSeleccionadaObj.etiqueta
-                : "Seleccionar prioridad..."}
-            </span>
-            <ChevronDown
-              size={14}
-              className={`${estilosModal.dropdownIconPersonalizado} ${
-                menuAbierto === "prioridad"
-                  ? estilosModal.dropdownIconRotado
-                  : ""
-              }`}
-            />
-          </button>
-
-          {menuAbierto === "prioridad" && (
-            <div className={estilosModal.listaOpcionesPersonalizada}>
-              {OPCIONES_PRIORIDAD.map((opcion) => (
-                <button
-                  key={opcion.valor}
-                  type="button"
-                  className={`${estilosModal.opcionPersonalizada} ${
-                    prioridadSeleccionada === opcion.valor
-                      ? estilosModal.opcionPersonalizadaSeleccionada
-                      : ""
-                  }`}
-                  onClick={() => {
-                    setPrioridadSeleccionada(opcion.valor);
-                    setMenuAbierto(null);
-                  }}
-                >
-                  {opcion.etiqueta}
-                </button>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
       </div>
 
       {/* Campo: Descripción */}
       <div className={estilosModal.field}>
-        <p className={estilosModal.label}>
-          <span className={estilosModal.labelText}>Descripción del problema </span>
-          <span className={estilosModal.required}>*</span>
-        </p>
+        <label className={estilos.labelModern}>
+          Descripción del problema <span className={estilos.requiredStar}>*</span>
+        </label>
         <div
-          className={`${estilosModal.textareaContenedor} ${
-            errores.descripcion ? estilosModal.inputConError : ""
-          }`}
+          className={estilos.comboBoxInputContenedor}
+          style={{ alignItems: 'flex-start', ...(errores.descripcion ? { borderColor: 'var(--color-texto-error)' } : {}) }}
         >
-          <FileText size={14} className={estilosModal.iconoInputTextarea} />
+          <FileText size={15} color="var(--color-texto-secundario)" style={{ marginTop: 2, flexShrink: 0 }} />
           <textarea
-            className={estilosModal.textareaElemento}
+            className={estilos.inputComboBox}
+            style={{ resize: 'none' }}
             placeholder="Detalla el desperfecto técnico o trabajo a realizar en el equipo..."
             value={descripcion}
             onChange={(e) => {
               setDescripcion(e.target.value);
               if (errores.descripcion) {
-                setErrores((prev) => {
-                  const n = { ...prev };
-                  delete n.descripcion;
-                  return n;
-                });
+                setErrores((prev) => { const n = { ...prev }; delete n.descripcion; return n; });
               }
             }}
             disabled={estaGuardando}
@@ -397,233 +410,207 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
           />
         </div>
         {errores.descripcion && (
-          <span className={estilosModal.etiquetaErrorFormato}>
-            {errores.descripcion}
-          </span>
+          <span className={estilosModal.etiquetaErrorFormato}>{errores.descripcion}</span>
         )}
       </div>
 
-      {/* Sección Opcional: Asignación de Tareas Iniciales */}
-      <div className={estilosTareas.seccionTareas}>
-        <div className={estilosTareas.cabeceraTareas}>
-          <div className={estilosTareas.tituloTareas}>
-            <ListTodo size={14} />
-            <span>Líneas de Tarea</span>
-            <span className={estilosTareas.contadorTareas}>
-              {tareasAgregadas.length}
-            </span>
-          </div>
+      {/* ═══════════════ Sección: Líneas de Tarea ═══════════════ */}
+      <div className={estilos.seccionTareas}>
+        {/* Cabecera */}
+        <div className={estilos.cabeceraTareas}>
+          <h4 className={estilos.tituloTareas}>
+            <ListChecks size={15} className={estilos.tituloIcono} /> Líneas de tarea
+          </h4>
+          <span className={estilos.contadorTareas}>
+            {lineasTarea.length} agregadas
+          </span>
         </div>
 
-        {/* Subformulario para agregar una tarea */}
-        <div className={estilosTareas.subformularioTarea}>
-          <div className={estilosTareas.filaCampos}>
-            {/* Selector de Tarea Genérica */}
-            <div
-              ref={refDropdownTarea}
-              className={estilosModal.contenedorSelectPersonalizado}
-            >
-              <button
-                type="button"
-                className={estilosModal.botonSelectPersonalizado}
-                onClick={() => toggleMenu("tarea")}
-                disabled={estaGuardando}
-              >
-                <ListTodo
-                  size={13}
-                  className={estilosModal.iconoInputPersonalizado}
-                />
-                <span
-                  className={`${estilosModal.textoSelectPersonalizado} ${
-                    !nuevaTareaId ? estilosModal.textoPlaceholder : ""
-                  }`}
-                >
-                  {tareasGenericas.find((t) => String(t.id) === nuevaTareaId)
-                    ?.nombre || "Tarea genérica..."}
-                </span>
-                <ChevronDown
-                  size={13}
-                  className={`${estilosModal.dropdownIconPersonalizado} ${
-                    menuAbierto === "tarea"
-                      ? estilosModal.dropdownIconRotado
-                      : ""
-                  }`}
-                />
-              </button>
-              {menuAbierto === "tarea" && (
-                <div className={estilosModal.listaOpcionesPersonalizada}>
-                  {tareasGenericas.length === 0 ? (
-                    <div className={estilosModal.opcionVacia}>
-                      No hay tareas registradas
-                    </div>
-                  ) : (
-                    tareasGenericas.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        className={`${estilosModal.opcionPersonalizada} ${
-                          nuevaTareaId === String(t.id)
-                            ? estilosModal.opcionPersonalizadaSeleccionada
-                            : ""
-                        }`}
-                        onClick={() => {
-                          setNuevaTareaId(String(t.id));
-                          setMenuAbierto(null);
-                        }}
-                      >
-                        {t.nombre}
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Selector de Técnico */}
-            <div
-              ref={refDropdownTecnico}
-              className={estilosModal.contenedorSelectPersonalizado}
-            >
-              <button
-                type="button"
-                className={estilosModal.botonSelectPersonalizado}
-                onClick={() => toggleMenu("tecnico")}
-                disabled={estaGuardando}
-              >
-                <User size={13} className={estilosModal.iconoInputPersonalizado} />
-                <span
-                  className={`${estilosModal.textoSelectPersonalizado} ${
-                    !nuevoTecnicoLeg ? estilosModal.textoPlaceholder : ""
-                  }`}
-                >
-                  {tecnicos.find((tec) => String(tec.legajo) === nuevoTecnicoLeg)
-                    ?.nombre || "Técnico asignado..."}
-                </span>
-                <ChevronDown
-                  size={13}
-                  className={`${estilosModal.dropdownIconPersonalizado} ${
-                    menuAbierto === "tecnico"
-                      ? estilosModal.dropdownIconRotado
-                      : ""
-                  }`}
-                />
-              </button>
-              {menuAbierto === "tecnico" && (
-                <div className={estilosModal.listaOpcionesPersonalizada}>
-                  {tecnicos.length === 0 ? (
-                    <div className={estilosModal.opcionVacia}>
-                      No hay técnicos disponibles
-                    </div>
-                  ) : (
-                    tecnicos.map((tec) => (
-                      <button
-                        key={tec.legajo}
-                        type="button"
-                        className={`${estilosModal.opcionPersonalizada} ${
-                          nuevoTecnicoLeg === String(tec.legajo)
-                            ? estilosModal.opcionPersonalizadaSeleccionada
-                            : ""
-                        }`}
-                        onClick={() => {
-                          setNuevoTecnicoLeg(String(tec.legajo));
-                          setMenuAbierto(null);
-                        }}
-                      >
-                        {tec.nombre} (Leg: {tec.legajo})
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Fila de Fechas Estimadas */}
-          <div className={estilosTareas.filaCampos}>
-            <div className={estilosModal.input}>
-              <Calendar size={13} className={estilosModal.iconoInput} />
-              <input
-                type="datetime-local"
-                className={estilosModal.inputElemento}
-                title="Fecha y hora de inicio estimada"
-                value={fechaIniEstimada}
-                onChange={(e) => setFechaIniEstimada(e.target.value)}
-                disabled={estaGuardando}
-              />
-            </div>
-            <div className={estilosModal.input}>
-              <Calendar size={13} className={estilosModal.iconoInput} />
-              <input
-                type="datetime-local"
-                className={estilosModal.inputElemento}
-                title="Fecha y hora de fin estimada"
-                value={fechaFinEstimada}
-                onChange={(e) => setFechaFinEstimada(e.target.value)}
-                disabled={estaGuardando}
-              />
-            </div>
-          </div>
-
-          {errorSubtarea && (
-            <span className={estilosModal.etiquetaErrorFormato}>
-              {errorSubtarea}
-            </span>
-          )}
-
-          <button
-            type="button"
-            className={estilosTareas.botonAgregarTarea}
-            onClick={manejarAgregarTarea}
-            disabled={estaGuardando}
-          >
-            <Plus size={13} />
-            <span>Agregar tarea</span>
-          </button>
-        </div>
-
-        {/* Lista de tareas agregadas */}
-        <div className={estilosTareas.listaTareasAgregadas}>
-          {tareasAgregadas.length === 0 ? (
-            <p className={estilosTareas.textoSinTareas}>
-              No se han asignado tareas todavía a esta orden.
+        {/* Lista de líneas confirmadas */}
+        <div className={estilos.cuerpoTareas}>
+          {lineasTarea.length === 0 && (
+            <p className={estilos.textoSubtareaVacia}>
+              No se han agregado líneas de tarea a esta orden.
             </p>
-          ) : (
-            tareasAgregadas.map((tarea, indice) => {
-              const tareaNombre =
-                tareasGenericas.find((t) => String(t.id) === tarea.tar_id)
-                  ?.nombre || `Tarea #${tarea.tar_id}`;
-              const tecnicoNombre =
-                tecnicos.find((tec) => String(tec.legajo) === tarea.tec_leg)
-                  ?.nombre || `Leg: ${tarea.tec_leg}`;
+          )}
+          {lineasTarea.map((linea) => {
+            const tarObj = tareasGenericas.find((t) => String(t.id) === linea.tar_id);
+            const asignadoNombre = obtenerNombreAsignado(linea);
+            const esTecnico = linea.tipoAsignacion === "tecnico";
 
-              return (
-                <div key={indice} className={estilosTareas.tarjetaTarea}>
-                  <div className={estilosTareas.infoTarea}>
-                    <span className={estilosTareas.nombreTarea}>
-                      {tareaNombre}
-                    </span>
-                    <div className={estilosTareas.metaTarea}>
-                      <span>Técnico: {tecnicoNombre}</span>
-                      {tarea.fecha_ini_estimada && (
-                        <span>
-                          Inicio:{" "}
-                          {new Date(tarea.fecha_ini_estimada).toLocaleDateString()}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className={estilosTareas.botonQuitarTarea}
-                    onClick={() => manejarQuitarTarea(indice)}
-                    title="Quitar tarea"
-                    disabled={estaGuardando}
-                  >
-                    <Trash2 size={13} />
-                  </button>
+            return (
+              <div key={linea.uiId} className={estilos.tarjetaLineaTarea}>
+                <div className={estilos.iconoLineaTarea}>
+                  {esTecnico
+                    ? <Wrench size={13} color="var(--color-primario-brillante)" />
+                    : <Building size={13} color="var(--color-primario-brillante)" />
+                  }
                 </div>
-              );
-            })
+                <div className={estilos.infoLineaTarea}>
+                  <div className={estilos.nombreLineaTarea}>{tarObj?.nombre || "Tarea"}</div>
+                  <div className={estilos.metaLineaTarea}>
+                    {esTecnico ? "Técnico" : "Externa"} · {asignadoNombre}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={estilos.botonQuitarLinea}
+                  onClick={() => manejarQuitarLinea(linea.uiId)}
+                  title="Quitar"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Composer: Agregar línea */}
+        <div className={estilos.composerContenedor}>
+          {/* Selector de tarea */}
+          <div style={{ position: 'relative' }}>
+            <div
+              className={estilos.composerSelect}
+              onClick={() => toggleMenu("composerTarea")}
+            >
+              <ListChecks size={14} color="var(--color-texto-atenuado)" />
+              <span className={composerTareaId ? estilos.composerTextoSeleccionado : estilos.composerTextoPlaceholder}>
+                {composerTareaId
+                  ? tareasGenericas.find((t) => String(t.id) === composerTareaId)?.nombre
+                  : "Seleccionar tarea..."}
+              </span>
+              <ChevronDown size={13} color="var(--color-texto-atenuado)" />
+            </div>
+            {menuAbierto === "composerTarea" && (
+              <div className={estilosModal.listaOpcionesPersonalizada} style={{ width: '100%' }}>
+                {tareasGenericas.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`${estilosModal.opcionPersonalizada} ${composerTareaId === String(t.id) ? estilosModal.opcionPersonalizadaSeleccionada : ""}`}
+                    onClick={() => {
+                      setComposerTareaId(String(t.id));
+                      setMenuAbierto(null);
+                    }}
+                  >
+                    {t.nombre}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Fila: Tabs asignación + selector asignado + botón + */}
+          <div className={estilos.composerFilaInferior}>
+            {/* Toggle Técnico / Externa */}
+            <div className={estilos.toggleTipoAsignacion}>
+              {(["tecnico", "empresa"] as const).map((tipo) => (
+                <div
+                  key={tipo}
+                  className={`${estilos.toggleOpcion} ${composerTipoAsignacion === tipo ? estilos.toggleOpcionActiva : ""}`}
+                  onClick={() => {
+                    setComposerTipoAsignacion(tipo);
+                    setComposerAsignadoId("");
+                    setComposerBusquedaAsignado("");
+                  }}
+                >
+                  {tipo === "tecnico" ? <Wrench size={12} /> : <Building size={12} />}
+                  {tipo === "tecnico" ? "Técnico" : "Externa"}
+                </div>
+              ))}
+            </div>
+
+            {/* Selector de asignado con búsqueda */}
+            <div className={estilos.composerSelectAsignado} style={{ position: 'relative' }}>
+              <div
+                className={estilos.composerSelect}
+                onClick={() => toggleMenu("composerAsignado")}
+              >
+                <User size={14} color="var(--color-texto-atenuado)" />
+                <input
+                  type="text"
+                  className={estilos.inputComboBox}
+                  style={{ fontSize: '12.5px' }}
+                  placeholder={`Seleccionar ${composerTipoAsignacion === "tecnico" ? "técnico" : "empresa"}...`}
+                  value={
+                    menuAbierto === "composerAsignado"
+                      ? composerBusquedaAsignado
+                      : (composerTipoAsignacion === "tecnico"
+                          ? (composerAsignadoId ? tecnicos.find((t) => String(t.legajo) === composerAsignadoId)?.nombre : "")
+                          : (composerAsignadoId ? empresasExternas.find((e) => String(e.cuit) === composerAsignadoId)?.nombre : "")
+                        ) || composerBusquedaAsignado
+                  }
+                  onChange={(e) => {
+                    setComposerBusquedaAsignado(e.target.value);
+                    setComposerAsignadoId("");
+                    if (menuAbierto !== "composerAsignado") setMenuAbierto("composerAsignado");
+                  }}
+                  onFocus={() => {
+                    setMenuAbierto("composerAsignado");
+                    setComposerBusquedaAsignado("");
+                  }}
+                />
+                <ChevronDown size={13} color="var(--color-texto-atenuado)" />
+              </div>
+              {menuAbierto === "composerAsignado" && (
+                <div className={estilosModal.listaOpcionesPersonalizada} style={{ width: '100%' }}>
+                  {composerTipoAsignacion === "tecnico" ? (
+                    tecnicos.filter((t) => t.nombre.toLowerCase().includes(composerBusquedaAsignado.toLowerCase())).length === 0 ? (
+                      <div className={estilosModal.opcionVacia}>No hay técnicos</div>
+                    ) : (
+                      tecnicos.filter((t) => t.nombre.toLowerCase().includes(composerBusquedaAsignado.toLowerCase())).map((t) => (
+                        <button
+                          key={t.legajo}
+                          type="button"
+                          className={`${estilosModal.opcionPersonalizada} ${composerAsignadoId === String(t.legajo) ? estilosModal.opcionPersonalizadaSeleccionada : ""}`}
+                          onClick={() => {
+                            setComposerAsignadoId(String(t.legajo));
+                            setComposerBusquedaAsignado("");
+                            setMenuAbierto(null);
+                          }}
+                        >
+                          {t.nombre}
+                        </button>
+                      ))
+                    )
+                  ) : (
+                    empresasExternas.filter((e) => e.nombre.toLowerCase().includes(composerBusquedaAsignado.toLowerCase())).length === 0 ? (
+                      <div className={estilosModal.opcionVacia}>No hay empresas</div>
+                    ) : (
+                      empresasExternas.filter((e) => e.nombre.toLowerCase().includes(composerBusquedaAsignado.toLowerCase())).map((e) => (
+                        <button
+                          key={e.cuit}
+                          type="button"
+                          className={`${estilosModal.opcionPersonalizada} ${composerAsignadoId === String(e.cuit) ? estilosModal.opcionPersonalizadaSeleccionada : ""}`}
+                          onClick={() => {
+                            setComposerAsignadoId(String(e.cuit));
+                            setComposerBusquedaAsignado("");
+                            setMenuAbierto(null);
+                          }}
+                        >
+                          {e.nombre}
+                        </button>
+                      ))
+                    )
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Botón + agregar */}
+            <button
+              type="button"
+              className={estilos.botonAgregarLinea}
+              onClick={manejarAgregarLinea}
+              title="Agregar línea"
+              disabled={estaGuardando}
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+
+          {errorComposer && (
+            <span className={estilosModal.errorText} style={{ fontSize: '11px' }}>{errorComposer}</span>
           )}
         </div>
       </div>

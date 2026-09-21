@@ -44,12 +44,14 @@ export interface OR {
   plmn_id: string;
   eqp_id: string;
   eqp_nombre: string;
+  eqp_tipo_nombre: string;
   descripcion: string;
   estado: EstadoOR;
   prioridad: PrioridadOR;
   fecha_alta: string;
   fecha_fin: string | null;
   activo: boolean;
+  Linea_Tarea?: { LINTAR_estado: EstadoLineaTarea; LINTAR_activo: boolean }[];
 }
 
 export interface LineaTarea {
@@ -74,17 +76,15 @@ export interface FormularioOR {
   prioridad: PrioridadOR;
   tareas: {
     tar_id: string;
-    tec_leg: string;
-    fecha_ini_estimada: string;
-    fecha_fin_estimada: string;
+    tec_leg?: string;
+    empex_cuit?: string;
     estado?: EstadoLineaTarea;
   }[];
 }
 
 export interface FormularioLineaTarea {
   tar_id: string;
-  tec_leg: string;
-  fecha_ini_estimada: string;
-  fecha_fin_estimada: string;
+  tec_leg?: string;
+  empex_cuit?: string;
   estado?: EstadoLineaTarea;
 }

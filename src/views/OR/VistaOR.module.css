@@ -126,3 +126,48 @@
     padding: var(--espacio-md, 12px) var(--espacio-sm, 8px);
   }
 }
+
+.listaTarjetas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.estadoCarga,
+.estadoError,
+.estadoVacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-4xl);
+  text-align: center;
+  color: var(--color-texto-secundario);
+  background: var(--color-fondo-superficie);
+  border: 1px dashed var(--color-borde-principal);
+  border-radius: var(--radio-lg);
+  margin-top: var(--espacio-xl);
+}
+
+.iconoVacio {
+  margin-bottom: var(--espacio-md);
+  color: var(--color-borde-activo);
+  opacity: 0.5;
+}
+
+.botonReintentar {
+  margin-top: var(--espacio-md);
+  padding: var(--espacio-xs) var(--espacio-md);
+  background: var(--color-fondo-principal);
+  border: 1px solid var(--color-borde-principal);
+  color: var(--color-texto-principal);
+  border-radius: var(--radio-sm);
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonReintentar:hover {
+  background: var(--color-borde-sutil);
+  border-color: var(--color-primario);
+}
