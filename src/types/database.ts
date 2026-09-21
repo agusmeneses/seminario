@@ -142,3 +142,13 @@ export interface FallaTabla {
   FA_descripcion: string;
   FA_activo: boolean;
 }
+
+// Definición del modelo de datos de la tabla public."Tarea_Generica"
+export interface TareaGenericaTabla {
+  TAR_ID: number;
+  ESP_ID: number;
+  TAR_nombre: string;
+  TAR_descripcion: string;
+  TAR_activo: boolean;
+}
+

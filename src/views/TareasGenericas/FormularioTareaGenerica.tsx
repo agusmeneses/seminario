@@ -1,0 +1,285 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Tag, FileText, Briefcase, ChevronDown } from 'lucide-react';
+import { FormularioNuevaTareaGenerica, TareaGenerica, OpcionEspecialidad } from '../../types/tarea';
+import { ModalFormulario } from '../../components/ModalFormulario';
+import estilos from '../../components/ModalFormulario.module.css';
+
+interface PropiedadesFormularioTareaGenerica {
+  estaAbierto: boolean;
+  estaGuardando?: boolean;
+  alCerrar: () => void;
+  alGuardar: (datosTarea: FormularioNuevaTareaGenerica) => Promise<void> | void;
+  datosIniciales?: Partial<FormularioNuevaTareaGenerica>;
+  tareasExistentes: TareaGenerica[];
+  tareaIdActual?: number;
+  listaEspecialidades: OpcionEspecialidad[];
+}
+
+const estadoInicialFormulario: FormularioNuevaTareaGenerica = {
+  nombre: '',
+  especialidadId: '',
+  descripcion: '',
+};
+
+export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGenerica> = ({
+  estaAbierto,
+  estaGuardando = false,
+  alCerrar,
+  alGuardar,
+  datosIniciales,
+  tareasExistentes,
+  tareaIdActual,
+  listaEspecialidades,
+}) => {
+  const [datosFormulario, setDatosFormulario] = useState<FormularioNuevaTareaGenerica>(estadoInicialFormulario);
+  const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
+  const [menuEspecialidadAbierto, setMenuEspecialidadAbierto] = useState<boolean>(false);
+  const refSelectEspecialidad = useRef<HTMLDivElement>(null);
+
+  const esEdicion = tareaIdActual !== undefined || (!!datosIniciales && Object.keys(datosIniciales).length > 0);
+
+  useEffect(() => {
+    if (estaAbierto) {
+      if (datosIniciales) {
+        setDatosFormulario({
+          nombre: datosIniciales.nombre || '',
+          especialidadId: datosIniciales.especialidadId !== undefined ? String(datosIniciales.especialidadId) : '',
+          descripcion: datosIniciales.descripcion || '',
+        });
+      } else {
+        setDatosFormulario(estadoInicialFormulario);
+      }
+      setErroresValidacion({});
+      setMenuEspecialidadAbierto(false);
+    }
+  }, [estaAbierto, datosIniciales, tareaIdActual]);
+
+  // Manejo de cierre al hacer clic fuera del menú de especialidades
+  useEffect(() => {
+    const manejarClicFuera = (evento: MouseEvent) => {
+      if (
+        refSelectEspecialidad.current &&
+        !refSelectEspecialidad.current.contains(evento.target as Node)
+      ) {
+        setMenuEspecialidadAbierto(false);
+      }
+    };
+
+    document.addEventListener('mousedown', manejarClicFuera);
+    return () => {
+      document.removeEventListener('mousedown', manejarClicFuera);
+    };
+  }, []);
+
+  const manejarCambio = (
+    evento: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const { name: nombreCampo, value: valorCampo } = evento.target;
+    setDatosFormulario((prev) => ({
+      ...prev,
+      [nombreCampo]: valorCampo,
+    }));
+
+    if (erroresValidacion[nombreCampo]) {
+      setErroresValidacion((prev) => {
+        const nuevos = { ...prev };
+        delete nuevos[nombreCampo];
+        return nuevos;
+      });
+    }
+  };
+
+  const seleccionarEspecialidad = (idEspecialidad: string | number) => {
+    setDatosFormulario((prev) => ({
+      ...prev,
+      especialidadId: idEspecialidad,
+    }));
+    setMenuEspecialidadAbierto(false);
+
+    if (erroresValidacion.especialidadId) {
+      setErroresValidacion((prev) => {
+        const nuevos = { ...prev };
+        delete nuevos.especialidadId;
+        return nuevos;
+      });
+    }
+  };
+
+  const manejarEnvio = async (eventoSubmit: React.FormEvent<HTMLFormElement>) => {
+    eventoSubmit.preventDefault();
+    const nuevosErrores: Record<string, string> = {};
+
+    // 1. Validación de Nombre
+    const nombreTrim = datosFormulario.nombre.trim();
+    if (!nombreTrim) {
+      nuevosErrores.nombre = 'Campo obligatorio.';
+    } else if (nombreTrim.length > 120) {
+      nuevosErrores.nombre = 'Máx 120 carac.';
+    } else if (
+      tareasExistentes.some(
+        (tarea) =>
+          tarea.id !== tareaIdActual &&
+          tarea.nombre.trim().toLowerCase() === nombreTrim.toLowerCase()
+      )
+    ) {
+      nuevosErrores.nombre = 'Ya existe ese nombre.';
+    }
+
+    // 2. Validación de Especialidad
+    const especialidadIdStr = String(datosFormulario.especialidadId).trim();
+    if (!especialidadIdStr) {
+      nuevosErrores.especialidadId = 'Debe seleccionar una especialidad.';
+    }
+
+    // 3. Validación de Descripción
+    const descripcionTrim = datosFormulario.descripcion.trim();
+    if (!descripcionTrim) {
+      nuevosErrores.descripcion = 'Campo obligatorio.';
+    } else if (descripcionTrim.length > 500) {
+      nuevosErrores.descripcion = 'Máx 500 carac.';
+    }
+
+    if (Object.keys(nuevosErrores).length > 0) {
+      setErroresValidacion(nuevosErrores);
+      return;
+    }
+
+    await alGuardar({
+      nombre: nombreTrim,
+      especialidadId: Number(especialidadIdStr),
+      descripcion: descripcionTrim,
+    });
+  };
+
+  const renderizarErrorCampo = (campo: keyof FormularioNuevaTareaGenerica) => {
+    const error = erroresValidacion[campo];
+    if (!error) return null;
+    return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
+  };
+
+  const especialidadSeleccionada = listaEspecialidades.find(
+    (item) => String(item.id) === String(datosFormulario.especialidadId)
+  );
+
+  return (
+    <ModalFormulario
+      estaAbierto={estaAbierto}
+      alCerrar={alCerrar}
+      titulo={esEdicion ? 'Editar tarea genérica' : 'Nueva tarea genérica'}
+      alEnviar={manejarEnvio}
+      estaGuardando={estaGuardando}
+      textoBotonConfirmar={esEdicion ? 'Guardar cambios' : 'Crear'}
+    >
+      {/* Campo Nombre */}
+      <div className={estilos.field}>
+        <p className={estilos.label}>
+          <span className={estilos.labelText}>Nombre</span>
+          <span className={estilos.required}>*</span>
+        </p>
+        <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`}>
+          <Tag size={14} className={estilos.iconoInput} />
+          <input
+            name="nombre"
+            type="text"
+            maxLength={120}
+            className={estilos.inputElemento}
+            placeholder="Ej. Reemplazo de cables, Limpieza de filtros..."
+            value={datosFormulario.nombre}
+            onChange={manejarCambio}
+            disabled={estaGuardando}
+          />
+        </div>
+        {renderizarErrorCampo('nombre')}
+      </div>
+
+      {/* Selector de Especialidad */}
+      <div className={estilos.field}>
+        <p className={estilos.label}>
+          <span className={estilos.labelText}>Especialidad</span>
+          <span className={estilos.required}>*</span>
+        </p>
+        <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEspecialidad}>
+          <button
+            type="button"
+            className={`${estilos.botonSelectPersonalizado} ${
+              erroresValidacion.especialidadId ? estilos.inputConError : ''
+            }`}
+            onClick={() => setMenuEspecialidadAbierto((prev) => !prev)}
+            disabled={estaGuardando}
+          >
+            <Briefcase size={14} className={estilos.iconoInputPersonalizado} />
+            <span
+              className={`${estilos.textoSelectPersonalizado} ${
+                !especialidadSeleccionada ? estilos.textoPlaceholderClaro : ''
+              }`}
+            >
+              {especialidadSeleccionada
+                ? especialidadSeleccionada.nombre
+                : 'Seleccione una especialidad...'}
+            </span>
+            <ChevronDown
+              size={14}
+              className={`${estilos.dropdownIconPersonalizado} ${
+                menuEspecialidadAbierto ? estilos.dropdownIconRotado : ''
+              }`}
+            />
+          </button>
+
+          {menuEspecialidadAbierto && (
+            <div className={estilos.listaOpcionesPersonalizada}>
+              {listaEspecialidades.length === 0 ? (
+                <div className={estilos.opcionVacia}>No hay especialidades disponibles</div>
+              ) : (
+                listaEspecialidades.map((especialidadItem) => {
+                  const estaSeleccionado =
+                    String(especialidadItem.id) === String(datosFormulario.especialidadId);
+                  return (
+                    <button
+                      key={especialidadItem.id}
+                      type="button"
+                      className={`${estilos.opcionPersonalizada} ${
+                        estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''
+                      }`}
+                      onClick={() => seleccionarEspecialidad(especialidadItem.id)}
+                    >
+                      {especialidadItem.nombre}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+        {renderizarErrorCampo('especialidadId')}
+      </div>
+
+      {/* Campo Descripción */}
+      <div className={estilos.field}>
+        <p className={estilos.label}>
+          <span className={estilos.labelText}>Descripción</span>
+          <span className={estilos.required}>*</span>
+        </p>
+        <div
+          className={`${estilos.textareaContenedor} ${
+            erroresValidacion.descripcion ? estilos.inputConError : ''
+          }`}
+        >
+          <FileText size={14} className={estilos.iconoInputTextarea} />
+          <textarea
+            name="descripcion"
+            rows={4}
+            maxLength={500}
+            className={estilos.textareaElemento}
+            placeholder="Descripción detallada de la tarea genérica..."
+            value={datosFormulario.descripcion}
+            onChange={manejarCambio}
+            disabled={estaGuardando}
+          />
+        </div>
+        {renderizarErrorCampo('descripcion')}
+      </div>
+    </ModalFormulario>
+  );
+};
+
+export default FormularioTareaGenerica;
