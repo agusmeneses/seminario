@@ -35,6 +35,10 @@ export interface PropiedadesDataTable<T> {
   // Acciones por fila (botones visibles)
   alEditar?: (fila: T) => void;
   alEliminar?: (fila: T) => void;
+
+  // Interacción y selección por fila
+  alHacerClicFila?: (fila: T) => void;
+  idFilaSeleccionada?: string | number | null;
 }
 
 export function Tabla<T>({
@@ -52,6 +56,8 @@ export function Tabla<T>({
   ariaLabel = 'Tabla de datos',
   alEditar,
   alEliminar,
+  alHacerClicFila,
+  idFilaSeleccionada,
 }: PropiedadesDataTable<T>) {
   const tieneAcciones = !!(alEditar || alEliminar);
   const totalColumnas = columnas.length + (tieneAcciones ? 1 : 0);
@@ -134,9 +140,19 @@ export function Tabla<T>({
                 filas.length > 0 &&
                 filas.map((fila) => {
                 const idFila = obtenerIdFila(fila);
+                const estaSeleccionada =
+                  idFilaSeleccionada != null &&
+                  String(idFila) === String(idFilaSeleccionada);
+                const esClickeable = !!alHacerClicFila;
 
                 return (
-                  <tr key={idFila} className={estilos.filaDato}>
+                  <tr
+                    key={idFila}
+                    className={`${estilos.filaDato} ${
+                      esClickeable ? estilos.filaClickeable : ''
+                    } ${estaSeleccionada ? estilos.filaSeleccionada : ''}`}
+                    onClick={() => alHacerClicFila && alHacerClicFila(fila)}
+                  >
                     {columnas.map((columna) => {
                       const valor = (fila as Record<string, unknown>)[columna.clave];
                       return (
@@ -161,7 +177,10 @@ export function Tabla<T>({
                               className={estilos.botonEditar}
                               title="Editar"
                               aria-label="Editar registro"
-                              onClick={() => alEditar(fila)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                alEditar(fila);
+                              }}
                             >
                               <Edit2 size={14} />
                             </button>
@@ -172,7 +191,10 @@ export function Tabla<T>({
                               className={estilos.botonEliminar}
                               title="Inhabilitar"
                               aria-label="Inhabilitar registro"
-                              onClick={() => alEliminar(fila)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                alEliminar(fila);
+                              }}
                             >
                               <Trash2 size={14} />
                             </button>

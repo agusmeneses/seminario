@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import estilos from './Modal.module.css';
 
 interface PropiedadesModal {
@@ -17,6 +17,20 @@ export const Modal: React.FC<PropiedadesModal> = ({
   className = '',
   children,
 }) => {
+  useEffect(() => {
+    if (estaAbierto) {
+      document.body.style.overflow = 'hidden';
+      document.body.classList.add('modal-abierto');
+    } else {
+      document.body.style.overflow = '';
+      document.body.classList.remove('modal-abierto');
+    }
+    return () => {
+      document.body.style.overflow = '';
+      document.body.classList.remove('modal-abierto');
+    };
+  }, [estaAbierto]);
+
   if (!estaAbierto) {
     return null;
   }
