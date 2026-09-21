@@ -1,0 +1,64 @@
+.contenedorPrincipal {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 80vh;
+}
+
+.tarjetaBienvenida {
+  background: rgba(8, 27, 29, 0.85);
+  border: 1px solid #124549;
+  border-radius: 8px;
+  padding: 40px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.iconoCubo {
+  color: #4fa89f;
+  margin-bottom: 8px;
+}
+
+.titulo {
+  font-family: 'Chillax', 'Inter', sans-serif;
+  font-size: 22px;
+  font-weight: 500;
+  color: #ffffff;
+  margin: 0;
+}
+
+.descripcion {
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.65);
+  max-width: 520px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.insigniaEstado {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: rgba(37, 108, 102, 0.2);
+  border: 1px solid #256c66;
+  color: #4fa89f;
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-top: 12px;
+}
+
+.puntoParpadeante {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4fa89f;
+  box-shadow: 0 0 8px #4fa89f;
+}

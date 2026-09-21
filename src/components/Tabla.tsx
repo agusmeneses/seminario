@@ -35,6 +35,7 @@ export interface PropiedadesDataTable<T> {
   // Acciones por fila (botones visibles)
   alEditar?: (fila: T) => void;
   alEliminar?: (fila: T) => void;
+  deshabilitarEliminar?: (fila: T) => boolean;
 
   // Interacción y selección por fila
   alHacerClicFila?: (fila: T) => void;
@@ -56,6 +57,7 @@ export function Tabla<T>({
   ariaLabel = 'Tabla de datos',
   alEditar,
   alEliminar,
+  deshabilitarEliminar,
   alHacerClicFila,
   idFilaSeleccionada,
 }: PropiedadesDataTable<T>) {
@@ -195,6 +197,7 @@ export function Tabla<T>({
                                 e.stopPropagation();
                                 alEliminar(fila);
                               }}
+                              disabled={deshabilitarEliminar ? deshabilitarEliminar(fila) : false}
                             >
                               <Trash2 size={14} />
                             </button>

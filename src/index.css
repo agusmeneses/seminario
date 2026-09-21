@@ -75,23 +75,21 @@ html, body {
   font-family: var(--fuente-cuerpo);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  scrollbar-gutter: stable;
 }
 
 /* Estilos de la barra de desplazamiento global */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-fondo-principal);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--color-borde-principal);
   border-radius: var(--radio-md);
-  border: 2px solid var(--color-fondo-principal);
 }
 
 ::-webkit-scrollbar-thumb:hover {

@@ -169,9 +169,15 @@
   color: #65b6b0;
 }
 
-.botonEliminar:hover {
+.botonEliminar:hover:not(:disabled) {
   color: #ef4444;
   background-color: rgba(239, 68, 68, 0.12);
+}
+
+.botonEliminar:disabled {
+  color: #4a5d5e;
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 /* Estado de carga */
