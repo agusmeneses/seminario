@@ -39,6 +39,10 @@ export const VistaTipoEquipo: React.FC = () => {
   const [tipoEquipoAEliminar, setTipoEquipoAEliminar] = useState<TipoEquipo | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
+  // Datos pendientes cuando se intenta renombrar un tipo con equipos asociados
+  const [datosPendientesRenombre, setDatosPendientesRenombre] =
+    useState<FormularioNuevoTipoEquipo | null>(null);
+
   // Estado para controlar qué filas tienen la descripción expandida
   const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<
     Set<number>
@@ -115,7 +119,7 @@ export const VistaTipoEquipo: React.FC = () => {
     );
   }, [listaTiposEquipo, terminoBusqueda]);
 
-  const manejarGuardarTipoEquipo = async (datos: FormularioNuevoTipoEquipo) => {
+  const ejecutarGuardadoTipoEquipo = async (datos: FormularioNuevoTipoEquipo) => {
     setEstaGuardando(true);
     try {
       if (tipoEquipoEditando) {
@@ -143,6 +147,7 @@ export const VistaTipoEquipo: React.FC = () => {
       await cargarTiposEquipoDesdeSupabase();
       setModalAbierto(false);
       setTipoEquipoEditando(null);
+      setDatosPendientesRenombre(null);
       mostrarNotificacion(
         tipoEquipoEditando
           ? "Se editó el elemento con éxito"
@@ -157,6 +162,34 @@ export const VistaTipoEquipo: React.FC = () => {
     } finally {
       setEstaGuardando(false);
     }
+  };
+
+  const manejarGuardarTipoEquipo = async (datos: FormularioNuevoTipoEquipo) => {
+    // Criterio de aceptación: si se cambia el nombre de un tipo con equipos
+    // asociados, mostrar un mensaje de alerta antes de guardar
+    if (tipoEquipoEditando) {
+      const nombreOriginal = tipoEquipoEditando.nombre.trim().toLowerCase();
+      const nombreNuevo = datos.nombre.trim().toLowerCase();
+      const cambioNombre = nombreOriginal !== nombreNuevo;
+      const cantidadAsociada = tipoEquipoEditando.cantidadEquipos || 0;
+
+      if (cambioNombre && cantidadAsociada > 0) {
+        setDatosPendientesRenombre(datos);
+        return;
+      }
+    }
+
+    await ejecutarGuardadoTipoEquipo(datos);
+  };
+
+  const cancelarRenombreTipoEquipo = () => {
+    if (estaGuardando) return;
+    setDatosPendientesRenombre(null);
+  };
+
+  const confirmarRenombreTipoEquipo = async () => {
+    if (!datosPendientesRenombre) return;
+    await ejecutarGuardadoTipoEquipo(datosPendientesRenombre);
   };
 
   const restaurarTipoEquipo = async (tipoEquipoRecuperar: TipoEquipo) => {
@@ -257,12 +290,21 @@ export const VistaTipoEquipo: React.FC = () => {
 
   const abrirModalCrear = () => {
     setTipoEquipoEditando(null);
+    setDatosPendientesRenombre(null);
     setModalAbierto(true);
   };
 
   const abrirModalEditar = (tipoEquipo: TipoEquipo) => {
     setTipoEquipoEditando(tipoEquipo);
+    setDatosPendientesRenombre(null);
     setModalAbierto(true);
+  };
+
+  const cerrarModalFormulario = () => {
+    if (estaGuardando) return;
+    setModalAbierto(false);
+    setTipoEquipoEditando(null);
+    setDatosPendientesRenombre(null);
   };
 
   const columnas: ColumnaTabla<TipoEquipo>[] = useMemo(
@@ -396,12 +438,24 @@ export const VistaTipoEquipo: React.FC = () => {
 
       <FormularioTipoEquipo
         estaAbierto={modalAbierto}
-        alCerrar={() => setModalAbierto(false)}
+        alCerrar={cerrarModalFormulario}
         alGuardar={manejarGuardarTipoEquipo}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
         tiposEquipoExistentes={listaTiposEquipo}
         tipoEquipoIdActual={tipoEquipoEditando?.id}
+      />
+
+      <ModalConfirmacion
+        estaAbierto={datosPendientesRenombre !== null}
+        titulo="Confirmar cambio de nombre"
+        mensaje={`El tipo de equipo "${tipoEquipoEditando?.nombre || ""}" tiene ${tipoEquipoEditando?.cantidadEquipos || 0} equipo(s) asociado(s). Si cambias el nombre se reflejará en esos equipos. ¿Deseas continuar?`}
+        textoConfirmar="Guardar cambios"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarRenombreTipoEquipo}
+        alCancelar={cancelarRenombreTipoEquipo}
+        estaCargando={estaGuardando}
+        variante="advertencia"
       />
 
       <ModalConfirmacion

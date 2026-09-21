@@ -64,24 +64,34 @@ export const VistaEspecialidades: React.FC = () => {
     setMensajeError(null);
 
     try {
-      const respuestaEspecialidades = await supabaseCliente
-        .from("Especialidad")
-        .select("*")
-        .eq("ESP_activo", true)
-        .order("ESP_ID", { ascending: true });
-
+      const [
+        respuestaEspecialidades,
+        respuestaTecnicos,
+        respuestaEmpresasExternas,
+      ] = await Promise.all([
+        supabaseCliente
+          .from("Especialidad")
+          .select("*")
+          .eq("ESP_activo", true)
+          .order("ESP_ID", { ascending: true }),
+        supabaseCliente
+          .from("Especialidades_Tecnicos")
+          .select("ESP_ID")
+          .eq("ESPTEC_activo", true),
+        supabaseCliente
+          .from("Especialidades_EmpresaExterna")
+          .select("ESP_ID")
+          .eq("ESPEMPEX_activo", true),
+      ]);
 
       if (respuestaEspecialidades.error) {
         throw new Error(respuestaEspecialidades.error.message);
       }
-
-      const respuestaTecnicos = await supabaseCliente
-        .from("Especialidades_Tecnicos")
-        .select("ESP_ID")
-        .eq("ESPTEC_activo", true);
-
       if (respuestaTecnicos.error) {
         throw new Error(respuestaTecnicos.error.message);
+      }
+      if (respuestaEmpresasExternas.error) {
+        throw new Error(respuestaEmpresasExternas.error.message);
       }
 
       // Count the number of technicians per specialty
@@ -91,6 +101,13 @@ export const VistaEspecialidades: React.FC = () => {
         recuentoTecnicos[id] = (recuentoTecnicos[id] || 0) + 1;
       });
 
+      // Count the number of external companies per specialty
+      const recuentoEmpresasExternas: Record<string, number> = {};
+      (respuestaEmpresasExternas.data as { ESP_ID: number }[]).forEach((emp) => {
+        const id = String(emp.ESP_ID);
+        recuentoEmpresasExternas[id] = (recuentoEmpresasExternas[id] || 0) + 1;
+      });
+
       const especialidadesMapeadas: Especialidad[] = (
         respuestaEspecialidades.data as EspecialidadTabla[]
       ).map((reg) => ({
@@ -98,6 +115,8 @@ export const VistaEspecialidades: React.FC = () => {
         nombre: reg.ESP_nombre || "Sin nombre",
         descripcion: reg.ESP_descripcion || "Sin descripción",
         cantidadTecnicos: recuentoTecnicos[String(reg.ESP_ID)] || 0,
+        cantidadEmpresasExternas:
+          recuentoEmpresasExternas[String(reg.ESP_ID)] || 0,
       }));
 
       setListaEspecialidades(especialidadesMapeadas);
@@ -211,15 +230,28 @@ export const VistaEspecialidades: React.FC = () => {
     const especialidadCopia = { ...especialidadAEliminar };
     setEstaEliminando(true);
     try {
-      const { count, error: errorVerificacion } = await supabaseCliente
-        .from("Especialidades_Tecnicos")
-        .select("TEC_LEG", { count: "exact", head: true })
-        .eq("ESP_ID", Number(especialidadCopia.id))
-        .eq("ESPTEC_activo", true);
+      const [respTecnicos, respEmpresas] = await Promise.all([
+        supabaseCliente
+          .from("Especialidades_Tecnicos")
+          .select("TEC_LEG", { count: "exact", head: true })
+          .eq("ESP_ID", Number(especialidadCopia.id))
+          .eq("ESPTEC_activo", true),
+        supabaseCliente
+          .from("Especialidades_EmpresaExterna")
+          .select("EMPEX_CUIT", { count: "exact", head: true })
+          .eq("ESP_ID", Number(especialidadCopia.id))
+          .eq("ESPEMPEX_activo", true),
+      ]);
 
-      if (errorVerificacion) throw new Error(errorVerificacion.message);
-      if (count && count > 0) {
-        throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
+      if (respTecnicos.error) throw new Error(respTecnicos.error.message);
+      if (respEmpresas.error) throw new Error(respEmpresas.error.message);
+
+      const totalRelaciones =
+        (respTecnicos.count || 0) + (respEmpresas.count || 0);
+      if (totalRelaciones > 0) {
+        throw new Error(
+          "No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.",
+        );
       }
       const { error } = await supabaseCliente
         .from("Especialidad")
@@ -351,7 +383,7 @@ export const VistaEspecialidades: React.FC = () => {
         clave: "empresaExterna",
         titulo: "Empresa Externa",
         ancho: "130px",
-        renderizar: () => 0,
+        renderizar: (fila) => fila.cantidadEmpresasExternas || 0,
       },
     ],
     [idsDescripcionesExpandidas, alternarExpansionDescripcion]

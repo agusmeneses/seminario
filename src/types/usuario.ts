@@ -24,6 +24,7 @@ export interface Especialidad {
   nombre: string;
   descripcion: string;
   cantidadTecnicos?: number;
+  cantidadEmpresasExternas?: number;
 }
 
 // Estructura para el formulario de creación de usuario
