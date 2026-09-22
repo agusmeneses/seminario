@@ -408,6 +408,7 @@ export const VistaEspecialidades: React.FC = () => {
           <SeccionCabecera titulo="Especialidades" />
 
           <BarraFiltros
+            tooltipAgregar="Agregar nueva especialidad"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por ID o nombre..."

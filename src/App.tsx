@@ -16,7 +16,6 @@ import { VistaEspecialidades } from './views/Especialidades/VistaEspecialidades'
 import { VistaTipoEquipo } from './views/TipoEquipo/VistaTipoEquipo';
 import { VistaEquipos } from './views/Equipos/VistaEquipos';
 import { VistaProveedores } from './views/Proveedores/VistaProveedores';
-import { VistaEdificios } from './views/Edificios/VistaEdificios';
 import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
 import { VistaOR } from './views/OR/VistaOR';
 import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
@@ -91,8 +90,6 @@ const ContenidoPrincipal: React.FC = () => {
       case 'proveedores':
         return <VistaProveedores />;
       case 'edificios':
-        return <VistaEdificios />;
-      case 'ubicaciones':
         return <VistaUbicaciones />;
       case 'empresas_externas':
         return <VistaEmpresasExternas />;

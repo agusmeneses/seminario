@@ -589,6 +589,7 @@ export const VistaUsuarios: React.FC = () => {
           <SeccionCabecera titulo="Usuarios" />
           <TarjetasMetricas metricas={metricasArray} />
           <BarraFiltros
+            tooltipAgregar="Agregar nuevo usuario"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             filtroActivo={filtroRol}

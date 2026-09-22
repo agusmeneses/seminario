@@ -419,6 +419,7 @@ export const VistaEquipos: React.FC = () => {
           <SeccionCabecera titulo="Equipos" />
 
           <BarraFiltros
+            tooltipAgregar="Agregar nuevo equipo"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por ID o nombre..."

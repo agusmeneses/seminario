@@ -333,6 +333,7 @@ export const VistaFallasGenericas: React.FC = () => {
           <SeccionCabecera titulo="Fallas Genéricas" />
 
           <BarraFiltros
+            tooltipAgregar="Agregar nueva falla genérica"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por ID, nombre o descripción..."

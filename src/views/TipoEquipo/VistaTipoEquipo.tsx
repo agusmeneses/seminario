@@ -414,6 +414,7 @@ export const VistaTipoEquipo: React.FC = () => {
           <SeccionCabecera titulo="Tipos de Equipo" />
 
           <BarraFiltros
+            tooltipAgregar="Agregar nuevo tipo de equipo"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por ID o nombre..."

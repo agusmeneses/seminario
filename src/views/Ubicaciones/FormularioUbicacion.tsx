@@ -37,7 +37,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
   const [menuEdificioAbierto, setMenuEdificioAbierto] = useState<boolean>(false);
 
   const refSelectEdificio = useRef<HTMLDivElement>(null);
-  const esEdicion = !!datosIniciales && Object.keys(datosIniciales).length > 0;
+  const esEdicion = !!ubicacionIdActual;
 
   useEffect(() => {
     if (estaAbierto) {

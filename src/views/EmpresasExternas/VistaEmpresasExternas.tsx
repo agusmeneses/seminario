@@ -445,6 +445,7 @@ export const VistaEmpresasExternas: React.FC = () => {
           <SeccionCabecera titulo="Empresas externas" />
 
           <BarraFiltros
+            tooltipAgregar="Agregar nueva empresa externa"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por CUIT, nombre, correo o especialidad..."

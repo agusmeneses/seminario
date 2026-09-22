@@ -367,6 +367,7 @@ export const VistaOR: React.FC = () => {
           <SeccionCabecera titulo="Órdenes de Reparación" />
 
           <BarraFiltros
+            tooltipAgregar="Agregar nueva orden de reparación"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por ID, equipo o descripción..."

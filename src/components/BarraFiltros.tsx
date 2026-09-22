@@ -11,6 +11,7 @@ interface PropiedadesBarraFiltros {
   alCambiarFiltro?: (nuevoFiltro: string) => void;
   placeholderBusqueda?: string;
   alHacerClicAgregar?: () => void;
+  tooltipAgregar?: string;
 }
 
 export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
@@ -21,6 +22,7 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
   alCambiarFiltro,
   placeholderBusqueda = "Buscar",
   alHacerClicAgregar,
+  tooltipAgregar = "Agregar nuevo",
 }) => {
   const contenedorTabsRef = useRef<HTMLDivElement>(null);
   const [estiloIndicador, setEstiloIndicador] = useState({
@@ -72,8 +74,8 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
         {/* Botones de acción */}
         <BotonAccion
           onClick={alHacerClicAgregar}
-          aria-label="Agregar nuevo"
-          title="Agregar nuevo"
+          aria-label={tooltipAgregar}
+          title={tooltipAgregar}
           icono={<Plus size={18} strokeWidth={1.5} />}
         />
       </div>

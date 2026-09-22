@@ -4,7 +4,6 @@ import {
   Briefcase,
   Layers,
   Truck,
-  MapPin,
   Monitor,
   Building2,
   Building,
@@ -27,7 +26,6 @@ export type TipoSeccionBarraLateral =
   | 'ordenes_reparacion'
   | 'proveedores'
   | 'edificios'
-  | 'ubicaciones'
   | 'empresas_externas'
   | 'fallas_genericas'
   | 'tareas_genericas';
@@ -89,13 +87,8 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
     },
     {
       id: 'edificios',
-      etiqueta: 'Edificios',
-      Icono: Building2,
-    },
-    {
-      id: 'ubicaciones',
       etiqueta: 'Ubicaciones',
-      Icono: MapPin,
+      Icono: Building2,
     },
     {
       id: 'empresas_externas',

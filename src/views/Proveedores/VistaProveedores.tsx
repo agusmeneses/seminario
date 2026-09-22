@@ -283,6 +283,7 @@ export const VistaProveedores: React.FC = () => {
           <SeccionCabecera titulo="Proveedores" />
 
           <BarraFiltros
+            tooltipAgregar="Agregar nuevo proveedor"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por CUIT, empresa o correo..."

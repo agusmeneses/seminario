@@ -418,6 +418,7 @@ export const VistaTareasGenericas: React.FC = () => {
           <SeccionCabecera titulo="Tareas Genéricas" />
 
           <BarraFiltros
+            tooltipAgregar="Agregar nueva tarea genérica"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por ID, nombre o descripción..."
