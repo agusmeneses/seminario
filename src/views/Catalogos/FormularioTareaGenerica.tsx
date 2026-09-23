@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Tag, FileText, Briefcase, ChevronDown } from 'lucide-react';
 import { FormularioNuevaTareaGenerica, TareaGenerica, OpcionEspecialidad } from '../../types/tarea';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
+import { Layers } from 'lucide-react';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioTareaGenerica {
@@ -236,6 +238,7 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
               ) : (
                 listaEspecialidades.filter(e => e.nombre.toLowerCase().includes(busquedaEspecialidad.toLowerCase())).map((especialidadItem) => {
                   const estaSeleccionado = String(especialidadItem.id) === String(datosFormulario.especialidadId);
+                  const Icono = especialidadItem.icono && MAPA_ICONOS_ESPECIALIDADES[especialidadItem.icono] ? MAPA_ICONOS_ESPECIALIDADES[especialidadItem.icono] : Layers;
                   return (
                     <button
                       key={especialidadItem.id}
@@ -245,7 +248,10 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
                       }`}
                       onClick={() => seleccionarEspecialidad(especialidadItem.id, especialidadItem.nombre)}
                     >
-                      {especialidadItem.nombre}
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <Icono size={14} />
+                        {especialidadItem.nombre}
+                      </div>
                     </button>
                   );
                 })

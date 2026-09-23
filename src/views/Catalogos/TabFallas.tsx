@@ -1,27 +1,57 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, AlertTriangle } from "lucide-react";
-import { SeccionCabecera } from "../../components/SeccionCabecera";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { RotateCcw, AlertTriangle, Pencil, Trash2 } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioFallaGenerica } from "./FormularioFallaGenerica";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
+import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { FallaTabla } from "../../types/database";
 import { Falla, FormularioNuevaFalla } from "../../types/falla";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./VistaFallasGenericas.module.css";
-
-// Límite de caracteres a partir del cual una descripción se considera extensa y muestra el botón ver más
-const LIMITE_CARACTERES_DESCRIPCION = 45;
+import estilos from "./ListaCatalogos.module.css";
 
 const formatearNombreFalla = (falla: Falla): string => {
   const nombre = falla.nombre.trim();
   return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
-export const VistaFallasGenericas: React.FC = () => {
+const FilaFalla = ({ 
+  falla, 
+  alEditar, 
+  alEliminar 
+}: { 
+  falla: Falla, 
+  alEditar: (f: Falla) => void,
+  alEliminar: (f: Falla) => void 
+}) => {
+  return (
+    <div className={estilos.filaContenedor}>
+      <div className={estilos.iconoContenedor}>
+        <AlertTriangle size={15} />
+      </div>
+      
+      <div className={estilos.datosPrincipales}>
+        <div className={estilos.tituloFila}>
+          <h3 className={estilos.nombreFila}>{falla.nombre}</h3>
+        </div>
+        <div className={estilos.descripcionExpandida}>
+          <span className={estilos.textoDescripcion}>
+            {falla.descripcion || "Sin descripción"}
+          </span>
+        </div>
+      </div>
+
+      <div className={estilos.accionesFila}>
+        <button className={estilos.botonAccion} onClick={() => alEditar(falla)}><Pencil size={13} /></button>
+        <button className={estilos.botonAccion} onClick={() => alEliminar(falla)}><Trash2 size={13} /></button>
+      </div>
+    </div>
+  );
+};
+
+export const TabFallas: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
 
   const [listaFallas, setListaFallas] = useState<Falla[]>([]);
@@ -37,21 +67,6 @@ export const VistaFallasGenericas: React.FC = () => {
   const [fallaAEliminar, setFallaAEliminar] = useState<Falla | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
-  // Estado para controlar qué filas tienen la descripción expandida
-  const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<Set<number>>(new Set());
-
-  const alternarExpansionDescripcion = useCallback((id: number) => {
-    setIdsDescripcionesExpandidas((prev) => {
-      const nuevo = new Set(prev);
-      if (nuevo.has(id)) {
-        nuevo.delete(id);
-      } else {
-        nuevo.add(id);
-      }
-      return nuevo;
-    });
-  }, []);
-
   const cargarFallasDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
     setMensajeError(null);
@@ -61,7 +76,7 @@ export const VistaFallasGenericas: React.FC = () => {
         .from("Falla")
         .select("*")
         .eq("FA_activo", true)
-        .order("FA_ID", { ascending: true });
+        .order("FA_nombre", { ascending: true });
 
       if (respuesta.error) {
         throw new Error(respuesta.error.message);
@@ -91,7 +106,7 @@ export const VistaFallasGenericas: React.FC = () => {
 
   const fallasFiltradas = useMemo(() => {
     return listaFallas.filter((item) =>
-      coincideBusqueda([item.id, item.nombre, item.descripcion], terminoBusqueda)
+      coincideBusqueda([item.nombre, item.descripcion], terminoBusqueda)
     );
   }, [listaFallas, terminoBusqueda]);
 
@@ -99,7 +114,6 @@ export const VistaFallasGenericas: React.FC = () => {
     setEstaGuardando(true);
     try {
       if (fallaEditando) {
-        // En edición, no se permite editar el ID
         const { error } = await supabaseCliente
           .from("Falla")
           .update({
@@ -130,8 +144,7 @@ export const VistaFallasGenericas: React.FC = () => {
         "exito"
       );
     } catch (err: unknown) {
-      const desc =
-        err instanceof Error ? err.message : "Error al guardar la falla genérica.";
+      const desc = err instanceof Error ? err.message : "Error al guardar la falla genérica.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
     } finally {
@@ -160,22 +173,10 @@ export const VistaFallasGenericas: React.FC = () => {
         "exito"
       );
     } catch (errorCapturado: unknown) {
-      const desc =
-        errorCapturado instanceof Error
-          ? errorCapturado.message
-          : "Error al recuperar la falla genérica.";
+      const desc = errorCapturado instanceof Error ? errorCapturado.message : "Error al recuperar la falla genérica.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
     }
-  };
-
-  const abrirModalEliminar = (falla: Falla) => {
-    setFallaAEliminar(falla);
-  };
-
-  const cerrarModalEliminar = () => {
-    if (estaEliminando) return;
-    setFallaAEliminar(null);
   };
 
   const confirmarEliminarFalla = async () => {
@@ -184,7 +185,6 @@ export const VistaFallasGenericas: React.FC = () => {
     const fallaCopia = { ...fallaAEliminar };
     setEstaEliminando(true);
     try {
-      // Verificar si la falla genérica está vinculada a órdenes de reparación
       const { count, error: errorVerificacion } = await supabaseCliente
         .from("FallaOR")
         .select("FA_ID", { count: "exact", head: true })
@@ -243,142 +243,74 @@ export const VistaFallasGenericas: React.FC = () => {
     setModalAbierto(true);
   };
 
-  const columnas: ColumnaTabla<Falla>[] = useMemo(
-    () => [
-      { clave: "id", titulo: "ID", ancho: "60px" },
-      { clave: "nombre", titulo: "Nombre" },
-      {
-        clave: "descripcion",
-        titulo: "Descripción",
-        claseCelda: estilos.columnaDescripcion,
-        renderizar: (fila) => {
-          const descripcion = fila.descripcion?.trim() || "Sin descripción";
-          if (descripcion === "Sin descripción" || descripcion === "") {
-            return (
-              <span className={estilos.descripcionVacia}>
-                {descripcion || "Sin descripción"}
-              </span>
-            );
-          }
-
-          const requiereTruncado = descripcion.length > LIMITE_CARACTERES_DESCRIPCION;
-          const estaExpandido = idsDescripcionesExpandidas.has(fila.id);
-
-          if (!requiereTruncado) {
-            return (
-              <div className={estilos.contenedorColapsado}>
-                <span className={estilos.textoColapsado} title={descripcion}>
-                  {descripcion}
-                </span>
-              </div>
-            );
-          }
-
-          if (estaExpandido) {
-            return (
-              <div className={estilos.contenedorExpandido}>
-                <span className={estilos.textoExpandido}>{descripcion} </span>
-                <button
-                  type="button"
-                  className={estilos.botonVerMas}
-                  onClick={(evento) => {
-                    evento.stopPropagation();
-                    alternarExpansionDescripcion(fila.id);
-                  }}
-                  aria-expanded={true}
-                  aria-label="Ver menos descripción"
-                >
-                  Ver menos
-                </button>
-              </div>
-            );
-          }
-
-          return (
-            <div className={estilos.contenedorColapsado}>
-              <span className={estilos.textoColapsado} title={descripcion}>
-                {descripcion}
-              </span>
-              <button
-                type="button"
-                className={estilos.botonVerMas}
-                onClick={(evento) => {
-                  evento.stopPropagation();
-                  alternarExpansionDescripcion(fila.id);
-                }}
-                aria-expanded={false}
-                aria-label="Ver más descripción"
-              >
-                Ver más
-              </button>
-            </div>
-          );
-        },
-      },
-    ],
-    [idsDescripcionesExpandidas, alternarExpansionDescripcion]
-  );
-
-  const datosFormularioIniciales: Partial<FormularioNuevaFalla> | undefined = fallaEditando
-    ? {
-        nombre: fallaEditando.nombre,
-        descripcion: fallaEditando.descripcion,
-      }
-    : undefined;
-
   return (
     <>
-      <main className={estilos.areaContenido}>
-        <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera titulo="Fallas Genéricas" />
+      <div className={estilos.vistaTipoEquipo}>
+        <BarraFiltros
+          tooltipAgregar="Agregar falla genérica"
+          terminoBusqueda={terminoBusqueda}
+          alCambiarBusqueda={setTerminoBusqueda}
+          placeholderBusqueda="Buscar por nombre..."
+          alHacerClicAgregar={abrirModalCrear}
+        />
 
-          <BarraFiltros
-            tooltipAgregar="Agregar nueva falla genérica"
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID, nombre o descripción..."
-            alHacerClicAgregar={abrirModalCrear}
-          />
-
-          <Tabla
-            filas={fallasFiltradas}
-            obtenerIdFila={(f) => String(f.id)}
-            columnas={columnas}
-            estaCargando={estaCargando}
-            mensajeError={mensajeError}
-            alReintentar={cargarFallasDesdeSupabase}
-            alEditar={abrirModalEditar}
-            alEliminar={abrirModalEliminar}
-            textoVacio="No se encontraron fallas genéricas"
-            subtextoVacio="Agrega una nueva falla genérica para comenzar."
-            iconoVacio={<AlertTriangle size={32} />}
-          />
+        <div className={estilos.contenedorLista}>
+          {estaCargando ? (
+            <div className={estilos.contenedorCarga}>
+              <CuboAnimado modo="cargando" size={48} />
+              <p className={estilos.textoCarga}>Cargando fallas genéricas...</p>
+            </div>
+          ) : mensajeError ? (
+            <div className={estilos.errorDatos}>
+              {mensajeError}
+              <button onClick={cargarFallasDesdeSupabase} className={estilos.botonReintentar}>
+                <RotateCcw size={16} /> Reintentar
+              </button>
+            </div>
+          ) : fallasFiltradas.length === 0 ? (
+            <div className={estilos.estadoVacio}>
+              Ninguna falla coincide con tu búsqueda.
+            </div>
+          ) : (
+            fallasFiltradas.map((falla) => (
+              <FilaFalla
+                key={falla.id}
+                falla={falla}
+                alEditar={abrirModalEditar}
+                alEliminar={(f) => setFallaAEliminar(f)}
+              />
+            ))
+          )}
         </div>
-      </main>
+      </div>
 
       <FormularioFallaGenerica
         estaAbierto={modalAbierto}
         alCerrar={() => setModalAbierto(false)}
         alGuardar={manejarGuardarFalla}
         estaGuardando={estaGuardando}
-        datosIniciales={datosFormularioIniciales}
+        datosIniciales={
+          fallaEditando
+            ? {
+                nombre: fallaEditando.nombre,
+                descripcion: fallaEditando.descripcion,
+              }
+            : undefined
+        }
         fallasExistentes={listaFallas}
         fallaIdActual={fallaEditando?.id}
       />
 
       <ModalConfirmacion
         estaAbierto={fallaAEliminar !== null}
-        titulo="Inhabilitar falla genérica"
-        mensaje={`¿Estás seguro de que deseas inhabilitar la falla genérica "${fallaAEliminar?.nombre || ""}"?`}
-        textoConfirmar="Inhabilitar"
-        textoCancelar="Cancelar"
+        alCancelar={() => setFallaAEliminar(null)}
         alConfirmar={confirmarEliminarFalla}
-        alCancelar={cerrarModalEliminar}
-        estaCargando={estaEliminando}
+        titulo="Confirmar Inhabilitación"
+        mensaje={`¿Estás seguro de que deseas inhabilitar la falla genérica "${fallaAEliminar?.nombre}"? Esta acción se puede deshacer de forma inmediata o contactando al área de bases de datos.`}
+        textoConfirmar="Inhabilitar"
         variante="peligro"
+        estaCargando={estaEliminando}
       />
     </>
   );
 };
-
-export default VistaFallasGenericas;

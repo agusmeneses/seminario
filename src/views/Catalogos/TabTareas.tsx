@@ -1,24 +1,21 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { ClipboardList, RotateCcw } from "lucide-react";
-import { SeccionCabecera } from "../../components/SeccionCabecera";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { ClipboardList, RotateCcw, Pencil, Trash2, Layers } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTareaGenerica } from "./FormularioTareaGenerica";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
+import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { TareaGenericaTabla } from "../../types/database";
 import { TareaGenerica, FormularioNuevaTareaGenerica, OpcionEspecialidad } from "../../types/tarea";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./VistaTareasGenericas.module.css";
-
-// Límite de caracteres a partir del cual una descripción se considera extensa y muestra el botón ver más
-const LIMITE_CARACTERES_DESCRIPCION = 45;
+import { MAPA_ICONOS_ESPECIALIDADES } from "../../utils/iconosEspecialidades";
+import estilos from "./ListaCatalogos.module.css";
 
 interface RegistroTareaConEspecialidad extends TareaGenericaTabla {
   Especialidad:
-    | { ESP_ID: number; ESP_nombre: string }
-    | { ESP_ID: number; ESP_nombre: string }[]
+    | { ESP_ID: number; ESP_nombre: string; ESP_icono?: string | null }
+    | { ESP_ID: number; ESP_nombre: string; ESP_icono?: string | null }[]
     | null;
 }
 
@@ -27,7 +24,53 @@ const formatearNombreTarea = (tarea: TareaGenerica): string => {
   return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
-export const VistaTareasGenericas: React.FC = () => {
+const FilaTarea = ({ 
+  tarea,
+  listaEspecialidades,
+  alEditar, 
+  alEliminar 
+}: { 
+  tarea: TareaGenerica,
+  listaEspecialidades: OpcionEspecialidad[],
+  alEditar: (t: TareaGenerica) => void,
+  alEliminar: (t: TareaGenerica) => void 
+}) => {
+  const especialidad = listaEspecialidades.find(e => e.id === tarea.especialidadId);
+  const IconoEsp = especialidad?.icono && MAPA_ICONOS_ESPECIALIDADES[especialidad.icono] ? MAPA_ICONOS_ESPECIALIDADES[especialidad.icono] : Layers;
+
+  return (
+    <div className={estilos.filaContenedor}>
+      <div className={estilos.iconoContenedor}>
+        <ClipboardList size={15} />
+      </div>
+      
+      <div className={estilos.datosPrincipales}>
+        <div className={estilos.tituloFila}>
+          <h3 className={estilos.nombreFila}>{tarea.nombre}</h3>
+        </div>
+        <div className={estilos.descripcionExpandida}>
+          <span className={estilos.textoDescripcion}>
+            {tarea.descripcion || "Sin descripción"}
+          </span>
+        </div>
+      </div>
+
+      {especialidad && (
+        <div className={estilos.badgeEquipos}>
+          <IconoEsp size={12} />
+          {tarea.especialidadNombre}
+        </div>
+      )}
+
+      <div className={estilos.accionesFila}>
+        <button className={estilos.botonAccion} onClick={() => alEditar(tarea)}><Pencil size={13} /></button>
+        <button className={estilos.botonAccion} onClick={() => alEliminar(tarea)}><Trash2 size={13} /></button>
+      </div>
+    </div>
+  );
+};
+
+export const TabTareas: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
 
   const [listaTareas, setListaTareas] = useState<TareaGenerica[]>([]);
@@ -40,27 +83,9 @@ export const VistaTareasGenericas: React.FC = () => {
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
 
-  // Estados para modificación (HU-31)
   const [tareaEditando, setTareaEditando] = useState<TareaGenerica | null>(null);
-
-  // Estados para inhabilitación y baja lógica (HU-30)
   const [tareaAEliminar, setTareaAEliminar] = useState<TareaGenerica | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
-
-  // Estado para controlar qué filas tienen la descripción expandida
-  const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<Set<number>>(new Set());
-
-  const alternarExpansionDescripcion = useCallback((id: number) => {
-    setIdsDescripcionesExpandidas((prev) => {
-      const nuevo = new Set(prev);
-      if (nuevo.has(id)) {
-        nuevo.delete(id);
-      } else {
-        nuevo.add(id);
-      }
-      return nuevo;
-    });
-  }, []);
 
   const cargarTareasDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -78,14 +103,15 @@ export const VistaTareasGenericas: React.FC = () => {
             TAR_activo,
             Especialidad (
               ESP_ID,
-              ESP_nombre
+              ESP_nombre,
+              ESP_icono
             )
           `)
           .eq("TAR_activo", true)
-          .order("TAR_ID", { ascending: true }),
+          .order("TAR_nombre", { ascending: true }),
         supabaseCliente
           .from("Especialidad")
-          .select("ESP_ID, ESP_nombre")
+          .select("ESP_ID, ESP_nombre, ESP_icono")
           .eq("ESP_activo", true)
           .order("ESP_nombre", { ascending: true }),
       ]);
@@ -97,6 +123,15 @@ export const VistaTareasGenericas: React.FC = () => {
       if (respuestaEspecialidades.error) {
         throw new Error(respuestaEspecialidades.error.message);
       }
+
+      const especialidadesMapeadas = (
+        (respuestaEspecialidades.data as Array<{ ESP_ID: number; ESP_nombre: string; ESP_icono?: string | null }>) || []
+      ).map((item) => ({
+        id: item.ESP_ID,
+        nombre: item.ESP_nombre,
+        icono: item.ESP_icono || undefined,
+      }));
+      setListaEspecialidades(especialidadesMapeadas as any);
 
       const datosCrudos = (respuestaTareas.data as unknown as RegistroTareaConEspecialidad[]) || [];
 
@@ -115,15 +150,7 @@ export const VistaTareasGenericas: React.FC = () => {
         };
       });
 
-      const especialidadesMapeadas: OpcionEspecialidad[] = (
-        (respuestaEspecialidades.data as Array<{ ESP_ID: number; ESP_nombre: string }>) || []
-      ).map((item) => ({
-        id: item.ESP_ID,
-        nombre: item.ESP_nombre,
-      }));
-
       setListaTareas(registrosMapeados);
-      setListaEspecialidades(especialidadesMapeadas);
     } catch (errorCapturado: unknown) {
       const desc =
         errorCapturado instanceof Error
@@ -143,7 +170,7 @@ export const VistaTareasGenericas: React.FC = () => {
   const tareasFiltradas = useMemo(() => {
     return listaTareas.filter((item) =>
       coincideBusqueda(
-        [item.id, item.nombre, item.especialidadNombre, item.descripcion],
+        [item.nombre, item.especialidadNombre, item.descripcion],
         terminoBusqueda
       )
     );
@@ -159,20 +186,10 @@ export const VistaTareasGenericas: React.FC = () => {
     setModalAbierto(true);
   };
 
-  const abrirModalEliminar = (tarea: TareaGenerica) => {
-    setTareaAEliminar(tarea);
-  };
-
-  const cerrarModalEliminar = () => {
-    if (estaEliminando) return;
-    setTareaAEliminar(null);
-  };
-
   const manejarGuardarTarea = async (datos: FormularioNuevaTareaGenerica) => {
     setEstaGuardando(true);
     try {
       if (tareaEditando) {
-        // En edición (HU-31), el ID no se modifica
         const { error } = await supabaseCliente
           .from("Tarea_Generica")
           .update({
@@ -182,16 +199,9 @@ export const VistaTareasGenericas: React.FC = () => {
           })
           .eq("TAR_ID", Number(tareaEditando.id));
 
-        if (error) {
-          throw new Error(error.message);
-        }
+        if (error) throw new Error(error.message);
 
-        await cargarTareasDesdeSupabase();
-        setModalAbierto(false);
-        setTareaEditando(null);
-        mostrarNotificacion("Se editó el elemento con éxito", "exito");
       } else {
-        // Creación (HU-27)
         const { error } = await supabaseCliente.from("Tarea_Generica").insert([
           {
             TAR_nombre: datos.nombre.trim(),
@@ -201,14 +211,13 @@ export const VistaTareasGenericas: React.FC = () => {
           },
         ]);
 
-        if (error) {
-          throw new Error(error.message);
-        }
-
-        await cargarTareasDesdeSupabase();
-        setModalAbierto(false);
-        mostrarNotificacion("Se agregó el elemento con éxito", "exito");
+        if (error) throw new Error(error.message);
       }
+
+      await cargarTareasDesdeSupabase();
+      setModalAbierto(false);
+      setTareaEditando(null);
+      mostrarNotificacion(tareaEditando ? "Se editó el elemento con éxito" : "Se agregó el elemento con éxito", "exito");
     } catch (err: unknown) {
       const desc = err instanceof Error ? err.message : "Error al guardar la tarea genérica.";
       console.error(desc);
@@ -218,7 +227,6 @@ export const VistaTareasGenericas: React.FC = () => {
     }
   };
 
-  // Restaurar tarea inhabilitada (HU-30: Escenario 2 - Deshacer)
   const restaurarTarea = async (tareaRecuperar: TareaGenerica) => {
     try {
       const { error } = await supabaseCliente
@@ -229,34 +237,24 @@ export const VistaTareasGenericas: React.FC = () => {
       if (error) throw new Error(error.message);
 
       setListaTareas((previos) => {
-        if (previos.some((t) => t.id === tareaRecuperar.id)) {
-          return previos;
-        }
+        if (previos.some((t) => t.id === tareaRecuperar.id)) return previos;
         return [...previos, tareaRecuperar].sort((a, b) => a.id - b.id);
       });
 
-      mostrarNotificacion(
-        `Se recuperó "${formatearNombreTarea(tareaRecuperar)}" con éxito`,
-        "exito"
-      );
+      mostrarNotificacion(`Se recuperó "${formatearNombreTarea(tareaRecuperar)}" con éxito`, "exito");
     } catch (errorCapturado: unknown) {
-      const desc =
-        errorCapturado instanceof Error
-          ? errorCapturado.message
-          : "Error al recuperar la tarea genérica.";
+      const desc = errorCapturado instanceof Error ? errorCapturado.message : "Error al recuperar la tarea genérica.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
     }
   };
 
-  // Confirmar inhabilitación (HU-30: Escenario 1 y 3 - Bloqueo por relaciones activas)
   const confirmarEliminarTarea = async () => {
     if (!tareaAEliminar) return;
 
     const tareaCopia = { ...tareaAEliminar };
     setEstaEliminando(true);
     try {
-      // Escenario 3: Bloqueo de inhabilitación si cuenta con al menos una tarea asociada en Linea_Tarea
       const { count, error: errorVerificacion } = await supabaseCliente
         .from("Linea_Tarea")
         .select("TAR_ID", { count: "exact", head: true })
@@ -264,7 +262,6 @@ export const VistaTareasGenericas: React.FC = () => {
         .eq("LINTAR_activo", true);
 
       if (errorVerificacion) {
-        // En caso de que no exista el filtro LINTAR_activo, comprobar por TAR_ID general
         const { count: countTotal } = await supabaseCliente
           .from("Linea_Tarea")
           .select("TAR_ID", { count: "exact", head: true })
@@ -283,12 +280,10 @@ export const VistaTareasGenericas: React.FC = () => {
         .eq("TAR_ID", Number(tareaCopia.id))
         .select();
 
-      if (error) {
-        throw new Error(error.message);
-      }
+      if (error) throw new Error(error.message);
 
       if (!data || data.length === 0) {
-        throw new Error("Supabase no permitió la inhabilitación (verifica permisos o restricciones de la tabla).");
+        throw new Error("Supabase no permitió la inhabilitación.");
       }
 
       setListaTareas((previos) => previos.filter((t) => t.id !== tareaCopia.id));
@@ -315,159 +310,77 @@ export const VistaTareasGenericas: React.FC = () => {
     }
   };
 
-  const columnas: ColumnaTabla<TareaGenerica>[] = useMemo(
-    () => [
-      {
-        clave: "id",
-        titulo: "ID",
-        ancho: "60px",
-      },
-      {
-        clave: "nombre",
-        titulo: "Nombre",
-      },
-      {
-        clave: "especialidadNombre",
-        titulo: "Especialidad",
-        claseCelda: estilos.columnaEspecialidad,
-      },
-      {
-        clave: "descripcion",
-        titulo: "Descripción",
-        claseCelda: estilos.columnaDescripcion,
-        renderizar: (fila) => {
-          const descripcion = fila.descripcion?.trim() || "Sin descripción";
-          if (descripcion === "Sin descripción" || descripcion === "") {
-            return (
-              <span className={estilos.descripcionVacia}>
-                {descripcion || "Sin descripción"}
-              </span>
-            );
-          }
-
-          const requiereTruncado = descripcion.length > LIMITE_CARACTERES_DESCRIPCION;
-          const estaExpandido = idsDescripcionesExpandidas.has(fila.id);
-
-          if (!requiereTruncado) {
-            return (
-              <div className={estilos.contenedorColapsado}>
-                <span className={estilos.textoColapsado} title={descripcion}>
-                  {descripcion}
-                </span>
-              </div>
-            );
-          }
-
-          if (estaExpandido) {
-            return (
-              <div className={estilos.contenedorExpandido}>
-                <span className={estilos.textoExpandido}>{descripcion} </span>
-                <button
-                  type="button"
-                  className={estilos.botonVerMas}
-                  onClick={(evento) => {
-                    evento.stopPropagation();
-                    alternarExpansionDescripcion(fila.id);
-                  }}
-                  aria-expanded={true}
-                  aria-label="Ver menos descripción"
-                >
-                  Ver menos
-                </button>
-              </div>
-            );
-          }
-
-          return (
-            <div className={estilos.contenedorColapsado}>
-              <span className={estilos.textoColapsado} title={descripcion}>
-                {descripcion}
-              </span>
-              <button
-                type="button"
-                className={estilos.botonVerMas}
-                onClick={(evento) => {
-                  evento.stopPropagation();
-                  alternarExpansionDescripcion(fila.id);
-                }}
-                aria-expanded={false}
-                aria-label="Ver más descripción"
-              >
-                Ver más
-              </button>
-            </div>
-          );
-        },
-      },
-    ],
-    [idsDescripcionesExpandidas, alternarExpansionDescripcion]
-  );
-
-  const datosFormularioIniciales: Partial<FormularioNuevaTareaGenerica> | undefined = tareaEditando
-    ? {
-        nombre: tareaEditando.nombre,
-        especialidadId: tareaEditando.especialidadId,
-        descripcion: tareaEditando.descripcion,
-      }
-    : undefined;
-
   return (
     <>
-      <main className={estilos.areaContenido}>
-        <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera titulo="Tareas Genéricas" />
+      <div className={estilos.vistaTipoEquipo}>
+        <BarraFiltros
+          tooltipAgregar="Agregar nueva tarea genérica"
+          terminoBusqueda={terminoBusqueda}
+          alCambiarBusqueda={setTerminoBusqueda}
+          placeholderBusqueda="Buscar por nombre o especialidad..."
+          alHacerClicAgregar={abrirModalCrear}
+        />
 
-          <BarraFiltros
-            tooltipAgregar="Agregar nueva tarea genérica"
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID, nombre o descripción..."
-            alHacerClicAgregar={abrirModalCrear}
-          />
-
-          <Tabla
-            filas={tareasFiltradas}
-            obtenerIdFila={(t) => String(t.id)}
-            columnas={columnas}
-            estaCargando={estaCargando}
-            mensajeError={mensajeError}
-            alReintentar={cargarTareasDesdeSupabase}
-            alEditar={abrirModalEditar}
-            alEliminar={abrirModalEliminar}
-            textoVacio="No se encontraron tareas genéricas"
-            subtextoVacio="No hay tareas genéricas registradas o que coincidan con la búsqueda."
-            iconoVacio={<ClipboardList size={32} />}
-          />
+        <div className={estilos.contenedorLista}>
+          {estaCargando ? (
+            <div className={estilos.contenedorCarga}>
+              <CuboAnimado modo="cargando" size={48} />
+              <p className={estilos.textoCarga}>Cargando tareas genéricas...</p>
+            </div>
+          ) : mensajeError ? (
+            <div className={estilos.errorDatos}>
+              {mensajeError}
+              <button onClick={cargarTareasDesdeSupabase} className={estilos.botonReintentar}>
+                <RotateCcw size={16} /> Reintentar
+              </button>
+            </div>
+          ) : tareasFiltradas.length === 0 ? (
+            <div className={estilos.estadoVacio}>
+              Ninguna tarea genérica coincide con tu búsqueda.
+            </div>
+          ) : (
+            tareasFiltradas.map((tarea) => (
+              <FilaTarea
+                key={tarea.id}
+                tarea={tarea}
+                listaEspecialidades={listaEspecialidades}
+                alEditar={abrirModalEditar}
+                alEliminar={(t) => setTareaAEliminar(t)}
+              />
+            ))
+          )}
         </div>
-      </main>
+      </div>
 
       <FormularioTareaGenerica
         estaAbierto={modalAbierto}
-        alCerrar={() => {
-          setModalAbierto(false);
-          setTareaEditando(null);
-        }}
+        alCerrar={() => setModalAbierto(false)}
         alGuardar={manejarGuardarTarea}
         estaGuardando={estaGuardando}
-        datosIniciales={datosFormularioIniciales}
+        datosIniciales={
+          tareaEditando
+            ? {
+                nombre: tareaEditando.nombre,
+                especialidadId: String(tareaEditando.especialidadId),
+                descripcion: tareaEditando.descripcion,
+              }
+            : undefined
+        }
+        listaEspecialidades={listaEspecialidades}
         tareasExistentes={listaTareas}
         tareaIdActual={tareaEditando?.id}
-        listaEspecialidades={listaEspecialidades}
       />
 
       <ModalConfirmacion
         estaAbierto={tareaAEliminar !== null}
-        titulo="Inhabilitar tarea genérica"
-        mensaje={`¿Estás seguro de que deseas inhabilitar la tarea genérica "${tareaAEliminar?.nombre || ""}"?`}
-        textoConfirmar="Inhabilitar"
-        textoCancelar="Cancelar"
+        alCancelar={() => setTareaAEliminar(null)}
         alConfirmar={confirmarEliminarTarea}
-        alCancelar={cerrarModalEliminar}
-        estaCargando={estaEliminando}
+        titulo="Confirmar Inhabilitación"
+        mensaje={`¿Estás seguro de que deseas inhabilitar la tarea genérica "${tareaAEliminar?.nombre}"? Esta acción se puede deshacer de forma inmediata o contactando al área de bases de datos.`}
+        textoConfirmar="Inhabilitar"
         variante="peligro"
+        estaCargando={estaEliminando}
       />
     </>
   );
 };
-
-export default VistaTareasGenericas;

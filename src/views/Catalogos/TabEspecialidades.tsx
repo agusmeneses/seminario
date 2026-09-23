@@ -1,33 +1,63 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, Tag } from "lucide-react";
-import { SeccionCabecera } from "../../components/SeccionCabecera";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { RotateCcw, Briefcase, Pencil, Trash2 } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEspecialidad } from "./FormularioEspecialidad";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
+import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { EspecialidadTabla } from "../../types/database";
 import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./VistaEspecialidades.module.css";
-
-// Límite de caracteres a partir del cual una descripción se considera extensa y muestra el botón ver más
-const LIMITE_CARACTERES_DESCRIPCION = 45;
+import { MAPA_ICONOS_ESPECIALIDADES } from "../../utils/iconosEspecialidades";
+import estilos from "./ListaCatalogos.module.css";
 
 const formatearNombreEspecialidad = (especialidad: Especialidad): string => {
   const nombre = especialidad.nombre.trim();
   return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
-export const VistaEspecialidades: React.FC = () => {
+const FilaEspecialidad = ({ 
+  especialidad, 
+  alEditar, 
+  alEliminar 
+}: { 
+  especialidad: Especialidad, 
+  alEditar: (e: Especialidad) => void,
+  alEliminar: (e: Especialidad) => void 
+}) => {
+  const IconoComponente = especialidad.icono && MAPA_ICONOS_ESPECIALIDADES[especialidad.icono] ? MAPA_ICONOS_ESPECIALIDADES[especialidad.icono] : Briefcase;
+
+  return (
+    <div className={estilos.filaContenedor}>
+      <div className={estilos.iconoContenedor}>
+        <IconoComponente size={15} />
+      </div>
+      
+      <div className={estilos.datosPrincipales}>
+        <div className={estilos.tituloFila}>
+          <h3 className={estilos.nombreFila}>{especialidad.nombre}</h3>
+        </div>
+        <div className={estilos.descripcionExpandida}>
+          <span className={estilos.textoDescripcion}>
+            {especialidad.descripcion || "Sin descripción"}
+          </span>
+        </div>
+      </div>
+
+      <div className={estilos.accionesFila}>
+        <button className={estilos.botonAccion} onClick={() => alEditar(especialidad)}><Pencil size={13} /></button>
+        <button className={estilos.botonAccion} onClick={() => alEliminar(especialidad)}><Trash2 size={13} /></button>
+      </div>
+    </div>
+  );
+};
+
+export const TabEspecialidades: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
 
-  const [listaEspecialidades, setListaEspecialidades] = useState<
-    Especialidad[]
-  >([]);
-
+  const [listaEspecialidades, setListaEspecialidades] = useState<Especialidad[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
@@ -36,28 +66,9 @@ export const VistaEspecialidades: React.FC = () => {
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
 
-  const [especialidadEditando, setEspecialidadEditando] =
-    useState<Especialidad | null>(null);
-
+  const [especialidadEditando, setEspecialidadEditando] = useState<Especialidad | null>(null);
   const [especialidadAEliminar, setEspecialidadAEliminar] = useState<Especialidad | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
-
-  // Estado para controlar qué filas tienen la descripción expandida
-  const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<
-    Set<string>
-  >(new Set());
-
-  const alternarExpansionDescripcion = useCallback((id: string) => {
-    setIdsDescripcionesExpandidas((prev) => {
-      const nuevo = new Set(prev);
-      if (nuevo.has(id)) {
-        nuevo.delete(id);
-      } else {
-        nuevo.add(id);
-      }
-      return nuevo;
-    });
-  }, []);
 
   const cargarEspecialidadesDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -73,7 +84,7 @@ export const VistaEspecialidades: React.FC = () => {
           .from("Especialidad")
           .select("*")
           .eq("ESP_activo", true)
-          .order("ESP_ID", { ascending: true }),
+          .order("ESP_nombre", { ascending: true }),
         supabaseCliente
           .from("Especialidades_Tecnicos")
           .select("ESP_ID")
@@ -84,24 +95,16 @@ export const VistaEspecialidades: React.FC = () => {
           .eq("ESPEMPEX_activo", true),
       ]);
 
-      if (respuestaEspecialidades.error) {
-        throw new Error(respuestaEspecialidades.error.message);
-      }
-      if (respuestaTecnicos.error) {
-        throw new Error(respuestaTecnicos.error.message);
-      }
-      if (respuestaEmpresasExternas.error) {
-        throw new Error(respuestaEmpresasExternas.error.message);
-      }
+      if (respuestaEspecialidades.error) throw new Error(respuestaEspecialidades.error.message);
+      if (respuestaTecnicos.error) throw new Error(respuestaTecnicos.error.message);
+      if (respuestaEmpresasExternas.error) throw new Error(respuestaEmpresasExternas.error.message);
 
-      // Count the number of technicians per specialty
       const recuentoTecnicos: Record<string, number> = {};
       (respuestaTecnicos.data as { ESP_ID: number }[]).forEach((tec) => {
         const id = String(tec.ESP_ID);
         recuentoTecnicos[id] = (recuentoTecnicos[id] || 0) + 1;
       });
 
-      // Count the number of external companies per specialty
       const recuentoEmpresasExternas: Record<string, number> = {};
       (respuestaEmpresasExternas.data as { ESP_ID: number }[]).forEach((emp) => {
         const id = String(emp.ESP_ID);
@@ -114,9 +117,9 @@ export const VistaEspecialidades: React.FC = () => {
         id: String(reg.ESP_ID),
         nombre: reg.ESP_nombre || "Sin nombre",
         descripcion: reg.ESP_descripcion || "Sin descripción",
+        icono: reg.ESP_icono || undefined,
         cantidadTecnicos: recuentoTecnicos[String(reg.ESP_ID)] || 0,
-        cantidadEmpresasExternas:
-          recuentoEmpresasExternas[String(reg.ESP_ID)] || 0,
+        cantidadEmpresasExternas: recuentoEmpresasExternas[String(reg.ESP_ID)] || 0,
       }));
 
       setListaEspecialidades(especialidadesMapeadas);
@@ -135,33 +138,30 @@ export const VistaEspecialidades: React.FC = () => {
 
   const especialidadesFiltradas = useMemo(() => {
     return listaEspecialidades.filter((esp) =>
-      coincideBusqueda([esp.id, esp.nombre], terminoBusqueda)
+      coincideBusqueda([esp.nombre, esp.descripcion], terminoBusqueda)
     );
   }, [listaEspecialidades, terminoBusqueda]);
 
-  const manejarGuardarEspecialidad = async (
-    datos: FormularioNuevaEspecialidad,
-  ) => {
+  const manejarGuardarEspecialidad = async (datos: FormularioNuevaEspecialidad) => {
     setEstaGuardando(true);
     try {
       if (especialidadEditando) {
-        // UPDATE
         const { error } = await supabaseCliente
           .from("Especialidad")
           .update({
             ESP_nombre: datos.nombre.trim(),
             ESP_descripcion: datos.descripcion.trim() || null,
+            ESP_icono: datos.icono || null,
           })
           .eq("ESP_ID", Number(especialidadEditando.id));
 
         if (error) throw new Error(error.message);
       } else {
-        // INSERT
         const { error } = await supabaseCliente.from("Especialidad").insert([
           {
             ESP_nombre: datos.nombre.trim(),
             ESP_descripcion: datos.descripcion.trim() || null,
-
+            ESP_icono: datos.icono || null,
           },
         ]);
         if (error) throw new Error(error.message);
@@ -171,14 +171,11 @@ export const VistaEspecialidades: React.FC = () => {
       setModalAbierto(false);
       setEspecialidadEditando(null);
       mostrarNotificacion(
-        especialidadEditando
-          ? "Se editó el elemento con éxito"
-          : "Se agregó el elemento con éxito",
+        especialidadEditando ? "Se editó el elemento con éxito" : "Se agregó el elemento con éxito",
         "exito"
       );
     } catch (err: unknown) {
-      const desc =
-        err instanceof Error ? err.message : "Error al guardar especialidad.";
+      const desc = err instanceof Error ? err.message : "Error al guardar especialidad.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
     } finally {
@@ -207,21 +204,10 @@ export const VistaEspecialidades: React.FC = () => {
         "exito",
       );
     } catch (errorCapturado: unknown) {
-      const desc = errorCapturado instanceof Error
-        ? errorCapturado.message
-        : "Error al recuperar la especialidad.";
+      const desc = errorCapturado instanceof Error ? errorCapturado.message : "Error al recuperar la especialidad.";
       console.error(desc);
       mostrarNotificacion(desc, "error");
     }
-  };
-
-  const abrirModalEliminar = (especialidad: Especialidad) => {
-    setEspecialidadAEliminar(especialidad);
-  };
-
-  const cerrarModalEliminar = () => {
-    if (estaEliminando) return;
-    setEspecialidadAEliminar(null);
   };
 
   const confirmarEliminarEspecialidad = async () => {
@@ -246,13 +232,11 @@ export const VistaEspecialidades: React.FC = () => {
       if (respTecnicos.error) throw new Error(respTecnicos.error.message);
       if (respEmpresas.error) throw new Error(respEmpresas.error.message);
 
-      const totalRelaciones =
-        (respTecnicos.count || 0) + (respEmpresas.count || 0);
+      const totalRelaciones = (respTecnicos.count || 0) + (respEmpresas.count || 0);
       if (totalRelaciones > 0) {
-        throw new Error(
-          "No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.",
-        );
+        throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
       }
+
       const { error } = await supabaseCliente
         .from("Especialidad")
         .update({ ESP_activo: false })
@@ -295,165 +279,75 @@ export const VistaEspecialidades: React.FC = () => {
     setModalAbierto(true);
   };
 
-  const columnas: ColumnaTabla<Especialidad>[] = useMemo(
-    () => [
-      { clave: "id", titulo: "ID", ancho: "60px" },
-      { clave: "nombre", titulo: "Nombre" },
-      {
-        clave: "descripcion",
-        titulo: "Descripción",
-        claseCelda: estilos.columnaDescripcion,
-        renderizar: (fila) => {
-          const descripcion = fila.descripcion?.trim() || "Sin descripción";
-          if (descripcion === "Sin descripción" || descripcion === "") {
-            return (
-              <span className={estilos.descripcionVacia}>
-                {descripcion || "Sin descripción"}
-              </span>
-            );
-          }
-
-          const requiereTruncado =
-            descripcion.length > LIMITE_CARACTERES_DESCRIPCION;
-          const estaExpandido = idsDescripcionesExpandidas.has(fila.id);
-
-          if (!requiereTruncado) {
-            return (
-              <div className={estilos.contenedorColapsado}>
-                <span className={estilos.textoColapsado} title={descripcion}>
-                  {descripcion}
-                </span>
-              </div>
-            );
-          }
-
-          if (estaExpandido) {
-            return (
-              <div className={estilos.contenedorExpandido}>
-                <span className={estilos.textoExpandido}>
-                  {descripcion}{" "}
-                </span>
-                <button
-                  type="button"
-                  className={estilos.botonVerMas}
-                  onClick={(evento) => {
-                    evento.stopPropagation();
-                    alternarExpansionDescripcion(fila.id);
-                  }}
-                  aria-expanded={true}
-                  aria-label="Ver menos descripción"
-                >
-                  Ver menos
-                </button>
-              </div>
-            );
-          }
-
-          return (
-            <div className={estilos.contenedorColapsado}>
-              <span
-                className={estilos.textoColapsado}
-                title={descripcion}
-              >
-                {descripcion}
-              </span>
-              <button
-                type="button"
-                className={estilos.botonVerMas}
-                onClick={(evento) => {
-                  evento.stopPropagation();
-                  alternarExpansionDescripcion(fila.id);
-                }}
-                aria-expanded={false}
-                aria-label="Ver más descripción"
-              >
-                Ver más
-              </button>
-            </div>
-          );
-        },
-      },
-      {
-        clave: "cantidadTecnicos",
-        titulo: "Técnicos",
-        ancho: "80px",
-        renderizar: (fila) => fila.cantidadTecnicos || 0,
-      },
-      {
-        clave: "empresaExterna",
-        titulo: "Empresa Externa",
-        ancho: "130px",
-        renderizar: (fila) => fila.cantidadEmpresasExternas || 0,
-      },
-    ],
-    [idsDescripcionesExpandidas, alternarExpansionDescripcion]
-  );
-
-  const datosFormularioIniciales:
-    | Partial<FormularioNuevaEspecialidad>
-    | undefined = especialidadEditando
-    ? {
-        nombre: especialidadEditando.nombre,
-        descripcion:
-          especialidadEditando.descripcion !== "Sin descripción"
-            ? especialidadEditando.descripcion
-            : "",
-      }
-    : undefined;
-
   return (
     <>
-      <main className={estilos.areaContenido}>
-        <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera titulo="Especialidades" />
+      <div className={estilos.vistaTipoEquipo}>
+        <BarraFiltros
+          tooltipAgregar="Agregar nueva especialidad"
+          terminoBusqueda={terminoBusqueda}
+          alCambiarBusqueda={setTerminoBusqueda}
+          placeholderBusqueda="Buscar por nombre o descripción..."
+          alHacerClicAgregar={abrirModalCrear}
+        />
 
-          <BarraFiltros
-            tooltipAgregar="Agregar nueva especialidad"
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID o nombre..."
-            alHacerClicAgregar={abrirModalCrear}
-          />
-
-          <Tabla
-            filas={especialidadesFiltradas}
-            obtenerIdFila={(e) => e.id}
-            columnas={columnas}
-            estaCargando={estaCargando}
-            mensajeError={mensajeError}
-            alReintentar={cargarEspecialidadesDesdeSupabase}
-            alEditar={abrirModalEditar}
-            alEliminar={abrirModalEliminar}
-            textoVacio="No se encontraron especialidades"
-            subtextoVacio="Agrega una nueva especialidad para comenzar."
-            iconoVacio={<Tag size={32} />}
-          />
+        <div className={estilos.contenedorLista}>
+          {estaCargando ? (
+            <div className={estilos.contenedorCarga}>
+              <CuboAnimado modo="cargando" size={48} />
+              <p className={estilos.textoCarga}>Cargando especialidades...</p>
+            </div>
+          ) : mensajeError ? (
+            <div className={estilos.errorDatos}>
+              {mensajeError}
+              <button onClick={cargarEspecialidadesDesdeSupabase} className={estilos.botonReintentar}>
+                <RotateCcw size={16} /> Reintentar
+              </button>
+            </div>
+          ) : especialidadesFiltradas.length === 0 ? (
+            <div className={estilos.estadoVacio}>
+              Ninguna especialidad coincide con tu búsqueda.
+            </div>
+          ) : (
+            especialidadesFiltradas.map((especialidad) => (
+              <FilaEspecialidad
+                key={especialidad.id}
+                especialidad={especialidad}
+                alEditar={abrirModalEditar}
+                alEliminar={(e) => setEspecialidadAEliminar(e)}
+              />
+            ))
+          )}
         </div>
-      </main>
+      </div>
 
       <FormularioEspecialidad
         estaAbierto={modalAbierto}
         alCerrar={() => setModalAbierto(false)}
         alGuardar={manejarGuardarEspecialidad}
         estaGuardando={estaGuardando}
-        datosIniciales={datosFormularioIniciales}
+        datosIniciales={
+          especialidadEditando
+            ? {
+                nombre: especialidadEditando.nombre,
+                descripcion: especialidadEditando.descripcion,
+                icono: especialidadEditando.icono,
+              }
+            : undefined
+        }
         especialidadesExistentes={listaEspecialidades}
-        especialidadIdActual={especialidadEditando ? especialidadEditando.id : undefined}
+        especialidadIdActual={especialidadEditando?.id}
       />
 
       <ModalConfirmacion
         estaAbierto={especialidadAEliminar !== null}
-        titulo="Inhabilitar especialidad"
-        mensaje={`¿Estás seguro de que deseas inhabilitar la especialidad "${especialidadAEliminar?.nombre || ""}"?`}
-        textoConfirmar="Inhabilitar"
-        textoCancelar="Cancelar"
+        alCancelar={() => setEspecialidadAEliminar(null)}
         alConfirmar={confirmarEliminarEspecialidad}
-        alCancelar={cerrarModalEliminar}
-        estaCargando={estaEliminando}
+        titulo="Confirmar Inhabilitación"
+        mensaje={`¿Estás seguro de que deseas inhabilitar la especialidad "${especialidadAEliminar?.nombre}"?`}
+        textoConfirmar="Inhabilitar"
         variante="peligro"
+        estaCargando={estaEliminando}
       />
     </>
   );
 };
-
-export default VistaEspecialidades;

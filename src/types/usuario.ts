@@ -25,6 +25,7 @@ export interface Especialidad {
   descripcion: string;
   cantidadTecnicos?: number;
   cantidadEmpresasExternas?: number;
+  icono?: string | null;
 }
 
 // Estructura para el formulario de creación de usuario
@@ -41,5 +42,6 @@ export interface FormularioNuevoUsuario {
 export interface FormularioNuevaEspecialidad {
   nombre: string;
   descripcion: string;
+  icono?: string | null;
 }
 

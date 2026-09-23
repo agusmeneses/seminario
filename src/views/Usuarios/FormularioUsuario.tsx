@@ -12,6 +12,8 @@ import { FormularioNuevoUsuario, RolUsuario, Usuario } from "../../types/usuario
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { EspecialidadTabla } from "../../types/database";
 import { ModalFormulario } from "../../components/ModalFormulario";
+import { MAPA_ICONOS_ESPECIALIDADES } from "../../utils/iconosEspecialidades";
+import { Layers } from "lucide-react";
 import estilos from "../../components/ModalFormulario.module.css"; // Reutilizamos los estilos del ModalFormulario para los campos
 import estilosVista from "./VistaUsuarios.module.css";
 
@@ -81,7 +83,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
         try {
           const { data, error } = await supabaseCliente
             .from("Especialidad")
-            .select("ESP_ID, ESP_nombre, ESP_descripcion")
+            .select("ESP_ID, ESP_nombre, ESP_descripcion, ESP_icono")
             .eq("ESP_activo", true)
             .order("ESP_nombre", { ascending: true });
 
@@ -450,7 +452,9 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
             </button>
           {menuEspecialidadAbierto && (
               <div className={estilos.listaOpcionesPersonalizada}>
-                {especialidades.map((esp) => (
+                {especialidades.map((esp) => {
+                  const Icono = esp.ESP_icono && MAPA_ICONOS_ESPECIALIDADES[esp.ESP_icono] ? MAPA_ICONOS_ESPECIALIDADES[esp.ESP_icono] : Layers;
+                  return (
                   <button
                     key={esp.ESP_ID}
                     type="button"
@@ -464,10 +468,12 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
                         readOnly
                         className={estilos.checkboxPersonalizado}
                       />
+                      <Icono size={14} />
                       {esp.ESP_nombre}
                     </div>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

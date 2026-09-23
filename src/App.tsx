@@ -12,14 +12,12 @@ import { CuboAnimado } from './components/CuboAnimado';
 import { VistaLogin } from './views/Login/VistaLogin';
 import { VistaEstablecerContrasena } from './views/EstablecerContrasena/VistaEstablecerContrasena';
 import { VistaUsuarios } from './views/Usuarios/VistaUsuarios';
-import { VistaEspecialidades } from './views/Especialidades/VistaEspecialidades';
 import { VistaInventario } from './views/Inventario/VistaInventario';
 import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
 import { VistaOR } from './views/OR/VistaOR';
 import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
-import { VistaFallasGenericas } from './views/FallasGenericas/VistaFallasGenericas';
 import { VistaUsuarioAutorizado } from './views/UsuarioAutorizado/VistaUsuarioAutorizado';
-import { VistaTareasGenericas } from './views/TareasGenericas/VistaTareasGenericas';
+import { VistaCatalogos } from './views/Catalogos/VistaCatalogos';
 import estilos from './App.module.css';
 
 const ContenidoPrincipal: React.FC = () => {
@@ -77,8 +75,6 @@ const ContenidoPrincipal: React.FC = () => {
     }
 
     switch (seccionActual) {
-      case 'especialidades':
-        return <VistaEspecialidades />;
       case 'equipos':
       case 'equipos_gestion':
       case 'proveedores':
@@ -90,9 +86,9 @@ const ContenidoPrincipal: React.FC = () => {
       case 'empresas_externas':
         return <VistaEmpresasExternas />;
       case 'fallas_genericas':
-        return <VistaFallasGenericas />;
       case 'tareas_genericas':
-        return <VistaTareasGenericas />;
+      case 'especialidades':
+        return <VistaCatalogos seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
       default:
         return <VistaUsuarios />;
     }

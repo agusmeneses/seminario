@@ -12,8 +12,9 @@ import {
   LucideIcon,
   AlertTriangle,
   Wrench,
-  ClipboardList,
+  Library,
   ChevronDown,
+  ClipboardList,
   Boxes,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
@@ -80,12 +81,6 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       Icono: User,
     },
     {
-      tipo: 'simple',
-      id: 'especialidades',
-      etiqueta: 'Especialidades',
-      Icono: Briefcase,
-    },
-    {
       tipo: 'grupo',
       idGrupo: 'inventario',
       etiqueta: 'Inventario',
@@ -115,16 +110,15 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       Icono: Building,
     },
     {
-      tipo: 'simple',
-      id: 'fallas_genericas',
-      etiqueta: 'Fallas genéricas',
-      Icono: AlertTriangle,
-    },
-    {
-      tipo: 'simple',
-      id: 'tareas_genericas',
-      etiqueta: 'Tareas genéricas',
-      Icono: ClipboardList,
+      tipo: 'grupo',
+      idGrupo: 'catalogos',
+      etiqueta: 'Catálogos',
+      Icono: Library,
+      items: [
+        { id: 'fallas_genericas', etiqueta: 'Fallas genéricas', Icono: AlertTriangle },
+        { id: 'tareas_genericas', etiqueta: 'Tareas genéricas', Icono: ClipboardList },
+        { id: 'especialidades', etiqueta: 'Especialidades', Icono: Briefcase },
+      ],
     },
   ];
 

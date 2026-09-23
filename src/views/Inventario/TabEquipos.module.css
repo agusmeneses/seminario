@@ -172,32 +172,32 @@
 .badgeEstado {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.72rem;
-  font-weight: 500;
-  padding: 5px 10px;
-  border-radius: 9999px;
-  letter-spacing: 0.02em;
+  gap: 6px;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: var(--radio-md, 5px);
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 
 .estado0 {
   /* Funcional */
-  background: rgba(79, 168, 159, 0.12);
   color: #4fa89f;
+  background-color: rgba(79, 168, 159, 0.12);
   border: 1px solid rgba(79, 168, 159, 0.3);
 }
 .estado1 {
   /* Mantenimiento */
-  background: rgba(243, 156, 18, 0.1);
-  color: rgba(243, 156, 18, 0.8);
-  border: 1px solid rgba(243, 156, 18, 0.25);
+  color: #f39c12;
+  background-color: rgba(243, 156, 18, 0.12);
+  border: 1px solid rgba(243, 156, 18, 0.3);
 }
 .estado2,
 .estado3 {
   /* Fuera de servicio / Retirado */
-  background: rgba(231, 76, 60, 0.1);
-  color: rgba(231, 76, 60, 0.8);
-  border: 1px solid rgba(231, 76, 60, 0.25);
+  color: #e74c3c;
+  background-color: rgba(231, 76, 60, 0.12);
+  border: 1px solid rgba(231, 76, 60, 0.3);
 }
 
 .accionesFila {

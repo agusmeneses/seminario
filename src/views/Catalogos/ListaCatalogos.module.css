@@ -1,0 +1,294 @@
+.contenedorCarga {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-md, 12px);
+  min-height: 300px;
+}
+
+.textoCarga {
+  color: var(--color-texto-principal, #fff);
+  font-size: 0.95rem;
+  font-weight: 300;
+}
+
+/* Campo de búsqueda superior */
+.envoltorioBusqueda {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 280px;
+  max-width: 100%;
+}
+
+.iconoBusqueda {
+  position: absolute;
+  left: 10px;
+  color: var(--color-texto-placeholder);
+  pointer-events: none;
+}
+
+.inputBusqueda {
+  width: 100%;
+  background-color: var(--color-fondo-superficie);
+  border: 1px solid var(--color-borde-sutil);
+  border-radius: var(--radio-md);
+  padding: 6px 12px 6px 34px;
+  font-size: 0.825rem;
+  color: var(--color-texto-principal);
+  outline: none;
+  transition:
+    border-color var(--transicion-rapida),
+    box-shadow var(--transicion-rapida);
+}
+
+.inputBusqueda::placeholder {
+  color: var(--color-texto-placeholder);
+}
+
+.inputBusqueda:focus {
+  border-color: var(--color-primario-brillante);
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.15);
+}
+
+@media (max-width: 768px) {
+  .envoltorioBusqueda {
+    width: 100%;
+  }
+}
+
+/* Clases para la columna de descripción en la tabla */
+.columnaDescripcion {
+  max-width: 420px;
+  min-width: 220px;
+  vertical-align: middle;
+  text-align: center;
+  overflow: visible;
+}
+
+/* Contenedor colapsado: Centrado y estrictamente en una sola línea sin salto */
+.contenedorColapsado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap !important;
+  overflow: hidden;
+  gap: var(--espacio-xs);
+  text-align: center;
+}
+
+.textoColapsado {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap !important;
+  font-family: var(--fuente-cuerpo);
+  font-size: 12px;
+  font-weight: 300;
+  color: var(--color-texto-principal);
+  line-height: 1.2;
+}
+
+/* Botón con apariencia de texto plano para expandir/colapsar */
+.botonVerMas {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  white-space: nowrap !important;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: #65b6b0;
+  cursor: pointer;
+  display: inline-block;
+  line-height: inherit;
+  text-decoration: none;
+  transition:
+    color var(--transicion-rapida),
+    text-decoration var(--transicion-rapida);
+}
+
+.botonVerMas:hover {
+  color: #65b6b0;
+  text-decoration: underline;
+}
+
+.botonVerMas:focus-visible {
+  outline: 1px dashed var(--color-primario-brillante);
+  outline-offset: 2px;
+}
+
+.botonVerMas:active {
+  opacity: 0.8;
+}
+
+/* Contenedor expandido: Centrado y permite leer todo el texto con salto de línea natural */
+.contenedorExpandido {
+  display: block;
+  width: 100%;
+  white-space: normal !important;
+  line-height: 1.45;
+  word-break: break-word;
+  padding: var(--espacio-xs) 0;
+  text-align: center;
+}
+
+.textoExpandido {
+  font-family: var(--fuente-cuerpo);
+  font-size: 12px;
+  font-weight: 300;
+  color: var(--color-texto-principal);
+  display: inline;
+}
+
+.descripcionVacia {
+  font-family: var(--fuente-cuerpo);
+  color: var(--color-texto-atenuado);
+  font-style: italic;
+  font-size: 12px;
+  font-weight: 300;
+  white-space: nowrap !important;
+  display: block;
+  text-align: center;
+}
+
+.vistaTipoEquipo {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+/* ===== FILAS TIPO EQUIPO ===== */
+.contenedorLista {
+  border: 1px solid var(--color-borde-principal, #124549);
+  border-radius: 8px;
+  background: var(--color-fondo-panel, #081b1d);
+  overflow: hidden;
+}
+
+.filaContenedor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--color-borde-principal, #124549);
+}
+
+.filaContenedor:last-child {
+  border-bottom: none;
+}
+
+
+
+.iconoContenedor {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(37, 108, 102, 0.18);
+  border: 1px solid var(--color-borde-principal, #124549);
+  color: var(--color-secundario-claro, #4fa89f);
+}
+
+.datosPrincipales {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tituloFila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.idFila {
+  font-family: var(--fuente-mono, "JetBrains Mono", monospace);
+  font-size: 10.5px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.24));
+}
+
+.nombreFila {
+  margin: 0;
+  font-family: var(--fuente-cuerpo, "Inter", sans-serif);
+  font-weight: 500;
+  font-size: 14.5px;
+  color: var(--color-texto-principal, #fff);
+  line-height: 1.2;
+}
+
+.descripcionExpandida {
+  max-width: 100%;
+  padding: 0px;
+}
+
+.textoDescripcion {
+  font-size: 12.5px;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
+  line-height: 1.35;
+  display: block;
+}
+
+.badgeEquipos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
+  background-color: rgba(255, 255, 255, 0.04);
+  padding: 4px 8px;
+  border-radius: var(--radio-md, 5px);
+  border: 1px solid var(--color-borde-sutil, #226d70);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.badgeEquipos svg {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.24));
+}
+
+.accionesFila {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.botonAccion {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-borde-principal, #124549);
+  cursor: pointer;
+  background: transparent;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
+  transition: background 0.15s ease;
+}
+.botonAccion:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.estadoVacio {
+  padding: 40px;
+  text-align: center;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
+}
+.botonReintentar:hover {
+  background-color: var(--color-secundario, #226d70);
+  transform: translateY(-1px);
+}
