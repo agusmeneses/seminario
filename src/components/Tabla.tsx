@@ -36,6 +36,9 @@ export interface PropiedadesDataTable<T> {
   alEditar?: (fila: T) => void;
   alEliminar?: (fila: T) => void;
   deshabilitarEliminar?: (fila: T) => boolean;
+  // Textos del botón eliminar (por defecto "Inhabilitar") y motivo al estar deshabilitado
+  tituloEliminar?: string;
+  motivoDeshabilitarEliminar?: (fila: T) => string | undefined;
 
   // Interacción y selección por fila
   alHacerClicFila?: (fila: T) => void;
@@ -58,6 +61,8 @@ export function Tabla<T>({
   alEditar,
   alEliminar,
   deshabilitarEliminar,
+  tituloEliminar = 'Inhabilitar',
+  motivoDeshabilitarEliminar,
   alHacerClicFila,
   idFilaSeleccionada,
 }: PropiedadesDataTable<T>) {
@@ -187,21 +192,31 @@ export function Tabla<T>({
                               <Edit2 size={14} />
                             </button>
                           )}
-                          {alEliminar && (
-                            <button
-                              type="button"
-                              className={estilos.botonEliminar}
-                              title="Inhabilitar"
-                              aria-label="Inhabilitar registro"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                alEliminar(fila);
-                              }}
-                              disabled={deshabilitarEliminar ? deshabilitarEliminar(fila) : false}
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          )}
+                          {alEliminar && (() => {
+                            const estaDeshabilitado = deshabilitarEliminar ? deshabilitarEliminar(fila) : false;
+                            const motivo = estaDeshabilitado && motivoDeshabilitarEliminar
+                              ? motivoDeshabilitarEliminar(fila)
+                              : undefined;
+                            const boton = (
+                              <button
+                                type="button"
+                                className={estilos.botonEliminar}
+                                title={motivo || tituloEliminar}
+                                aria-label={`${tituloEliminar} registro`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  alEliminar(fila);
+                                }}
+                                disabled={estaDeshabilitado}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            );
+                            // El botón deshabilitado no muestra hover: se envuelve para explicar el motivo
+                            return motivo
+                              ? <span className={estilos.envoltorioDeshabilitado} title={motivo}>{boton}</span>
+                              : boton;
+                          })()}
                         </div>
                       </td>
                     )}
