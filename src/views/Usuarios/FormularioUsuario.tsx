@@ -397,7 +397,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
                 className={`${estilos.dropdownIconPersonalizado} ${menuTipoAbierto ? estilos.dropdownIconRotado : ""}`}
               />
             </button>
-            {menuTipoAbierto && (
+            {menuTipoAbierto && !esEdicion && (
               <div className={estilos.listaOpcionesPersonalizada}>
                 {rolesDisponibles.map((rolItem) => (
                   <button
