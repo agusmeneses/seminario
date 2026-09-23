@@ -13,10 +13,9 @@ interface VistaCatalogosProps {
 }
 
 export const VistaCatalogos: React.FC<VistaCatalogosProps> = ({ seccionActiva, alCambiarSeccion }) => {
-  // Asegurarnos de que la sección activa sea una de las pestañas válidas, por defecto 'fallas_genericas'
-  const tabActivo = ['fallas_genericas', 'tareas_genericas', 'especialidades'].includes(seccionActiva) 
+  const tabActivo = ['especialidades', 'fallas_genericas', 'tareas_genericas'].includes(seccionActiva) 
     ? seccionActiva 
-    : 'fallas_genericas';
+    : 'especialidades';
 
   return (
     <main className={estilos.areaContenido}>
@@ -24,6 +23,13 @@ export const VistaCatalogos: React.FC<VistaCatalogosProps> = ({ seccionActiva, a
         <SeccionCabecera titulo="Catálogos" />
 
         <div className={estilos.contenedorTabs}>
+          <button 
+            className={`${estilos.botonTab} ${tabActivo === 'especialidades' ? estilos.tabActivo : ''}`}
+            onClick={() => alCambiarSeccion('especialidades')}
+          >
+            <Briefcase size={14} />
+            Especialidades
+          </button>
           <button 
             className={`${estilos.botonTab} ${tabActivo === 'fallas_genericas' ? estilos.tabActivo : ''}`}
             onClick={() => alCambiarSeccion('fallas_genericas')}
@@ -37,13 +43,6 @@ export const VistaCatalogos: React.FC<VistaCatalogosProps> = ({ seccionActiva, a
           >
             <ClipboardList size={14} />
             Tareas genéricas
-          </button>
-          <button 
-            className={`${estilos.botonTab} ${tabActivo === 'especialidades' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('especialidades')}
-          >
-            <Briefcase size={14} />
-            Especialidades
           </button>
         </div>
 

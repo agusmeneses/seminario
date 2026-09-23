@@ -170,7 +170,7 @@ export const TabTareas: React.FC = () => {
   const tareasFiltradas = useMemo(() => {
     return listaTareas.filter((item) =>
       coincideBusqueda(
-        [item.nombre, item.especialidadNombre, item.descripcion],
+        [item.nombre],
         terminoBusqueda
       )
     );

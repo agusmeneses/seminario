@@ -138,7 +138,7 @@ export const TabEspecialidades: React.FC = () => {
 
   const especialidadesFiltradas = useMemo(() => {
     return listaEspecialidades.filter((esp) =>
-      coincideBusqueda([esp.nombre, esp.descripcion], terminoBusqueda)
+      coincideBusqueda([esp.nombre], terminoBusqueda)
     );
   }, [listaEspecialidades, terminoBusqueda]);
 

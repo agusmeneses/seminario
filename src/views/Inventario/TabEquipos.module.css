@@ -155,13 +155,13 @@
   margin: 0;
   font-family: var(--fuente-cuerpo, "Inter", sans-serif);
   font-weight: 500;
-  font-size: 14.5px;
+  font-size: 12.5px;
   line-height: 1.2;
   color: var(--color-texto-principal, #fff);
 }
 
 .modeloFila {
-  font-size: 12.5px;
+  font-size: 11px;
   line-height: 1.35;
   color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
   white-space: nowrap;
@@ -247,14 +247,14 @@
 }
 
 .valorDetalle {
-  font-size: 13px;
-  color: var(--color-texto-principal, rgba(255, 255, 255, 0.72));
+  font-size: 11.5px;
+  color: var(--color-texto-principal, #fff);
   margin-top: 4px;
 }
 
 .valorDetalleMono {
-  font-size: 13px;
-  color: var(--color-texto-principal, rgba(255, 255, 255, 0.72));
+  font-size: 11px;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
   margin-top: 4px;
   font-family: var(--fuente-mono, "JetBrains Mono", monospace);
 }

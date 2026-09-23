@@ -115,9 +115,9 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       etiqueta: 'Catálogos',
       Icono: Library,
       items: [
+        { id: 'especialidades', etiqueta: 'Especialidades', Icono: Briefcase },
         { id: 'fallas_genericas', etiqueta: 'Fallas genéricas', Icono: AlertTriangle },
         { id: 'tareas_genericas', etiqueta: 'Tareas genéricas', Icono: ClipboardList },
-        { id: 'especialidades', etiqueta: 'Especialidades', Icono: Briefcase },
       ],
     },
   ];

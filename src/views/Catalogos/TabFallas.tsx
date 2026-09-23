@@ -106,7 +106,7 @@ export const TabFallas: React.FC = () => {
 
   const fallasFiltradas = useMemo(() => {
     return listaFallas.filter((item) =>
-      coincideBusqueda([item.nombre, item.descripcion], terminoBusqueda)
+      coincideBusqueda([item.nombre], terminoBusqueda)
     );
   }, [listaFallas, terminoBusqueda]);
 
