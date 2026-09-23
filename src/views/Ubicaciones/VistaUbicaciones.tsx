@@ -7,14 +7,13 @@ import {
   Trash2,
   Plus,
   RotateCcw,
-  Monitor,
 } from "lucide-react";
-import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEdificio } from "./FormularioEdificio";
 import { FormularioUbicacion } from "./FormularioUbicacion";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
-import { CuboAnimado } from "../../components/CuboAnimado";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -22,6 +21,15 @@ import { EdificioTabla, UbicacionTabla } from "../../types/database";
 import { Edificio, FormularioNuevoEdificio } from "../../types/edificio";
 import { Ubicacion, FormularioNuevaUbicacion } from "../../types/ubicacion";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 import estilos from "./VistaUbicaciones.module.css";
 
 const CUIT_AGUS_EMPRESA = 20429945284;
@@ -64,9 +72,11 @@ interface PropsEdificioNode {
   inicialmenteAbierto: boolean;
   alEditarEdificio: (edificio: Edificio) => void;
   alEliminarEdificio: (edificio: Edificio) => void;
+  alRestaurarEdificio: (edificio: Edificio) => void;
   alAgregarUbicacion: (edificioId: number) => void;
   alEditarUbicacion: (ubicacion: Ubicacion) => void;
   alEliminarUbicacion: (ubicacion: Ubicacion) => void;
+  alRestaurarUbicacion: (ubicacion: Ubicacion) => void;
   cantidadEquiposPorUbicacion: Record<number, number>;
 }
 
@@ -76,9 +86,11 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
   inicialmenteAbierto,
   alEditarEdificio,
   alEliminarEdificio,
+  alRestaurarEdificio,
   alAgregarUbicacion,
   alEditarUbicacion,
   alEliminarUbicacion,
+  alRestaurarUbicacion,
   cantidadEquiposPorUbicacion,
 }) => {
   const [abierto, setAbierto] = useState(inicialmenteAbierto);
@@ -92,65 +104,31 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
 
 
   return (
-    <div className={estilos.edificioCard}>
-      {/* Cabecera del edificio */}
-      <div
-        className={estilos.edificioCabecera}
-        onClick={() => setAbierto((prev) => !prev)}
-      >
-        <ChevronRight
-          size={14}
+    <FilaLista
+      iconoLucide={Building2}
+      titulo={edificio.nombre}
+      subtitulo={edificio.direccion}
+      inhabilitado={edificio.activo === false}
+      badges={[
+        <span
+          key="expandir"
           className={`${estilos.chevronExpandir} ${
             abierto ? estilos.chevronExpandirAbierto : ""
           }`}
-        />
-
-        <div className={estilos.edificioIcono}>
-          <Building2 size={17} />
-        </div>
-
-        <div className={estilos.edificioInfo}>
-          <div className={estilos.edificioNombreLinea}>
-            <h3 className={estilos.edificioNombre}>{edificio.nombre}</h3>
-          </div>
-          <div className={estilos.edificioDireccion}>{edificio.direccion}</div>
-        </div>
-
-        <div
-          className={estilos.edificioAcciones}
-          onClick={(e) => e.stopPropagation()}
         >
-          <button
-            type="button"
-            className={estilos.botonIcono}
-            title="Editar edificio"
-            aria-label="Editar edificio"
-            onClick={() => alEditarEdificio(edificio)}
-          >
-            <Pencil size={13} />
-          </button>
-          <button
-            type="button"
-            className={`${estilos.botonIcono} ${estilos.botonIconoEliminar}`}
-            title="Inhabilitar edificio"
-            aria-label="Inhabilitar edificio"
-            onClick={() => alEliminarEdificio(edificio)}
-          >
-            <Trash2 size={13} />
-          </button>
-          <button
-            type="button"
-            className={`${estilos.botonIcono} ${estilos.botonIconoAgregar}`}
-            title="Agregar ubicación en este edificio"
-            aria-label="Agregar ubicación en este edificio"
-            onClick={() => alAgregarUbicacion(edificio.id)}
-          >
-            <Plus size={13} />
-          </button>
-        </div>
-      </div>
-
-      {/* Contenido expandido: ubicaciones agrupadas por piso */}
+          <ChevronRight size={14} />
+        </span>,
+      ]}
+      acciones={[
+        { icono: Pencil, onClick: () => alEditarEdificio(edificio), titulo: "Editar edificio" },
+        ...(edificio.activo === false
+          ? [{ icono: RotateCcw, onClick: () => alRestaurarEdificio(edificio), titulo: "Restaurar edificio" }]
+          : [{ icono: Trash2, onClick: () => alEliminarEdificio(edificio), titulo: "Inhabilitar edificio" }]),
+        { icono: Plus, onClick: () => alAgregarUbicacion(edificio.id), titulo: "Agregar ubicación en este edificio" },
+      ]}
+      onClick={() => setAbierto((prev) => !prev)}
+      contenidoExtraSinBorde
+    >
       {abierto && (
         <div className={estilos.edificioContenido}>
           {pisos.length === 0 && (
@@ -167,7 +145,14 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
               </div>
 
               {oficinas.map((ubicacion) => (
-                <div key={ubicacion.id} className={estilos.ubicacionFila}>
+                <div
+                  key={ubicacion.id}
+                  className={`${estilos.ubicacionFila} ${
+                    ubicacion.activo === false
+                      ? estilos.ubicacionFilaInhabilitada
+                      : ""
+                  }`}
+                >
                   <DoorOpen
                     size={13}
                     className={estilos.ubicacionIcono}
@@ -176,8 +161,7 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
                     {ubicacion.oficina}
                   </span>
                   <div className={estilos.ubicacionEquipos} title="Equipos en esta ubicación">
-                    <Monitor size={12} />
-                    <span>{cantidadEquiposPorUbicacion[ubicacion.id] || 0}</span>
+                    <span>{cantidadEquiposPorUbicacion[ubicacion.id] || 0} Equipo{cantidadEquiposPorUbicacion[ubicacion.id] === 1 ? "" : "s"}</span>
                   </div>
                   <div className={estilos.ubicacionAcciones}>
                     <button
@@ -189,25 +173,35 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
                     >
                       <Pencil size={12} />
                     </button>
-                    <button
-                      type="button"
-                      className={`${estilos.botonIcono} ${estilos.botonIconoEliminar}`}
-                      title="Inhabilitar ubicación"
-                      aria-label="Inhabilitar ubicación"
-                      onClick={() => alEliminarUbicacion(ubicacion)}
-                    >
-                      <Trash2 size={12} />
-                    </button>
+                    {ubicacion.activo === false ? (
+                      <button
+                        type="button"
+                        className={estilos.botonIcono}
+                        title="Restaurar ubicación"
+                        aria-label="Restaurar ubicación"
+                        onClick={() => alRestaurarUbicacion(ubicacion)}
+                      >
+                        <RotateCcw size={12} />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`${estilos.botonIcono} ${estilos.botonIconoEliminar}`}
+                        title="Inhabilitar ubicación"
+                        aria-label="Inhabilitar ubicación"
+                        onClick={() => alEliminarUbicacion(ubicacion)}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
           ))}
-
-
         </div>
       )}
-    </div>
+    </FilaLista>
   );
 };
 
@@ -226,6 +220,12 @@ export const VistaUbicaciones: React.FC = () => {
 
   // ── Búsqueda ──
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  // ── Filtros ──
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   // ── Modal de edificio ──
   const [modalEdificioAbierto, setModalEdificioAbierto] = useState(false);
@@ -255,12 +255,10 @@ export const VistaUbicaciones: React.FC = () => {
         supabaseCliente
           .from("Edificio")
           .select("*")
-          .eq("ED_activo", true)
           .order("ED_nombre", { ascending: true }),
         supabaseCliente
           .from("Ubicacion")
           .select("*")
-          .eq("UBI_activo", true)
           .order("UBI_ID", { ascending: true }),
         supabaseCliente.from("Equipo").select("UBI_ID").eq("EQP_activo", true),
       ]);
@@ -302,6 +300,7 @@ export const VistaUbicaciones: React.FC = () => {
         oficina: String(u.UBI_oficina),
         idEdificio: Number(u.ED_ID),
         nombreEdificio: mapaNombres.get(Number(u.ED_ID)),
+        activo: u.UBI_activo,
       }));
       setListaUbicaciones(ubicacionesMapeadas);
     } catch (err: unknown) {
@@ -321,12 +320,28 @@ export const VistaUbicaciones: React.FC = () => {
 
   /* ═══════ Filtrado ═══════ */
 
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+    ],
+    [],
+  );
+
   const datosFiltrados = useMemo(() => {
     const q = terminoBusqueda.toLowerCase().trim();
 
     return listaEdificios
       .map((edificio) => {
-        const edificioCoincide = coincideBusqueda(
+        const coincideRegistroEdificio = coincideRegistro(
+          edificio.activo,
+          valoresFiltros,
+        );
+        const edificioCoincideTexto = coincideBusqueda(
           [edificio.nombre],
           terminoBusqueda,
         );
@@ -335,29 +350,32 @@ export const VistaUbicaciones: React.FC = () => {
           (u) => u.idEdificio === edificio.id,
         );
 
-        const ubicacionesFiltradas = q
-          ? ubicacionesDelEdificio.filter(
-              (u) =>
-                edificioCoincide ||
-                coincideBusqueda(
-                  [edificio.nombre, u.oficina],
-                  terminoBusqueda,
-                ),
-            )
-          : ubicacionesDelEdificio;
+        const ubicacionesFiltradas = ubicacionesDelEdificio.filter((u) => {
+          const coincideRegistroUbicacion = coincideRegistro(
+            u.activo,
+            valoresFiltros,
+          );
+          const coincideTextoUbicacion =
+            !q ||
+            edificioCoincideTexto ||
+            coincideBusqueda([edificio.nombre, u.oficina], terminoBusqueda);
+          return coincideRegistroUbicacion && coincideTextoUbicacion;
+        });
 
-        return { edificio, ubicaciones: ubicacionesFiltradas };
+        return {
+          edificio,
+          ubicaciones: ubicacionesFiltradas,
+          visibles: coincideRegistroEdificio || ubicacionesFiltradas.length > 0,
+        };
       })
-      .filter(
-        (g) =>
+      .filter((g) => {
+        const coincideTextoGrupo =
           !q ||
           g.ubicaciones.length > 0 ||
-          coincideBusqueda(
-            [g.edificio.nombre],
-            terminoBusqueda,
-          ),
-      );
-  }, [listaEdificios, listaUbicaciones, terminoBusqueda]);
+          coincideBusqueda([g.edificio.nombre], terminoBusqueda);
+        return g.visibles && coincideTextoGrupo;
+      });
+  }, [listaEdificios, listaUbicaciones, terminoBusqueda, valoresFiltros]);
 
   /* ═══════ CRUD Edificio ═══════ */
 
@@ -423,10 +441,11 @@ export const VistaUbicaciones: React.FC = () => {
         .eq("ED_ID", edificioRecuperar.id);
       if (error) throw new Error(error.message);
 
-      setListaEdificios((previos) => {
-        if (previos.some((ed) => ed.id === edificioRecuperar.id)) return previos;
-        return [...previos, edificioRecuperar].sort((a, b) => a.id - b.id);
-      });
+      setListaEdificios((previos) =>
+        previos.map((ed) =>
+          ed.id === edificioRecuperar.id ? { ...ed, activo: true } : ed,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreEdificio(edificioRecuperar)}" con éxito`,
@@ -477,7 +496,9 @@ export const VistaUbicaciones: React.FC = () => {
       if (error) throw new Error(error.message);
 
       setListaEdificios((previos) =>
-        previos.filter((ed) => ed.id !== edificioCopia.id),
+        previos.map((ed) =>
+          ed.id === edificioCopia.id ? { ...ed, activo: false } : ed,
+        ),
       );
       setEdificioAEliminar(null);
       mostrarNotificacion(
@@ -607,10 +628,11 @@ export const VistaUbicaciones: React.FC = () => {
         .eq("UBI_ID", ubicacionRecuperar.id);
       if (error) throw new Error(error.message);
 
-      setListaUbicaciones((previas) => {
-        if (previas.some((u) => u.id === ubicacionRecuperar.id)) return previas;
-        return [...previas, ubicacionRecuperar].sort((a, b) => a.id - b.id);
-      });
+      setListaUbicaciones((previas) =>
+        previas.map((u) =>
+          u.id === ubicacionRecuperar.id ? { ...u, activo: true } : u,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreUbicacion(ubicacionRecuperar)}" con éxito`,
@@ -641,7 +663,9 @@ export const VistaUbicaciones: React.FC = () => {
       if (error) throw new Error(error.message);
 
       setListaUbicaciones((previas) =>
-        previas.filter((u) => u.id !== ubicacionCopia.id),
+        previas.map((u) =>
+          u.id === ubicacionCopia.id ? { ...u, activo: false } : u,
+        ),
       );
       setUbicacionAEliminar(null);
       mostrarNotificacion(
@@ -690,56 +714,52 @@ export const VistaUbicaciones: React.FC = () => {
 
   /* ═══════ Render ═══════ */
 
+  const filtroIncluyeInhabilitados = (
+    valoresFiltros[GRUPO_REGISTRO] || []
+  ).includes("inhabilitados");
+
   return (
     <>
-      <main className={estilos.areaContenido}>
-        <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera titulo="Ubicaciones" />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+        <BarraFiltros
+          tooltipAgregar="Agregar nuevo edificio"
+          terminoBusqueda={terminoBusqueda}
+          alCambiarBusqueda={setTerminoBusqueda}
+          placeholderBusqueda="Buscar por edificio u oficina..."
+          alHacerClicAgregar={abrirModalCrearEdificio}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          tooltipFiltrar="Filtrar edificios y ubicaciones"
+          cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+        />
 
-          {mensajeError && (
-            <div style={{ color: "red", marginBottom: "16px" }}>
-              Error: {mensajeError}
-            </div>
-          )}
-
-          <BarraFiltros
-            tooltipAgregar="Agregar nuevo edificio"
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por edificio u oficina..."
-            alHacerClicAgregar={abrirModalCrearEdificio}
-          />
-
-          {estaCargando ? (
-            <div className={estilos.contenedorCarga}>
-              <CuboAnimado modo="cargando" size={48} />
-              <p className={estilos.textoCarga}>Cargando datos...</p>
-            </div>
-          ) : (
-            <div className={estilos.listaEdificios}>
-              {datosFiltrados.map((g) => (
-                <EdificioNode
-                  key={g.edificio.id}
-                  edificio={g.edificio}
-                  ubicaciones={g.ubicaciones}
-                  inicialmenteAbierto={!!terminoBusqueda.trim()}
-                  alEditarEdificio={abrirModalEditarEdificio}
-                  alEliminarEdificio={abrirModalEliminarEdificio}
-                  alAgregarUbicacion={abrirModalCrearUbicacion}
-                  alEditarUbicacion={abrirModalEditarUbicacion}
-                  alEliminarUbicacion={abrirModalEliminarUbicacion}
-                  cantidadEquiposPorUbicacion={equiposPorUbicacion}
-                />
-              ))}
-              {datosFiltrados.length === 0 && (
-                <div className={estilos.estadoVacio}>
-                  Nada coincide con tu búsqueda.
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </main>
+        <ListaGenerica
+          estaCargando={estaCargando}
+          mensajeError={mensajeError}
+          alReintentar={cargarDatos}
+          estaVacio={datosFiltrados.length === 0}
+          mensajeVacio="Nada coincide con tu búsqueda."
+          iconoVacio={<Building2 size={32} />}
+        >
+          {datosFiltrados.map((g) => (
+            <EdificioNode
+              key={g.edificio.id}
+              edificio={g.edificio}
+              ubicaciones={g.ubicaciones}
+              inicialmenteAbierto={
+                !!terminoBusqueda.trim() || filtroIncluyeInhabilitados
+              }
+              alEditarEdificio={abrirModalEditarEdificio}
+              alEliminarEdificio={abrirModalEliminarEdificio}
+              alRestaurarEdificio={restaurarEdificio}
+              alAgregarUbicacion={abrirModalCrearUbicacion}
+              alEditarUbicacion={abrirModalEditarUbicacion}
+              alEliminarUbicacion={abrirModalEliminarUbicacion}
+              alRestaurarUbicacion={restaurarUbicacion}
+              cantidadEquiposPorUbicacion={equiposPorUbicacion}
+            />
+          ))}
+        </ListaGenerica>
+      </div>
 
       {/* Modal: Crear / Editar Edificio */}
       <FormularioEdificio
@@ -788,6 +808,14 @@ export const VistaUbicaciones: React.FC = () => {
         alCancelar={cerrarModalEliminarUbicacion}
         estaCargando={estaEliminandoUbicacion}
         variante="peligro"
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );

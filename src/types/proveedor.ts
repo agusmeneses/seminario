@@ -5,6 +5,7 @@ export interface Proveedor {
   correo: string;
   telefono: string;
   direccion: string;
+  activo?: boolean;
 }
 
 // Estructura de datos utilizada en el formulario de creación de un nuevo Proveedor

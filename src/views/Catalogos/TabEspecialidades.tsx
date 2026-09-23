@@ -4,14 +4,23 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEspecialidad } from "./FormularioEspecialidad";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
-import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { EspecialidadTabla } from "../../types/database";
 import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import { MAPA_ICONOS_ESPECIALIDADES } from "../../utils/iconosEspecialidades";
-import estilos from "./ListaCatalogos.module.css";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 
 const formatearNombreEspecialidad = (especialidad: Especialidad): string => {
   const nombre = especialidad.nombre.trim();
@@ -21,36 +30,29 @@ const formatearNombreEspecialidad = (especialidad: Especialidad): string => {
 const FilaEspecialidad = ({ 
   especialidad, 
   alEditar, 
-  alEliminar 
+  alEliminar,
+  alRestaurar
 }: { 
   especialidad: Especialidad, 
   alEditar: (e: Especialidad) => void,
-  alEliminar: (e: Especialidad) => void 
+  alEliminar: (e: Especialidad) => void,
+  alRestaurar: (e: Especialidad) => void
 }) => {
   const IconoComponente = especialidad.icono && MAPA_ICONOS_ESPECIALIDADES[especialidad.icono] ? MAPA_ICONOS_ESPECIALIDADES[especialidad.icono] : Briefcase;
 
   return (
-    <div className={estilos.filaContenedor}>
-      <div className={estilos.iconoContenedor}>
-        <IconoComponente size={15} />
-      </div>
-      
-      <div className={estilos.datosPrincipales}>
-        <div className={estilos.tituloFila}>
-          <h3 className={estilos.nombreFila}>{especialidad.nombre}</h3>
-        </div>
-        <div className={estilos.descripcionExpandida}>
-          <span className={estilos.textoDescripcion}>
-            {especialidad.descripcion || "Sin descripción"}
-          </span>
-        </div>
-      </div>
-
-      <div className={estilos.accionesFila}>
-        <button className={estilos.botonAccion} onClick={() => alEditar(especialidad)}><Pencil size={13} /></button>
-        <button className={estilos.botonAccion} onClick={() => alEliminar(especialidad)}><Trash2 size={13} /></button>
-      </div>
-    </div>
+    <FilaLista
+      iconoLucide={IconoComponente}
+      titulo={especialidad.nombre}
+      subtitulo={especialidad.descripcion || "Sin descripción"}
+      inhabilitado={especialidad.activo === false}
+      acciones={[
+        { icono: Pencil, onClick: () => alEditar(especialidad), titulo: "Editar" },
+        ...(especialidad.activo === false
+          ? [{ icono: RotateCcw, onClick: () => alRestaurar(especialidad), titulo: "Restaurar" }]
+          : [{ icono: Trash2, onClick: () => alEliminar(especialidad), titulo: "Eliminar" }])
+      ]}
+    />
   );
 };
 
@@ -62,6 +64,11 @@ export const TabEspecialidades: React.FC = () => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
@@ -83,7 +90,6 @@ export const TabEspecialidades: React.FC = () => {
         supabaseCliente
           .from("Especialidad")
           .select("*")
-          .eq("ESP_activo", true)
           .order("ESP_nombre", { ascending: true }),
         supabaseCliente
           .from("Especialidades_Tecnicos")
@@ -120,6 +126,7 @@ export const TabEspecialidades: React.FC = () => {
         icono: reg.ESP_icono || undefined,
         cantidadTecnicos: recuentoTecnicos[String(reg.ESP_ID)] || 0,
         cantidadEmpresasExternas: recuentoEmpresasExternas[String(reg.ESP_ID)] || 0,
+        activo: reg.ESP_activo,
       }));
 
       setListaEspecialidades(especialidadesMapeadas);
@@ -136,11 +143,25 @@ export const TabEspecialidades: React.FC = () => {
     cargarEspecialidadesDesdeSupabase();
   }, [cargarEspecialidadesDesdeSupabase]);
 
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+    ],
+    [],
+  );
+
   const especialidadesFiltradas = useMemo(() => {
-    return listaEspecialidades.filter((esp) =>
-      coincideBusqueda([esp.nombre], terminoBusqueda)
-    );
-  }, [listaEspecialidades, terminoBusqueda]);
+    return listaEspecialidades.filter((esp) => {
+      const coincideRegistroFiltro = coincideRegistro(esp.activo, valoresFiltros);
+      const coincideTexto = coincideBusqueda([esp.nombre], terminoBusqueda);
+      return coincideRegistroFiltro && coincideTexto;
+    });
+  }, [listaEspecialidades, terminoBusqueda, valoresFiltros]);
 
   const manejarGuardarEspecialidad = async (datos: FormularioNuevaEspecialidad) => {
     setEstaGuardando(true);
@@ -192,12 +213,13 @@ export const TabEspecialidades: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      setListaEspecialidades((previas) => {
-        if (previas.some((especialidad) => especialidad.id === especialidadRecuperar.id)) {
-          return previas;
-        }
-        return [...previas, especialidadRecuperar].sort((a, b) => Number(a.id) - Number(b.id));
-      });
+      setListaEspecialidades((previas) =>
+        previas.map((especialidad) =>
+          especialidad.id === especialidadRecuperar.id
+            ? { ...especialidad, activo: true }
+            : especialidad,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreEspecialidad(especialidadRecuperar)}" con éxito`,
@@ -245,7 +267,11 @@ export const TabEspecialidades: React.FC = () => {
       if (error) throw new Error(error.message);
 
       setListaEspecialidades((previas) =>
-        previas.filter((especialidad) => especialidad.id !== especialidadCopia.id),
+        previas.map((especialidad) =>
+          especialidad.id === especialidadCopia.id
+            ? { ...especialidad, activo: false }
+            : especialidad,
+        ),
       );
       setEspecialidadAEliminar(null);
       mostrarNotificacion(
@@ -281,43 +307,36 @@ export const TabEspecialidades: React.FC = () => {
 
   return (
     <>
-      <div className={estilos.vistaTipoEquipo}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
         <BarraFiltros
-          tooltipAgregar="Agregar nueva especialidad"
+          tooltipAgregar="Agregar especialidad"
           terminoBusqueda={terminoBusqueda}
           alCambiarBusqueda={setTerminoBusqueda}
-          placeholderBusqueda="Buscar por nombre o descripción..."
+          placeholderBusqueda="Buscar por nombre..."
           alHacerClicAgregar={abrirModalCrear}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          tooltipFiltrar="Filtrar especialidades"
+          cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
         />
 
-        <div className={estilos.contenedorLista}>
-          {estaCargando ? (
-            <div className={estilos.contenedorCarga}>
-              <CuboAnimado modo="cargando" size={48} />
-              <p className={estilos.textoCarga}>Cargando especialidades...</p>
-            </div>
-          ) : mensajeError ? (
-            <div className={estilos.errorDatos}>
-              {mensajeError}
-              <button onClick={cargarEspecialidadesDesdeSupabase} className={estilos.botonReintentar}>
-                <RotateCcw size={16} /> Reintentar
-              </button>
-            </div>
-          ) : especialidadesFiltradas.length === 0 ? (
-            <div className={estilos.estadoVacio}>
-              Ninguna especialidad coincide con tu búsqueda.
-            </div>
-          ) : (
-            especialidadesFiltradas.map((especialidad) => (
-              <FilaEspecialidad
-                key={especialidad.id}
-                especialidad={especialidad}
-                alEditar={abrirModalEditar}
-                alEliminar={(e) => setEspecialidadAEliminar(e)}
-              />
-            ))
-          )}
-        </div>
+        <ListaGenerica
+          estaCargando={estaCargando}
+          mensajeError={mensajeError}
+          alReintentar={cargarEspecialidadesDesdeSupabase}
+          estaVacio={especialidadesFiltradas.length === 0}
+          mensajeVacio={terminoBusqueda ? "Ninguna especialidad coincide con tu búsqueda" : "No hay especialidades registradas"}
+          iconoVacio={<Briefcase size={32} />}
+        >
+          {especialidadesFiltradas.map((especialidad) => (
+            <FilaEspecialidad
+              key={especialidad.id}
+              especialidad={especialidad}
+              alEditar={abrirModalEditar}
+              alEliminar={(e) => setEspecialidadAEliminar(e)}
+              alRestaurar={restaurarEspecialidad}
+            />
+          ))}
+        </ListaGenerica>
       </div>
 
       <FormularioEspecialidad
@@ -347,6 +366,14 @@ export const TabEspecialidades: React.FC = () => {
         textoConfirmar="Inhabilitar"
         variante="peligro"
         estaCargando={estaEliminando}
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );

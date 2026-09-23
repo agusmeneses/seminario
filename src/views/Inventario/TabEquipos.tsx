@@ -4,7 +4,6 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEquipo } from "./FormularioEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
-import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import {
   EquipoTabla,
@@ -16,8 +15,20 @@ import { TipoEquipo } from "../../types/tipoEquipo";
 import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  coincideMultiseleccion,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 import { MAPA_ICONOS } from "./TabTipos";
-import estilos from "./TabEquipos.module.css";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
+import estilos from "../../components/Listado/Listado.module.css";
 
 // Mapeo descriptivo para los diferentes estados operativos de un equipo
 const MAPA_ESTADO_EQUIPO: Record<number, string> = {
@@ -46,7 +57,8 @@ const FilaEquipo = ({
   nombreUbicacion, 
   nombreProveedor, 
   alEditar, 
-  alEliminar 
+  alEliminar,
+  alRestaurar
 }: { 
   equipo: Equipo, 
   nombreTipo: string, 
@@ -54,7 +66,8 @@ const FilaEquipo = ({
   nombreUbicacion: string, 
   nombreProveedor: string,
   alEditar: (e: Equipo) => void,
-  alEliminar: (e: Equipo) => void
+  alEliminar: (e: Equipo) => void,
+  alRestaurar: (e: Equipo) => void
 }) => {
   const [abierto, setAbierto] = useState(false);
   
@@ -65,31 +78,35 @@ const FilaEquipo = ({
 
   const IconoComponente = iconoTipo && MAPA_ICONOS[iconoTipo] ? MAPA_ICONOS[iconoTipo] : Layers;
 
-  return (
-    <div className={estilos.filaContenedor}>
-      <div className={`${estilos.filaPrincipal} ${estilos[`filaPrincipalEstado${equipo.estado}`] || ''}`} onClick={() => setAbierto(!abierto)}>
-        <div className={estilos.iconoEquipoContenedor}>
-          <IconoComponente size={15} />
-        </div>
-        
-        <div className={estilos.datosPrincipales}>
-          <div className={estilos.tituloFila}>
-            <h3 className={estilos.nombreFila}>{equipo.nombre}</h3>
-          </div>
-          <div className={estilos.modeloFila}>
-            {equipo.modelo} {equipo.marca ? `- ${equipo.marca}` : ''}
-          </div>
-        </div>
+  const claseFondo =
+    equipo.activo === false
+      ? undefined
+      : equipo.estado === 1
+        ? estilos.filaFondoReparacion
+        : equipo.estado === 2 || equipo.estado === 3
+          ? estilos.filaFondoRetirado
+          : undefined;
 
-        <div className={`${estilos.badgeEstado} ${estilos[`estado${equipo.estado}`]}`} onClick={(e) => e.stopPropagation()}>
+  return (
+    <FilaLista
+      iconoLucide={IconoComponente as any}
+      titulo={equipo.nombre}
+      claseFila={claseFondo}
+      inhabilitado={equipo.activo === false}
+      subtitulo={`${equipo.modelo} ${equipo.marca ? `- ${equipo.marca}` : ''}`}
+      badges={[
+        <div key="estado" className={`${estilos.badgeGenerico} ${estilos[`estado${equipo.estado}`]}`}>
           {estadoTexto}
         </div>
-        <div className={estilos.accionesFila} onClick={(e) => e.stopPropagation()}>
-          <button className={estilos.botonAccion} onClick={() => alEditar(equipo)}><Pencil size={13} /></button>
-          <button className={estilos.botonAccion} onClick={() => alEliminar(equipo)}><Trash2 size={13} /></button>
-        </div>
-      </div>
-
+      ]}
+      acciones={[
+        { icono: Pencil, onClick: () => alEditar(equipo), titulo: "Editar" },
+        ...(equipo.activo === false
+          ? [{ icono: RotateCcw, onClick: () => alRestaurar(equipo), titulo: "Restaurar" }]
+          : [{ icono: Trash2, onClick: () => alEliminar(equipo), titulo: "Eliminar" }])
+      ]}
+      onClick={() => setAbierto(!abierto)}
+    >
       {abierto && (
         <div className={estilos.filaExpandida}>
           <div className={estilos.columnaDetalle}>
@@ -116,7 +133,7 @@ const FilaEquipo = ({
           </div>
         </div>
       )}
-    </div>
+    </FilaLista>
   );
 };
 
@@ -132,6 +149,11 @@ export const TabEquipos: React.FC = () => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   // Estado consolidado para el modal
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
@@ -149,7 +171,6 @@ export const TabEquipos: React.FC = () => {
         supabaseCliente
           .from("Equipo")
           .select("*")
-          .eq("EQP_activo", true)
           .order("EQP_nombre", { ascending: true }),
         supabaseCliente
           .from("Tipo_Equipo")
@@ -246,39 +267,98 @@ export const TabEquipos: React.FC = () => {
     cargarDatos();
   }, [cargarDatos]);
 
+  const opcionesEstado: { valor: string; etiqueta: string }[] = Object.entries(
+    MAPA_ESTADO_EQUIPO,
+  ).map(([valor, etiqueta]) => ({ valor, etiqueta }));
+
+  const gruposFiltros = useMemo<GrupoFiltro[]>(() => {
+    const nombresEdificio = [
+      ...new Set(
+        ubicaciones
+          .map((u) => u.nombreEdificio)
+          .filter((n): n is string => Boolean(n)),
+      ),
+    ];
+    return [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+      {
+        id: "estado",
+        etiqueta: "Estado",
+        tipo: "chips",
+        opciones: opcionesEstado,
+      },
+      {
+        id: "tipo",
+        etiqueta: "Tipo de equipo",
+        tipo: "select",
+        opciones: tiposEquipo.map((t) => ({
+          valor: String(t.id),
+          etiqueta: t.nombre,
+        })),
+      },
+      {
+        id: "proveedor",
+        etiqueta: "Proveedor",
+        tipo: "select",
+        opciones: proveedores.map((p) => ({
+          valor: String(p.cuit),
+          etiqueta: p.nombre,
+        })),
+      },
+      {
+        id: "edificio",
+        etiqueta: "Edificio",
+        tipo: "select",
+        opciones: nombresEdificio.map((n) => ({ valor: n, etiqueta: n })),
+      },
+      {
+        id: "ubicacion",
+        etiqueta: "Ubicación",
+        tipo: "select",
+        opciones: ubicaciones.map((u) => ({
+          valor: String(u.id),
+          etiqueta: `Piso ${u.piso} - Of ${u.oficina}`,
+        })),
+      },
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tiposEquipo, proveedores, ubicaciones]);
+
   const equiposFiltrados = useMemo(() => {
-    return listaEquipos.filter((item) =>
-      coincideBusqueda([item.nombre], terminoBusqueda)
-    );
-  }, [listaEquipos, terminoBusqueda]);
+    return listaEquipos.filter((item) => {
+      const ubicacion = ubicaciones.find((u) => u.id === item.ubiId);
 
-  const mapaTipos = useMemo(() => {
-    const mapa = new Map<number, string>();
-    tiposEquipo.forEach((t) => mapa.set(t.id, t.nombre));
-    return mapa;
-  }, [tiposEquipo]);
-
-  const mapaIconosTipos = useMemo(() => {
-    const mapa = new Map<number, string>();
-    tiposEquipo.forEach((t) => {
-      if (t.icono) mapa.set(t.id, t.icono);
+      return (
+        coincideRegistro(item.activo, valoresFiltros) &&
+        coincideMultiseleccion(valoresFiltros["estado"], item.estado) &&
+        coincideMultiseleccion(valoresFiltros["tipo"], item.teqId) &&
+        coincideMultiseleccion(valoresFiltros["proveedor"], item.provCuit) &&
+        coincideMultiseleccion(
+          valoresFiltros["edificio"],
+          ubicacion?.nombreEdificio,
+        ) &&
+        coincideMultiseleccion(valoresFiltros["ubicacion"], item.ubiId) &&
+        coincideBusqueda(
+          [item.nombre, item.modelo, item.marca],
+          terminoBusqueda,
+        )
+      );
     });
-    return mapa;
-  }, [tiposEquipo]);
+  }, [
+    listaEquipos,
+    tiposEquipo,
+    proveedores,
+    ubicaciones,
+    terminoBusqueda,
+    valoresFiltros,
+  ]);
 
-  const mapaProveedores = useMemo(() => {
-    const mapa = new Map<number, string>();
-    proveedores.forEach((p) => mapa.set(p.cuit, p.nombre));
-    return mapa;
-  }, [proveedores]);
 
-  const mapaUbicaciones = useMemo(() => {
-    const mapa = new Map<number, string>();
-    ubicaciones.forEach((u) =>
-      mapa.set(u.id, `Piso ${u.piso} - Of ${u.oficina}`),
-    );
-    return mapa;
-  }, [ubicaciones]);
 
   const manejarGuardarEquipo = async (datos: FormularioNuevoEquipo) => {
     setEstaGuardando(true);
@@ -367,12 +447,11 @@ export const TabEquipos: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      setListaEquipos((previos) => {
-        if (previos.some((equipo) => equipo.id === equipoRecuperar.id)) {
-          return previos;
-        }
-        return [...previos, equipoRecuperar].sort((a, b) => a.id - b.id);
-      });
+      setListaEquipos((previos) =>
+        previos.map((equipo) =>
+          equipo.id === equipoRecuperar.id ? { ...equipo, activo: true } : equipo,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreEquipo(equipoRecuperar)}" con éxito`,
@@ -385,10 +464,6 @@ export const TabEquipos: React.FC = () => {
       console.error(desc);
       mostrarNotificacion(desc, "error");
     }
-  };
-
-  const abrirModalEliminar = (equipo: Equipo) => {
-    setEquipoAEliminar(equipo);
   };
 
   const cerrarModalEliminar = () => {
@@ -417,7 +492,9 @@ export const TabEquipos: React.FC = () => {
       }
 
       setListaEquipos((prev) =>
-        prev.filter((e) => e.id !== equipoCopia.id),
+        prev.map((e) =>
+          e.id === equipoCopia.id ? { ...e, activo: false } : e,
+        ),
       );
       setEquipoAEliminar(null);
       mostrarNotificacion(
@@ -441,52 +518,61 @@ export const TabEquipos: React.FC = () => {
     }
   };
 
-
-
+  const abrirModalCrear = manejarAbrirModalNuevo;
+  const abrirModalEditar = manejarAbrirModalEditar;
 
   return (
     <>
-      <div className={estilos.vistaEquipos}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
         <BarraFiltros
-          tooltipAgregar="Agregar nuevo equipo"
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por nombre..."
-            alHacerClicAgregar={manejarAbrirModalNuevo}
-          />
+          tooltipAgregar="Agregar equipo"
+          terminoBusqueda={terminoBusqueda}
+          alCambiarBusqueda={setTerminoBusqueda}
+          placeholderBusqueda="Buscar por nombre, modelo o marca..."
+          alHacerClicAgregar={abrirModalCrear}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          tooltipFiltrar="Filtrar equipos"
+          cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+        />
 
-        <div className={estilos.contenedorLista}>
-          {estaCargando ? (
-            <div className={estilos.contenedorCarga}>
-              <CuboAnimado modo="cargando" size={48} />
-              <p className={estilos.textoCarga}>Cargando equipos...</p>
-            </div>
-          ) : mensajeError ? (
-              <div className={estilos.errorDatos}>
-                {mensajeError}
-                <button onClick={cargarDatos} className={estilos.botonReintentar}>
-                  <RotateCcw size={16} /> Reintentar
-                </button>
-              </div>
-            ) : equiposFiltrados.length === 0 ? (
-              <div className={estilos.estadoVacio}>
-                Ningún equipo coincide con tu búsqueda.
-              </div>
-            ) : (
-              equiposFiltrados.map((eq) => (
-                <FilaEquipo
-                  key={eq.id}
-                  equipo={eq}
-                  nombreTipo={mapaTipos.get(eq.teqId) || `Tipo ID: ${eq.teqId}`}
-                  iconoTipo={mapaIconosTipos.get(eq.teqId)}
-                  nombreUbicacion={mapaUbicaciones.get(eq.ubiId) || `Ubicación ID: ${eq.ubiId}`}
-                  nombreProveedor={mapaProveedores.get(eq.provCuit) || `${eq.provCuit}`}
-                  alEditar={manejarAbrirModalEditar}
-                  alEliminar={abrirModalEliminar}
-                />
-              ))
-          )}
-        </div>
+        <ListaGenerica
+          estaCargando={estaCargando}
+          mensajeError={mensajeError}
+          alReintentar={cargarDatos}
+          estaVacio={equiposFiltrados.length === 0}
+          mensajeVacio={terminoBusqueda ? "Ningún equipo coincide con tu búsqueda" : "No hay equipos registrados"}
+          iconoVacio={<Layers size={32} />}
+        >
+          {equiposFiltrados.map((equipo) => {
+            const tipo = tiposEquipo.find(
+              (t) => t.id === equipo.teqId
+            );
+            const proveedor = proveedores.find(
+              (p) => p.cuit === equipo.provCuit
+            );
+            const ubicacion = ubicaciones.find(
+              (u) => u.id === equipo.ubiId
+            );
+
+            return (
+              <FilaEquipo
+                key={equipo.id}
+                equipo={equipo}
+                nombreTipo={tipo ? tipo.nombre : "Sin Tipo"}
+                iconoTipo={tipo?.icono}
+                nombreProveedor={
+                  proveedor ? proveedor.nombre : "Sin Proveedor"
+                }
+                nombreUbicacion={
+                  ubicacion ? `Piso ${ubicacion.piso} - Of ${ubicacion.oficina}` : "Sin Ubicación"
+                }
+                alEditar={abrirModalEditar}
+                alEliminar={(e) => setEquipoAEliminar(e)}
+                alRestaurar={restaurarEquipo}
+              />
+            );
+          })}
+        </ListaGenerica>
       </div>
 
       <FormularioEquipo
@@ -511,6 +597,14 @@ export const TabEquipos: React.FC = () => {
         alCancelar={cerrarModalEliminar}
         estaCargando={estaEliminando}
         variante="peligro"
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );

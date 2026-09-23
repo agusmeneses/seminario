@@ -5,12 +5,21 @@ import { FormularioProveedor } from "./FormularioProveedor";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
-import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ProveedorTabla, ProveedorInsercion } from "../../types/database";
 import { Proveedor, FormularioNuevoProveedor } from "../../types/proveedor";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./TabProveedores.module.css";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 
 const formatearNombreEmpresa = (nombre: string): string => {
   const nombreLimpio = nombre.trim();
@@ -25,41 +34,31 @@ const formatearNombreEmpresa = (nombre: string): string => {
 const FilaProveedor = ({ 
   proveedor, 
   alEditar, 
-  alEliminar 
+  alEliminar,
+  alRestaurar
 }: { 
   proveedor: Proveedor, 
   alEditar: (p: Proveedor) => void,
-  alEliminar: (p: Proveedor) => void 
+  alEliminar: (p: Proveedor) => void,
+  alRestaurar: (p: Proveedor) => void
 }) => {
   return (
-    <div className={estilos.filaContenedor}>
-      <div className={estilos.iconoContenedor}>
-        <Truck size={15} />
-      </div>
-
-      <div className={estilos.datosPrincipales}>
-        <div className={estilos.tituloFila}>
-          <h3 className={estilos.nombreFila}>{proveedor.nombre}</h3>
-        </div>
-
-        <div className={estilos.detallesSecundarios}>
-          <div className={estilos.detalleItem}>
-            <Mail size={12} /> {proveedor.correo || "No registrado"}
-          </div>
-          <div className={estilos.detalleItem}>
-            <Phone size={12} /> {proveedor.telefono || "No registrado"}
-          </div>
-          <div className={estilos.detalleItem}>
-            <MapPin size={12} /> {proveedor.direccion || "No registrado"}
-          </div>
-        </div>
-      </div>
-
-      <div className={estilos.accionesFila}>
-        <button className={estilos.botonAccion} onClick={() => alEditar(proveedor)}><Pencil size={13} /></button>
-        <button className={estilos.botonAccion} onClick={() => alEliminar(proveedor)}><Trash2 size={13} /></button>
-      </div>
-    </div>
+    <FilaLista
+      iconoLucide={Truck}
+      titulo={proveedor.nombre}
+      inhabilitado={proveedor.activo === false}
+      detallesAdicionales={[
+        <><Mail size={12} /> {proveedor.correo || "No registrado"}</>,
+        <><Phone size={12} /> {proveedor.telefono || "No registrado"}</>,
+        <><MapPin size={12} /> {proveedor.direccion || "No registrado"}</>
+      ]}
+      acciones={[
+        { icono: Pencil, onClick: () => alEditar(proveedor), titulo: "Editar" },
+        ...(proveedor.activo === false
+          ? [{ icono: RotateCcw, onClick: () => alRestaurar(proveedor), titulo: "Restaurar" }]
+          : [{ icono: Trash2, onClick: () => alEliminar(proveedor), titulo: "Eliminar" }])
+      ]}
+    />
   );
 };
 
@@ -70,6 +69,11 @@ export const TabProveedores: React.FC = () => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
@@ -90,7 +94,6 @@ export const TabProveedores: React.FC = () => {
       const { data, error } = await supabaseCliente
         .from("Proveedor")
         .select("*")
-        .eq("PROV_activo", true)
         .order("PROV_CUIT", { ascending: true });
 
       if (error) {
@@ -105,6 +108,7 @@ export const TabProveedores: React.FC = () => {
         correo: registro.PROV_correo,
         telefono: registro.PROV_telefono || "",
         direccion: registro.PROV_direccion || "",
+        activo: registro.PROV_activo,
       }));
 
       setListaProveedores(registrosMapeados);
@@ -124,11 +128,25 @@ export const TabProveedores: React.FC = () => {
     cargarProveedoresDesdeSupabase();
   }, [cargarProveedoresDesdeSupabase]);
 
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+    ],
+    [],
+  );
+
   const proveedoresFiltrados = useMemo(() => {
-    return listaProveedores.filter((item) =>
-      coincideBusqueda([item.nombre], terminoBusqueda)
-    );
-  }, [listaProveedores, terminoBusqueda]);
+    return listaProveedores.filter((item) => {
+      const coincideRegistroFiltro = coincideRegistro(item.activo, valoresFiltros);
+      const coincideTexto = coincideBusqueda([item.nombre], terminoBusqueda);
+      return coincideRegistroFiltro && coincideTexto;
+    });
+  }, [listaProveedores, terminoBusqueda, valoresFiltros]);
 
   const manejarGuardarProveedor = async (datos: FormularioNuevoProveedor) => {
     setEstaGuardando(true);
@@ -183,10 +201,6 @@ export const TabProveedores: React.FC = () => {
     }
   };
 
-  const abrirModalEliminar = (proveedor: Proveedor) => {
-    setProveedorAEliminar(proveedor);
-  };
-
   const cerrarModalEliminar = () => {
     if (estaEliminando) return;
     setProveedorAEliminar(null);
@@ -203,14 +217,13 @@ export const TabProveedores: React.FC = () => {
         throw new Error(error.message);
       }
 
-      setListaProveedores((previos) => {
-        if (previos.some((p) => p.cuit === proveedorRecuperar.cuit)) {
-          return previos;
-        }
-        return [...previos, proveedorRecuperar].sort(
-          (a, b) => Number(a.cuit) - Number(b.cuit),
-        );
-      });
+      setListaProveedores((previos) =>
+        previos.map((p) =>
+          p.cuit === proveedorRecuperar.cuit
+            ? { ...p, activo: true }
+            : p,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreEmpresa(proveedorRecuperar.nombre)}" con éxito`,
@@ -255,7 +268,9 @@ export const TabProveedores: React.FC = () => {
       }
 
       setListaProveedores((previos) =>
-        previos.filter((p) => p.cuit !== proveedorCopia.cuit),
+        previos.map((p) =>
+          p.cuit === proveedorCopia.cuit ? { ...p, activo: false } : p,
+        ),
       );
       setProveedorAEliminar(null);
 
@@ -313,43 +328,36 @@ export const TabProveedores: React.FC = () => {
 
   return (
     <>
-      <div className={estilos.vistaProveedores}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
         <BarraFiltros
-          tooltipAgregar="Agregar nuevo proveedor"
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por nombre..."
-            alHacerClicAgregar={abrirModalCrear}
-          />
+          tooltipAgregar="Agregar proveedor"
+          terminoBusqueda={terminoBusqueda}
+          alCambiarBusqueda={setTerminoBusqueda}
+          placeholderBusqueda="Buscar por CUIT o nombre..."
+          alHacerClicAgregar={abrirModalCrear}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          tooltipFiltrar="Filtrar proveedores"
+          cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+        />
 
-        <div className={estilos.contenedorLista}>
-          {estaCargando ? (
-            <div className={estilos.contenedorCarga}>
-              <CuboAnimado modo="cargando" size={48} />
-              <p className={estilos.textoCarga}>Cargando proveedores...</p>
-            </div>
-          ) : mensajeError ? (
-              <div className={estilos.errorDatos}>
-                {mensajeError}
-                <button onClick={cargarProveedoresDesdeSupabase} className={estilos.botonReintentar}>
-                  <RotateCcw size={16} /> Reintentar
-                </button>
-              </div>
-            ) : proveedoresFiltrados.length === 0 ? (
-              <div className={estilos.estadoVacio}>
-                Ningún proveedor coincide con tu búsqueda.
-              </div>
-            ) : (
-              proveedoresFiltrados.map((prov) => (
-                <FilaProveedor
-                  key={prov.cuit}
-                  proveedor={prov}
-                  alEditar={abrirModalEditar}
-                  alEliminar={abrirModalEliminar}
-                />
-              ))
-          )}
-        </div>
+        <ListaGenerica
+          estaCargando={estaCargando}
+          mensajeError={mensajeError}
+          alReintentar={cargarProveedoresDesdeSupabase}
+          estaVacio={proveedoresFiltrados.length === 0}
+          mensajeVacio={terminoBusqueda ? "Ningún proveedor coincide con tu búsqueda" : "No hay proveedores registrados"}
+          iconoVacio={<Truck size={32} />}
+        >
+          {proveedoresFiltrados.map((proveedor) => (
+            <FilaProveedor
+              key={proveedor.cuit}
+              proveedor={proveedor}
+              alEditar={abrirModalEditar}
+              alEliminar={(p) => setProveedorAEliminar(p)}
+              alRestaurar={restaurarProveedor}
+            />
+          ))}
+        </ListaGenerica>
       </div>
 
       <FormularioProveedor
@@ -371,6 +379,14 @@ export const TabProveedores: React.FC = () => {
         alCancelar={cerrarModalEliminar}
         estaCargando={estaEliminando}
         variante="peligro"
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );

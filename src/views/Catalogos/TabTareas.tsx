@@ -4,13 +4,24 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTareaGenerica } from "./FormularioTareaGenerica";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
-import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { TareaGenericaTabla } from "../../types/database";
 import { TareaGenerica, FormularioNuevaTareaGenerica, OpcionEspecialidad } from "../../types/tarea";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import { MAPA_ICONOS_ESPECIALIDADES } from "../../utils/iconosEspecialidades";
-import estilos from "./ListaCatalogos.module.css";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
+import estilosLocales from "../../components/Listado/Listado.module.css";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  coincideMultiseleccion,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 
 interface RegistroTareaConEspecialidad extends TareaGenericaTabla {
   Especialidad:
@@ -28,45 +39,37 @@ const FilaTarea = ({
   tarea,
   listaEspecialidades,
   alEditar, 
-  alEliminar 
+  alEliminar,
+  alRestaurar
 }: { 
   tarea: TareaGenerica,
   listaEspecialidades: OpcionEspecialidad[],
   alEditar: (t: TareaGenerica) => void,
-  alEliminar: (t: TareaGenerica) => void 
+  alEliminar: (t: TareaGenerica) => void,
+  alRestaurar: (t: TareaGenerica) => void
 }) => {
   const especialidad = listaEspecialidades.find(e => e.id === tarea.especialidadId);
   const IconoEsp = especialidad?.icono && MAPA_ICONOS_ESPECIALIDADES[especialidad.icono] ? MAPA_ICONOS_ESPECIALIDADES[especialidad.icono] : Layers;
 
   return (
-    <div className={estilos.filaContenedor}>
-      <div className={estilos.iconoContenedor}>
-        <ClipboardList size={15} />
-      </div>
-      
-      <div className={estilos.datosPrincipales}>
-        <div className={estilos.tituloFila}>
-          <h3 className={estilos.nombreFila}>{tarea.nombre}</h3>
-        </div>
-        <div className={estilos.descripcionExpandida}>
-          <span className={estilos.textoDescripcion}>
-            {tarea.descripcion || "Sin descripción"}
-          </span>
-        </div>
-      </div>
-
-      {especialidad && (
-        <div className={estilos.badgeEquipos}>
+    <FilaLista
+      iconoLucide={ClipboardList}
+      titulo={tarea.nombre}
+      subtitulo={tarea.descripcion || "Sin descripción"}
+      inhabilitado={tarea.activo === false}
+      badges={especialidad ? [
+        <div className={`${estilosLocales.badgeGenerico} ${estilosLocales.badgeEspecialidad}`}>
           <IconoEsp size={12} />
           {tarea.especialidadNombre}
         </div>
-      )}
-
-      <div className={estilos.accionesFila}>
-        <button className={estilos.botonAccion} onClick={() => alEditar(tarea)}><Pencil size={13} /></button>
-        <button className={estilos.botonAccion} onClick={() => alEliminar(tarea)}><Trash2 size={13} /></button>
-      </div>
-    </div>
+      ] : []}
+      acciones={[
+        { icono: Pencil, onClick: () => alEditar(tarea), titulo: "Editar" },
+        ...(tarea.activo === false
+          ? [{ icono: RotateCcw, onClick: () => alRestaurar(tarea), titulo: "Restaurar" }]
+          : [{ icono: Trash2, onClick: () => alEliminar(tarea), titulo: "Eliminar" }])
+      ]}
+    />
   );
 };
 
@@ -79,6 +82,11 @@ export const TabTareas: React.FC = () => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
@@ -107,7 +115,6 @@ export const TabTareas: React.FC = () => {
               ESP_icono
             )
           `)
-          .eq("TAR_activo", true)
           .order("TAR_nombre", { ascending: true }),
         supabaseCliente
           .from("Especialidad")
@@ -167,14 +174,38 @@ export const TabTareas: React.FC = () => {
     cargarTareasDesdeSupabase();
   }, [cargarTareasDesdeSupabase]);
 
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+      {
+        id: "especialidad",
+        etiqueta: "Especialidad",
+        tipo: "select",
+        opciones: listaEspecialidades.map((esp) => ({
+          valor: String(esp.id),
+          etiqueta: esp.nombre,
+        })),
+      },
+    ],
+    [listaEspecialidades],
+  );
+
   const tareasFiltradas = useMemo(() => {
-    return listaTareas.filter((item) =>
-      coincideBusqueda(
-        [item.nombre],
-        terminoBusqueda
-      )
-    );
-  }, [listaTareas, terminoBusqueda]);
+    return listaTareas.filter((item) => {
+      const coincideRegistroFiltro = coincideRegistro(item.activo, valoresFiltros);
+      const coincideEspecialidad = coincideMultiseleccion(
+        valoresFiltros["especialidad"],
+        item.especialidadId,
+      );
+      const coincideTexto = coincideBusqueda([item.nombre], terminoBusqueda);
+      return coincideRegistroFiltro && coincideEspecialidad && coincideTexto;
+    });
+  }, [listaTareas, terminoBusqueda, valoresFiltros]);
 
   const abrirModalCrear = () => {
     setTareaEditando(null);
@@ -236,10 +267,11 @@ export const TabTareas: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      setListaTareas((previos) => {
-        if (previos.some((t) => t.id === tareaRecuperar.id)) return previos;
-        return [...previos, tareaRecuperar].sort((a, b) => a.id - b.id);
-      });
+      setListaTareas((previos) =>
+        previos.map((t) =>
+          t.id === tareaRecuperar.id ? { ...t, activo: true } : t,
+        ),
+      );
 
       mostrarNotificacion(`Se recuperó "${formatearNombreTarea(tareaRecuperar)}" con éxito`, "exito");
     } catch (errorCapturado: unknown) {
@@ -286,7 +318,11 @@ export const TabTareas: React.FC = () => {
         throw new Error("Supabase no permitió la inhabilitación.");
       }
 
-      setListaTareas((previos) => previos.filter((t) => t.id !== tareaCopia.id));
+      setListaTareas((previos) =>
+        previos.map((t) =>
+          t.id === tareaCopia.id ? { ...t, activo: false } : t,
+        ),
+      );
       setTareaAEliminar(null);
 
       mostrarNotificacion(
@@ -312,44 +348,37 @@ export const TabTareas: React.FC = () => {
 
   return (
     <>
-      <div className={estilos.vistaTipoEquipo}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
         <BarraFiltros
-          tooltipAgregar="Agregar nueva tarea genérica"
+          tooltipAgregar="Agregar tarea genérica"
           terminoBusqueda={terminoBusqueda}
           alCambiarBusqueda={setTerminoBusqueda}
-          placeholderBusqueda="Buscar por nombre o especialidad..."
+          placeholderBusqueda="Buscar por nombre..."
           alHacerClicAgregar={abrirModalCrear}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          tooltipFiltrar="Filtrar tareas genéricas"
+          cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
         />
 
-        <div className={estilos.contenedorLista}>
-          {estaCargando ? (
-            <div className={estilos.contenedorCarga}>
-              <CuboAnimado modo="cargando" size={48} />
-              <p className={estilos.textoCarga}>Cargando tareas genéricas...</p>
-            </div>
-          ) : mensajeError ? (
-            <div className={estilos.errorDatos}>
-              {mensajeError}
-              <button onClick={cargarTareasDesdeSupabase} className={estilos.botonReintentar}>
-                <RotateCcw size={16} /> Reintentar
-              </button>
-            </div>
-          ) : tareasFiltradas.length === 0 ? (
-            <div className={estilos.estadoVacio}>
-              Ninguna tarea genérica coincide con tu búsqueda.
-            </div>
-          ) : (
-            tareasFiltradas.map((tarea) => (
-              <FilaTarea
-                key={tarea.id}
-                tarea={tarea}
-                listaEspecialidades={listaEspecialidades}
-                alEditar={abrirModalEditar}
-                alEliminar={(t) => setTareaAEliminar(t)}
-              />
-            ))
-          )}
-        </div>
+        <ListaGenerica
+          estaCargando={estaCargando}
+          mensajeError={mensajeError}
+          alReintentar={cargarTareasDesdeSupabase}
+          estaVacio={tareasFiltradas.length === 0}
+          mensajeVacio={terminoBusqueda ? "Ninguna tarea coincide con tu búsqueda" : "No hay tareas genéricas registradas"}
+          iconoVacio={<ClipboardList size={32} />}
+        >
+          {tareasFiltradas.map((tarea) => (
+            <FilaTarea
+              key={tarea.id}
+              tarea={tarea}
+              listaEspecialidades={listaEspecialidades}
+              alEditar={abrirModalEditar}
+              alEliminar={(t) => setTareaAEliminar(t)}
+              alRestaurar={restaurarTarea}
+            />
+          ))}
+        </ListaGenerica>
       </div>
 
       <FormularioTareaGenerica
@@ -380,6 +409,14 @@ export const TabTareas: React.FC = () => {
         textoConfirmar="Inhabilitar"
         variante="peligro"
         estaCargando={estaEliminando}
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );

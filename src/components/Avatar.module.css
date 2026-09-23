@@ -3,14 +3,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--fuente-titular, 'Chillax', 'Poppins', sans-serif);
   color: #ffffff;
   flex-shrink: 0;
   border: 1.5px solid var(--color-fondo-panel, #071a1c);
 }
 
-.tecnico {
+.administrador {
   background: linear-gradient(135deg, #4fa89f, #256c66);
+}
+
+.tecnico {
+  background: linear-gradient(135deg, #67b8d8, #2f7fa6);
+}
+
+.autorizado {
+  background: linear-gradient(135deg, #f0a04b, #c45c1a);
 }
 
 .empresa {

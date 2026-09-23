@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, SlidersHorizontal } from "lucide-react";
 import estilos from "./BarraFiltros.module.css";
 import { BotonAccion } from "./BotonAccion";
 
@@ -12,6 +12,9 @@ interface PropiedadesBarraFiltros {
   placeholderBusqueda?: string;
   alHacerClicAgregar?: () => void;
   tooltipAgregar?: string;
+  alHacerClicFiltrar?: () => void;
+  tooltipFiltrar?: string;
+  cantidadFiltrosAplicados?: number;
 }
 
 export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
@@ -23,6 +26,9 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
   placeholderBusqueda = "Buscar",
   alHacerClicAgregar,
   tooltipAgregar = "Agregar nuevo",
+  alHacerClicFiltrar,
+  tooltipFiltrar = "Filtrar",
+  cantidadFiltrosAplicados = 0,
 }) => {
   const contenedorTabsRef = useRef<HTMLDivElement>(null);
   const [estiloIndicador, setEstiloIndicador] = useState({
@@ -71,6 +77,26 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
             aria-label="Buscar"
           />
         </div>
+        {/* Botón abrir modal de filtros */}
+        {alHacerClicFiltrar && (
+          <div className={estilos.contenedorFiltrar}>
+            <BotonAccion
+              onClick={alHacerClicFiltrar}
+              aria-label={tooltipFiltrar}
+              title={tooltipFiltrar}
+              variante="cancelar"
+              icono={<SlidersHorizontal size={17} strokeWidth={1.5} />}
+            />
+            {cantidadFiltrosAplicados > 0 && (
+              <span
+                className={estilos.indicadorFiltros}
+                aria-label={`${cantidadFiltrosAplicados} filtros aplicados`}
+              >
+                {cantidadFiltrosAplicados}
+              </span>
+            )}
+          </div>
+        )}
         {/* Botones de acción */}
         <BotonAccion
           onClick={alHacerClicAgregar}

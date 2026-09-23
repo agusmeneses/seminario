@@ -157,6 +157,41 @@
   position: relative;
 }
 
+/* Modificadores de ancho para columnas en fieldRow */
+.campoCorto,
+.campoCuit {
+  flex: 0 0 35%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.campoLargo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Nombre (70%) y tipo de equipo (30%) en la misma fila */
+.campoNombreEquipo {
+  flex: 7;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.campoTipoEquipo {
+  flex: 3;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
 .halfLabel {
   align-self: stretch;
   color: transparent;

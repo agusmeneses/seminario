@@ -1,13 +1,25 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { RotateCcw, UserX } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
-import { TarjetasMetricas } from "../../components/TarjetasMetricas";
 import { BarraFiltros } from "../../components/BarraFiltros";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioUsuario } from "./FormularioUsuario";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
+import { Shield, Wrench, UserCheck, Mail, Phone, Pencil, Trash2 } from "lucide-react";
+import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  coincideMultiseleccion,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 import {
   AdminTabla,
   TecnicoTabla,
@@ -31,7 +43,9 @@ const formatearNombreUsuario = (usuario: Usuario): string => {
   return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
-export const VistaUsuarios: React.FC = () => {
+export const VistaUsuarios: React.FC<{
+  filtroRolInicial?: TipoFiltroRol;
+}> = ({ filtroRolInicial }) => {
   const { mostrarNotificacion } = useNotificacion();
   const { usuario } = useAutenticacion();
   const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
@@ -44,7 +58,14 @@ export const VistaUsuarios: React.FC = () => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
-  const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>("Administrador");
+  const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>(
+    filtroRolInicial || "Administrador",
+  );
+
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
@@ -64,9 +85,9 @@ export const VistaUsuarios: React.FC = () => {
         respuestaAutorizados,
         respuestaEmpresas,
       ] = await Promise.all([
-        supabaseCliente.from("Admin").select("*").eq("ADM_activo", true).order("ADM_LEG", { ascending: true }),
-        supabaseCliente.from("Tecnico").select("*").eq("TEC_activo", true).order("TEC_LEG", { ascending: true }),
-        supabaseCliente.from("Usuario_Autorizado").select("*").eq("USAUT_activo", true).order("USRAUT_LEG", { ascending: true }),
+        supabaseCliente.from("Admin").select("*").order("ADM_LEG", { ascending: true }),
+        supabaseCliente.from("Tecnico").select("*").order("TEC_LEG", { ascending: true }),
+        supabaseCliente.from("Usuario_Autorizado").select("*").order("USRAUT_LEG", { ascending: true }),
         supabaseCliente.from("Empresa").select("*").limit(1),
       ]);
 
@@ -96,6 +117,7 @@ export const VistaUsuarios: React.FC = () => {
         correo: registro.ADM_correo,
         telefono: registro.ADM_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
+        activo: registro.ADM_activo,
       }));
 
       const respuestaEspecialidadesTecnicos = await supabaseCliente
@@ -103,16 +125,18 @@ export const VistaUsuarios: React.FC = () => {
         .select(`
           TEC_LEG,
           ESP_ID,
-          Especialidad ( ESP_nombre )
+          Especialidad ( ESP_nombre, ESP_icono )
         `)
         .eq("ESPTEC_activo", true);
 
       const especialidadesPorTecnico: Record<number, string[]> = {};
       const especialidadesIdsPorTecnico: Record<number, string[]> = {};
+      const especialidadesIconosPorTecnico: Record<number, string[]> = {};
       if (respuestaEspecialidadesTecnicos.data) {
         respuestaEspecialidadesTecnicos.data.forEach((registro: any) => {
           const legajo = registro.TEC_LEG;
           const nombreEspecialidad = registro.Especialidad?.ESP_nombre;
+          const iconoEspecialidad = registro.Especialidad?.ESP_icono;
           if (nombreEspecialidad) {
             if (!especialidadesPorTecnico[legajo]) {
               especialidadesPorTecnico[legajo] = [];
@@ -120,8 +144,12 @@ export const VistaUsuarios: React.FC = () => {
             if (!especialidadesIdsPorTecnico[legajo]) {
               especialidadesIdsPorTecnico[legajo] = [];
             }
+            if (!especialidadesIconosPorTecnico[legajo]) {
+              especialidadesIconosPorTecnico[legajo] = [];
+            }
             especialidadesPorTecnico[legajo].push(nombreEspecialidad);
             especialidadesIdsPorTecnico[legajo].push(String(registro.ESP_ID));
+            especialidadesIconosPorTecnico[legajo].push(iconoEspecialidad || "");
           }
         });
       }
@@ -139,6 +167,8 @@ export const VistaUsuarios: React.FC = () => {
         estaDisponible: registro.TEC_estaDisponible,
         especialidades: especialidadesPorTecnico[registro.TEC_LEG] || [],
         especialidadesIds: especialidadesIdsPorTecnico[registro.TEC_LEG] || [],
+        especialidadesIconos: especialidadesIconosPorTecnico[registro.TEC_LEG] || [],
+        activo: registro.TEC_activo,
       }));
 
       const autorizadosMapeados: Usuario[] = (
@@ -151,6 +181,7 @@ export const VistaUsuarios: React.FC = () => {
         correo: registro.USRAUT_correo,
         telefono: registro.USRAUT_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
+        activo: registro.USAUT_activo,
       }));
 
       const todosLosUsuarios: Usuario[] = [
@@ -176,42 +207,84 @@ export const VistaUsuarios: React.FC = () => {
     cargarUsuariosDesdeSupabase();
   }, [cargarUsuariosDesdeSupabase]);
 
-  const metricasArray = useMemo(() => {
-    const administradores = listaUsuarios.filter(
-      (u) => u.tipo === "Administrador",
-    ).length;
-    const tecnicos = listaUsuarios.filter((u) => u.tipo === "Técnico").length;
-    const autorizados = listaUsuarios.filter(
-      (u) => u.tipo === "Usuario autorizado",
-    ).length;
-
-    return [
-      {
-        id: "totales",
-        valor: listaUsuarios.length,
-        titulo: "Usuarios totales",
-      },
-      {
-        id: "administradores",
-        valor: administradores,
-        titulo: "Administradores",
-      },
-      { id: "tecnicos", valor: tecnicos, titulo: "Técnicos" },
-      { id: "autorizados", valor: autorizados, titulo: "Usuarios autorizados" },
-    ];
+  const todasEspecialidades = useMemo(() => {
+    const mapa = new Map<string, string>();
+    listaUsuarios.forEach((u) => {
+      if (u.tipo === "Técnico") {
+        (u.especialidadesIds || []).forEach((id, idx) => {
+          const nombre = u.especialidades?.[idx];
+          if (id && nombre && !mapa.has(id)) mapa.set(id, nombre);
+        });
+      }
+    });
+    return Array.from(mapa, ([id, nombre]) => ({ valor: id, etiqueta: nombre }));
   }, [listaUsuarios]);
+
+  const gruposFiltros = useMemo<GrupoFiltro[]>(() => {
+    const grupos: GrupoFiltro[] = [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+    ];
+    if (filtroRol === "Técnico") {
+      grupos.push(
+        {
+          id: "especialidad",
+          etiqueta: "Especialidad",
+          tipo: "select",
+          opciones: todasEspecialidades,
+        },
+        {
+          id: "disponibilidad",
+          etiqueta: "Disponibilidad",
+          tipo: "chips",
+          opciones: [
+            { valor: "disponible", etiqueta: "Disponible" },
+            { valor: "indisponible", etiqueta: "No disponible" },
+          ],
+        },
+      );
+    }
+    return grupos;
+  }, [filtroRol, todasEspecialidades]);
 
   const usuariosFiltrados = useMemo(() => {
     return listaUsuarios.filter((usuarioActual) => {
       const coincideRol = usuarioActual.tipo === filtroRol;
+      const coincideRegistroFiltro = coincideRegistro(
+        usuarioActual.activo,
+        valoresFiltros,
+      );
+      const coincideEspecialidad =
+        usuarioActual.tipo === "Técnico"
+          ? (usuarioActual.especialidadesIds || []).some((id) =>
+              coincideMultiseleccion(valoresFiltros["especialidad"], id),
+            )
+          : true;
+      const coincideDisponibilidad =
+        usuarioActual.tipo === "Técnico"
+          ? coincideMultiseleccion(
+              valoresFiltros["disponibilidad"],
+              usuarioActual.estaDisponible ? "disponible" : "indisponible",
+            )
+          : true;
       const coincideTexto = coincideBusqueda(
         [usuarioActual.legajo, usuarioActual.nombre],
         terminoBusqueda
       );
 
-      return coincideRol && coincideTexto;
+      return (
+        coincideRol &&
+        coincideRegistroFiltro &&
+        coincideEspecialidad &&
+        coincideDisponibilidad &&
+        coincideTexto
+      );
     });
-  }, [listaUsuarios, filtroRol, terminoBusqueda]);
+  }, [listaUsuarios, filtroRol, terminoBusqueda, valoresFiltros]);
 
   const manejarGuardarUsuario = async (datos: FormularioNuevoUsuario) => {
     setEstaGuardando(true);
@@ -425,12 +498,13 @@ export const VistaUsuarios: React.FC = () => {
 
       if (resp.error) throw new Error(resp.error.message);
 
-      setListaUsuarios((previos) => {
-        if (previos.some((usuario) => usuario.id === usuarioRecuperar.id)) {
-          return previos;
-        }
-        return [...previos, usuarioRecuperar];
-      });
+      setListaUsuarios((previos) =>
+        previos.map((usuario) =>
+          usuario.id === usuarioRecuperar.id
+            ? { ...usuario, activo: true }
+            : usuario,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreUsuario(usuarioRecuperar)}" con éxito`,
@@ -485,7 +559,9 @@ export const VistaUsuarios: React.FC = () => {
         throw new Error(resp.error.message);
       }
       setListaUsuarios((previos) =>
-        previos.filter((u) => u.id !== usuarioCopia.id),
+        previos.map((u) =>
+          u.id === usuarioCopia.id ? { ...u, activo: false } : u,
+        ),
       );
       setUsuarioAEliminar(null);
       mostrarNotificacion(
@@ -521,51 +597,6 @@ export const VistaUsuarios: React.FC = () => {
     setModalAbierto(true);
   };
 
-  const columnas: ColumnaTabla<Usuario>[] = [
-    { clave: "legajo", titulo: "Legajo", ancho: "80px" },
-    {
-      clave: "nombre",
-      titulo: "Nombre y apellido",
-      claseCelda: estilos.celdaNombre,
-    },
-    {
-      clave: "correo",
-      titulo: "Correo electrónico",
-      claseCelda: estilos.celdaCorreo,
-    },
-    { clave: "telefono", titulo: "Teléfono" },
-  ];
-
-  if (filtroRol === "Técnico") {
-    columnas.push(
-      {
-        clave: "especialidades",
-        titulo: "Especialidad",
-        renderizar: (fila) => fila.especialidades?.join(", ") || "Sin especialidad",
-      },
-      {
-        clave: "estaDisponible",
-        titulo: "Disponible",
-        renderizar: (fila) => {
-          const texto = fila.estaDisponible ? "Disponible" : "No disponible";
-          return (
-            <span
-              className={fila.estaDisponible ? "" : estilos.textoNoDisponible}
-            >
-              {texto}
-            </span>
-          );
-        },
-      }
-    );
-  } else if (filtroRol === "Usuario autorizado") {
-    columnas.push({
-      clave: "tickets",
-      titulo: "Tickets",
-      renderizar: () => 0,
-    });
-  }
-
   const datosFormularioIniciales: Partial<FormularioNuevoUsuario> | undefined = useMemo(() => {
     return usuarioEditando
       ? {
@@ -587,33 +618,102 @@ export const VistaUsuarios: React.FC = () => {
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
           <SeccionCabecera titulo="Usuarios" />
-          <TarjetasMetricas metricas={metricasArray} />
+          
+          <div className={estilos.contenedorTabs}>
+            <button 
+              className={`${estilos.botonTab} ${filtroRol === 'Administrador' ? estilos.tabActivo : ''}`}
+              onClick={() => setFiltroRol('Administrador')}
+            >
+              <Shield size={14} />
+              Administradores
+            </button>
+            <button 
+              className={`${estilos.botonTab} ${filtroRol === 'Técnico' ? estilos.tabActivo : ''}`}
+              onClick={() => setFiltroRol('Técnico')}
+            >
+              <Wrench size={14} />
+              Técnicos
+            </button>
+            <button 
+              className={`${estilos.botonTab} ${filtroRol === 'Usuario autorizado' ? estilos.tabActivo : ''}`}
+              onClick={() => setFiltroRol('Usuario autorizado')}
+            >
+              <UserCheck size={14} />
+              Usuarios autorizados
+            </button>
+          </div>
+
           <BarraFiltros
             tooltipAgregar="Agregar nuevo usuario"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            filtroActivo={filtroRol}
-            opcionesFiltro={["Administrador", "Técnico", "Usuario autorizado"]}
-            alCambiarFiltro={(nuevoRol) =>
-              setFiltroRol(nuevoRol as TipoFiltroRol)
-            }
-            placeholderBusqueda="Buscar por ID, nombre o apellido..."
+            placeholderBusqueda="Buscar por legajo o nombre..."
             alHacerClicAgregar={abrirModalCrear}
+            alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+            tooltipFiltrar="Filtrar usuarios"
+            cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
           />
-          <Tabla
-            filas={usuariosFiltrados}
-            obtenerIdFila={(u) => u.id}
-            columnas={columnas}
+          
+          <ListaGenerica
             estaCargando={estaCargando}
             mensajeError={mensajeError}
             alReintentar={cargarUsuariosDesdeSupabase}
-            alEditar={abrirModalEditar}
-            alEliminar={abrirModalEliminar}
-            deshabilitarEliminar={(fila) => fila.correo === usuario?.email}
-            textoVacio="No se encontraron usuarios"
-            subtextoVacio="Intenta cambiar los filtros o agrega un usuario nuevo."
+            estaVacio={usuariosFiltrados.length === 0}
+            mensajeVacio={terminoBusqueda ? "Ningún usuario coincide con tu búsqueda" : "No hay usuarios registrados"}
             iconoVacio={<UserX size={32} />}
-          />
+          >
+            {usuariosFiltrados.map((u) => {
+              const accionesFila = [
+                { icono: Pencil, onClick: () => abrirModalEditar(u), titulo: "Editar" },
+              ];
+              if (u.correo !== usuario?.email) {
+                if (u.activo === false) {
+                  accionesFila.push({ icono: RotateCcw, onClick: () => restaurarUsuario(u), titulo: "Restaurar" });
+                } else {
+                  accionesFila.push({ icono: Trash2, onClick: () => abrirModalEliminar(u), titulo: "Eliminar" });
+                }
+              }
+
+              let badgesFila: React.ReactNode[] = [];
+              let badgesTitulo: React.ReactNode[] = [];
+              if (u.tipo === "Técnico") {
+                badgesTitulo.push(
+                  <div key="disp" className={`${estilosLocales.badgeGenerico} ${estilosLocales.badgeDisponibilidad}`}>
+                    <div className={estilosLocales.puntoVerde}></div>
+                    {u.estaDisponible ? "Disponible" : "No disponible"}
+                  </div>
+                );
+              } else if (u.tipo === "Usuario autorizado") {
+                badgesFila.push(
+                  <div key="tickets" className={`${estilosLocales.badgeGenerico} ${estilosLocales.badgeEspecialidad}`}>
+                    0 Tickets
+                  </div>
+                );
+              }
+
+              const tipoAvatar =
+                u.tipo === "Administrador" ? "administrador" :
+                u.tipo === "Técnico" ? "tecnico" :
+                "autorizado";
+
+              return (
+                <FilaLista
+                  key={u.id}
+                  avatarProps={{ nombre: u.nombre, correo: u.correo, tipo: tipoAvatar }}
+                  titulo={u.nombre}
+                  inhabilitado={u.activo === false}
+                  badgesTitulo={badgesTitulo}
+                  detallesAdicionales={[
+                    <span key="legajo" className={estilosLocales.detalleMono}>{`#${u.legajo}`}</span>,
+                    <><Mail size={12} key="mail" /> {u.correo}</>,
+                    <><Phone size={12} key="phone" /> {u.telefono}</>,
+                  ]}
+                  badges={badgesFila}
+                  acciones={accionesFila}
+                />
+              );
+            })}
+          </ListaGenerica>
         </div>
       </main>
 
@@ -623,6 +723,7 @@ export const VistaUsuarios: React.FC = () => {
         alGuardar={manejarGuardarUsuario}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
+        tipoPorDefecto={filtroRol === "Todos" ? undefined : filtroRol}
         usuariosExistentes={listaUsuarios}
       />
 
@@ -636,6 +737,14 @@ export const VistaUsuarios: React.FC = () => {
         alCancelar={cerrarModalEliminar}
         estaCargando={estaEliminando}
         variante="peligro"
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );

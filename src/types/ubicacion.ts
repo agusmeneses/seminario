@@ -5,6 +5,7 @@ export interface Ubicacion {
   oficina: string;
   idEdificio: number;
   nombreEdificio?: string;
+  activo?: boolean;
 }
 
 // Estructura de datos utilizada en el formulario de creación de una nueva Ubicación

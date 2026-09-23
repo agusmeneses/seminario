@@ -43,6 +43,7 @@ export interface EspecialidadTabla {
   ESP_nombre: string;
   ESP_descripcion: string | null;
   ESP_icono?: string | null;
+  ESP_activo?: boolean;
 }
 
 // Definición del modelo de datos de la tabla public."Tipo_Equipo"
@@ -78,6 +79,7 @@ export interface ProveedorTabla {
   PROV_correo: string;
   PROV_telefono: string | null;
   PROV_direccion: string | null;
+  PROV_activo?: boolean;
 }
 
 // Interfaz para la inserción de registros en la tabla "Proveedor"

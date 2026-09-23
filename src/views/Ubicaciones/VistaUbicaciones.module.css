@@ -179,11 +179,7 @@
   border-color: var(--color-borde-activo);
 }
 
-.botonIconoEliminar:hover {
-  color: var(--color-texto-error);
-  border-color: rgba(239, 68, 68, 0.5);
-  background-color: rgba(239, 68, 68, 0.08);
-}
+
 
 .botonIconoAgregar {
   color: var(--color-primario-brillante);
@@ -198,7 +194,6 @@
 
 /* ---- Contenido expandido del edificio (ubicaciones) ---- */
 .edificioContenido {
-  border-top: 1px solid var(--color-borde-principal);
   padding: 16px 32px;
   display: flex;
   flex-direction: column;
@@ -262,6 +257,21 @@
   border-radius: 6px;
   background-color: rgba(18, 54, 56, 0.2); /* Levemente diferenciado */
   border: 1px solid var(--color-borde-principal);
+}
+
+.ubicacionFilaInhabilitada {
+  background-color: rgba(148, 158, 160, 0.07);
+  border-color: rgba(148, 158, 160, 0.12);
+  opacity: 0.55;
+}
+
+.ubicacionFilaInhabilitada .ubicacionNombre {
+  font-style: italic;
+}
+
+.ubicacionFilaInhabilitada .ubicacionIcono,
+.ubicacionFilaInhabilitada .ubicacionEquipos {
+  opacity: 0.7;
 }
 
 .ubicacionIcono {

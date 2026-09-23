@@ -4,13 +4,22 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTipoEquipo } from "./FormularioTipoEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
-import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { TipoEquipoTabla } from "../../types/database";
 import { TipoEquipo, FormularioNuevoTipoEquipo } from "../../types/tipoEquipo";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./TabTipos.module.css";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 
 export const ICONOS_DISPONIBLES = [
   "Monitor", "Laptop", "Server", "Printer", "Smartphone", "Tablet", "HardDrive", "Cpu", "Database", "Shield", "Wifi", "Router", "Radio", "Mouse", "Keyboard"
@@ -28,36 +37,29 @@ const formatearNombreTipoEquipo = (tipoEquipo: TipoEquipo): string => {
 const FilaTipoEquipo = ({ 
   tipo, 
   alEditar, 
-  alEliminar 
+  alEliminar,
+  alRestaurar
 }: { 
   tipo: TipoEquipo, 
   alEditar: (t: TipoEquipo) => void,
-  alEliminar: (t: TipoEquipo) => void 
+  alEliminar: (t: TipoEquipo) => void,
+  alRestaurar: (t: TipoEquipo) => void
 }) => {
   const IconoComponente = tipo.icono && MAPA_ICONOS[tipo.icono] ? MAPA_ICONOS[tipo.icono] : Layers;
 
   return (
-    <div className={estilos.filaContenedor}>
-      <div className={estilos.iconoContenedor}>
-        <IconoComponente size={15} />
-      </div>
-      
-      <div className={estilos.datosPrincipales}>
-        <div className={estilos.tituloFila}>
-          <h3 className={estilos.nombreFila}>{tipo.nombre}</h3>
-        </div>
-        <div className={estilos.descripcionExpandida}>
-          <span className={estilos.textoDescripcion}>
-            {tipo.descripcion}
-          </span>
-        </div>
-      </div>
-
-      <div className={estilos.accionesFila}>
-        <button className={estilos.botonAccion} onClick={() => alEditar(tipo)}><Pencil size={13} /></button>
-        <button className={estilos.botonAccion} onClick={() => alEliminar(tipo)}><Trash2 size={13} /></button>
-      </div>
-    </div>
+    <FilaLista
+      iconoLucide={IconoComponente as any}
+      titulo={tipo.nombre}
+      subtitulo={tipo.descripcion}
+      inhabilitado={tipo.activo === false}
+      acciones={[
+        { icono: Pencil, onClick: () => alEditar(tipo), titulo: "Editar" },
+        ...(tipo.activo === false
+          ? [{ icono: RotateCcw, onClick: () => alRestaurar(tipo), titulo: "Restaurar" }]
+          : [{ icono: Trash2, onClick: () => alEliminar(tipo), titulo: "Eliminar" }])
+      ]}
+    />
   );
 };
 
@@ -69,6 +71,11 @@ export const TabTipos: React.FC = () => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
@@ -93,7 +100,6 @@ export const TabTipos: React.FC = () => {
         supabaseCliente
           .from("Tipo_Equipo")
           .select("*")
-          .eq("TEQ_activo", true)
           .order("TEQ_nombre", { ascending: true }),
         supabaseCliente.from("Equipo").select("TEQ_ID")
       ]);
@@ -118,7 +124,8 @@ export const TabTipos: React.FC = () => {
         nombre: registro.TEQ_nombre,
         descripcion: registro.TEQ_descripcion || "Sin descripción",
         cantidadEquipos: conteoEquipos[Number(registro.TEQ_ID)] || 0,
-        icono: registro.TEQ_icono || undefined
+        icono: registro.TEQ_icono || undefined,
+        activo: registro.TEQ_activo,
       }));
 
       setListaTiposEquipo(registrosMapeados);
@@ -138,11 +145,25 @@ export const TabTipos: React.FC = () => {
     cargarTiposEquipoDesdeSupabase();
   }, [cargarTiposEquipoDesdeSupabase]);
 
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+    ],
+    [],
+  );
+
   const tiposEquipoFiltrados = useMemo(() => {
-    return listaTiposEquipo.filter((item) =>
-      coincideBusqueda([item.nombre], terminoBusqueda)
-    );
-  }, [listaTiposEquipo, terminoBusqueda]);
+    return listaTiposEquipo.filter((item) => {
+      const coincideRegistroFiltro = coincideRegistro(item.activo, valoresFiltros);
+      const coincideTexto = coincideBusqueda([item.nombre], terminoBusqueda);
+      return coincideRegistroFiltro && coincideTexto;
+    });
+  }, [listaTiposEquipo, terminoBusqueda, valoresFiltros]);
 
   const ejecutarGuardadoTipoEquipo = async (datos: FormularioNuevoTipoEquipo) => {
     setEstaGuardando(true);
@@ -228,12 +249,13 @@ export const TabTipos: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      setListaTiposEquipo((previos) => {
-        if (previos.some((tipoEquipo) => tipoEquipo.id === tipoEquipoRecuperar.id)) {
-          return previos;
-        }
-        return [...previos, tipoEquipoRecuperar].sort((a, b) => a.id - b.id);
-      });
+      setListaTiposEquipo((previos) =>
+        previos.map((tipoEquipo) =>
+          tipoEquipo.id === tipoEquipoRecuperar.id
+            ? { ...tipoEquipo, activo: true }
+            : tipoEquipo,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreTipoEquipo(tipoEquipoRecuperar)}" con éxito`,
@@ -246,10 +268,6 @@ export const TabTipos: React.FC = () => {
       console.error(desc);
       mostrarNotificacion(desc, "error");
     }
-  };
-
-  const abrirModalEliminar = (tipoEquipo: TipoEquipo) => {
-    setTipoEquipoAEliminar(tipoEquipo);
   };
 
   const cerrarModalEliminar = () => {
@@ -291,7 +309,11 @@ export const TabTipos: React.FC = () => {
       }
 
       setListaTiposEquipo((previos) =>
-        previos.filter((tipoEquipo) => tipoEquipo.id !== tipoEquipoCopia.id),
+        previos.map((tipoEquipo) =>
+          tipoEquipo.id === tipoEquipoCopia.id
+            ? { ...tipoEquipo, activo: false }
+            : tipoEquipo,
+        ),
       );
       setTipoEquipoAEliminar(null);
       mostrarNotificacion(
@@ -350,43 +372,36 @@ export const TabTipos: React.FC = () => {
 
   return (
     <>
-      <div className={estilos.vistaTipoEquipo}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
         <BarraFiltros
-          tooltipAgregar="Agregar nuevo tipo de equipo"
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por nombre..."
-            alHacerClicAgregar={abrirModalCrear}
-          />
+          tooltipAgregar="Agregar tipo de equipo"
+          terminoBusqueda={terminoBusqueda}
+          alCambiarBusqueda={setTerminoBusqueda}
+          placeholderBusqueda="Buscar por nombre..."
+          alHacerClicAgregar={abrirModalCrear}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          tooltipFiltrar="Filtrar tipos de equipo"
+          cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+        />
 
-        <div className={estilos.contenedorLista}>
-          {estaCargando ? (
-            <div className={estilos.contenedorCarga}>
-              <CuboAnimado modo="cargando" size={48} />
-              <p className={estilos.textoCarga}>Cargando tipos de equipos...</p>
-            </div>
-          ) : mensajeError ? (
-              <div className={estilos.errorDatos}>
-                {mensajeError}
-                <button onClick={cargarTiposEquipoDesdeSupabase} className={estilos.botonReintentar}>
-                  <RotateCcw size={16} /> Reintentar
-                </button>
-              </div>
-            ) : tiposEquipoFiltrados.length === 0 ? (
-              <div className={estilos.estadoVacio}>
-                Ningún tipo coincide con tu búsqueda.
-              </div>
-            ) : (
-              tiposEquipoFiltrados.map((tipo) => (
-                <FilaTipoEquipo
-                  key={tipo.id}
-                  tipo={tipo}
-                  alEditar={abrirModalEditar}
-                  alEliminar={abrirModalEliminar}
-                />
-              ))
-          )}
-        </div>
+        <ListaGenerica
+          estaCargando={estaCargando}
+          mensajeError={mensajeError}
+          alReintentar={cargarTiposEquipoDesdeSupabase}
+          estaVacio={tiposEquipoFiltrados.length === 0}
+          mensajeVacio={terminoBusqueda ? "Ningún tipo coincide con tu búsqueda" : "No hay tipos de equipo registrados"}
+          iconoVacio={<Layers size={32} />}
+        >
+          {tiposEquipoFiltrados.map((tipo) => (
+            <FilaTipoEquipo
+              key={tipo.id}
+              tipo={tipo}
+              alEditar={abrirModalEditar}
+              alEliminar={(t) => setTipoEquipoAEliminar(t)}
+              alRestaurar={restaurarTipoEquipo}
+            />
+          ))}
+        </ListaGenerica>
       </div>
 
       <FormularioTipoEquipo
@@ -421,6 +436,14 @@ export const TabTipos: React.FC = () => {
         alCancelar={cerrarModalEliminar}
         estaCargando={estaEliminando}
         variante="peligro"
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );

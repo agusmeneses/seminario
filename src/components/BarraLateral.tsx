@@ -9,13 +9,15 @@ import {
   Building,
   ChevronLeft,
   ChevronRight,
-  LucideIcon,
-  AlertTriangle,
-  Wrench,
-  Library,
   ChevronDown,
+  Shield,
+  Wrench,
+  UserCheck,
+  AlertTriangle,
+  Library,
   ClipboardList,
   Boxes,
+  LucideIcon,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import { useAutenticacion } from '../context/ContextoAutenticacion';
@@ -23,6 +25,9 @@ import estilos from './BarraLateral.module.css';
 
 export type TipoSeccionBarraLateral =
   | 'usuarios'
+  | 'usuarios_administradores'
+  | 'usuarios_tecnicos'
+  | 'usuarios_autorizados'
   | 'especialidades'
   | 'equipos'
   | 'equipos_gestion'
@@ -76,9 +81,20 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
   const todosElementos: ElementoNav[] = [
     {
       tipo: 'simple',
-      id: 'usuarios',
+      id: 'ordenes_reparacion',
+      etiqueta: 'Órdenes de reparación',
+      Icono: Wrench,
+    },
+    {
+      tipo: 'grupo',
+      idGrupo: 'usuarios',
       etiqueta: 'Usuarios',
       Icono: User,
+      items: [
+        { id: 'usuarios_administradores', etiqueta: 'Administradores', Icono: Shield },
+        { id: 'usuarios_tecnicos', etiqueta: 'Técnicos', Icono: Wrench },
+        { id: 'usuarios_autorizados', etiqueta: 'Usuarios autorizados', Icono: UserCheck },
+      ],
     },
     {
       tipo: 'grupo',
@@ -89,19 +105,8 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
         { id: 'equipos_gestion', etiqueta: 'Equipos', Icono: Monitor },
         { id: 'equipos', etiqueta: 'Tipos de equipos', Icono: Layers },
         { id: 'proveedores', etiqueta: 'Proveedores', Icono: Truck },
+        { id: 'edificios', etiqueta: 'Ubicaciones', Icono: Building2 },
       ],
-    },
-    {
-      tipo: 'simple',
-      id: 'ordenes_reparacion',
-      etiqueta: 'Órdenes de reparación',
-      Icono: Wrench,
-    },
-    {
-      tipo: 'simple',
-      id: 'edificios',
-      etiqueta: 'Ubicaciones',
-      Icono: Building2,
     },
     {
       tipo: 'simple',
@@ -231,7 +236,6 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
                   {estaAbierto && (
                     <ul className={estilos.listaSubItems}>
                       {elemento.items.map((subItem) => {
-                        const SubIcono = subItem.Icono;
                         const estaActivo = seccionActiva === subItem.id;
                         return (
                           <li key={subItem.id} className={estilos.subItemNavegacion}>
@@ -240,8 +244,7 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
                               className={`${estilos.botonSubNavegacion} ${estaActivo ? estilos.botonSubActivo : ''}`}
                               onClick={() => alCambiarSeccion(subItem.id)}
                             >
-                              <SubIcono size={16} className={estilos.iconoSubNav} />
-                              <span className={estilos.etiquetaNav}>{subItem.etiqueta}</span>
+                              <span className={estilos.etiquetaSubNav}>{subItem.etiqueta}</span>
                             </button>
                           </li>
                         );

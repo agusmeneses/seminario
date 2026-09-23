@@ -1,9 +1,10 @@
 import React from 'react';
-import { Monitor, Layers, Truck } from 'lucide-react';
+import { Monitor, Layers, Truck, Building2 } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { TabEquipos } from './TabEquipos';
 import { TabTipos } from './TabTipos';
 import { TabProveedores } from './TabProveedores';
+import { VistaUbicaciones } from '../Ubicaciones/VistaUbicaciones';
 import { TipoSeccionBarraLateral } from '../../components/BarraLateral';
 import estilos from './VistaInventario.module.css';
 
@@ -14,7 +15,7 @@ interface VistaInventarioProps {
 
 export const VistaInventario: React.FC<VistaInventarioProps> = ({ seccionActiva, alCambiarSeccion }) => {
   // Asegurarnos de que la sección activa sea una de las pestañas válidas, por defecto 'equipos_gestion'
-  const tabActivo = ['equipos_gestion', 'equipos', 'proveedores'].includes(seccionActiva) 
+  const tabActivo = ['equipos_gestion', 'equipos', 'proveedores', 'edificios'].includes(seccionActiva) 
     ? seccionActiva 
     : 'equipos_gestion';
 
@@ -45,12 +46,20 @@ export const VistaInventario: React.FC<VistaInventarioProps> = ({ seccionActiva,
             <Truck size={14} />
             Proveedores
           </button>
+          <button 
+            className={`${estilos.botonTab} ${tabActivo === 'edificios' ? estilos.tabActivo : ''}`}
+            onClick={() => alCambiarSeccion('edificios')}
+          >
+            <Building2 size={14} />
+            Ubicaciones
+          </button>
         </div>
 
         <div className={estilos.contenidoTab}>
           {tabActivo === 'equipos_gestion' && <TabEquipos />}
           {tabActivo === 'equipos' && <TabTipos />}
           {tabActivo === 'proveedores' && <TabProveedores />}
+          {tabActivo === 'edificios' && <VistaUbicaciones />}
         </div>
       </div>
     </main>

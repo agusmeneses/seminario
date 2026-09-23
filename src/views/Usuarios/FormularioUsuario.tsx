@@ -23,6 +23,7 @@ interface PropiedadesFormularioUsuario {
   alCerrar: () => void;
   alGuardar: (datosUsuario: FormularioNuevoUsuario) => Promise<void> | void;
   datosIniciales?: Partial<FormularioNuevoUsuario>;
+  tipoPorDefecto?: RolUsuario;
   usuariosExistentes: Usuario[];
 }
 
@@ -41,6 +42,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   alCerrar,
   alGuardar,
   datosIniciales,
+  tipoPorDefecto,
   usuariosExistentes,
 }) => {
   const [datosFormulario, setDatosFormulario] =
@@ -67,13 +69,16 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       if (datosIniciales) {
         setDatosFormulario({ ...estadoInicialFormulario, ...datosIniciales });
       } else {
-        setDatosFormulario(estadoInicialFormulario);
+        setDatosFormulario({
+          ...estadoInicialFormulario,
+          tipo: tipoPorDefecto || estadoInicialFormulario.tipo,
+        });
       }
       setErroresValidacion({});
       setMenuTipoAbierto(false);
       setMenuEspecialidadAbierto(false);
     }
-  }, [estaAbierto, datosIniciales]);
+  }, [estaAbierto, datosIniciales, tipoPorDefecto]);
 
   // Cargar las especialidades desde Supabase al abrir el modal
   useEffect(() => {

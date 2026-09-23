@@ -1,12 +1,14 @@
 import React from "react";
-import { Monitor, Trash2, Edit2 } from "lucide-react";
+import { Monitor, Trash2, Edit2, RotateCcw } from "lucide-react";
 import estilos from "./TarjetaOR.module.css";
 import { Avatar } from "./Avatar";
 import type { OR, PrioridadOR, EstadoOR } from "../types/or";
 
 interface PropiedadesTarjetaOR {
   orden: OR;
+  tarjetaInactiva?: boolean;
   alEliminar: (orden: OR) => void;
+  alRestaurar?: (orden: OR) => void;
   alHacerClic: (orden: OR) => void;
 }
 
@@ -25,7 +27,9 @@ const MAPA_ESTADO = {
 
 export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   orden,
+  tarjetaInactiva = false,
   alEliminar,
+  alRestaurar,
   alHacerClic,
 }) => {
   // Configuración según datos
@@ -89,7 +93,10 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   });
 
   return (
-    <div className={estilos.tarjeta} onClick={() => alHacerClic(orden)}>
+    <div
+      className={`${estilos.tarjeta} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""}`}
+      onClick={() => alHacerClic(orden)}
+    >
       {/* Stub / Sección izquierda */}
       <div className={`${estilos.stub} ${pMeta.clase}`}>
         <div className={estilos.stubEtiqueta}>ORDEN N.º</div>
@@ -173,16 +180,29 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             >
               <Edit2 size={14} />
             </button>
-            <button
-              className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                alEliminar(orden);
-              }}
-              title="Inhabilitar"
-            >
-              <Trash2 size={14} />
-            </button>
+            {tarjetaInactiva ? (
+              <button
+                className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  alRestaurar && alRestaurar(orden);
+                }}
+                title="Restaurar"
+              >
+                <RotateCcw size={14} />
+              </button>
+            ) : (
+              <button
+                className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  alEliminar(orden);
+                }}
+                title="Inhabilitar"
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
           </div>
         </div>
       </div>

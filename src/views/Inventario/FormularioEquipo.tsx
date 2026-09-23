@@ -245,28 +245,97 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       alEnviar={manejarEnvio}
       estaGuardando={estaGuardando}
       textoBotonConfirmar={esEdicion ? "Guardar cambios" : "Crear"}
+      anchoMaximo="680px"
     >
-      <div className={estilos.field}>
-        <p className={estilos.label}>
-          <span className={estilos.labelText}>Nombre </span>
-          <span className={estilos.required}>*</span>
-        </p>
-        <div
-          className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ""}`}
-        >
-          <Tag size={14} className={estilos.iconoInput} />
-          <input
-            name="nombre"
-            type="text"
-            maxLength={120}
-            className={estilos.inputElemento}
-            placeholder="Ej: PC Administracion 01"
-            value={datosFormulario.nombre}
-            onChange={manejarCambio}
-            disabled={estaGuardando}
-          />
+      <div className={estilos.fieldRow}>
+        <div className={estilos.campoNombreEquipo}>
+          <p className={estilos.halfLabel}>
+            <span className={estilos.labelText}>Nombre </span>
+            <span className={estilos.required}>*</span>
+          </p>
+          <div
+            className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ""}`}
+          >
+            <Tag size={14} className={estilos.iconoInput} />
+            <input
+              name="nombre"
+              type="text"
+              maxLength={120}
+              className={estilos.inputElemento}
+              placeholder="Ej: PC Administracion 01"
+              value={datosFormulario.nombre}
+              onChange={manejarCambio}
+              disabled={estaGuardando}
+            />
+          </div>
+          {renderizarErrorCampo("nombre")}
         </div>
-        {renderizarErrorCampo("nombre")}
+
+        <div className={estilos.campoTipoEquipo}>
+          <p className={estilos.halfLabel}>
+            <span className={estilos.labelText}>Tipo de equipo </span>
+            <span className={estilos.required}>*</span>
+          </p>
+          <div
+            className={estilos.contenedorSelectPersonalizado}
+            ref={refSelectTeqId}
+          >
+            <div
+              className={`${estilos.input} ${erroresValidacion.teqId ? estilos.inputConError : ""}`}
+              onClick={() => !estaGuardando && setMenuAbierto("teqId")}
+            >
+              {(() => {
+                const tipoSeleccionado = tiposEquipo.find((t) => String(t.id) === datosFormulario.teqId);
+                const IconoSeleccionado = tipoSeleccionado && tipoSeleccionado.icono && MAPA_ICONOS[tipoSeleccionado.icono] ? MAPA_ICONOS[tipoSeleccionado.icono] : Tag;
+                return <IconoSeleccionado size={14} className={estilos.iconoInput} style={{ color: datosFormulario.teqId ? 'var(--color-secundario-claro, #4fa89f)' : undefined }} />;
+              })()}
+              <input
+                type="text"
+                className={estilos.inputElemento}
+                placeholder="Seleccionar tipo..."
+                value={busquedas.teqId ?? ""}
+                onChange={(e) => manejarCambioBusqueda("teqId", e.target.value)}
+                onFocus={() => setMenuAbierto("teqId")}
+                disabled={estaGuardando}
+                style={{ cursor: estaGuardando ? 'not-allowed' : 'text' }}
+              />
+              <ChevronDown
+                size={14}
+                className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "teqId" ? estilos.dropdownIconRotado : ""}`}
+                style={{ position: 'absolute', right: '10px', cursor: 'pointer' }}
+                onClick={(e) => { e.stopPropagation(); !estaGuardando && setMenuAbierto(menuAbierto === "teqId" ? null : "teqId"); }}
+              />
+            </div>
+            {menuAbierto === "teqId" && (
+              <div className={estilos.listaOpcionesPersonalizada}>
+                {tiposEquipo.filter(t => t.nombre.toLowerCase().includes((busquedas.teqId || "").toLowerCase())).length === 0 ? (
+                  <div className={estilos.opcionVacia}>
+                    No hay tipos de equipo disponibles
+                  </div>
+                ) : (
+                  tiposEquipo.filter(t => t.nombre.toLowerCase().includes((busquedas.teqId || "").toLowerCase())).map((t) => {
+                    const estaSeleccionado =
+                      String(t.id) === datosFormulario.teqId;
+                    const IconoOpcion = t.icono && MAPA_ICONOS[t.icono] ? MAPA_ICONOS[t.icono] : Tag;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                        onClick={() => seleccionarCampo("teqId", String(t.id), t.nombre)}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                      >
+                        <IconoOpcion size={14} style={{ color: 'var(--color-secundario-claro, #4fa89f)' }} />
+                        {t.nombre}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+          {renderizarErrorCampo("teqId")}
+        </div>
       </div>
 
       <div className={estilos.fieldRow}>
@@ -314,72 +383,6 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           </div>
           {renderizarErrorCampo("marca")}
         </div>
-      </div>
-
-      <div className={estilos.field}>
-        <p className={estilos.label}>
-          <span className={estilos.labelText}>Tipo de equipo </span>
-          <span className={estilos.required}>*</span>
-        </p>
-        <div
-          className={estilos.contenedorSelectPersonalizado}
-          ref={refSelectTeqId}
-        >
-          <div
-            className={`${estilos.input} ${erroresValidacion.teqId ? estilos.inputConError : ""}`}
-            onClick={() => !estaGuardando && setMenuAbierto("teqId")}
-          >
-            {(() => {
-              const tipoSeleccionado = tiposEquipo.find((t) => String(t.id) === datosFormulario.teqId);
-              const IconoSeleccionado = tipoSeleccionado && tipoSeleccionado.icono && MAPA_ICONOS[tipoSeleccionado.icono] ? MAPA_ICONOS[tipoSeleccionado.icono] : Tag;
-              return <IconoSeleccionado size={14} className={estilos.iconoInput} style={{ color: datosFormulario.teqId ? 'var(--color-secundario-claro, #4fa89f)' : undefined }} />;
-            })()}
-            <input
-              type="text"
-              className={estilos.inputElemento}
-              placeholder="Seleccionar tipo..."
-              value={busquedas.teqId ?? ""}
-              onChange={(e) => manejarCambioBusqueda("teqId", e.target.value)}
-              onFocus={() => setMenuAbierto("teqId")}
-              disabled={estaGuardando}
-              style={{ cursor: estaGuardando ? 'not-allowed' : 'text' }}
-            />
-            <ChevronDown
-              size={14}
-              className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "teqId" ? estilos.dropdownIconRotado : ""}`}
-              style={{ position: 'absolute', right: '10px', cursor: 'pointer' }}
-              onClick={(e) => { e.stopPropagation(); !estaGuardando && setMenuAbierto(menuAbierto === "teqId" ? null : "teqId"); }}
-            />
-          </div>
-          {menuAbierto === "teqId" && (
-            <div className={estilos.listaOpcionesPersonalizada}>
-              {tiposEquipo.filter(t => t.nombre.toLowerCase().includes((busquedas.teqId || "").toLowerCase())).length === 0 ? (
-                <div className={estilos.opcionVacia}>
-                  No hay tipos de equipo disponibles
-                </div>
-              ) : (
-                tiposEquipo.filter(t => t.nombre.toLowerCase().includes((busquedas.teqId || "").toLowerCase())).map((t) => {
-                  const estaSeleccionado =
-                    String(t.id) === datosFormulario.teqId;
-                  const IconoOpcion = t.icono && MAPA_ICONOS[t.icono] ? MAPA_ICONOS[t.icono] : Tag;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
-                      onClick={() => seleccionarCampo("teqId", String(t.id), t.nombre)}
-                      style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-                    >
-                      <IconoOpcion size={14} style={{ color: 'var(--color-secundario-claro, #4fa89f)' }} />
-                      {t.nombre}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          )}
-        </div>
-        {renderizarErrorCampo("teqId")}
       </div>
 
       <div className={estilos.field}>

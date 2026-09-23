@@ -4,13 +4,22 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioFallaGenerica } from "./FormularioFallaGenerica";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
-import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { FallaTabla } from "../../types/database";
 import { Falla, FormularioNuevaFalla } from "../../types/falla";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./ListaCatalogos.module.css";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 
 const formatearNombreFalla = (falla: Falla): string => {
   const nombre = falla.nombre.trim();
@@ -20,34 +29,27 @@ const formatearNombreFalla = (falla: Falla): string => {
 const FilaFalla = ({ 
   falla, 
   alEditar, 
-  alEliminar 
+  alEliminar,
+  alRestaurar
 }: { 
   falla: Falla, 
   alEditar: (f: Falla) => void,
-  alEliminar: (f: Falla) => void 
+  alEliminar: (f: Falla) => void,
+  alRestaurar: (f: Falla) => void
 }) => {
   return (
-    <div className={estilos.filaContenedor}>
-      <div className={estilos.iconoContenedor}>
-        <AlertTriangle size={15} />
-      </div>
-      
-      <div className={estilos.datosPrincipales}>
-        <div className={estilos.tituloFila}>
-          <h3 className={estilos.nombreFila}>{falla.nombre}</h3>
-        </div>
-        <div className={estilos.descripcionExpandida}>
-          <span className={estilos.textoDescripcion}>
-            {falla.descripcion || "Sin descripción"}
-          </span>
-        </div>
-      </div>
-
-      <div className={estilos.accionesFila}>
-        <button className={estilos.botonAccion} onClick={() => alEditar(falla)}><Pencil size={13} /></button>
-        <button className={estilos.botonAccion} onClick={() => alEliminar(falla)}><Trash2 size={13} /></button>
-      </div>
-    </div>
+    <FilaLista
+      iconoLucide={AlertTriangle}
+      titulo={falla.nombre}
+      subtitulo={falla.descripcion || "Sin descripción"}
+      inhabilitado={falla.activo === false}
+      acciones={[
+        { icono: Pencil, onClick: () => alEditar(falla), titulo: "Editar" },
+        ...(falla.activo === false
+          ? [{ icono: RotateCcw, onClick: () => alRestaurar(falla), titulo: "Restaurar" }]
+          : [{ icono: Trash2, onClick: () => alEliminar(falla), titulo: "Eliminar" }])
+      ]}
+    />
   );
 };
 
@@ -59,6 +61,11 @@ export const TabFallas: React.FC = () => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
@@ -75,7 +82,6 @@ export const TabFallas: React.FC = () => {
       const respuesta = await supabaseCliente
         .from("Falla")
         .select("*")
-        .eq("FA_activo", true)
         .order("FA_nombre", { ascending: true });
 
       if (respuesta.error) {
@@ -104,11 +110,25 @@ export const TabFallas: React.FC = () => {
     cargarFallasDesdeSupabase();
   }, [cargarFallasDesdeSupabase]);
 
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+    ],
+    [],
+  );
+
   const fallasFiltradas = useMemo(() => {
-    return listaFallas.filter((item) =>
-      coincideBusqueda([item.nombre], terminoBusqueda)
-    );
-  }, [listaFallas, terminoBusqueda]);
+    return listaFallas.filter((item) => {
+      const coincideRegistroFiltro = coincideRegistro(item.activo, valoresFiltros);
+      const coincideTexto = coincideBusqueda([item.nombre], terminoBusqueda);
+      return coincideRegistroFiltro && coincideTexto;
+    });
+  }, [listaFallas, terminoBusqueda, valoresFiltros]);
 
   const manejarGuardarFalla = async (datos: FormularioNuevaFalla) => {
     setEstaGuardando(true);
@@ -161,12 +181,11 @@ export const TabFallas: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      setListaFallas((previos) => {
-        if (previos.some((f) => f.id === fallaRecuperar.id)) {
-          return previos;
-        }
-        return [...previos, fallaRecuperar].sort((a, b) => a.id - b.id);
-      });
+      setListaFallas((previos) =>
+        previos.map((f) =>
+          f.id === fallaRecuperar.id ? { ...f, activo: true } : f,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreFalla(fallaRecuperar)}" con éxito`,
@@ -209,7 +228,11 @@ export const TabFallas: React.FC = () => {
         throw new Error("Supabase no permitió la inhabilitación (verifica permisos o restricciones de la tabla).");
       }
 
-      setListaFallas((previos) => previos.filter((f) => f.id !== fallaCopia.id));
+      setListaFallas((previos) =>
+        previos.map((f) =>
+          f.id === fallaCopia.id ? { ...f, activo: false } : f,
+        ),
+      );
       setFallaAEliminar(null);
 
       mostrarNotificacion(
@@ -245,43 +268,36 @@ export const TabFallas: React.FC = () => {
 
   return (
     <>
-      <div className={estilos.vistaTipoEquipo}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
         <BarraFiltros
           tooltipAgregar="Agregar falla genérica"
           terminoBusqueda={terminoBusqueda}
           alCambiarBusqueda={setTerminoBusqueda}
           placeholderBusqueda="Buscar por nombre..."
           alHacerClicAgregar={abrirModalCrear}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          tooltipFiltrar="Filtrar fallas genéricas"
+          cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
         />
 
-        <div className={estilos.contenedorLista}>
-          {estaCargando ? (
-            <div className={estilos.contenedorCarga}>
-              <CuboAnimado modo="cargando" size={48} />
-              <p className={estilos.textoCarga}>Cargando fallas genéricas...</p>
-            </div>
-          ) : mensajeError ? (
-            <div className={estilos.errorDatos}>
-              {mensajeError}
-              <button onClick={cargarFallasDesdeSupabase} className={estilos.botonReintentar}>
-                <RotateCcw size={16} /> Reintentar
-              </button>
-            </div>
-          ) : fallasFiltradas.length === 0 ? (
-            <div className={estilos.estadoVacio}>
-              Ninguna falla coincide con tu búsqueda.
-            </div>
-          ) : (
-            fallasFiltradas.map((falla) => (
-              <FilaFalla
-                key={falla.id}
-                falla={falla}
-                alEditar={abrirModalEditar}
-                alEliminar={(f) => setFallaAEliminar(f)}
-              />
-            ))
-          )}
-        </div>
+        <ListaGenerica
+          estaCargando={estaCargando}
+          mensajeError={mensajeError}
+          alReintentar={cargarFallasDesdeSupabase}
+          estaVacio={fallasFiltradas.length === 0}
+          mensajeVacio={terminoBusqueda ? "Ninguna falla coincide con tu búsqueda" : "No hay fallas genéricas registradas"}
+          iconoVacio={<AlertTriangle size={32} />}
+        >
+          {fallasFiltradas.map((falla) => (
+            <FilaFalla
+              key={falla.id}
+              falla={falla}
+              alEditar={abrirModalEditar}
+              alEliminar={(f) => setFallaAEliminar(f)}
+              alRestaurar={restaurarFalla}
+            />
+          ))}
+        </ListaGenerica>
       </div>
 
       <FormularioFallaGenerica
@@ -310,6 +326,14 @@ export const TabFallas: React.FC = () => {
         textoConfirmar="Inhabilitar"
         variante="peligro"
         estaCargando={estaEliminando}
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );

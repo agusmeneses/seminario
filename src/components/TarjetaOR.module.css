@@ -40,7 +40,7 @@
 
 .stubNumero {
   font-family: var(--fuente-titular);
-  font-size: 26px;
+  font-size: 20px;
   font-weight: 600;
   color: var(--color-texto-principal);
   line-height: 1;
@@ -106,7 +106,7 @@
   margin: 0;
   font-family: var(--fuente-titular);
   font-weight: 500;
-  font-size: 17px;
+  font-size: 14px;
   color: var(--color-texto-principal);
 }
 
@@ -177,19 +177,19 @@
 }
 
 .valorDetalle {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--color-texto-secundario);
   margin-top: 2px;
 }
 
 .valorMono {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--color-texto-secundario);
   margin-top: 2px;
 }
 
 .valorIncompleto {
-  font-size: 12.5px;
+  font-size: 12px;
   margin-top: 2px;
   color: var(--color-primario-brillante);
   font-style: italic;
@@ -279,4 +279,24 @@
 .botonAccion:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.tarjetaInactiva {
+  background: rgba(148, 158, 160, 0.07);
+}
+
+.tarjetaInactiva .stubEtiqueta,
+.tarjetaInactiva .stubNumero,
+.tarjetaInactiva .stubPrioridad,
+.tarjetaInactiva .tipoEquipo,
+.tarjetaInactiva .tituloEquipo,
+.tarjetaInactiva .etiquetaDetalle,
+.tarjetaInactiva .valorDetalle,
+.tarjetaInactiva .valorMono,
+.tarjetaInactiva .valorIncompleto {
+  opacity: 0.55;
+}
+
+.tarjetaInactiva .tituloEquipo {
+  font-style: italic;
 }

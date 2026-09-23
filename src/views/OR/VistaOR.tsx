@@ -14,6 +14,17 @@ import { ModalTareasOR } from "./ModalTareasOR";
 import { TarjetaOR } from "../../components/TarjetaOR";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  coincideMultiseleccion,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 import estilos from "./VistaOR.module.css";
 import estilosTabla from "../../components/Tabla.module.css";
 import {
@@ -22,6 +33,8 @@ import {
   EstadoOR,
   PrioridadOR,
   EstadoLineaTarea,
+  MAPA_ESTADO_OR,
+  MAPA_PRIORIDAD_OR,
 } from "../../types/or";
 import {
   EquipoTabla,
@@ -47,6 +60,11 @@ export const VistaOR: React.FC = () => {
   // Filtros de búsqueda
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
 
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
+
   // Control de modales y selección
   const [modalCrearAbierto, setModalCrearAbierto] = useState<boolean>(false);
   const [ordenSeleccionada, setOrdenSeleccionada] = useState<OR | null>(null);
@@ -63,7 +81,6 @@ export const VistaOR: React.FC = () => {
         supabaseCliente
           .from("OR")
           .select("*, Linea_Tarea(LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
-          .eq("OR_activo", true)
           .order("OR_ID", { ascending: false }),
         supabaseCliente
           .from("Equipo")
@@ -190,17 +207,73 @@ export const VistaOR: React.FC = () => {
   }, [cargarDatos]);
 
   // Filtrado de órdenes según búsqueda
-  const ordenesFiltradas = useMemo(() => {
-    return listaOR.filter((orden) =>
-      coincideBusqueda(
-        [
-          orden.or_id,
-          orden.eqp_nombre,
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+      {
+        id: "estado",
+        etiqueta: "Estado",
+        tipo: "chips",
+        opciones: Object.entries(MAPA_ESTADO_OR).map(([valor, etiqueta]) => ({
+          valor,
+          etiqueta,
+        })),
+      },
+      {
+        id: "prioridad",
+        etiqueta: "Prioridad",
+        tipo: "chips",
+        opciones: Object.entries(MAPA_PRIORIDAD_OR).map(([valor, etiqueta]) => ({
+          valor,
+          etiqueta,
+        })),
+      },
+      {
+        id: "tipoMantenimiento",
+        etiqueta: "Tipo de mantenimiento",
+        tipo: "chips",
+        opciones: [
+          { valor: "correctivo", etiqueta: "Correctivo" },
+          { valor: "preventivo", etiqueta: "Preventivo" },
         ],
-        terminoBusqueda
-      )
-    );
-  }, [listaOR, terminoBusqueda]);
+      },
+      {
+        id: "equipo",
+        etiqueta: "Equipo",
+        tipo: "select",
+        opciones: listaEquipos.map((eq) => ({
+          valor: String(eq.id),
+          etiqueta: eq.nombre,
+        })),
+      },
+    ],
+    [listaEquipos],
+  );
+
+  const ordenesFiltradas = useMemo(() => {
+    return listaOR.filter((orden) => {
+      const tipoMantenimiento = orden.plmn_id ? "preventivo" : "correctivo";
+      return (
+        coincideRegistro(orden.activo, valoresFiltros) &&
+        coincideMultiseleccion(valoresFiltros["estado"], orden.estado) &&
+        coincideMultiseleccion(valoresFiltros["prioridad"], orden.prioridad) &&
+        coincideMultiseleccion(
+          valoresFiltros["tipoMantenimiento"],
+          tipoMantenimiento,
+        ) &&
+        coincideMultiseleccion(valoresFiltros["equipo"], orden.eqp_id) &&
+        coincideBusqueda(
+          [orden.or_id, orden.eqp_nombre],
+          terminoBusqueda,
+        )
+      );
+    });
+  }, [listaOR, terminoBusqueda, valoresFiltros]);
 
   // Registrar nueva orden de reparación en Supabase
   const manejarGuardarOR = async (datos: TipoFormularioOR) => {
@@ -288,14 +361,13 @@ export const VistaOR: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      setListaOR((previas) => {
-        if (previas.some((item) => item.or_id === ordenRecuperar.or_id)) {
-          return previas;
-        }
-        return [ordenRecuperar, ...previas].sort(
-          (a, b) => Number(b.or_id) - Number(a.or_id)
-        );
-      });
+      setListaOR((previas) =>
+        previas.map((item) =>
+          item.or_id === ordenRecuperar.or_id
+            ? { ...item, activo: true }
+            : item,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó la orden #${ordenRecuperar.or_id} con éxito`,
@@ -332,7 +404,11 @@ export const VistaOR: React.FC = () => {
         .update({ LINTAR_activo: false })
         .eq("OR_ID", Number(ordenCopia.or_id));
 
-      setListaOR((prev) => prev.filter((o) => o.or_id !== ordenCopia.or_id));
+      setListaOR((prev) =>
+        prev.map((o) =>
+          o.or_id === ordenCopia.or_id ? { ...o, activo: false } : o,
+        ),
+      );
       setOrAInhabilitar(null);
 
       mostrarNotificacion(
@@ -370,6 +446,9 @@ export const VistaOR: React.FC = () => {
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por ID o equipo..."
             alHacerClicAgregar={() => setModalCrearAbierto(true)}
+            alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+            tooltipFiltrar="Filtrar órdenes de reparación"
+            cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
           />
 
           {/* Renderizado de lista de Tarjetas en lugar de Tabla */}
@@ -400,7 +479,9 @@ export const VistaOR: React.FC = () => {
                 <TarjetaOR
                   key={orden.or_id}
                   orden={orden}
+                  tarjetaInactiva={orden.activo === false}
                   alEliminar={(o) => setOrAInhabilitar(o)}
+                  alRestaurar={restaurarOR}
                   alHacerClic={(o) => setOrdenSeleccionada(o)}
                 />
               ))}
@@ -451,6 +532,14 @@ export const VistaOR: React.FC = () => {
         }}
         estaCargando={estaInhabilitando}
         variante="peligro"
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );
