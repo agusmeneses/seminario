@@ -49,6 +49,7 @@ export interface TipoEquipoTabla {
   TEQ_ID: number;
   TEQ_nombre: string;
   TEQ_descripcion: string | null;
+  TEQ_icono?: string | null;
   TEQ_activo?: boolean;
 }
 

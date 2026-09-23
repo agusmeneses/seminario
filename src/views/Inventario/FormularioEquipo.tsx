@@ -14,6 +14,7 @@ import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import { ModalFormulario } from "../../components/ModalFormulario";
 import { SelectorFecha } from "../../components/SelectorFecha";
+import { MAPA_ICONOS } from "./TabTipos";
 import estilos from "../../components/ModalFormulario.module.css";
 
 interface PropiedadesFormularioEquipo {
@@ -42,6 +43,13 @@ const estadoInicial: FormularioNuevoEquipo = {
 };
 
 const OPCIONES_TIPO_GARANTIA = ["0", "1", "2", "3"];
+
+const MAPA_DURACION_GARANTIA: Record<string, string> = {
+  "0": "6 meses",
+  "1": "12 meses",
+  "2": "18 meses",
+  "3": "24 meses",
+};
 
 export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
   estaAbierto,
@@ -260,7 +268,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               placeholder="Ej: OptiPlex 3080"
               value={datosFormulario.modelo}
               onChange={manejarCambio}
-              disabled={estaGuardando || esEdicion}
+              disabled={estaGuardando}
             />
           </div>
           {renderizarErrorCampo("modelo")}
@@ -306,7 +314,11 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             }
             disabled={estaGuardando}
           >
-            <Tag size={14} className={estilos.iconoInputPersonalizado} />
+            {(() => {
+              const tipoSeleccionado = tiposEquipo.find((t) => String(t.id) === datosFormulario.teqId);
+              const IconoSeleccionado = tipoSeleccionado && tipoSeleccionado.icono && MAPA_ICONOS[tipoSeleccionado.icono] ? MAPA_ICONOS[tipoSeleccionado.icono] : Tag;
+              return <IconoSeleccionado size={14} className={estilos.iconoInputPersonalizado} style={{ color: datosFormulario.teqId ? 'var(--color-secundario-claro, #4fa89f)' : undefined }} />;
+            })()}
             <span
               className={`${estilos.textoSelectPersonalizado} ${!datosFormulario.teqId ? `${estilos.textoPlaceholder} ${estilos.textoPlaceholderClaro}` : ""}`}
             >
@@ -328,13 +340,16 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
                 tiposEquipo.map((t) => {
                   const estaSeleccionado =
                     String(t.id) === datosFormulario.teqId;
+                  const IconoOpcion = t.icono && MAPA_ICONOS[t.icono] ? MAPA_ICONOS[t.icono] : Tag;
                   return (
                     <button
                       key={t.id}
                       type="button"
                       className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
                       onClick={() => seleccionarCampo("teqId", String(t.id))}
+                      style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
                     >
+                      <IconoOpcion size={14} style={{ color: 'var(--color-secundario-claro, #4fa89f)' }} />
                       {t.nombre}
                     </button>
                   );
@@ -450,7 +465,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
                 className={`${estilos.textoSelectPersonalizado} ${!datosFormulario.tipoGarantia ? `${estilos.textoPlaceholder} ${estilos.textoPlaceholderClaro}` : ""}`}
               >
                 {datosFormulario.tipoGarantia
-                  ? `Tipo ${Number(datosFormulario.tipoGarantia) + 1}`
+                  ? `Tipo ${Number(datosFormulario.tipoGarantia) + 1} (${MAPA_DURACION_GARANTIA[datosFormulario.tipoGarantia]})`
                   : "Seleccionar tipo de garantía..."}
               </span>
               <ChevronDown
@@ -470,7 +485,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
                       className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
                       onClick={() => seleccionarCampo("tipoGarantia", opcion)}
                     >
-                      Tipo {Number(opcion) + 1}
+                      Tipo {Number(opcion) + 1} ({MAPA_DURACION_GARANTIA[opcion]})
                     </button>
                   );
                 })}

@@ -1,27 +1,67 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, Tag } from "lucide-react";
-import { SeccionCabecera } from "../../components/SeccionCabecera";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { RotateCcw, Layers, Monitor, Pencil, Trash2, Laptop, Server, Printer, Smartphone, HardDrive, Cpu, Database, Shield, Wifi, Router, Radio, Mouse, Keyboard, Tablet } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTipoEquipo } from "./FormularioTipoEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
+import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { TipoEquipoTabla } from "../../types/database";
 import { TipoEquipo, FormularioNuevoTipoEquipo } from "../../types/tipoEquipo";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./VistaTipoEquipo.module.css";
+import estilos from "./TabTipos.module.css";
 
-// Límite de caracteres a partir del cual una descripción se considera extensa y muestra el botón ver más
-const LIMITE_CARACTERES_DESCRIPCION = 45;
+export const ICONOS_DISPONIBLES = [
+  "Monitor", "Laptop", "Server", "Printer", "Smartphone", "Tablet", "HardDrive", "Cpu", "Database", "Shield", "Wifi", "Router", "Radio", "Mouse", "Keyboard"
+];
+
+export const MAPA_ICONOS: Record<string, React.FC<any>> = {
+  Layers, Monitor, Laptop, Server, Printer, Smartphone, Tablet, HardDrive, Cpu, Database, Shield, Wifi, Router, Radio, Mouse, Keyboard
+};
 
 const formatearNombreTipoEquipo = (tipoEquipo: TipoEquipo): string => {
   const nombre = tipoEquipo.nombre.trim();
   return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
-export const VistaTipoEquipo: React.FC = () => {
+const FilaTipoEquipo = ({ 
+  tipo, 
+  alEditar, 
+  alEliminar 
+}: { 
+  tipo: TipoEquipo, 
+  alEditar: (t: TipoEquipo) => void,
+  alEliminar: (t: TipoEquipo) => void 
+}) => {
+  const IconoComponente = tipo.icono && MAPA_ICONOS[tipo.icono] ? MAPA_ICONOS[tipo.icono] : Layers;
+
+  return (
+    <div className={estilos.filaContenedor}>
+      <div className={estilos.iconoContenedor}>
+        <IconoComponente size={15} />
+      </div>
+      
+      <div className={estilos.datosPrincipales}>
+        <div className={estilos.tituloFila}>
+          <h3 className={estilos.nombreFila}>{tipo.nombre}</h3>
+        </div>
+        <div className={estilos.descripcionExpandida}>
+          <span className={estilos.textoDescripcion}>
+            {tipo.descripcion}
+          </span>
+        </div>
+      </div>
+
+      <div className={estilos.accionesFila}>
+        <button className={estilos.botonAccion} onClick={() => alEditar(tipo)}><Pencil size={13} /></button>
+        <button className={estilos.botonAccion} onClick={() => alEliminar(tipo)}><Trash2 size={13} /></button>
+      </div>
+    </div>
+  );
+};
+
+export const TabTipos: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
 
   const [listaTiposEquipo, setListaTiposEquipo] = useState<TipoEquipo[]>([]);
@@ -43,22 +83,6 @@ export const VistaTipoEquipo: React.FC = () => {
   const [datosPendientesRenombre, setDatosPendientesRenombre] =
     useState<FormularioNuevoTipoEquipo | null>(null);
 
-  // Estado para controlar qué filas tienen la descripción expandida
-  const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<
-    Set<number>
-  >(new Set());
-
-  const alternarExpansionDescripcion = useCallback((id: number) => {
-    setIdsDescripcionesExpandidas((prev) => {
-      const nuevo = new Set(prev);
-      if (nuevo.has(id)) {
-        nuevo.delete(id);
-      } else {
-        nuevo.add(id);
-      }
-      return nuevo;
-    });
-  }, []);
 
   const cargarTiposEquipoDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -70,7 +94,7 @@ export const VistaTipoEquipo: React.FC = () => {
           .from("Tipo_Equipo")
           .select("*")
           .eq("TEQ_activo", true)
-          .order("TEQ_ID", { ascending: true }),
+          .order("TEQ_nombre", { ascending: true }),
         supabaseCliente.from("Equipo").select("TEQ_ID")
       ]);
 
@@ -93,7 +117,8 @@ export const VistaTipoEquipo: React.FC = () => {
         id: Number(registro.TEQ_ID),
         nombre: registro.TEQ_nombre,
         descripcion: registro.TEQ_descripcion || "Sin descripción",
-        cantidadEquipos: conteoEquipos[Number(registro.TEQ_ID)] || 0
+        cantidadEquipos: conteoEquipos[Number(registro.TEQ_ID)] || 0,
+        icono: registro.TEQ_icono || undefined
       }));
 
       setListaTiposEquipo(registrosMapeados);
@@ -115,7 +140,7 @@ export const VistaTipoEquipo: React.FC = () => {
 
   const tiposEquipoFiltrados = useMemo(() => {
     return listaTiposEquipo.filter((item) =>
-      coincideBusqueda([item.id, item.nombre], terminoBusqueda)
+      coincideBusqueda([item.nombre], terminoBusqueda)
     );
   }, [listaTiposEquipo, terminoBusqueda]);
 
@@ -129,6 +154,7 @@ export const VistaTipoEquipo: React.FC = () => {
           .update({
             TEQ_nombre: datos.nombre.trim(),
             TEQ_descripcion: datos.descripcion.trim() || null,
+            TEQ_icono: datos.icono || null,
           })
           .eq("TEQ_ID", Number(tipoEquipoEditando.id));
 
@@ -139,6 +165,7 @@ export const VistaTipoEquipo: React.FC = () => {
           {
             TEQ_nombre: datos.nombre.trim(),
             TEQ_descripcion: datos.descripcion.trim() || null,
+            TEQ_icono: datos.icono || null,
           },
         ]);
         if (error) throw new Error(error.message);
@@ -307,135 +334,60 @@ export const VistaTipoEquipo: React.FC = () => {
     setDatosPendientesRenombre(null);
   };
 
-  const columnas: ColumnaTabla<TipoEquipo>[] = useMemo(
-    () => [
-      { clave: "id", titulo: "ID", ancho: "60px" },
-      { clave: "nombre", titulo: "Nombre" },
-      {
-        clave: "descripcion",
-        titulo: "Descripción",
-        claseCelda: estilos.columnaDescripcion,
-        renderizar: (fila) => {
-          const descripcion = fila.descripcion?.trim() || "Sin descripción";
-          if (descripcion === "Sin descripción" || descripcion === "") {
-            return (
-              <span className={estilos.descripcionVacia}>
-                {descripcion || "Sin descripción"}
-              </span>
-            );
-          }
 
-          const requiereTruncado =
-            descripcion.length > LIMITE_CARACTERES_DESCRIPCION;
-          const estaExpandido = idsDescripcionesExpandidas.has(fila.id);
-
-          if (!requiereTruncado) {
-            return (
-              <div className={estilos.contenedorColapsado}>
-                <span className={estilos.textoColapsado} title={descripcion}>
-                  {descripcion}
-                </span>
-              </div>
-            );
-          }
-
-          if (estaExpandido) {
-            return (
-              <div className={estilos.contenedorExpandido}>
-                <span className={estilos.textoExpandido}>
-                  {descripcion}{" "}
-                </span>
-                <button
-                  type="button"
-                  className={estilos.botonVerMas}
-                  onClick={(evento) => {
-                    evento.stopPropagation();
-                    alternarExpansionDescripcion(fila.id);
-                  }}
-                  aria-expanded={true}
-                  aria-label="Ver menos descripción"
-                >
-                  Ver menos
-                </button>
-              </div>
-            );
-          }
-
-          return (
-            <div className={estilos.contenedorColapsado}>
-              <span
-                className={estilos.textoColapsado}
-                title={descripcion}
-              >
-                {descripcion}
-              </span>
-              <button
-                type="button"
-                className={estilos.botonVerMas}
-                onClick={(evento) => {
-                  evento.stopPropagation();
-                  alternarExpansionDescripcion(fila.id);
-                }}
-                aria-expanded={false}
-                aria-label="Ver más descripción"
-              >
-                Ver más
-              </button>
-            </div>
-          );
-        },
-      },
-      { 
-        clave: "cantidadEquipos", 
-        titulo: "Equipos",
-        ancho: "80px",
-        renderizar: (fila) => fila.cantidadEquipos || 0 
-      },
-    ],
-    [idsDescripcionesExpandidas, alternarExpansionDescripcion]
-  );
-
-  const datosFormularioIniciales:
-    | Partial<FormularioNuevoTipoEquipo>
-    | undefined = tipoEquipoEditando
-    ? {
-        nombre: tipoEquipoEditando.nombre,
-        descripcion:
-          tipoEquipoEditando.descripcion !== "Sin descripción"
-            ? tipoEquipoEditando.descripcion
-            : "",
-      }
-    : undefined;
+  const datosFormularioIniciales = useMemo<Partial<FormularioNuevoTipoEquipo> | undefined>(() => {
+    return tipoEquipoEditando
+      ? {
+          nombre: tipoEquipoEditando.nombre,
+          descripcion:
+            tipoEquipoEditando.descripcion !== "Sin descripción"
+              ? tipoEquipoEditando.descripcion
+              : "",
+          icono: tipoEquipoEditando.icono
+        }
+      : undefined;
+  }, [tipoEquipoEditando]);
 
   return (
     <>
-      <main className={estilos.areaContenido}>
-        <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera titulo="Tipos de Equipo" />
-
-          <BarraFiltros
-            tooltipAgregar="Agregar nuevo tipo de equipo"
+      <div className={estilos.vistaTipoEquipo}>
+        <BarraFiltros
+          tooltipAgregar="Agregar nuevo tipo de equipo"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID o nombre..."
+            placeholderBusqueda="Buscar por nombre..."
             alHacerClicAgregar={abrirModalCrear}
           />
 
-          <Tabla
-            filas={tiposEquipoFiltrados}
-            obtenerIdFila={(t) => String(t.id)}
-            columnas={columnas}
-            estaCargando={estaCargando}
-            mensajeError={mensajeError}
-            alReintentar={cargarTiposEquipoDesdeSupabase}
-            alEditar={abrirModalEditar}
-            alEliminar={abrirModalEliminar}
-            textoVacio="No se encontraron tipos de equipo"
-            subtextoVacio="Agrega un nuevo tipo de equipo para comenzar."
-            iconoVacio={<Tag size={32} />}
-          />
+        <div className={estilos.contenedorLista}>
+          {estaCargando ? (
+            <div className={estilos.contenedorCarga}>
+              <CuboAnimado modo="cargando" size={48} />
+              <p className={estilos.textoCarga}>Cargando tipos de equipos...</p>
+            </div>
+          ) : mensajeError ? (
+              <div className={estilos.errorDatos}>
+                {mensajeError}
+                <button onClick={cargarTiposEquipoDesdeSupabase} className={estilos.botonReintentar}>
+                  <RotateCcw size={16} /> Reintentar
+                </button>
+              </div>
+            ) : tiposEquipoFiltrados.length === 0 ? (
+              <div className={estilos.estadoVacio}>
+                Ningún tipo coincide con tu búsqueda.
+              </div>
+            ) : (
+              tiposEquipoFiltrados.map((tipo) => (
+                <FilaTipoEquipo
+                  key={tipo.id}
+                  tipo={tipo}
+                  alEditar={abrirModalEditar}
+                  alEliminar={abrirModalEliminar}
+                />
+              ))
+          )}
         </div>
-      </main>
+      </div>
 
       <FormularioTipoEquipo
         estaAbierto={modalAbierto}
@@ -474,4 +426,4 @@ export const VistaTipoEquipo: React.FC = () => {
   );
 };
 
-export default VistaTipoEquipo;
+export default TabTipos;

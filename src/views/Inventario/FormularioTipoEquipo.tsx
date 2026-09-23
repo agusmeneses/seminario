@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Tag, FileText } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Tag, FileText, Layers } from 'lucide-react';
 import { FormularioNuevoTipoEquipo, TipoEquipo } from '../../types/tipoEquipo';
 import { ModalFormulario } from '../../components/ModalFormulario';
 import estilos from '../../components/ModalFormulario.module.css';
+import estilosLocales from './FormularioTipoEquipo.module.css';
+import { ICONOS_DISPONIBLES, MAPA_ICONOS } from './TabTipos';
 
 interface PropiedadesFormularioTipoEquipo {
   estaAbierto: boolean;
@@ -17,6 +19,7 @@ interface PropiedadesFormularioTipoEquipo {
 const estadoInicialFormulario: FormularioNuevoTipoEquipo = {
   nombre: '',
   descripcion: '',
+  icono: 'Layers',
 };
 
 export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = ({
@@ -30,8 +33,20 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
 }) => {
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevoTipoEquipo>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
+  const [mostrarIconos, setMostrarIconos] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const esEdicion = !!datosIniciales && Object.keys(datosIniciales).length > 0;
+
+  useEffect(() => {
+    const handleClickFuera = (event: MouseEvent) => {
+      if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
+        setMostrarIconos(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickFuera);
+    return () => document.removeEventListener("mousedown", handleClickFuera);
+  }, []);
 
   useEffect(() => {
     if (estaAbierto) {
@@ -98,6 +113,10 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
     return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
   };
 
+  const iconosUsados = tiposEquipoExistentes
+    .filter(t => t.id !== tipoEquipoIdActual && t.icono)
+    .map(t => t.icono as string);
+
   return (
     <ModalFormulario
       estaAbierto={estaAbierto}
@@ -112,9 +131,57 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
           <span className={estilos.labelText}>Nombre </span>
           <span className={estilos.required}>*</span>
         </p>
-        <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`}>
-          <Tag size={14} className={estilos.iconoInput} />
-          <input
+        <div className={estilosLocales.flexNombreInput}>
+          <div className={estilosLocales.iconoSelectorContenedor} ref={panelRef}>
+            <button
+              type="button"
+              className={estilosLocales.botonIconoSeleccionado}
+              onClick={() => setMostrarIconos(!mostrarIconos)}
+              disabled={estaGuardando}
+            >
+              {(() => {
+                const IconComponent = datosFormulario.icono && MAPA_ICONOS[datosFormulario.icono] ? MAPA_ICONOS[datosFormulario.icono] : Layers;
+                return <IconComponent size={18} />;
+              })()}
+            </button>
+            {mostrarIconos && (
+              <div className={estilosLocales.panelIconos}>
+                <button
+                  type="button"
+                  className={estilosLocales.opcionSinIcono}
+                  onClick={() => {
+                    manejarCambio({ target: { name: 'icono', value: '' } } as any);
+                    setMostrarIconos(false);
+                  }}
+                >
+                  Sin ícono (Por defecto)
+                </button>
+                {ICONOS_DISPONIBLES.map(nombreIcono => {
+                  const Icon = MAPA_ICONOS[nombreIcono];
+                  const estaEnUso = iconosUsados.includes(nombreIcono);
+                  const estaSeleccionado = datosFormulario.icono === nombreIcono;
+                  return (
+                    <button
+                      key={nombreIcono}
+                      type="button"
+                      className={`${estilosLocales.opcionIcono} ${estaSeleccionado ? estilosLocales.opcionIconoActivo : ''} ${estaEnUso ? estilosLocales.opcionIconoDeshabilitado : ''}`}
+                      disabled={estaEnUso}
+                      title={estaEnUso ? 'Icono ya en uso' : nombreIcono}
+                      onClick={() => {
+                        manejarCambio({ target: { name: 'icono', value: nombreIcono } } as any);
+                        setMostrarIconos(false);
+                      }}
+                    >
+                      <Icon size={16} />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`} style={{ flex: 1 }}>
+            <Tag size={14} className={estilos.iconoInput} />
+            <input
             name="nombre"
             type="text"
             maxLength={120}
@@ -123,7 +190,8 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
             value={datosFormulario.nombre}
             onChange={manejarCambio}
             disabled={estaGuardando}
-          />
+            />
+          </div>
         </div>
         {renderizarErrorCampo('nombre')}
       </div>

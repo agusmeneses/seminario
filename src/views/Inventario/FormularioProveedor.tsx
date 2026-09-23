@@ -3,7 +3,7 @@ import { Building2, Mail, Phone, MapPin, Hash } from "lucide-react";
 import { FormularioNuevoProveedor, Proveedor } from "../../types/proveedor";
 import { ModalFormulario } from "../../components/ModalFormulario";
 import estilos from "../../components/ModalFormulario.module.css";
-import estilosVista from "./VistaProveedores.module.css";
+import estilosVista from "./TabProveedores.module.css";
 
 interface PropiedadesFormularioProveedor {
   estaAbierto: boolean;

@@ -13,9 +13,7 @@ import { VistaLogin } from './views/Login/VistaLogin';
 import { VistaEstablecerContrasena } from './views/EstablecerContrasena/VistaEstablecerContrasena';
 import { VistaUsuarios } from './views/Usuarios/VistaUsuarios';
 import { VistaEspecialidades } from './views/Especialidades/VistaEspecialidades';
-import { VistaTipoEquipo } from './views/TipoEquipo/VistaTipoEquipo';
-import { VistaEquipos } from './views/Equipos/VistaEquipos';
-import { VistaProveedores } from './views/Proveedores/VistaProveedores';
+import { VistaInventario } from './views/Inventario/VistaInventario';
 import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
 import { VistaOR } from './views/OR/VistaOR';
 import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
@@ -75,20 +73,18 @@ const ContenidoPrincipal: React.FC = () => {
 
   const renderizarVista = () => {
     if (usuario.rol === 'Técnico') {
-      return <VistaEquipos />;
+      return <VistaInventario seccionActiva="equipos_gestion" alCambiarSeccion={setSeccionActiva} />;
     }
 
     switch (seccionActual) {
       case 'especialidades':
         return <VistaEspecialidades />;
       case 'equipos':
-        return <VistaTipoEquipo />;
       case 'equipos_gestion':
-        return <VistaEquipos />;
+      case 'proveedores':
+        return <VistaInventario seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
       case 'ordenes_reparacion':
         return <VistaOR />;
-      case 'proveedores':
-        return <VistaProveedores />;
       case 'edificios':
         return <VistaUbicaciones />;
       case 'empresas_externas':

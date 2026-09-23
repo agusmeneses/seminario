@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
 import { Notificacion, TipoNotificacion } from '../components/Notificacion';
 import estilos from '../components/Notificacion.module.css';
 
@@ -59,8 +59,10 @@ export const ProveedorNotificacion: React.FC<{ children: ReactNode }> = ({ child
     setNotificaciones((previas) => previas.filter((n) => n.id !== id));
   }, []);
 
+  const contextoValor = useMemo(() => ({ mostrarNotificacion }), [mostrarNotificacion]);
+
   return (
-    <ContextoNotificacion.Provider value={{ mostrarNotificacion }}>
+    <ContextoNotificacion.Provider value={contextoValor}>
       {children}
       {notificaciones.length > 0 && (
         <div className={estilos.contenedorStack}>

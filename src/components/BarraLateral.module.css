@@ -40,7 +40,10 @@
   width: 227px;
   box-sizing: border-box;
   z-index: 200;
-  transition: width 0.3s ease, padding 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    width 0.3s ease,
+    padding 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 /* ===== Estado contraída: solo iconos ===== */
@@ -67,7 +70,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    opacity 0.2s ease;
   flex-shrink: 0;
 }
 
@@ -244,4 +250,154 @@
 
 .botonActivo .etiquetaNav {
   font-weight: 500;
+}
+
+/* ===== Grupos ===== */
+.botonGrupo {
+  align-items: center;
+  background-color: transparent;
+  border-color: transparent;
+  border-left-style: solid;
+  border-left-width: 3px;
+  border-radius: 5px;
+  display: flex;
+  gap: 10px;
+  overflow: hidden;
+  padding: 8px 10px;
+  position: relative;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease-in-out;
+  border-top: none;
+  border-right: none;
+  border-bottom: none;
+}
+
+.botonGrupo:hover {
+  background-color: rgba(18, 54, 56, 0.22);
+}
+
+.botonGrupoActivo {
+  background-color: #12363857;
+  border-left-color: #65b6b0;
+}
+
+.botonGrupoActivo .etiquetaNavGrupo {
+  font-weight: 500;
+}
+
+.etiquetaNavGrupo {
+  color: #ffffff;
+  font-family: var(--fuente-cuerpo);
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: normal;
+  position: relative;
+  width: fit-content;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 0.2s ease;
+}
+
+.barraContraida .etiquetaNavGrupo {
+  opacity: 0;
+  width: 0;
+}
+
+.barraContraida:hover .etiquetaNavGrupo {
+  opacity: 1;
+  width: fit-content;
+}
+
+.iconoGrupoChevron {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.iconoGrupoChevronAbierto {
+  transform: rotate(0deg);
+}
+.iconoGrupoChevronCerrado {
+  transform: rotate(-90deg);
+}
+
+.barraContraida .iconoGrupoChevron {
+  opacity: 0;
+  width: 0;
+}
+
+.barraContraida:hover .iconoGrupoChevron {
+  opacity: 1;
+  width: auto;
+}
+
+.listaSubItems {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  list-style: none;
+  margin: 4px 0 0 0;
+  padding: 0 0 0 10px;
+}
+
+.barraContraida .listaSubItems {
+  display: none;
+}
+
+.barraContraida:hover .listaSubItems {
+  display: flex;
+}
+
+.subItemNavegacion {
+  width: 100%;
+}
+
+.botonSubNavegacion {
+  align-items: center;
+  background-color: transparent;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 5px;
+  display: flex;
+  gap: 10px;
+  overflow: hidden;
+  padding: 8px 10px 8px 24px;
+  position: relative;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease-in-out;
+}
+
+.botonSubNavegacion:hover {
+  background-color: rgba(18, 54, 56, 0.22);
+}
+
+.barraContraida .botonSubNavegacion {
+  justify-content: center;
+  padding: 8px 6px;
+  gap: 0;
+}
+
+.barraContraida:hover .botonSubNavegacion {
+  justify-content: flex-start;
+  padding: 8px 10px 8px 24px;
+  gap: 10px;
+}
+
+.botonSubActivo {
+  background-color: rgba(37, 108, 102, 0.18);
+  border-left-color: #256c66;
+}
+
+.iconoSubNav {
+  aspect-ratio: 1;
+  height: 15px;
+  width: 15px;
+  flex-shrink: 0;
+  color: #ffffff;
 }

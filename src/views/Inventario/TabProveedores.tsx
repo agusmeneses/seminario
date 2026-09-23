@@ -1,17 +1,16 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { UserX, RotateCcw } from "lucide-react";
-import { SeccionCabecera } from "../../components/SeccionCabecera";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { RotateCcw, Mail, Phone, MapPin, Pencil, Trash2, Truck } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioProveedor } from "./FormularioProveedor";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
+import { CuboAnimado } from "../../components/CuboAnimado";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ProveedorTabla, ProveedorInsercion } from "../../types/database";
 import { Proveedor, FormularioNuevoProveedor } from "../../types/proveedor";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./VistaProveedores.module.css";
+import estilos from "./TabProveedores.module.css";
 
 const formatearNombreEmpresa = (nombre: string): string => {
   const nombreLimpio = nombre.trim();
@@ -21,7 +20,50 @@ const formatearNombreEmpresa = (nombre: string): string => {
   return nombreLimpio;
 };
 
-export const VistaProveedores: React.FC = () => {
+
+
+const FilaProveedor = ({ 
+  proveedor, 
+  alEditar, 
+  alEliminar 
+}: { 
+  proveedor: Proveedor, 
+  alEditar: (p: Proveedor) => void,
+  alEliminar: (p: Proveedor) => void 
+}) => {
+  return (
+    <div className={estilos.filaContenedor}>
+      <div className={estilos.iconoContenedor}>
+        <Truck size={15} />
+      </div>
+
+      <div className={estilos.datosPrincipales}>
+        <div className={estilos.tituloFila}>
+          <h3 className={estilos.nombreFila}>{proveedor.nombre}</h3>
+        </div>
+
+        <div className={estilos.detallesSecundarios}>
+          <div className={estilos.detalleItem}>
+            <Mail size={12} /> {proveedor.correo || "No registrado"}
+          </div>
+          <div className={estilos.detalleItem}>
+            <Phone size={12} /> {proveedor.telefono || "No registrado"}
+          </div>
+          <div className={estilos.detalleItem}>
+            <MapPin size={12} /> {proveedor.direccion || "No registrado"}
+          </div>
+        </div>
+      </div>
+
+      <div className={estilos.accionesFila}>
+        <button className={estilos.botonAccion} onClick={() => alEditar(proveedor)}><Pencil size={13} /></button>
+        <button className={estilos.botonAccion} onClick={() => alEliminar(proveedor)}><Trash2 size={13} /></button>
+      </div>
+    </div>
+  );
+};
+
+export const TabProveedores: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
   const [listaProveedores, setListaProveedores] = useState<Proveedor[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -84,7 +126,7 @@ export const VistaProveedores: React.FC = () => {
 
   const proveedoresFiltrados = useMemo(() => {
     return listaProveedores.filter((item) =>
-      coincideBusqueda([item.cuit, item.nombre, item.correo], terminoBusqueda)
+      coincideBusqueda([item.nombre], terminoBusqueda)
     );
   }, [listaProveedores, terminoBusqueda]);
 
@@ -256,55 +298,59 @@ export const VistaProveedores: React.FC = () => {
     setModalAbierto(true);
   };
 
-  const columnas: ColumnaTabla<Proveedor>[] = [
-    { clave: "cuit", titulo: "CUIT", ancho: "100px" },
-    { clave: "nombre", titulo: "Empresa" },
-    { clave: "correo", titulo: "Correo electrónico" },
-    { clave: "telefono", titulo: "Teléfono" },
-    { clave: "direccion", titulo: "Dirección" },
-  ];
 
-  const datosFormularioIniciales:
-    | Partial<FormularioNuevoProveedor>
-    | undefined = proveedorEditando
-    ? {
-        cuit: String(proveedorEditando.cuit),
-        nombre: proveedorEditando.nombre,
-        correo: proveedorEditando.correo,
-        telefono: proveedorEditando.telefono,
-        direccion: proveedorEditando.direccion,
-      }
-    : undefined;
+  const datosFormularioIniciales = useMemo<Partial<FormularioNuevoProveedor> | undefined>(() => {
+    return proveedorEditando
+      ? {
+          cuit: String(proveedorEditando.cuit),
+          nombre: proveedorEditando.nombre,
+          correo: proveedorEditando.correo,
+          telefono: proveedorEditando.telefono,
+          direccion: proveedorEditando.direccion,
+        }
+      : undefined;
+  }, [proveedorEditando]);
 
   return (
     <>
-      <main className={estilos.areaContenido}>
-        <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera titulo="Proveedores" />
-
-          <BarraFiltros
-            tooltipAgregar="Agregar nuevo proveedor"
+      <div className={estilos.vistaProveedores}>
+        <BarraFiltros
+          tooltipAgregar="Agregar nuevo proveedor"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por CUIT, empresa o correo..."
+            placeholderBusqueda="Buscar por nombre..."
             alHacerClicAgregar={abrirModalCrear}
           />
 
-          <Tabla
-            filas={proveedoresFiltrados}
-            obtenerIdFila={(p) => String(p.cuit)}
-            columnas={columnas}
-            estaCargando={estaCargando}
-            mensajeError={mensajeError}
-            alReintentar={cargarProveedoresDesdeSupabase}
-            alEditar={abrirModalEditar}
-            alEliminar={abrirModalEliminar}
-            textoVacio="No se encontraron proveedores"
-            subtextoVacio="Agrega un nuevo proveedor para comenzar."
-            iconoVacio={<UserX size={32} />}
-          />
+        <div className={estilos.contenedorLista}>
+          {estaCargando ? (
+            <div className={estilos.contenedorCarga}>
+              <CuboAnimado modo="cargando" size={48} />
+              <p className={estilos.textoCarga}>Cargando proveedores...</p>
+            </div>
+          ) : mensajeError ? (
+              <div className={estilos.errorDatos}>
+                {mensajeError}
+                <button onClick={cargarProveedoresDesdeSupabase} className={estilos.botonReintentar}>
+                  <RotateCcw size={16} /> Reintentar
+                </button>
+              </div>
+            ) : proveedoresFiltrados.length === 0 ? (
+              <div className={estilos.estadoVacio}>
+                Ningún proveedor coincide con tu búsqueda.
+              </div>
+            ) : (
+              proveedoresFiltrados.map((prov) => (
+                <FilaProveedor
+                  key={prov.cuit}
+                  proveedor={prov}
+                  alEditar={abrirModalEditar}
+                  alEliminar={abrirModalEliminar}
+                />
+              ))
+          )}
         </div>
-      </main>
+      </div>
 
       <FormularioProveedor
         estaAbierto={modalAbierto}
@@ -330,4 +376,4 @@ export const VistaProveedores: React.FC = () => {
   );
 };
 
-export default VistaProveedores;
+export default TabProveedores;
