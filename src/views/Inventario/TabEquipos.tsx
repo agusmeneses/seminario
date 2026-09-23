@@ -10,7 +10,6 @@ import {
   EquipoTabla,
   TipoEquipoTabla,
   ProveedorTabla,
-  UbicacionTabla,
 } from "../../types/database";
 import { Equipo, FormularioNuevoEquipo } from "../../types/equipo";
 import { TipoEquipo } from "../../types/tipoEquipo";
@@ -164,7 +163,7 @@ export const TabEquipos: React.FC = () => {
           .order("PROV_nombre", { ascending: true }),
         supabaseCliente
           .from("Ubicacion")
-          .select("*")
+          .select("*, Edificio(ED_nombre)")
           .eq("UBI_activo", true)
           .order("UBI_ID", { ascending: true }),
       ]);
@@ -218,12 +217,13 @@ export const TabEquipos: React.FC = () => {
       }));
 
       const mapeadosUbi: Ubicacion[] = (
-        (resUbi.data as UbicacionTabla[]) || []
+        (resUbi.data as any[]) || []
       ).map((u) => ({
         id: u.UBI_ID,
         piso: u.UBI_piso,
         oficina: u.UBI_oficina,
         idEdificio: u.ED_ID,
+        nombreEdificio: Array.isArray(u.Edificio) ? u.Edificio[0]?.ED_nombre : u.Edificio?.ED_nombre,
       }));
 
       setListaEquipos(mapeadosEquipos);

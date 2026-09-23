@@ -104,8 +104,6 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
       {/* Perforación visual */}
       <div className={estilos.perforacionContenedor}>
         <div className={estilos.perforacionLinea} />
-        <div className={estilos.perforacionHoyoArriba} />
-        <div className={estilos.perforacionHoyoAbajo} />
       </div>
 
       {/* Cuerpo principal */}
@@ -119,7 +117,6 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             <h3 className={estilos.tituloEquipo}>{orden.eqp_nombre}</h3>
           </div>
           <div className={`${estilos.badgeEstado} ${eMeta.clase}`}>
-            {orden.estado === 0 && <span className={estilos.puntoLatente} />}
             {eMeta.etiqueta}
           </div>
         </div>

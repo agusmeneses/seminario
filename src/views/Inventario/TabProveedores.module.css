@@ -113,16 +113,13 @@
   gap: 14px;
   padding: 16px 18px;
   border-bottom: 1px solid var(--color-borde-principal, #124549);
-  transition: background 0.15s ease;
 }
 
 .filaContenedor:last-child {
   border-bottom: none;
 }
 
-.filaContenedor:hover {
-  background: rgba(255, 255, 255, 0.02);
-}
+
 
 .iconoContenedor {
   width: 32px;

@@ -196,8 +196,6 @@ export const VistaOR: React.FC = () => {
         [
           orden.or_id,
           orden.eqp_nombre,
-          orden.descripcion,
-          orden.plmn_id,
         ],
         terminoBusqueda
       )
@@ -370,7 +368,7 @@ export const VistaOR: React.FC = () => {
             tooltipAgregar="Agregar nueva orden de reparación"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID, equipo o descripción..."
+            placeholderBusqueda="Buscar por ID o equipo..."
             alHacerClicAgregar={() => setModalCrearAbierto(true)}
           />
 

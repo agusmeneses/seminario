@@ -535,20 +535,37 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
                   No hay ubicaciones disponibles
                 </div>
               ) : (
-                ubicaciones.map((u) => {
-                  const estaSeleccionado =
-                    String(u.id) === datosFormulario.ubiId;
-                  return (
-                    <button
-                      key={u.id}
-                      type="button"
-                      className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
-                      onClick={() => seleccionarCampo("ubiId", String(u.id))}
-                    >
-                      Piso {u.piso} - Oficina {u.oficina}
-                    </button>
-                  );
-                })
+                (() => {
+                  const agrupadas = [...ubicaciones].reduce((acc, u) => {
+                    const ed = u.nombreEdificio || "Edificio Desconocido";
+                    if (!acc[ed]) acc[ed] = [];
+                    acc[ed].push(u);
+                    return acc;
+                  }, {} as Record<string, Ubicacion[]>);
+
+                  const edificiosOrdenados = Object.keys(agrupadas).sort((a, b) => a.localeCompare(b));
+
+                  return edificiosOrdenados.map((edificio) => (
+                    <React.Fragment key={`grupo-${edificio}`}>
+                      <div className={estilos.separadorEdificio}>
+                        {edificio}
+                      </div>
+                      {agrupadas[edificio].map(u => {
+                        const estaSeleccionado = String(u.id) === datosFormulario.ubiId;
+                        return (
+                          <button
+                            key={u.id}
+                            type="button"
+                            className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                            onClick={() => seleccionarCampo("ubiId", String(u.id))}
+                          >
+                            Piso {u.piso} - Oficina {u.oficina}
+                          </button>
+                        );
+                      })}
+                    </React.Fragment>
+                  ));
+                })()
               )}
             </div>
           )}

@@ -69,26 +69,7 @@
   bottom: 0;
   border-left: 2px dashed var(--color-borde-principal);
 }
-.perforacionHoyoArriba {
-  position: absolute;
-  top: -1px;
-  left: -6px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--color-fondo-principal);
-  border: 1px solid var(--color-borde-principal);
-}
-.perforacionHoyoAbajo {
-  position: absolute;
-  bottom: -1px;
-  left: -6px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--color-fondo-principal);
-  border: 1px solid var(--color-borde-principal);
-}
+
 
 .cuerpo {
   flex: 1;
@@ -173,19 +154,7 @@
   background: rgba(239, 68, 68, 0.1);
 }
 
-.puntoLatente {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-primario-brillante);
-  animation: pulseDot 1.6s ease-in-out infinite;
-}
 
-@keyframes pulseDot {
-  0% { opacity: 0.4; }
-  50% { opacity: 1; box-shadow: 0 0 8px var(--color-primario-brillante); }
-  100% { opacity: 0.4; }
-}
 
 .detalles {
   display: flex;

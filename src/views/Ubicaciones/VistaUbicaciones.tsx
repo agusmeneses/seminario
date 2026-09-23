@@ -18,7 +18,7 @@ import { CuboAnimado } from "../../components/CuboAnimado";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
-import { EdificioTabla, UbicacionTabla, EmpresaTabla } from "../../types/database";
+import { EdificioTabla, UbicacionTabla } from "../../types/database";
 import { Edificio, FormularioNuevoEdificio } from "../../types/edificio";
 import { Ubicacion, FormularioNuevaUbicacion } from "../../types/ubicacion";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
@@ -111,7 +111,6 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
 
         <div className={estilos.edificioInfo}>
           <div className={estilos.edificioNombreLinea}>
-            <span className={estilos.edificioId}>#{edificio.id}</span>
             <h3 className={estilos.edificioNombre}>{edificio.nombre}</h3>
           </div>
           <div className={estilos.edificioDireccion}>{edificio.direccion}</div>
@@ -220,7 +219,7 @@ export const VistaUbicaciones: React.FC = () => {
   // ── Datos ──
   const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
   const [listaUbicaciones, setListaUbicaciones] = useState<Ubicacion[]>([]);
-  const [listaEmpresas, setListaEmpresas] = useState<EmpresaTabla[]>([]);
+
   const [equiposPorUbicacion, setEquiposPorUbicacion] = useState<Record<number, number>>({});
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
@@ -252,24 +251,22 @@ export const VistaUbicaciones: React.FC = () => {
     setEstaCargando(true);
     setMensajeError(null);
     try {
-      const [respEdificios, respUbicaciones, respEmpresas, respEquipos] = await Promise.all([
+      const [respEdificios, respUbicaciones, respEquipos] = await Promise.all([
         supabaseCliente
           .from("Edificio")
           .select("*")
           .eq("ED_activo", true)
-          .order("ED_ID", { ascending: true }),
+          .order("ED_nombre", { ascending: true }),
         supabaseCliente
           .from("Ubicacion")
           .select("*")
           .eq("UBI_activo", true)
           .order("UBI_ID", { ascending: true }),
-        supabaseCliente.from("Empresa").select("*"),
         supabaseCliente.from("Equipo").select("UBI_ID").eq("EQP_activo", true),
       ]);
 
       if (respEdificios.error) throw new Error(respEdificios.error.message);
       if (respUbicaciones.error) throw new Error(respUbicaciones.error.message);
-      if (respEmpresas.error) throw new Error(respEmpresas.error.message);
       if (respEquipos.error) throw new Error(respEquipos.error.message);
 
       const conteoEquipos: Record<number, number> = {};
@@ -281,8 +278,7 @@ export const VistaUbicaciones: React.FC = () => {
       });
       setEquiposPorUbicacion(conteoEquipos);
 
-      const empresasData = (respEmpresas.data as EmpresaTabla[]) || [];
-      setListaEmpresas(empresasData);
+
 
       const edificiosMapeados: Edificio[] = (
         (respEdificios.data as EdificioTabla[]) || []
@@ -330,12 +326,8 @@ export const VistaUbicaciones: React.FC = () => {
 
     return listaEdificios
       .map((edificio) => {
-        const nombreEmpresa =
-          listaEmpresas.find((emp) => emp.EMP_CUIT === edificio.cuitEmpresa)
-            ?.EMP_nombre || "";
-
         const edificioCoincide = coincideBusqueda(
-          [edificio.id, edificio.nombre, edificio.direccion, nombreEmpresa],
+          [edificio.nombre],
           terminoBusqueda,
         );
 
@@ -348,7 +340,7 @@ export const VistaUbicaciones: React.FC = () => {
               (u) =>
                 edificioCoincide ||
                 coincideBusqueda(
-                  [u.id, u.oficina, u.piso],
+                  [edificio.nombre, u.oficina],
                   terminoBusqueda,
                 ),
             )
@@ -361,11 +353,11 @@ export const VistaUbicaciones: React.FC = () => {
           !q ||
           g.ubicaciones.length > 0 ||
           coincideBusqueda(
-            [g.edificio.id, g.edificio.nombre, g.edificio.direccion],
+            [g.edificio.nombre],
             terminoBusqueda,
           ),
       );
-  }, [listaEdificios, listaUbicaciones, listaEmpresas, terminoBusqueda]);
+  }, [listaEdificios, listaUbicaciones, terminoBusqueda]);
 
   /* ═══════ CRUD Edificio ═══════ */
 
@@ -714,7 +706,7 @@ export const VistaUbicaciones: React.FC = () => {
             tooltipAgregar="Agregar nuevo edificio"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por edificio, piso u oficina..."
+            placeholderBusqueda="Buscar por edificio u oficina..."
             alHacerClicAgregar={abrirModalCrearEdificio}
           />
 
@@ -730,10 +722,7 @@ export const VistaUbicaciones: React.FC = () => {
                   key={g.edificio.id}
                   edificio={g.edificio}
                   ubicaciones={g.ubicaciones}
-                  inicialmenteAbierto={
-                    !!terminoBusqueda.trim() ||
-                    g.edificio.id === listaEdificios[0]?.id
-                  }
+                  inicialmenteAbierto={!!terminoBusqueda.trim()}
                   alEditarEdificio={abrirModalEditarEdificio}
                   alEliminarEdificio={abrirModalEliminarEdificio}
                   alAgregarUbicacion={abrirModalCrearUbicacion}
