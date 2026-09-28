@@ -7,6 +7,7 @@ import {
   MapPin,
   ShieldCheck,
   ChevronDown,
+  Barcode,
 } from "lucide-react";
 import { Equipo, FormularioNuevoEquipo } from "../../types/equipo";
 import { TipoEquipo } from "../../types/tipoEquipo";
@@ -30,6 +31,7 @@ interface PropiedadesFormularioEquipo {
 
 const estadoInicial: FormularioNuevoEquipo = {
   nombre: "",
+  codigo: "",
   modelo: "",
   marca: "",
   ubiId: "",
@@ -73,6 +75,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       if (equipoAEditar) {
         setDatosFormulario({
           nombre: equipoAEditar.nombre,
+          codigo: equipoAEditar.codigo || "",
           modelo: equipoAEditar.modelo || "",
           marca: equipoAEditar.marca || "",
           ubiId: String(equipoAEditar.ubiId),
@@ -167,6 +170,21 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     )
       errores.nombre = "Ya existe ese nombre.";
 
+    const codigoTrim = (datosFormulario.codigo || "").trim();
+    if (codigoTrim) {
+      if (codigoTrim.length > 60) errores.codigo = "Max 60 carac.";
+      else if (!/^[A-Za-z0-9_-]+$/.test(codigoTrim))
+        errores.codigo = "Solo letras, números, guion y guion bajo.";
+      else if (
+        equiposExistentes.some(
+          (eq) =>
+            eq.id !== equipoAEditar?.id &&
+            (eq.codigo || "").trim().toLowerCase() === codigoTrim.toLowerCase(),
+        )
+      )
+        errores.codigo = "Ya existe ese código.";
+    }
+
     if (!datosFormulario.modelo.trim()) errores.modelo = "Campo obligatorio.";
     else if (datosFormulario.modelo.trim().length > 80)
       errores.modelo = "Max 80 carac.";
@@ -240,6 +258,28 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           />
         </div>
         {renderizarErrorCampo("nombre")}
+      </div>
+
+      <div className={estilos.field}>
+        <p className={estilos.label}>
+          <span className={estilos.labelText}>Código de inventario (opcional)</span>
+        </p>
+        <div
+          className={`${estilos.input} ${erroresValidacion.codigo ? estilos.inputConError : ""}`}
+        >
+          <Barcode size={14} className={estilos.iconoInput} />
+          <input
+            name="codigo"
+            type="text"
+            maxLength={60}
+            className={estilos.inputElemento}
+            placeholder="Ej: EQ-PC-001"
+            value={datosFormulario.codigo || ""}
+            onChange={manejarCambio}
+            disabled={estaGuardando}
+          />
+        </div>
+        {renderizarErrorCampo("codigo")}
       </div>
 
       <div className={estilos.fieldRow}>

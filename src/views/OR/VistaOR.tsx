@@ -69,7 +69,7 @@ export const VistaOR: React.FC = () => {
           .order("OR_ID", { ascending: false }),
         supabaseCliente
           .from("Equipo")
-          .select("EQP_ID, EQP_nombre, EQP_modelo, EQP_marca, TEQ_ID")
+          .select("EQP_ID, EQP_nombre, EQP_codigo, EQP_modelo, EQP_marca, TEQ_ID")
           .eq("EQP_activo", true)
           .order("EQP_nombre", { ascending: true }),
         supabaseCliente
@@ -111,6 +111,7 @@ export const VistaOR: React.FC = () => {
       ).map((eq) => ({
         id: eq.EQP_ID,
         nombre: eq.EQP_nombre,
+        codigo: eq.EQP_codigo || null,
         modelo: eq.EQP_modelo,
         marca: eq.EQP_marca,
       }));
@@ -191,6 +192,13 @@ export const VistaOR: React.FC = () => {
     cargarDatos();
   }, [cargarDatos]);
 
+  // Mapa de código de equipo para búsqueda (sin cambiar las tarjetas)
+  const mapaCodigoEquipo = useMemo(() => {
+    const mapa = new Map<string, string>();
+    listaEquipos.forEach((eq) => mapa.set(String(eq.id), eq.codigo || ''));
+    return mapa;
+  }, [listaEquipos]);
+
   // Filtrado de órdenes según búsqueda
   const ordenesFiltradas = useMemo(() => {
     return listaOR.filter((orden) =>
@@ -198,13 +206,14 @@ export const VistaOR: React.FC = () => {
         [
           orden.or_id,
           orden.eqp_nombre,
+          mapaCodigoEquipo.get(String(orden.eqp_id)) || '',
           orden.descripcion,
           orden.plmn_id,
         ],
         terminoBusqueda
       )
     );
-  }, [listaOR, terminoBusqueda]);
+  }, [listaOR, mapaCodigoEquipo, terminoBusqueda]);
 
   // Registrar nueva orden de reparación en Supabase
   const manejarGuardarOR = async (datos: TipoFormularioOR) => {
@@ -418,7 +427,7 @@ export const VistaOR: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID, equipo o descripción..."
+            placeholderBusqueda="Buscar por ID, equipo, código o descripción..."
             alHacerClicAgregar={() => setModalCrearAbierto(true)}
           />
 
