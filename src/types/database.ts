@@ -58,6 +58,7 @@ export interface EquipoTabla {
   UBI_ID: number;
   TEQ_ID: number;
   PROV_CUIT: number;
+  EQP_codigo?: string | null;
   EQP_nombre: string;
   EQP_modelo: string;
   EQP_marca: string | null;
@@ -263,5 +264,20 @@ export interface LineaTicketInsercion {
   LT_descripcion: string;
   LT_fechaHora?: string;
   LT_activo?: boolean;
+}
+
+// Definición del modelo de datos de la tabla public."Evidencia_Ticket"
+// Fotos de la falla (bucket ticket-evidencias). Máx 5 por ticket, controlado en UI.
+export interface EvidenciaTicketTabla {
+  EVT_ID: number;
+  TCK_ID: number;
+  EVT_url: string;
+  EVT_activo: boolean;
+}
+
+export interface EvidenciaTicketInsercion {
+  TCK_ID: number;
+  EVT_url: string;
+  EVT_activo?: boolean;
 }
 

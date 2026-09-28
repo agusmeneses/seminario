@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Wrench, ListChecks } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Ticket as IconoTicket, RotateCcw, Wrench, ListChecks, Camera, X } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabla, ColumnaTabla } from '../../components/Tabla';
 import { BarraFiltros } from '../../components/BarraFiltros';
@@ -16,9 +16,12 @@ import { FormularioTicket, EquipoOpcionTicket } from './FormularioTicket';
 import { FormularioOR, EquipoOpcion, TecnicoOpcion, EmpresaExternaOpcion, TareaGenericaOpcion } from '../OR/FormularioOR';
 import type { FormularioNuevoTicket, Ticket, EstadoTicket } from '../../types/ticket';
 import { MAPA_ESTADO_TICKET } from '../../types/ticket';
-import type { TicketTabla, LineaTicketTabla, EquipoTabla } from '../../types/database';
+import type { TicketTabla, LineaTicketTabla, EquipoTabla, EvidenciaTicketTabla, UbicacionTabla, EdificioTabla } from '../../types/database';
 import type { FormularioOR as DatosFormularioOR, EstadoOR, PrioridadOR, EstadoLineaTarea } from '../../types/or';
 import { vincularTicketsAOR } from '../../lib/propagacionTickets';
+import { subirEvidencias, eliminarEvidencia, validarFoto, MAX_FOTOS_POR_TICKET } from '../../lib/evidencias';
+import { VisorImagen } from '../../components/VisorImagen';
+import estilosTicket from './FormularioTicket.module.css';
 
 interface PropiedadesVistaTickets {
   modo: 'usuario' | 'admin';
@@ -47,8 +50,13 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   const [listaTickets, setListaTickets] = useState<Ticket[]>([]);
   const [listaEquipos, setListaEquipos] = useState<EquipoOpcionTicket[]>([]);
+  const [listaEdificios, setListaEdificios] = useState<{ id: number; nombre: string }[]>([]);
+  const [listaUbicaciones, setListaUbicaciones] = useState<{ id: number; descripcion: string; edificioId: number }[]>([]);
   const [listaReporteros, setListaReporteros] = useState<{ legajo: number; nombre: string }[]>([]);
   const [mapaCuitReporteros, setMapaCuitReporteros] = useState<Map<number, number>>(new Map());
+  const [fotoAmpliada, setFotoAmpliada] = useState<string | null>(null);
+  const [estaAgregandoFotos, setEstaAgregandoFotos] = useState<boolean>(false);
+  const refInputFotosDetalle = useRef<HTMLInputElement>(null);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
@@ -88,18 +96,55 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         consulta = consulta.eq('USRAUT_LEG', Number(usuario.legajo));
       }
 
-      const [resTickets, resEquipos, resUsuarios] = await Promise.all([
+      const [resTickets, resEquipos, resUsuarios, resUbis, resEdificios, resEvidencias] = await Promise.all([
         consulta,
-        supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre').eq('EQP_activo', true),
+        supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, EQP_codigo, UBI_ID').eq('EQP_activo', true),
         supabaseCliente.from('Usuario_Autorizado').select('USRAUT_LEG, USRAUT_nya, EMP_CUIT'),
+        supabaseCliente.from('Ubicacion').select('UBI_ID, UBI_piso, UBI_oficina, ED_ID').eq('UBI_activo', true),
+        supabaseCliente.from('Edificio').select('ED_ID, ED_nombre, ED_direccion').eq('ED_activo', true),
+        supabaseCliente.from('Evidencia_Ticket').select('EVT_ID, TCK_ID, EVT_url').eq('EVT_activo', true),
       ]);
 
       if (resTickets.error) throw new Error(resTickets.error.message);
+      if (resEvidencias.error) throw new Error(resEvidencias.error.message);
 
-      const mapaEquipos = new Map<number, string>();
-      ((resEquipos.data as EquipoTabla[]) || []).forEach((eq) => mapaEquipos.set(eq.EQP_ID, eq.EQP_nombre));
+      const mapaEdificios = new Map<number, { nombre: string; direccion: string }>();
+      ((resEdificios.data as EdificioTabla[]) || []).forEach((ed) =>
+        mapaEdificios.set(ed.ED_ID, { nombre: ed.ED_nombre, direccion: ed.ED_direccion })
+      );
+      setListaEdificios(
+        ((resEdificios.data as EdificioTabla[]) || []).map((ed) => ({ id: ed.ED_ID, nombre: ed.ED_nombre }))
+      );
+
+      const mapaUbis = new Map<number, { descripcion: string; edificioId: number }>();
+      ((resUbis.data as UbicacionTabla[]) || []).forEach((u) =>
+        mapaUbis.set(u.UBI_ID, { descripcion: `Piso ${u.UBI_piso} - Of ${u.UBI_oficina}`, edificioId: u.ED_ID })
+      );
+      setListaUbicaciones(
+        ((resUbis.data as UbicacionTabla[]) || []).map((u) => ({
+          id: u.UBI_ID,
+          descripcion: `Piso ${u.UBI_piso} - Of ${u.UBI_oficina}`,
+          edificioId: u.ED_ID,
+        }))
+      );
+
+      const mapaEquipos = new Map<number, EquipoTabla>();
+      ((resEquipos.data as EquipoTabla[]) || []).forEach((eq) => mapaEquipos.set(eq.EQP_ID, eq));
       setListaEquipos(
-        ((resEquipos.data as EquipoTabla[]) || []).map((eq) => ({ id: eq.EQP_ID, nombre: eq.EQP_nombre }))
+        ((resEquipos.data as EquipoTabla[]) || []).map((eq) => {
+          const ubi = mapaUbis.get(eq.UBI_ID);
+          const ed = ubi ? mapaEdificios.get(ubi.edificioId) : undefined;
+          return {
+            id: eq.EQP_ID,
+            nombre: eq.EQP_nombre,
+            codigo: eq.EQP_codigo || null,
+            ubiId: eq.UBI_ID,
+            ubiDescripcion: ubi?.descripcion || `Ubicación #${eq.UBI_ID}`,
+            edificioId: ubi?.edificioId ?? null,
+            edificioNombre: ed?.nombre || '—',
+            modelo: eq.EQP_modelo,
+          };
+        })
       );
 
       const mapaUsuarios = new Map<number, string>();
@@ -116,28 +161,50 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         }))
       );
 
+      const mapaEvidencias = new Map<number, { id: number; tckId: number; url: string }[]>();
+      ((resEvidencias.data as EvidenciaTicketTabla[]) || []).forEach((ev) => {
+        const lista = mapaEvidencias.get(ev.TCK_ID) || [];
+        lista.push({ id: ev.EVT_ID, tckId: ev.TCK_ID, url: ev.EVT_url });
+        mapaEvidencias.set(ev.TCK_ID, lista);
+      });
+
       const mapeados: Ticket[] = ((resTickets.data as (TicketTabla & { Linea_Ticket: LineaTicketTabla[] })[]) || []).map(
-        (reg) => ({
-          id: reg.TCK_ID,
-          eqpId: reg.EQP_ID,
-          eqpNombre: mapaEquipos.get(reg.EQP_ID) || `Equipo #${reg.EQP_ID}`,
-          usrautLeg: reg.USRAUT_LEG,
-          usrautNombre: mapaUsuarios.get(reg.USRAUT_LEG) || `Legajo ${reg.USRAUT_LEG}`,
-          empCuit: reg.EMP_CUIT,
-          fechaCreado: reg.TCK_fecha_Hora_creado,
-          estado: reg.TCK_estado as EstadoTicket,
-          activo: reg.TCK_activo,
-          orId: (reg as TicketTabla).OR_ID ?? null,
-          lineas: (reg.Linea_Ticket || [])
-            .filter((l) => l.LT_activo)
-            .map((l) => ({
-              nroLinea: l.LT_nro_linea,
-              tckId: l.TCK_ID,
-              descripcion: l.LT_descripcion,
-              fechaHora: l.LT_fechaHora,
-              activo: l.LT_activo,
+        (reg) => {
+          const eq = mapaEquipos.get(reg.EQP_ID);
+          const ubi = eq ? mapaUbis.get(eq.UBI_ID) : undefined;
+          const ed = ubi ? mapaEdificios.get(ubi.edificioId) : undefined;
+          return {
+            id: reg.TCK_ID,
+            eqpId: reg.EQP_ID,
+            eqpNombre: eq?.EQP_nombre || `Equipo #${reg.EQP_ID}`,
+            eqpCodigo: eq?.EQP_codigo || null,
+            ubiDescripcion: ubi?.descripcion || '—',
+            edificioNombre: ed?.nombre || '—',
+            edificioDireccion: ed?.direccion || '',
+            usrautLeg: reg.USRAUT_LEG,
+            usrautNombre: mapaUsuarios.get(reg.USRAUT_LEG) || `Legajo ${reg.USRAUT_LEG}`,
+            empCuit: reg.EMP_CUIT,
+            fechaCreado: reg.TCK_fecha_Hora_creado,
+            estado: reg.TCK_estado as EstadoTicket,
+            activo: reg.TCK_activo,
+            orId: (reg as TicketTabla).OR_ID ?? null,
+            lineas: (reg.Linea_Ticket || [])
+              .filter((l) => l.LT_activo)
+              .map((l) => ({
+                nroLinea: l.LT_nro_linea,
+                tckId: l.TCK_ID,
+                descripcion: l.LT_descripcion,
+                fechaHora: l.LT_fechaHora,
+                activo: l.LT_activo,
+              })),
+            evidencias: (mapaEvidencias.get(reg.TCK_ID) || []).map((ev) => ({
+              id: ev.id,
+              tckId: ev.tckId,
+              url: ev.url,
+              activo: true,
             })),
-        })
+          };
+        }
       );
       setListaTickets(mapeados);
     } catch (err: unknown) {
@@ -157,7 +224,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     return listaTickets.filter((t) => {
       if (filtroActivo !== 'Todos' && estadoAFiltro(t.estado) !== filtroActivo) return false;
       return coincideBusqueda(
-        [t.id, t.eqpNombre, t.usrautNombre, MAPA_ESTADO_TICKET[t.estado], t.orId ?? '', ...t.lineas.map((l) => l.descripcion)],
+        [t.id, t.eqpNombre, t.eqpCodigo || '', t.usrautNombre, MAPA_ESTADO_TICKET[t.estado], t.orId ?? '', ...t.lineas.map((l) => l.descripcion)],
         terminoBusqueda
       );
     });
@@ -222,9 +289,24 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         await supabaseCliente.from('Ticket').delete().eq('TCK_ID', idNuevo);
         throw new Error(`Error al guardar el detalle: ${errLineas.message}`);
       }
+      // Capturas: se suben después de creado el ticket (suplementarias, no bloquean)
+      let avisoFotos = '';
+      if (datos.fotos.length > 0) {
+        try {
+          const urls = await subirEvidencias(idNuevo, datos.fotos);
+          const filas = urls.map((url) => ({ TCK_ID: idNuevo, EVT_url: url, EVT_activo: true }));
+          const { error: errEv } = await supabaseCliente.from('Evidencia_Ticket').insert(filas);
+          if (errEv) throw new Error(errEv.message);
+        } catch (errFotos: unknown) {
+          avisoFotos = ` Pero hubo un problema con las capturas: ${errFotos instanceof Error ? errFotos.message : 'error al subir'}`;
+        }
+      }
       await cargarTickets();
       setModalCrearAbierto(false);
-      mostrarNotificacion(`Se registró el ticket #${idNuevo} con éxito`, 'exito');
+      mostrarNotificacion(
+        `Se registró el ticket #${idNuevo} con éxito${avisoFotos}`,
+        avisoFotos ? 'error' : 'exito'
+      );
     } catch (err: unknown) {
       mostrarNotificacion(err instanceof Error ? err.message : 'Error al guardar.', 'error');
     } finally {
@@ -274,6 +356,65 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       else copia.add(id);
       return copia;
     });
+  };
+
+  // Agrega capturas a un ticket ya creado (respeta el tope por ticket)
+  const manejarAgregarFotosDetalle = async (ticket: Ticket, archivos: File[]) => {
+    const lugar = MAX_FOTOS_POR_TICKET - ticket.evidencias.length;
+    if (lugar <= 0 || archivos.length === 0) return;
+    setEstaAgregandoFotos(true);
+    try {
+      const validos: File[] = [];
+      for (const archivo of archivos.slice(0, lugar)) {
+        const motivo = validarFoto(archivo);
+        if (motivo) {
+          mostrarNotificacion(`${archivo.name}: ${motivo}`, 'error');
+          continue;
+        }
+        validos.push(archivo);
+      }
+      if (validos.length === 0) return;
+      const urls = await subirEvidencias(ticket.id, validos);
+      const filas = urls.map((url) => ({ TCK_ID: ticket.id, EVT_url: url, EVT_activo: true }));
+      const { error } = await supabaseCliente.from('Evidencia_Ticket').insert(filas);
+      if (error) throw new Error(error.message);
+      const { data: recientes } = await supabaseCliente
+        .from('Evidencia_Ticket')
+        .select('EVT_ID, TCK_ID, EVT_url')
+        .eq('TCK_ID', ticket.id)
+        .eq('EVT_activo', true);
+      const listaActualizada = ((recientes as EvidenciaTicketTabla[]) || []).map((ev) => ({
+        id: ev.EVT_ID,
+        tckId: ev.TCK_ID,
+        url: ev.EVT_url,
+        activo: true,
+      }));
+      setListaTickets((prev) => prev.map((t) => (t.id === ticket.id ? { ...t, evidencias: listaActualizada } : t)));
+      setTicketDetalle((prev) =>
+        prev && prev.id === ticket.id ? { ...prev, evidencias: listaActualizada } : prev
+      );
+      mostrarNotificacion('Se agregaron las capturas con éxito', 'exito');
+    } catch (err: unknown) {
+      mostrarNotificacion(err instanceof Error ? err.message : 'Error al subir capturas.', 'error');
+    } finally {
+      setEstaAgregandoFotos(false);
+      if (refInputFotosDetalle.current) refInputFotosDetalle.current.value = '';
+    }
+  };
+
+  const manejarQuitarEvidencia = async (ticket: Ticket, evidenciaId: number, url: string) => {
+    try {
+      await eliminarEvidencia(evidenciaId, url);
+      await cargarTickets();
+      setTicketDetalle((prev) =>
+        prev && prev.id === ticket.id
+          ? { ...prev, evidencias: prev.evidencias.filter((ev) => ev.id !== evidenciaId) }
+          : prev
+      );
+      mostrarNotificacion('Se quitó la captura', 'exito');
+    } catch (err: unknown) {
+      mostrarNotificacion(err instanceof Error ? err.message : 'Error al quitar la captura.', 'error');
+    }
   };
 
   const ticketsSeleccionados = useMemo(
@@ -577,6 +718,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         alCerrar={() => setModalCrearAbierto(false)}
         alGuardar={manejarGuardarTicket}
         equipos={listaEquipos}
+        edificios={listaEdificios}
+        ubicaciones={listaUbicaciones}
         mostrarSelectorReportero={esAdmin}
         reporteros={listaReporteros}
       />
@@ -589,14 +732,73 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       >
         {ticketDetalle && (
           <div className={estilosVista.detalleTicket}>
-            <h3 id="tituloDetalleTicket" className={estilosVista.tituloDetalle}>Ticket #{ticketDetalle.id} — {ticketDetalle.eqpNombre}</h3>
+            <h3 id="tituloDetalleTicket" className={estilosVista.tituloDetalle}>
+              Ticket #{ticketDetalle.id} — {ticketDetalle.eqpNombre}
+              {ticketDetalle.eqpCodigo ? ` · ${ticketDetalle.eqpCodigo}` : ''}
+            </h3>
             <p className={estilosVista.metaDetalle}>Estado: {MAPA_ESTADO_TICKET[ticketDetalle.estado]} | OR: {ticketDetalle.orId ? `#${ticketDetalle.orId}` : '—'}</p>
             <p className={estilosVista.metaDetalle}>Reportó: {ticketDetalle.usrautNombre} | Fecha: {new Date(ticketDetalle.fechaCreado).toLocaleString('es-AR')}</p>
+            <div className={estilosVista.bloqueUbicacion}>
+              <p className={estilosVista.tituloUbicacion}>Ubicación del equipo</p>
+              <p className={estilosVista.metaDetalle}>
+                {ticketDetalle.edificioNombre}
+                {ticketDetalle.edificioDireccion ? ` · ${ticketDetalle.edificioDireccion}` : ''}
+              </p>
+              <p className={estilosVista.metaDetalle}>{ticketDetalle.ubiDescripcion}</p>
+            </div>
             <ul className={estilosVista.listaLineas}>
               {ticketDetalle.lineas.map((l) => (
                 <li key={l.nroLinea}>{l.descripcion}</li>
               ))}
             </ul>
+            <div className={estilosVista.bloqueEvidencias}>
+              <p className={estilosVista.tituloUbicacion}>Capturas ({ticketDetalle.evidencias.length})</p>
+              {ticketDetalle.evidencias.length > 0 && (
+                <div className={estilosTicket.galeria}>
+                  {ticketDetalle.evidencias.map((ev) => (
+                    <div key={ev.id} className={estilosTicket.marcoFoto}>
+                      <img
+                        src={ev.url}
+                        alt={`Captura del ticket #${ticketDetalle.id}`}
+                        className={estilosTicket.miniatura}
+                        onClick={() => setFotoAmpliada(ev.url)}
+                      />
+                      <button
+                        type="button"
+                        className={estilosTicket.botonQuitarFoto}
+                        onClick={() => manejarQuitarEvidencia(ticketDetalle, ev.id, ev.url)}
+                        title="Quitar captura"
+                        aria-label="Quitar captura"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <input
+                ref={refInputFotosDetalle}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple
+                hidden
+                onChange={(e) => {
+                  manejarAgregarFotosDetalle(ticketDetalle, Array.from(e.target.files || []));
+                  e.target.value = '';
+                }}
+                disabled={estaAgregandoFotos}
+              />
+              {ticketDetalle.evidencias.length < MAX_FOTOS_POR_TICKET && (
+                <button
+                  type="button"
+                  onClick={() => refInputFotosDetalle.current?.click()}
+                  disabled={estaAgregandoFotos}
+                  className={estilosTicket.botonAgregar}
+                >
+                  <Camera size={14} /> {estaAgregandoFotos ? 'Subiendo...' : 'Agregar capturas'}
+                </button>
+              )}
+            </div>
             {esAdmin && modoSeleccion && (
               <label className={estilosVista.opcionSeleccionDetalle}>
                 <input
@@ -662,6 +864,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
           }
         />
       )}
+      <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />
       </div>
     </main>
   );

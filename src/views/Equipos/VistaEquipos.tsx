@@ -106,6 +106,7 @@ export const VistaEquipos: React.FC = () => {
         ubiId: e.UBI_ID,
         teqId: e.TEQ_ID,
         provCuit: e.PROV_CUIT,
+        codigo: e.EQP_codigo || null,
         nombre: e.EQP_nombre,
         modelo: e.EQP_modelo,
         marca: e.EQP_marca || "",
@@ -166,7 +167,7 @@ export const VistaEquipos: React.FC = () => {
 
   const equiposFiltrados = useMemo(() => {
     return listaEquipos.filter((item) =>
-      coincideBusqueda([item.id, item.nombre], terminoBusqueda)
+      coincideBusqueda([item.id, item.codigo || '', item.nombre], terminoBusqueda)
     );
   }, [listaEquipos, terminoBusqueda]);
 
@@ -199,6 +200,7 @@ export const VistaEquipos: React.FC = () => {
           .from("Equipo")
           .update({
             EQP_nombre: datos.nombre.trim(),
+            EQP_codigo: datos.codigo?.trim() ? datos.codigo.trim() : null,
             EQP_modelo: datos.modelo.trim(),
             EQP_marca: datos.marca.trim() || null,
             TEQ_ID: Number(datos.teqId),
@@ -218,6 +220,7 @@ export const VistaEquipos: React.FC = () => {
         const { error } = await supabaseCliente.from("Equipo").insert([
           {
             EQP_nombre: datos.nombre.trim(),
+            EQP_codigo: datos.codigo?.trim() ? datos.codigo.trim() : null,
             EQP_modelo: datos.modelo.trim(),
             EQP_marca: datos.marca.trim() || null,
             TEQ_ID: Number(datos.teqId),
@@ -355,6 +358,14 @@ export const VistaEquipos: React.FC = () => {
 
   const columnas: ColumnaTabla<Equipo>[] = [
     { clave: "id", titulo: "ID", ancho: "60px" },
+    {
+      clave: "codigo",
+      titulo: "Código",
+      ancho: "100px",
+      renderizar: (fila) => (
+        <span title={fila.codigo || ''}>{fila.codigo || "-"}</span>
+      ),
+    },
     { clave: "nombre", titulo: "Nombre" },
     {
       clave: "modelo",
@@ -421,7 +432,7 @@ export const VistaEquipos: React.FC = () => {
           <BarraFiltros
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID o nombre..."
+            placeholderBusqueda="Buscar por ID, código o nombre..."
             alHacerClicAgregar={manejarAbrirModalNuevo}
           />
 

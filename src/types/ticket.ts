@@ -21,11 +21,23 @@ export interface LineaTicket {
   activo: boolean;
 }
 
-// Ticket completo para la interfaz (cabecera + líneas + datos de equipo)
+// Evidencia fotográfica de un ticket (tabla Evidencia_Ticket + bucket ticket-evidencias)
+export interface EvidenciaTicket {
+  id: number;
+  tckId: number;
+  url: string;
+  activo: boolean;
+}
+
+// Ticket completo para la interfaz (cabecera + líneas + equipo + ubicación + evidencias)
 export interface Ticket {
   id: number;
   eqpId: number;
   eqpNombre: string;
+  eqpCodigo: string | null;
+  ubiDescripcion: string;
+  edificioNombre: string;
+  edificioDireccion: string;
   usrautLeg: number;
   usrautNombre: string;
   empCuit: number;
@@ -34,6 +46,7 @@ export interface Ticket {
   activo: boolean;
   orId: number | null;
   lineas: LineaTicket[];
+  evidencias: EvidenciaTicket[];
 }
 
 // Datos del formulario de nuevo ticket (HU-42)
@@ -41,6 +54,7 @@ export interface Ticket {
 export interface FormularioNuevoTicket {
   eqpId: string;
   usrautLeg?: string;
+  fotos: File[];
   lineas: {
     descripcion: string;
   }[];
