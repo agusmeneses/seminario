@@ -1,0 +1,78 @@
+/* FormularioTicket — filas de líneas y acciones, reutiliza variables y radios del sistema */
+
+.listaLineas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.filaLinea {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.contenedorLinea {
+  flex: 1;
+  min-width: 0;
+}
+
+.botonQuitar {
+  width: 34px;
+  min-height: 34px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--color-borde-sutil, #124549);
+  color: rgba(255, 255, 255, 0.4);
+  transition: background 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.botonQuitar:hover:not(:disabled) {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.botonQuitar:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.botonAgregar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  cursor: pointer;
+  background: transparent;
+  border: 1px dashed var(--color-secundario, #226d70);
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: #65b6b0;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  align-self: flex-start;
+}
+
+.botonAgregar:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #3cc2c2;
+}
+
+.botonAgregar:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.contadorLineas {
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.46);
+}

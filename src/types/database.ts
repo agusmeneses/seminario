@@ -222,3 +222,46 @@ export interface FallaTabla {
   FA_activo: boolean;
 }
 
+// Tipos para el estado de atención del ticket (diagrama: Abierta, En curso, Resuelto, Anulado)
+export type EstadoTicket = 0 | 1 | 2 | 3;
+
+// Definición del modelo de datos de la tabla public."Ticket"
+// HU-42: cabecera del ticket. La unión N tickets -> 1 OR usa OR_ID nullable (migración 20260922000000).
+export interface TicketTabla {
+  TCK_ID: number;
+  USRAUT_LEG: number;
+  EQP_ID: number;
+  TCK_fecha_Hora_creado: string;
+  TCK_estado: EstadoTicket;
+  EMP_CUIT: number;
+  TCK_activo: boolean;
+  OR_ID?: number | null;
+}
+
+export interface TicketInsercion {
+  USRAUT_LEG: number;
+  EQP_ID: number;
+  TCK_fecha_Hora_creado?: string;
+  TCK_estado?: EstadoTicket;
+  EMP_CUIT: number;
+  TCK_activo?: boolean;
+  OR_ID?: number | null;
+}
+
+// Definición del modelo de datos de la tabla public."Linea_Ticket"
+// HU-42: cada línea describe una falla puntual del equipo dentro del mismo ticket.
+export interface LineaTicketTabla {
+  LT_nro_linea: number;
+  TCK_ID: number;
+  LT_fechaHora: string;
+  LT_descripcion: string;
+  LT_activo: boolean;
+}
+
+export interface LineaTicketInsercion {
+  TCK_ID: number;
+  LT_descripcion: string;
+  LT_fechaHora?: string;
+  LT_activo?: boolean;
+}
+

@@ -21,8 +21,8 @@ import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
 import { VistaOR } from './views/OR/VistaOR';
 import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
 import { VistaFallasGenericas } from './views/FallasGenericas/VistaFallasGenericas';
-import { VistaUsuarioAutorizado } from './views/UsuarioAutorizado/VistaUsuarioAutorizado';
 import { VistaTareasGenericas } from './views/TareasGenericas/VistaTareasGenericas';
+import { VistaTickets } from './views/Tickets/VistaTickets';
 import estilos from './App.module.css';
 
 const ContenidoPrincipal: React.FC = () => {
@@ -65,9 +65,9 @@ const ContenidoPrincipal: React.FC = () => {
     return <VistaLogin />;
   }
 
-  // Vista para Usuario Autorizado
+  // Vista para Usuario Autorizado (HU-42: registra y sigue sus tickets)
   if (usuario.rol === 'Usuario autorizado') {
-    return <VistaUsuarioAutorizado />;
+    return <VistaTickets modo="usuario" />;
   }
 
   // Vista para Técnico (acceso restringido a Equipos)
@@ -88,6 +88,8 @@ const ContenidoPrincipal: React.FC = () => {
         return <VistaEquipos />;
       case 'ordenes_reparacion':
         return <VistaOR />;
+      case 'tickets':
+        return <VistaTickets modo="admin" />;
       case 'proveedores':
         return <VistaProveedores />;
       case 'edificios':

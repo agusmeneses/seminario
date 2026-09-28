@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   Wrench,
   ClipboardList,
+  Ticket,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import { useAutenticacion } from '../context/ContextoAutenticacion';
@@ -25,6 +26,7 @@ export type TipoSeccionBarraLateral =
   | 'equipos'
   | 'equipos_gestion'
   | 'ordenes_reparacion'
+  | 'tickets'
   | 'proveedores'
   | 'edificios'
   | 'ubicaciones'
@@ -81,6 +83,11 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       id: 'ordenes_reparacion',
       etiqueta: 'Órdenes de reparación',
       Icono: Wrench,
+    },
+    {
+      id: 'tickets',
+      etiqueta: 'Tickets de falla',
+      Icono: Ticket,
     },
     {
       id: 'proveedores',

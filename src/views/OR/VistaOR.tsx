@@ -27,6 +27,7 @@ import {
   EquipoTabla,
 } from "../../types/database";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
+import { propagarEstadoTicketsDeOR } from "../../lib/propagacionTickets";
 
 
 export const VistaOR: React.FC = () => {
@@ -52,6 +53,7 @@ export const VistaOR: React.FC = () => {
   const [ordenSeleccionada, setOrdenSeleccionada] = useState<OR | null>(null);
   const [orAInhabilitar, setOrAInhabilitar] = useState<OR | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
+  const [estaCambiandoEstado, setEstaCambiandoEstado] = useState<boolean>(false);
 
   // Cargar órdenes de reparación y datos auxiliares desde Supabase
   const cargarDatos = useCallback(async () => {
@@ -280,6 +282,45 @@ export const VistaOR: React.FC = () => {
     }
   };
 
+  // HU-44: cambiar estado de OR y propagar automáticamente a tickets vinculados
+  const cambiarEstadoOR = async (orden: OR, nuevoEstado: EstadoOR) => {
+    if (orden.estado === nuevoEstado) return;
+    setEstaCambiandoEstado(true);
+    try {
+      const actualizacion: { OR_estado: EstadoOR; OR_fecha_fin?: string | null } = {
+        OR_estado: nuevoEstado,
+      };
+      if (nuevoEstado === 1) {
+        actualizacion.OR_fecha_fin = new Date().toISOString();
+      }
+      if (nuevoEstado === 0) {
+        actualizacion.OR_fecha_fin = null;
+      }
+      const { error } = await supabaseCliente
+        .from('OR')
+        .update(actualizacion)
+        .eq('OR_ID', Number(orden.or_id));
+      if (error) throw new Error(error.message);
+
+      // Propagación HU-44 (por OR_ID si existe migración, si no por equipo)
+      let detalleTickets = '';
+      try {
+        const res = await propagarEstadoTicketsDeOR(Number(orden.or_id), Number(orden.eqp_id), nuevoEstado);
+        detalleTickets = ` | ${res.actualizados} ticket(s) actualizados`;
+      } catch (errProp: unknown) {
+        detalleTickets = ` | tickets no actualizados: ${errProp instanceof Error ? errProp.message : 'error'}`;
+      }
+
+      setListaOR((prev) => prev.map((o) => (o.or_id === orden.or_id ? { ...o, estado: nuevoEstado } : o)));
+      setOrdenSeleccionada((prev) => (prev && prev.or_id === orden.or_id ? { ...prev, estado: nuevoEstado } : prev));
+      mostrarNotificacion(`OR #${orden.or_id} ahora ${nuevoEstado}${detalleTickets}`, 'exito');
+    } catch (err: unknown) {
+      mostrarNotificacion(err instanceof Error ? err.message : 'Error al cambiar estado.', 'error');
+    } finally {
+      setEstaCambiandoEstado(false);
+    }
+  };
+
   // Restaurar orden inhabilitada (deshacer cambios)
   const restaurarOR = async (ordenRecuperar: OR) => {
     try {
@@ -333,6 +374,14 @@ export const VistaOR: React.FC = () => {
         .from("Linea_Tarea")
         .update({ LINTAR_activo: false })
         .eq("OR_ID", Number(ordenCopia.or_id));
+
+      // HU-44 según diagrama: Cancelada también resuelve el ticket (no lo anula).
+      // Anulado solo sale directo de Abierta, nunca por la OR.
+      try {
+        await propagarEstadoTicketsDeOR(Number(ordenCopia.or_id), Number(ordenCopia.eqp_id), 3 as EstadoOR);
+      } catch (errProp: unknown) {
+        console.error(errProp instanceof Error ? errProp.message : 'No se pudo actualizar tickets.');
+      }
 
       setListaOR((prev) => prev.filter((o) => o.or_id !== ordenCopia.or_id));
       setOrAInhabilitar(null);
@@ -437,6 +486,8 @@ export const VistaOR: React.FC = () => {
         orden={ordenSeleccionada}
         tecnicos={listaTecnicos}
         tareasGenericas={listaTareasGenericas}
+        alCambiarEstado={cambiarEstadoOR}
+        estaCambiandoEstado={estaCambiandoEstado}
       />
 
       {/* Modal de confirmación para inhabilitar */}
