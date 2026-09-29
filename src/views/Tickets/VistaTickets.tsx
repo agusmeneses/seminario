@@ -6,6 +6,8 @@ import { BarraFiltros } from '../../components/BarraFiltros';
 import { BotonAccion } from '../../components/BotonAccion';
 import { Modal } from '../../components/Modal';
 import { ModalConfirmacion } from '../../components/ModalConfirmacion';
+import { ModalFiltros } from '../../components/ModalFiltros';
+import { GrupoFiltro, ValoresFiltro, contarFiltros } from '../../lib/utilsFiltros';
 import estilosVista from './VistaTickets.module.css';
 import estilosModal from '../../components/ModalFormulario.module.css';
 import { useNotificacion } from '../../context/ContextoNotificacion';
@@ -27,22 +29,7 @@ interface PropiedadesVistaTickets {
   modo: 'usuario' | 'admin';
 }
 
-const FILTROS = ['Todos', 'Abierta', 'En curso', 'Resueltos', 'Anulados'];
-
-function estadoAFiltro(estado: EstadoTicket): string {
-  switch (estado) {
-    case 0:
-      return 'Abierta';
-    case 1:
-      return 'En curso';
-    case 2:
-      return 'Resueltos';
-    case 3:
-      return 'Anulados';
-    default:
-      return 'Todos';
-  }
-}
+const filtrosIniciales: ValoresFiltro = { estado: [] };
 
 export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const { mostrarNotificacion } = useNotificacion();
@@ -60,7 +47,23 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  const [filtroActivo, setFiltroActivo] = useState<string>('Todos');
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({ ...filtrosIniciales });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
+
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: "estado",
+        etiqueta: "Estado",
+        tipo: "chips",
+        opciones: Object.entries(MAPA_ESTADO_TICKET).map(([valor, etiqueta]) => ({
+          valor,
+          etiqueta,
+        })),
+      },
+    ],
+    []
+  );
 
   const [modalCrearAbierto, setModalCrearAbierto] = useState<boolean>(false);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
@@ -222,13 +225,18 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   const ticketsFiltrados = useMemo(() => {
     return listaTickets.filter((t) => {
-      if (filtroActivo !== 'Todos' && estadoAFiltro(t.estado) !== filtroActivo) return false;
+      // Filtrar por estado
+      const pEstado = valoresFiltros.estado;
+      if (pEstado && pEstado.length > 0) {
+        if (!pEstado.includes(String(t.estado))) return false;
+      }
+
       return coincideBusqueda(
         [t.id, t.eqpNombre, t.eqpCodigo || '', t.usrautNombre, MAPA_ESTADO_TICKET[t.estado], t.orId ?? '', ...t.lineas.map((l) => l.descripcion)],
         terminoBusqueda
       );
     });
-  }, [listaTickets, filtroActivo, terminoBusqueda]);
+  }, [listaTickets, valoresFiltros, terminoBusqueda]);
 
   // HU-42: crean tickets el Usuario autorizado (con su legajo) y el Admin
   // (eligiendo el usuario autorizado por el que reporta, porque USRAUT_LEG es FK
@@ -567,11 +575,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       <BarraFiltros
         terminoBusqueda={terminoBusqueda}
         alCambiarBusqueda={setTerminoBusqueda}
-        filtroActivo={filtroActivo}
-        opcionesFiltro={FILTROS}
-        alCambiarFiltro={setFiltroActivo}
         placeholderBusqueda="Buscar por equipo, detalle, estado..."
         alHacerClicAgregar={puedeCrearTicket ? () => setModalCrearAbierto(true) : undefined}
+        alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+        tooltipFiltrar="Filtrar tickets"
+        cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
       />
 
       {esAdmin && !modoSeleccion && (
@@ -788,6 +796,13 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       )}
       <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />
       </div>
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
+      />
     </>
   );
 };

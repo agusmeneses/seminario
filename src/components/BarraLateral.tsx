@@ -83,8 +83,8 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
   const todosElementos: ElementoNav[] = [
     {
       tipo: 'grupo',
-      idGrupo: 'operaciones',
-      etiqueta: 'Operaciones',
+      idGrupo: 'mantenimientos',
+      etiqueta: 'Mantenimientos',
       Icono: Wrench,
       items: [
         { id: 'ordenes_reparacion', etiqueta: 'Órdenes de reparación', Icono: Wrench },

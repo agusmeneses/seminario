@@ -15,10 +15,24 @@
   flex-wrap: wrap;
 }
 
+.seccionFiltros {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-md);
+  flex-wrap: wrap;
+  flex: 1;
+}
+
 .grupoIzquierdo {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.grupoDerecho {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
 }
 
 .contenedorFiltrar {

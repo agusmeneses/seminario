@@ -60,9 +60,10 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
       className={estilos.contenedorFiltros}
       aria-label="Filtros y búsqueda"
     >
-      <div className={estilos.grupoIzquierdo}>
-        {/* Campo de búsqueda con icono */}
-        <div className={estilos.envoltorioBusqueda}>
+      <div className={estilos.seccionFiltros}>
+        <div className={estilos.grupoIzquierdo}>
+          {/* Campo de búsqueda con icono */}
+          <div className={estilos.envoltorioBusqueda}>
           <Search
             size={15}
             className={estilos.iconoBusqueda}
@@ -97,17 +98,8 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
             )}
           </div>
         )}
-        {/* Botones de acción (solo si hay acción de agregar) */}
-        {alHacerClicAgregar && (
-          <BotonAccion
-            onClick={alHacerClicAgregar}
-            aria-label={tooltipAgregar}
-            title={tooltipAgregar}
-            icono={<Plus size={18} strokeWidth={1.5} />}
-          />
-        )}
       </div>
-
+      
       {/* Selector de pestañas / Filtro */}
       {opcionesFiltro && opcionesFiltro.length > 0 && alCambiarFiltro && (
         <div className={estilos.envoltorioFiltros}>
@@ -148,6 +140,19 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
               );
             })}
           </div>
+        </div>
+      )}
+      </div>
+
+      {/* Botones de acción (solo si hay acción de agregar) */}
+      {alHacerClicAgregar && (
+        <div className={estilos.grupoDerecho}>
+          <BotonAccion
+            onClick={alHacerClicAgregar}
+            aria-label={tooltipAgregar}
+            title={tooltipAgregar}
+            icono={<Plus size={18} strokeWidth={1.5} />}
+          />
         </div>
       )}
     </section>

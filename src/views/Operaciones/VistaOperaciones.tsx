@@ -19,7 +19,7 @@ export const VistaOperaciones: React.FC<VistaOperacionesProps> = ({ seccionActiv
   return (
     <main className={estilos.areaContenido}>
       <div className={estilos.envoltorioContenido}>
-        <SeccionCabecera titulo="Operaciones" />
+        <SeccionCabecera titulo="Mantenimientos" />
 
         <div className={estilos.contenedorTabs}>
           <button
