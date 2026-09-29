@@ -9,7 +9,9 @@ import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ProveedorTabla, ProveedorInsercion } from "../../types/database";
 import { Proveedor, FormularioNuevoProveedor } from "../../types/proveedor";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import { ListaGenerica, FilaLista } from "../../components/Listado";
+import { ListaGenerica, TablaDatos } from "../../components/Listado";
+import { Avatar } from "../../components/Avatar";
+import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalFiltros } from "../../components/ModalFiltros";
 import {
   GrupoFiltro,
@@ -31,36 +33,7 @@ const formatearNombreEmpresa = (nombre: string): string => {
 
 
 
-const FilaProveedor = ({ 
-  proveedor, 
-  alEditar, 
-  alEliminar,
-  alRestaurar
-}: { 
-  proveedor: Proveedor, 
-  alEditar: (p: Proveedor) => void,
-  alEliminar: (p: Proveedor) => void,
-  alRestaurar: (p: Proveedor) => void
-}) => {
-  return (
-    <FilaLista
-      iconoLucide={Truck}
-      titulo={proveedor.nombre}
-      inhabilitado={proveedor.activo === false}
-      detallesAdicionales={[
-        <><Mail size={12} /> {proveedor.correo || "No registrado"}</>,
-        <><Phone size={12} /> {proveedor.telefono || "No registrado"}</>,
-        <><MapPin size={12} /> {proveedor.direccion || "No registrado"}</>
-      ]}
-      acciones={[
-        { icono: Pencil, onClick: () => alEditar(proveedor), titulo: "Editar" },
-        ...(proveedor.activo === false
-          ? [{ icono: RotateCcw, onClick: () => alRestaurar(proveedor), titulo: "Restaurar" }]
-          : [{ icono: Trash2, onClick: () => alEliminar(proveedor), titulo: "Eliminar" }])
-      ]}
-    />
-  );
-};
+
 
 export const TabProveedores: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
@@ -330,7 +303,7 @@ export const TabProveedores: React.FC = () => {
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
         <BarraFiltros
-          tooltipAgregar="Agregar proveedor"
+          tooltipAgregar="Nuevo proveedor"
           terminoBusqueda={terminoBusqueda}
           alCambiarBusqueda={setTerminoBusqueda}
           placeholderBusqueda="Buscar por CUIT o nombre..."
@@ -348,15 +321,85 @@ export const TabProveedores: React.FC = () => {
           mensajeVacio={terminoBusqueda ? "Ningún proveedor coincide con tu búsqueda" : "No hay proveedores registrados"}
           iconoVacio={<Truck size={32} />}
         >
-          {proveedoresFiltrados.map((proveedor) => (
-            <FilaProveedor
-              key={proveedor.cuit}
-              proveedor={proveedor}
-              alEditar={abrirModalEditar}
-              alEliminar={(p) => setProveedorAEliminar(p)}
-              alRestaurar={restaurarProveedor}
-            />
-          ))}
+          <TablaDatos
+            columnas={[
+              {
+                id: 'cuit',
+                cabecera: 'CUIT',
+                renderCelda: (p) => p.cuit
+              },
+              {
+                id: 'proveedor',
+                cabecera: 'Razón social',
+                renderCelda: (p) => (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <Avatar initials={p.nombre.substring(0, 2).toUpperCase()} title={p.nombre} size={28} tipo="empresa" />
+                    <span style={{ fontSize: '12.5px' }}>{p.nombre}</span>
+                  </div>
+                )
+              },
+              {
+                id: 'correo',
+                cabecera: 'Correo electrónico',
+                renderCelda: (p) => (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                    <span>{p.correo || "No registrado"}</span>
+                  </div>
+                )
+              },
+              {
+                id: 'telefono',
+                cabecera: 'Teléfono',
+                renderCelda: (p) => (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                    <span>{p.telefono || "No registrado"}</span>
+                  </div>
+                )
+              },
+              {
+                id: 'direccion',
+                cabecera: 'Dirección',
+                renderCelda: (p) => (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <MapPin size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                    <span>{p.direccion || "No registrado"}</span>
+                  </div>
+                )
+              },
+              {
+                id: 'acciones',
+                cabecera: '',
+                alineacion: 'right',
+                renderCelda: (p) => {
+                  const acciones = [
+                    { icono: Pencil, onClick: () => abrirModalEditar(p), titulo: "Editar" }
+                  ];
+                  if (p.activo === false) {
+                    acciones.push({ icono: RotateCcw, onClick: () => restaurarProveedor(p), titulo: "Restaurar" });
+                  } else {
+                    acciones.push({ icono: Trash2, onClick: () => setProveedorAEliminar(p), titulo: "Inhabilitar" });
+                  }
+                  return (
+                    <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                      {acciones.map((acc, idx) => {
+                        const Icono = acc.icono;
+                        return (
+                          <button key={idx} onClick={(e) => { e.stopPropagation(); acc.onClick(); }} title={acc.titulo} className={estilosLocales.botonAccion}>
+                            <Icono size={14} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                }
+              }
+            ]}
+            datos={proveedoresFiltrados}
+            claveFila={(p) => String(p.cuit)}
+            claseFilaEspecial={(p) => p.activo === false ? "filaInactiva" : ""}
+          />
         </ListaGenerica>
       </div>
 

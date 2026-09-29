@@ -38,6 +38,7 @@ export interface FormularioNuevoUsuario {
   legajo: string;
   telefono: string;
   tipo: RolUsuario;
+  estaDisponible?: boolean;
   especialidadesIds?: string[];
 }
 

@@ -70,7 +70,7 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
       }}
       style={{ border: estaSeleccionado ? '2px solid var(--primario)' : undefined }}
     >
-      <div className={`${estilos.stub} ${estilos.prioridadMedia}`}>
+      <div className={`${estilos.stub} ${estilos.stubNeutral}`}>
         <div className={estilos.stubEtiqueta}>TICKET N.º</div>
         <div className={estilos.stubNumero}>
           {String(ticket.id).padStart(3, "0")}

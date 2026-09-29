@@ -92,3 +92,13 @@
   color: var(--color-texto-principal, #fff);
   border-bottom: 2px solid var(--color-secundario-claro, #4fa89f);
 }
+.filaNoDisponible {
+  background: linear-gradient(160deg, rgba(148, 158, 160, 0.16), transparent) !important;
+  color: var(--color-texto-atenuado, #7b8e8f) !important;
+  font-style: italic !important;
+}
+
+.filaNoDisponible span, .filaNoDisponible td, .filaNoDisponible svg, .filaNoDisponible button {
+  color: var(--color-texto-atenuado, #7b8e8f) !important;
+  font-style: italic !important;
+}

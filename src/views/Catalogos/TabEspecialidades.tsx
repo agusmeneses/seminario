@@ -309,7 +309,7 @@ export const TabEspecialidades: React.FC = () => {
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
         <BarraFiltros
-          tooltipAgregar="Agregar especialidad"
+          tooltipAgregar="Nueva especialidad"
           terminoBusqueda={terminoBusqueda}
           alCambiarBusqueda={setTerminoBusqueda}
           placeholderBusqueda="Buscar por nombre..."

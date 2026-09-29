@@ -576,23 +576,23 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         terminoBusqueda={terminoBusqueda}
         alCambiarBusqueda={setTerminoBusqueda}
         placeholderBusqueda="Buscar por equipo, detalle, estado..."
+        tooltipAgregar="Nuevo ticket"
         alHacerClicAgregar={puedeCrearTicket ? () => setModalCrearAbierto(true) : undefined}
         alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
         tooltipFiltrar="Filtrar tickets"
         cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+        accionesIzquierda={
+          esAdmin && !modoSeleccion && (
+            <BotonAccion
+              variante="cancelar"
+              icono={<ListChecks size={14} />}
+              texto="Seleccionar para OR"
+              onClick={() => setModoSeleccion(true)}
+              title="Mostrar casillas para elegir tickets del mismo equipo"
+            />
+          )
+        }
       />
-
-      {esAdmin && !modoSeleccion && (
-        <div className={estilosVista.barraSeleccion}>
-          <BotonAccion
-            variante="cancelar"
-            icono={<ListChecks size={14} />}
-            texto="Seleccionar para OR"
-            onClick={() => setModoSeleccion(true)}
-            title="Mostrar casillas para elegir tickets del mismo equipo"
-          />
-        </div>
-      )}
 
       {esAdmin && modoSeleccion && (
         <div className={estilosVista.barraSeleccion}>

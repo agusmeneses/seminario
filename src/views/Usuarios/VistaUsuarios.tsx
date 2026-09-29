@@ -3,8 +3,9 @@ import { RotateCcw, UserX } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioUsuario } from "./FormularioUsuario";
-import { ListaGenerica, FilaLista } from "../../components/Listado";
-import { Shield, Wrench, UserCheck, Mail, Phone, Pencil, Trash2, Briefcase } from "lucide-react";
+import { ListaGenerica, TablaDatos } from "../../components/Listado";
+import { Avatar } from "../../components/Avatar";
+import { Shield, Wrench, UserCheck, Pencil, Trash2, Briefcase, Mail, Phone } from "lucide-react";
 import { TabEspecialidades } from "../Catalogos/TabEspecialidades";
 import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
@@ -315,9 +316,33 @@ export const VistaUsuarios: React.FC<{
               TEC_nya: datos.nombre,
               TEC_correo: datos.correo,
               TEC_telefono: datos.telefono || null,
+              TEC_estaDisponible: datos.estaDisponible,
             })
             .eq("TEC_LEG", legajoOriginalNum);
           if (resp.error) throw new Error(resp.error.message);
+          
+          if (datos.estaDisponible === false) {
+             const resLineas = await supabaseCliente
+                .from("Linea_Tarea")
+                .select("OR_ID")
+                .eq("TEC_LEG", legajoOriginalNum)
+                .neq("LINTAR_estado", 3)
+                .eq("LINTAR_activo", true);
+                
+             if (resLineas.data && resLineas.data.length > 0) {
+                const orIds = Array.from(new Set(resLineas.data.map((d: any) => d.OR_ID)));
+                const resUpdate = await supabaseCliente
+                   .from("OR")
+                   .update({ OR_estado: 2 }) // 2 = Suspendida / Pausado
+                   .in("OR_ID", orIds)
+                   .neq("OR_estado", 1) // Do not pause if already closed
+                   .neq("OR_estado", 3); // Do not pause if cancelled
+                   
+                if (resUpdate.error) {
+                  console.error("Error al pausar ORs:", resUpdate.error);
+                }
+             }
+          }
 
           const especialidadesOriginales = usuarioEditando.especialidadesIds || [];
           const especialidadesNuevas = datos.especialidadesIds || [];
@@ -610,6 +635,7 @@ export const VistaUsuarios: React.FC<{
               : "",
           tipo: usuarioEditando.tipo,
           especialidadesIds: usuarioEditando.especialidadesIds || [],
+          estaDisponible: usuarioEditando.estaDisponible ?? true,
         }
       : undefined;
   }, [usuarioEditando]);
@@ -654,9 +680,9 @@ export const VistaUsuarios: React.FC<{
           {filtroRol === 'Especialidades' as any ? (
             <TabEspecialidades />
           ) : (
-            <>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--espacio-lg)' }}>
               <BarraFiltros
-            tooltipAgregar="Agregar nuevo usuario"
+            tooltipAgregar={filtroRol === 'Administrador' ? 'Nuevo administrador' : filtroRol === 'Técnico' ? 'Nuevo técnico' : 'Nuevo usuario autorizado'}
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por legajo o nombre..."
@@ -674,59 +700,90 @@ export const VistaUsuarios: React.FC<{
             mensajeVacio={terminoBusqueda ? "Ningún usuario coincide con tu búsqueda" : "No hay usuarios registrados"}
             iconoVacio={<UserX size={32} />}
           >
-            {usuariosFiltrados.map((u) => {
-              const accionesFila = [
-                { icono: Pencil, onClick: () => abrirModalEditar(u), titulo: "Editar" },
-              ];
-              if (u.correo !== usuario?.email) {
-                if (u.activo === false) {
-                  accionesFila.push({ icono: RotateCcw, onClick: () => restaurarUsuario(u), titulo: "Restaurar" });
-                } else {
-                  accionesFila.push({ icono: Trash2, onClick: () => abrirModalEliminar(u), titulo: "Eliminar" });
+            <TablaDatos
+              columnas={([
+                {
+                  id: 'legajo',
+                  cabecera: 'Legajo',
+                  renderCelda: (u: any) => u.legajo,
+                },
+                {
+                  id: 'usuario',
+                  cabecera: 'Nombre y Apellido',
+                  renderCelda: (u: any) => {
+                    const tipoAvatar = u.tipo === "Administrador" ? "administrador" : u.tipo === "Técnico" ? "tecnico" : "autorizado";
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <Avatar initials={u.nombre.substring(0, 2).toUpperCase()} title={u.nombre} size={28} tipo={tipoAvatar} />
+                        <span style={{ fontSize: '12.5px' }}>
+                          {u.nombre}
+                          {u.tipo === "Técnico" && u.estaDisponible === false && (
+                            <span style={{ marginLeft: '8px', color: 'var(--color-texto-atenuado)', fontStyle: 'italic', fontSize: '11px' }}>
+                              (No disponible)
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    );
+                  }
+                },
+                {
+                  id: 'correo',
+                  cabecera: 'Correo electrónico',
+                  renderCelda: (u: any) => (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                      <span>{u.correo}</span>
+                    </div>
+                  )
+                },
+                {
+                  id: 'telefono',
+                  cabecera: 'Teléfono',
+                  renderCelda: (u: any) => (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                      <span>{u.telefono || '-'}</span>
+                    </div>
+                  )
+                },
+                {
+                  id: 'acciones',
+                  cabecera: '',
+                  alineacion: 'right',
+                  renderCelda: (u: any) => {
+                    const acciones = [
+                      { icono: Pencil, onClick: () => abrirModalEditar(u), titulo: "Editar" }
+                    ];
+                    if (u.correo !== usuario?.email) {
+                      if (u.activo === false) {
+                        acciones.push({ icono: RotateCcw, onClick: () => restaurarUsuario(u), titulo: "Restaurar" });
+                      } else {
+                        acciones.push({ icono: Trash2, onClick: () => abrirModalEliminar(u), titulo: "Eliminar" });
+                      }
+                    }
+                    return (
+                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                        {acciones.map((acc, idx) => {
+                          const Icono = acc.icono;
+                          return (
+                            <button key={idx} onClick={(e) => { e.stopPropagation(); acc.onClick(); }} title={acc.titulo} className={estilosLocales.botonAccion}>
+                              <Icono size={14} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  }
                 }
-              }
-
-              let badgesFila: React.ReactNode[] = [];
-              let badgesTitulo: React.ReactNode[] = [];
-              if (u.tipo === "Técnico") {
-                badgesTitulo.push(
-                  <div key="disp" className={`${estilosLocales.badgeGenerico} ${estilosLocales.badgeDisponibilidad}`}>
-                    <div className={estilosLocales.puntoVerde}></div>
-                    {u.estaDisponible ? "Disponible" : "No disponible"}
-                  </div>
-                );
-              } else if (u.tipo === "Usuario autorizado") {
-                badgesFila.push(
-                  <div key="tickets" className={`${estilosLocales.badgeGenerico} ${estilosLocales.badgeEspecialidad}`}>
-                    0 Tickets
-                  </div>
-                );
-              }
-
-              const tipoAvatar =
-                u.tipo === "Administrador" ? "administrador" :
-                u.tipo === "Técnico" ? "tecnico" :
-                "autorizado";
-
-              return (
-                <FilaLista
-                  key={u.id}
-                  avatarProps={{ nombre: u.nombre, correo: u.correo, tipo: tipoAvatar }}
-                  titulo={u.nombre}
-                  inhabilitado={u.activo === false}
-                  badgesTitulo={badgesTitulo}
-                  detallesAdicionales={[
-                    <span key="legajo" className={estilosLocales.detalleMono}>{`#${u.legajo}`}</span>,
-                    <><Mail size={12} key="mail" /> {u.correo}</>,
-                    <><Phone size={12} key="phone" /> {u.telefono}</>,
-                  ]}
-                  badges={badgesFila}
-                  acciones={accionesFila}
-                />
-              );
-            })}
-            </ListaGenerica>
-            </>
+              ]).filter(Boolean) as any[]}
+              datos={usuariosFiltrados}
+              claveFila={(u) => u.id}
+              inhabilitado={(u) => u.activo === false}
+              claseFilaEspecial={(u) => (u.tipo === 'Técnico' && u.estaDisponible === false) ? estilos.filaNoDisponible : ''}
+            />
+          </ListaGenerica>
+            </div>
           )}
         </div>
       </main>

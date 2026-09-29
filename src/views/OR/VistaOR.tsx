@@ -90,7 +90,7 @@ export const VistaOR: React.FC = () => {
           .order("EQP_nombre", { ascending: true }),
         supabaseCliente
           .from("Tecnico")
-          .select("TEC_LEG, TEC_nya, EMP_CUIT, Especialidades_Tecnicos(ESP_ID)")
+          .select("TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)")
           .eq("TEC_activo", true)
           .order("TEC_nya", { ascending: true }),
         supabaseCliente
@@ -150,6 +150,7 @@ export const VistaOR: React.FC = () => {
         nombre: tec.TEC_nya,
         cuitEmpresa: tec.EMP_CUIT,
         especialidades: tec.Especialidades_Tecnicos?.map((e: any) => e.ESP_ID) || [],
+        estaDisponible: tec.TEC_estaDisponible,
       }));
       setListaTecnicos(tecnicosMapeados);
 
@@ -501,7 +502,7 @@ export const VistaOR: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
 
           <BarraFiltros
-            tooltipAgregar="Agregar nueva orden de reparación"
+            tooltipAgregar="Nueva orden de reparación"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por ID, equipo, código o descripción..."

@@ -111,8 +111,8 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       items: [
         { id: 'equipos_gestion', etiqueta: 'Equipos', Icono: Monitor },
         { id: 'equipos', etiqueta: 'Tipos de equipos', Icono: Layers },
-        { id: 'proveedores', etiqueta: 'Proveedores', Icono: Truck },
         { id: 'edificios', etiqueta: 'Ubicaciones', Icono: Building2 },
+        { id: 'proveedores', etiqueta: 'Proveedores', Icono: Truck },
       ],
     },
     {

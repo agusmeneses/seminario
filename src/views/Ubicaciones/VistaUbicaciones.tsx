@@ -124,7 +124,7 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
         ...(edificio.activo === false
           ? [{ icono: RotateCcw, onClick: () => alRestaurarEdificio(edificio), titulo: "Restaurar edificio" }]
           : [{ icono: Trash2, onClick: () => alEliminarEdificio(edificio), titulo: "Inhabilitar edificio" }]),
-        { icono: Plus, onClick: () => alAgregarUbicacion(edificio.id), titulo: "Agregar ubicación en este edificio", texto: "Agregar nueva ubicación" },
+        { icono: Plus, onClick: () => alAgregarUbicacion(edificio.id), titulo: "Agregar ubicación en este edificio" },
       ]}
       onClick={() => setAbierto((prev) => !prev)}
       contenidoExtraSinBorde
@@ -722,7 +722,7 @@ export const VistaUbicaciones: React.FC = () => {
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
         <BarraFiltros
-          tooltipAgregar="Agregar nuevo edificio"
+          tooltipAgregar="Nuevo edificio"
           terminoBusqueda={terminoBusqueda}
           alCambiarBusqueda={setTerminoBusqueda}
           placeholderBusqueda="Buscar por edificio u oficina..."

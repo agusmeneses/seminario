@@ -59,6 +59,9 @@
 .prioridadMedia .stubPrioridad { color: #c9b04f; border: 1px solid rgba(201,176,79,0.55); }
 .prioridadAlta .stubPrioridad { color: #c9754f; border: 1px solid rgba(201,117,79,0.55); }
 
+.stubNeutral { background: var(--color-fondo-principal); }
+.stubNeutral .stubPrioridad { color: #c9b04f; border: 1px solid rgba(201,176,79,0.55); }
+
 .perforacionContenedor {
   position: relative;
   width: 0;

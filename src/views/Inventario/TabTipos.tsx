@@ -374,7 +374,7 @@ export const TabTipos: React.FC = () => {
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
         <BarraFiltros
-          tooltipAgregar="Agregar tipo de equipo"
+          tooltipAgregar="Nuevo tipo de equipo"
           terminoBusqueda={terminoBusqueda}
           alCambiarBusqueda={setTerminoBusqueda}
           placeholderBusqueda="Buscar por nombre..."

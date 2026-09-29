@@ -6,7 +6,8 @@
   font-family: var(--fuente-titular, 'Chillax', 'Poppins', sans-serif);
   color: #ffffff;
   flex-shrink: 0;
-  border: 1.5px solid var(--color-fondo-panel, #071a1c);
+  font-style: normal;
+  border: 1.5px solid transparent;
 }
 
 .administrador {

@@ -15,6 +15,7 @@ interface PropiedadesBarraFiltros {
   alHacerClicFiltrar?: () => void;
   tooltipFiltrar?: string;
   cantidadFiltrosAplicados?: number;
+  accionesIzquierda?: React.ReactNode;
 }
 
 export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
@@ -29,6 +30,7 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
   alHacerClicFiltrar,
   tooltipFiltrar = "Filtrar",
   cantidadFiltrosAplicados = 0,
+  accionesIzquierda,
 }) => {
   const contenedorTabsRef = useRef<HTMLDivElement>(null);
   const [estiloIndicador, setEstiloIndicador] = useState({
@@ -98,6 +100,8 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
             )}
           </div>
         )}
+        
+        {accionesIzquierda}
       </div>
       
       {/* Selector de pestañas / Filtro */}

@@ -40,26 +40,26 @@ export const VistaInventario: React.FC<VistaInventarioProps> = ({ seccionActiva,
             Tipos de equipos
           </button>
           <button 
-            className={`${estilos.botonTab} ${tabActivo === 'proveedores' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('proveedores')}
-          >
-            <Truck size={14} />
-            Proveedores
-          </button>
-          <button 
             className={`${estilos.botonTab} ${tabActivo === 'edificios' ? estilos.tabActivo : ''}`}
             onClick={() => alCambiarSeccion('edificios')}
           >
             <Building2 size={14} />
             Ubicaciones
           </button>
+          <button 
+            className={`${estilos.botonTab} ${tabActivo === 'proveedores' ? estilos.tabActivo : ''}`}
+            onClick={() => alCambiarSeccion('proveedores')}
+          >
+            <Truck size={14} />
+            Proveedores
+          </button>
         </div>
 
         <div className={estilos.contenidoTab}>
           {tabActivo === 'equipos_gestion' && <TabEquipos />}
           {tabActivo === 'equipos' && <TabTipos />}
-          {tabActivo === 'proveedores' && <TabProveedores />}
           {tabActivo === 'edificios' && <VistaUbicaciones />}
+          {tabActivo === 'proveedores' && <TabProveedores />}
         </div>
       </div>
     </main>

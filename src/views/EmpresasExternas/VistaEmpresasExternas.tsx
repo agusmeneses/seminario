@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Building, RotateCcw } from "lucide-react";
+import { Building, RotateCcw, Pencil, Trash2, Mail, Phone } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
-import { ListaGenerica, FilaLista } from "../../components/Listado";
-import { Mail, Phone, Pencil, Trash2 } from "lucide-react";
+import { ListaGenerica, TablaDatos } from "../../components/Listado";
+import { Avatar } from "../../components/Avatar";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEmpresaExterna } from "./FormularioEmpresaExterna";
+import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
@@ -453,7 +454,7 @@ export const VistaEmpresasExternas: React.FC = () => {
           <SeccionCabecera titulo="Empresas externas" />
 
           <BarraFiltros
-            tooltipAgregar="Agregar empresa externa"
+            tooltipAgregar="Nueva empresa externa"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por nombre o CUIT..."
@@ -471,28 +472,75 @@ export const VistaEmpresasExternas: React.FC = () => {
             mensajeVacio={terminoBusqueda ? "Ninguna empresa coincide con tu búsqueda" : "No hay empresas registradas"}
             iconoVacio={<Building size={32} />}
           >
-            {empresasFiltradas.map((empresa) => {
-              return (
-                <FilaLista
-                  key={empresa.cuit}
-                  avatarProps={{ nombre: empresa.nombre, correo: empresa.correo, tipo: "empresa" }}
-                  titulo={empresa.nombre}
-                  inhabilitado={empresa.activo === false}
-                  detallesAdicionales={[
-                    <span key="cuit">{`CUIT ${empresa.cuit}`}</span>,
-                    <><Mail size={12} key="mail" /> {empresa.correo}</>,
-                    <><Phone size={12} key="phone" /> {empresa.telefono}</>,
-                  ]}
-                  badges={[]}
-                  acciones={[
-                    { icono: Pencil, onClick: () => abrirModalEditar(empresa), titulo: "Editar" },
-                    ...(empresa.activo === false
-                      ? [{ icono: RotateCcw, onClick: () => restaurarEmpresa(empresa), titulo: "Restaurar" }]
-                      : [{ icono: Trash2, onClick: () => abrirModalEliminar(empresa), titulo: "Eliminar" }])
-                  ]}
-                />
-              );
-            })}
+            <TablaDatos
+              columnas={[
+                {
+                  id: 'cuit',
+                  cabecera: 'CUIT',
+                  renderCelda: (e) => e.cuit
+                },
+                {
+                  id: 'empresa',
+                  cabecera: 'Razón social',
+                  renderCelda: (e) => (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <Avatar initials={e.nombre.substring(0, 2).toUpperCase()} title={e.nombre} size={28} tipo="empresa" />
+                      <span style={{ fontSize: '12.5px' }}>{e.nombre}</span>
+                    </div>
+                  )
+                },
+                {
+                  id: 'correo',
+                  cabecera: 'Correo electrónico',
+                  renderCelda: (e) => (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                      <span>{e.correo}</span>
+                    </div>
+                  )
+                },
+                {
+                  id: 'telefono',
+                  cabecera: 'Teléfono',
+                  renderCelda: (e) => (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                      <span>{e.telefono || '-'}</span>
+                    </div>
+                  )
+                },
+                {
+                  id: 'acciones',
+                  cabecera: '',
+                  alineacion: 'right',
+                  renderCelda: (e) => {
+                    const acciones = [
+                      { icono: Pencil, onClick: () => abrirModalEditar(e), titulo: "Editar" }
+                    ];
+                    if (e.activo === false) {
+                      acciones.push({ icono: RotateCcw, onClick: () => restaurarEmpresa(e), titulo: "Restaurar" });
+                    } else {
+                      acciones.push({ icono: Trash2, onClick: () => abrirModalEliminar(e), titulo: "Eliminar" });
+                    }
+                    return (
+                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                        {acciones.map((acc, idx) => {
+                          const Icono = acc.icono;
+                          return (
+                            <button key={idx} onClick={(e) => { e.stopPropagation(); acc.onClick(); }} title={acc.titulo} className={estilosLocales.botonAccion}>
+                              <Icono size={14} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  }
+                }
+              ]}
+              datos={empresasFiltradas}
+              claveFila={(e) => e.cuit}
+              inhabilitado={(e) => e.activo === false}
+            />
           </ListaGenerica>
         </div>
       </main>
