@@ -151,7 +151,9 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
             onClick={alHacerClicAgregar}
             aria-label={tooltipAgregar}
             title={tooltipAgregar}
+            texto={tooltipAgregar}
             icono={<Plus size={18} strokeWidth={1.5} />}
+            posicionIcono="derecha"
           />
         </div>
       )}

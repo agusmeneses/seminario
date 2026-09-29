@@ -7,6 +7,7 @@ export interface AccionFila {
   icono: LucideIcon;
   onClick: () => void;
   titulo?: string;
+  texto?: string;
 }
 
 export interface FilaListaProps {
@@ -114,7 +115,9 @@ export const FilaLista: React.FC<FilaListaProps> = ({
                     accion.onClick();
                   }}
                   title={accion.titulo}
+                  style={accion.texto ? { width: 'auto', padding: '0 8px', gap: '6px' } : undefined}
                 >
+                  {accion.texto && <span style={{ fontSize: '13px', fontWeight: 500 }}>{accion.texto}</span>}
                   <Icon size={14} />
                 </button>
               );

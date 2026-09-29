@@ -124,7 +124,7 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
         ...(edificio.activo === false
           ? [{ icono: RotateCcw, onClick: () => alRestaurarEdificio(edificio), titulo: "Restaurar edificio" }]
           : [{ icono: Trash2, onClick: () => alEliminarEdificio(edificio), titulo: "Inhabilitar edificio" }]),
-        { icono: Plus, onClick: () => alAgregarUbicacion(edificio.id), titulo: "Agregar ubicación en este edificio" },
+        { icono: Plus, onClick: () => alAgregarUbicacion(edificio.id), titulo: "Agregar ubicación en este edificio", texto: "Agregar nueva ubicación" },
       ]}
       onClick={() => setAbierto((prev) => !prev)}
       contenidoExtraSinBorde
