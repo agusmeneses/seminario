@@ -1,0 +1,127 @@
+/* VistaTickets — reutiliza layout y variables del sistema (igual que VistaOR) */
+
+.areaContenido {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--espacio-xl, 24px) var(--espacio-4xl, 32px);
+  box-sizing: border-box;
+}
+
+:global(body.modal-abierto) .areaContenido {
+  overflow: hidden;
+}
+
+.envoltorioContenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg, 16px);
+  max-width: 100%;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Barra de selección admin para crear OR */
+.barraSeleccion {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.contadorSeleccion {
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.mensajeValidacion {
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  color: #bb5f5f;
+}
+
+/* Detalle del ticket dentro del Modal */
+.detalleTicket {
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tituloDetalle {
+  margin: 0;
+  color: #ffffff;
+  font-family: "Chillax-Medium", "Chillax", "Poppins", Helvetica, sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.metaDetalle {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 300;
+}
+
+.listaLineas {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #ffffff;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 300;
+}
+
+.opcionSeleccionDetalle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.72);
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+}
+
+/* Bloque de ubicación y evidencias dentro del detalle */
+.bloqueUbicacion {
+  border: 1px solid var(--color-borde-sutil, #124549);
+  border-radius: 5px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.tituloUbicacion {
+  margin: 0;
+  color: #65b6b0;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.bloqueEvidencias {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Pie del detalle con acciones (igual que los footers de ModalFormulario) */
+.pieDetalle {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-secundario, #226d70);
+  padding-top: 12px;
+  margin-top: 4px;
+}

@@ -207,6 +207,7 @@ export const TabEquipos: React.FC = () => {
         ubiId: e.UBI_ID,
         teqId: e.TEQ_ID,
         provCuit: e.PROV_CUIT,
+        codigo: e.EQP_codigo || null,
         nombre: e.EQP_nombre,
         modelo: e.EQP_modelo,
         marca: e.EQP_marca || "",
@@ -344,7 +345,7 @@ export const TabEquipos: React.FC = () => {
         ) &&
         coincideMultiseleccion(valoresFiltros["ubicacion"], item.ubiId) &&
         coincideBusqueda(
-          [item.nombre, item.modelo, item.marca],
+          [item.nombre, item.codigo || '', item.modelo, item.marca],
           terminoBusqueda,
         )
       );
@@ -369,6 +370,7 @@ export const TabEquipos: React.FC = () => {
           .from("Equipo")
           .update({
             EQP_nombre: datos.nombre.trim(),
+            EQP_codigo: datos.codigo?.trim() ? datos.codigo.trim() : null,
             EQP_modelo: datos.modelo.trim(),
             EQP_marca: datos.marca.trim() || null,
             TEQ_ID: Number(datos.teqId),
@@ -388,6 +390,7 @@ export const TabEquipos: React.FC = () => {
         const { error } = await supabaseCliente.from("Equipo").insert([
           {
             EQP_nombre: datos.nombre.trim(),
+            EQP_codigo: datos.codigo?.trim() ? datos.codigo.trim() : null,
             EQP_modelo: datos.modelo.trim(),
             EQP_marca: datos.marca.trim() || null,
             TEQ_ID: Number(datos.teqId),

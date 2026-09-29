@@ -40,6 +40,7 @@ import {
   EquipoTabla,
 } from "../../types/database";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
+import { propagarEstadoTicketsDeOR } from "../../lib/propagacionTickets";
 
 
 export const VistaOR: React.FC = () => {
@@ -70,6 +71,7 @@ export const VistaOR: React.FC = () => {
   const [ordenSeleccionada, setOrdenSeleccionada] = useState<OR | null>(null);
   const [orAInhabilitar, setOrAInhabilitar] = useState<OR | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
+  const [estaCambiandoEstado, setEstaCambiandoEstado] = useState<boolean>(false);
 
   // Cargar órdenes de reparación y datos auxiliares desde Supabase
   const cargarDatos = useCallback(async () => {
@@ -84,7 +86,7 @@ export const VistaOR: React.FC = () => {
           .order("OR_ID", { ascending: false }),
         supabaseCliente
           .from("Equipo")
-          .select("EQP_ID, EQP_nombre, EQP_modelo, EQP_marca, TEQ_ID")
+          .select("EQP_ID, EQP_nombre, EQP_codigo, EQP_modelo, EQP_marca, TEQ_ID")
           .eq("EQP_activo", true)
           .order("EQP_nombre", { ascending: true }),
         supabaseCliente
@@ -126,6 +128,7 @@ export const VistaOR: React.FC = () => {
       ).map((eq) => ({
         id: eq.EQP_ID,
         nombre: eq.EQP_nombre,
+        codigo: eq.EQP_codigo || null,
         modelo: eq.EQP_modelo,
         marca: eq.EQP_marca,
       }));
@@ -206,6 +209,13 @@ export const VistaOR: React.FC = () => {
     cargarDatos();
   }, [cargarDatos]);
 
+  // Mapa de código de equipo para búsqueda (sin cambiar las tarjetas)
+  const mapaCodigoEquipo = useMemo(() => {
+    const mapa = new Map<string, string>();
+    listaEquipos.forEach((eq) => mapa.set(String(eq.id), eq.codigo || ''));
+    return mapa;
+  }, [listaEquipos]);
+
   // Filtrado de órdenes según búsqueda
   const gruposFiltros = useMemo<GrupoFiltro[]>(
     () => [
@@ -268,12 +278,18 @@ export const VistaOR: React.FC = () => {
         ) &&
         coincideMultiseleccion(valoresFiltros["equipo"], orden.eqp_id) &&
         coincideBusqueda(
-          [orden.or_id, orden.eqp_nombre],
+          [
+            orden.or_id,
+            orden.eqp_nombre,
+            mapaCodigoEquipo.get(String(orden.eqp_id)) || '',
+            orden.descripcion,
+            orden.plmn_id,
+          ],
           terminoBusqueda,
         )
       );
     });
-  }, [listaOR, terminoBusqueda, valoresFiltros]);
+  }, [listaOR, mapaCodigoEquipo, terminoBusqueda, valoresFiltros]);
 
   // Registrar nueva orden de reparación en Supabase
   const manejarGuardarOR = async (datos: TipoFormularioOR) => {
@@ -351,6 +367,45 @@ export const VistaOR: React.FC = () => {
     }
   };
 
+  // HU-44: cambiar estado de OR y propagar automáticamente a tickets vinculados
+  const cambiarEstadoOR = async (orden: OR, nuevoEstado: EstadoOR) => {
+    if (orden.estado === nuevoEstado) return;
+    setEstaCambiandoEstado(true);
+    try {
+      const actualizacion: { OR_estado: EstadoOR; OR_fecha_fin?: string | null } = {
+        OR_estado: nuevoEstado,
+      };
+      if (nuevoEstado === 1) {
+        actualizacion.OR_fecha_fin = new Date().toISOString();
+      }
+      if (nuevoEstado === 0) {
+        actualizacion.OR_fecha_fin = null;
+      }
+      const { error } = await supabaseCliente
+        .from('OR')
+        .update(actualizacion)
+        .eq('OR_ID', Number(orden.or_id));
+      if (error) throw new Error(error.message);
+
+      // Propagación HU-44 (por OR_ID si existe migración, si no por equipo)
+      let detalleTickets = '';
+      try {
+        const res = await propagarEstadoTicketsDeOR(Number(orden.or_id), Number(orden.eqp_id), nuevoEstado);
+        detalleTickets = ` | ${res.actualizados} ticket(s) actualizados`;
+      } catch (errProp: unknown) {
+        detalleTickets = ` | tickets no actualizados: ${errProp instanceof Error ? errProp.message : 'error'}`;
+      }
+
+      setListaOR((prev) => prev.map((o) => (o.or_id === orden.or_id ? { ...o, estado: nuevoEstado } : o)));
+      setOrdenSeleccionada((prev) => (prev && prev.or_id === orden.or_id ? { ...prev, estado: nuevoEstado } : prev));
+      mostrarNotificacion(`OR #${orden.or_id} ahora ${nuevoEstado}${detalleTickets}`, 'exito');
+    } catch (err: unknown) {
+      mostrarNotificacion(err instanceof Error ? err.message : 'Error al cambiar estado.', 'error');
+    } finally {
+      setEstaCambiandoEstado(false);
+    }
+  };
+
   // Restaurar orden inhabilitada (deshacer cambios)
   const restaurarOR = async (ordenRecuperar: OR) => {
     try {
@@ -404,6 +459,14 @@ export const VistaOR: React.FC = () => {
         .update({ LINTAR_activo: false })
         .eq("OR_ID", Number(ordenCopia.or_id));
 
+      // HU-44 según diagrama: Cancelada también resuelve el ticket (no lo anula).
+      // Anulado solo sale directo de Abierta, nunca por la OR.
+      try {
+        await propagarEstadoTicketsDeOR(Number(ordenCopia.or_id), Number(ordenCopia.eqp_id), 3 as EstadoOR);
+      } catch (errProp: unknown) {
+        console.error(errProp instanceof Error ? errProp.message : 'No se pudo actualizar tickets.');
+      }
+
       setListaOR((prev) =>
         prev.map((o) =>
           o.or_id === ordenCopia.or_id ? { ...o, activo: false } : o,
@@ -444,7 +507,7 @@ export const VistaOR: React.FC = () => {
             tooltipAgregar="Agregar nueva orden de reparación"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID o equipo..."
+            placeholderBusqueda="Buscar por ID, equipo, código o descripción..."
             alHacerClicAgregar={() => setModalCrearAbierto(true)}
             alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
             tooltipFiltrar="Filtrar órdenes de reparación"
@@ -517,6 +580,8 @@ export const VistaOR: React.FC = () => {
         orden={ordenSeleccionada}
         tecnicos={listaTecnicos}
         tareasGenericas={listaTareasGenericas}
+        alCambiarEstado={cambiarEstadoOR}
+        estaCambiandoEstado={estaCambiandoEstado}
       />
 
       {/* Modal de confirmación para inhabilitar */}

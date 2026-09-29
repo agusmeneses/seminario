@@ -9,6 +9,8 @@ import { Modal } from "../../components/Modal";
 import {
   OR,
   MAPA_PRIORIDAD_OR,
+  MAPA_ESTADO_OR,
+  EstadoOR,
 } from "../../types/or";
 import { LineaTareaTabla } from "../../types/database";
 import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
@@ -21,6 +23,8 @@ interface PropiedadesModalTareasOR {
   orden: OR | null;
   tecnicos: TecnicoOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
+  alCambiarEstado?: (orden: OR, nuevoEstado: EstadoOR) => Promise<void>;
+  estaCambiandoEstado?: boolean;
 }
 
 // Meta info de Prioridad
@@ -33,13 +37,13 @@ const getPriorityMeta = (prioridad: number) => {
   return meta[prioridad] || meta[1];
 };
 
-// Meta info de Estado OR
+// Meta info de Estado OR (canónico: 0 Abierta, 1 Cerrada, 2 Suspendida, 3 Cancelada)
 const getEstadoMeta = (estado: number) => {
   const meta: Record<number, { label: string; color: string; style: "outline" | "filled" | "muted" }> = {
-    0: { label: "Pendiente", color: "#4fa89f", style: "outline" },
-    1: { label: "En progreso", color: "#256c66", style: "filled" },
-    2: { label: "Resuelta", color: "rgba(255,255,255,0.46)", style: "muted" },
-    3: { label: "Cerrada", color: "rgba(255,255,255,0.46)", style: "muted" },
+    0: { label: MAPA_ESTADO_OR[0], color: "#4fa89f", style: "outline" },
+    1: { label: MAPA_ESTADO_OR[1], color: "#256c66", style: "filled" },
+    2: { label: MAPA_ESTADO_OR[2], color: "#c9754f", style: "outline" },
+    3: { label: MAPA_ESTADO_OR[3], color: "rgba(255,255,255,0.46)", style: "muted" },
   };
   return meta[estado] || meta[0];
 };
@@ -52,6 +56,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   orden,
   tecnicos,
   tareasGenericas,
+  alCambiarEstado,
+  estaCambiandoEstado = false,
 }) => {
   const [listaTareas, setListaTareas] = useState<LineaTareaTabla[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
@@ -243,6 +249,24 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             </div>
           </div>
         </div>
+
+        {/* HU-44: avance de OR propaga a tickets */}
+        {alCambiarEstado && orden && (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
+            <span style={{ fontSize: 12 }}>Avanzar OR a:</span>
+            <select
+              value={String(orden.estado)}
+              onChange={(e) => alCambiarEstado(orden, Number(e.target.value) as EstadoOR)}
+              disabled={estaCambiandoEstado}
+            >
+              <option value="0">0 Abierta</option>
+              <option value="1">1 Cerrada</option>
+              <option value="2">2 Suspendida</option>
+              <option value="3">3 Cancelada</option>
+            </select>
+            {estaCambiandoEstado && <span style={{ fontSize: 12 }}>Actualizando tickets...</span>}
+          </div>
+        )}
 
         <div className={estilos.modalFooter}>
           <button onClick={alCerrar} className={estilos.botonCerrar}>

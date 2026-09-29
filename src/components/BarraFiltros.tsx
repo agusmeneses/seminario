@@ -97,13 +97,15 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
             )}
           </div>
         )}
-        {/* Botones de acción */}
-        <BotonAccion
-          onClick={alHacerClicAgregar}
-          aria-label={tooltipAgregar}
-          title={tooltipAgregar}
-          icono={<Plus size={18} strokeWidth={1.5} />}
-        />
+        {/* Botones de acción (solo si hay acción de agregar) */}
+        {alHacerClicAgregar && (
+          <BotonAccion
+            onClick={alHacerClicAgregar}
+            aria-label={tooltipAgregar}
+            title={tooltipAgregar}
+            icono={<Plus size={18} strokeWidth={1.5} />}
+          />
+        )}
       </div>
 
       {/* Selector de pestañas / Filtro */}

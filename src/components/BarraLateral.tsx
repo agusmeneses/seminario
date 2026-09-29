@@ -18,6 +18,7 @@ import {
   ClipboardList,
   Boxes,
   LucideIcon,
+  Ticket,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import { useAutenticacion } from '../context/ContextoAutenticacion';
@@ -32,6 +33,7 @@ export type TipoSeccionBarraLateral =
   | 'equipos'
   | 'equipos_gestion'
   | 'ordenes_reparacion'
+  | 'tickets'
   | 'proveedores'
   | 'edificios'
   | 'empresas_externas'
@@ -84,6 +86,12 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       id: 'ordenes_reparacion',
       etiqueta: 'Órdenes de reparación',
       Icono: Wrench,
+    },
+    {
+      tipo: 'simple',
+      id: 'tickets',
+      etiqueta: 'Tickets de falla',
+      Icono: Ticket,
     },
     {
       tipo: 'grupo',

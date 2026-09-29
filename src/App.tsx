@@ -15,8 +15,8 @@ import { VistaUsuarios } from './views/Usuarios/VistaUsuarios';
 import { VistaInventario } from './views/Inventario/VistaInventario';
 import { VistaOR } from './views/OR/VistaOR';
 import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
-import { VistaUsuarioAutorizado } from './views/UsuarioAutorizado/VistaUsuarioAutorizado';
 import { VistaCatalogos } from './views/Catalogos/VistaCatalogos';
+import { VistaTickets } from './views/Tickets/VistaTickets';
 import { TipoFiltroRol } from './types/usuario';
 import estilos from './App.module.css';
 
@@ -60,9 +60,9 @@ const ContenidoPrincipal: React.FC = () => {
     return <VistaLogin />;
   }
 
-  // Vista para Usuario Autorizado
+  // Vista para Usuario Autorizado (HU-42: registra y sigue sus tickets)
   if (usuario.rol === 'Usuario autorizado') {
-    return <VistaUsuarioAutorizado />;
+    return <VistaTickets modo="usuario" />;
   }
 
   // Vista para Técnico (acceso restringido a Equipos)
@@ -88,6 +88,8 @@ const ContenidoPrincipal: React.FC = () => {
         return <VistaInventario seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
       case 'ordenes_reparacion':
         return <VistaOR />;
+      case 'tickets':
+        return <VistaTickets modo="admin" />;
       case 'empresas_externas':
         return <VistaEmpresasExternas />;
       case 'fallas_genericas':
@@ -126,3 +128,4 @@ export const App: React.FC = () => {
 };
 
 export default App;
+

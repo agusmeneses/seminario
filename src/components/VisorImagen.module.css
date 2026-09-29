@@ -1,0 +1,47 @@
+/* VisorImagen — imagen ampliada sobre el modal del sistema */
+
+.modalVisor.modalVisor {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.contenedorVisor {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+}
+
+.imagenAmpliada {
+  max-width: 100%;
+  max-height: 76vh;
+  border-radius: 7px;
+  border: 1px solid var(--color-secundario, #226d70);
+  object-fit: contain;
+  background-color: #0c181a;
+}
+
+.botonCerrar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #ffffff;
+  background: rgba(12, 24, 26, 0.9);
+  border: 1px solid var(--color-secundario, #226d70);
+  transition: background 0.15s ease;
+  z-index: 1;
+}
+
+.botonCerrar:hover {
+  background: rgba(255, 255, 255, 0.12);
+}

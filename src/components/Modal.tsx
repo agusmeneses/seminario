@@ -7,14 +7,18 @@ interface PropiedadesModal {
   ariaLabelledby?: string;
   anchoMaximo?: string;
   className?: string;
+  // Si es true, tocar fuera del contenido también cierra (ej. lightbox). Por defecto false.
+  cerrarAlClicFuera?: boolean;
   children: React.ReactNode;
 }
 
 export const Modal: React.FC<PropiedadesModal> = ({
   estaAbierto,
+  alCerrar,
   ariaLabelledby,
   anchoMaximo,
   className = '',
+  cerrarAlClicFuera = false,
   children,
 }) => {
   useEffect(() => {
@@ -41,6 +45,7 @@ export const Modal: React.FC<PropiedadesModal> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby={ariaLabelledby}
+      onClick={cerrarAlClicFuera ? alCerrar : undefined}
     >
       <div
         className={`${estilos.contenidoModal} ${className}`.trim()}
