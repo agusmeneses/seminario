@@ -82,16 +82,14 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
 
   const todosElementos: ElementoNav[] = [
     {
-      tipo: 'simple',
-      id: 'ordenes_reparacion',
-      etiqueta: 'Órdenes de reparación',
+      tipo: 'grupo',
+      idGrupo: 'operaciones',
+      etiqueta: 'Operaciones',
       Icono: Wrench,
-    },
-    {
-      tipo: 'simple',
-      id: 'tickets',
-      etiqueta: 'Tickets de falla',
-      Icono: Ticket,
+      items: [
+        { id: 'ordenes_reparacion', etiqueta: 'Órdenes de reparación', Icono: Wrench },
+        { id: 'tickets', etiqueta: 'Tickets', Icono: Ticket },
+      ],
     },
     {
       tipo: 'grupo',
@@ -102,6 +100,7 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
         { id: 'usuarios_administradores', etiqueta: 'Administradores', Icono: Shield },
         { id: 'usuarios_tecnicos', etiqueta: 'Técnicos', Icono: Wrench },
         { id: 'usuarios_autorizados', etiqueta: 'Usuarios autorizados', Icono: UserCheck },
+        { id: 'especialidades', etiqueta: 'Especialidades', Icono: Briefcase },
       ],
     },
     {
@@ -124,11 +123,10 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
     },
     {
       tipo: 'grupo',
-      idGrupo: 'catalogos',
-      etiqueta: 'Catálogos',
+      idGrupo: 'plantillas',
+      etiqueta: 'Plantillas',
       Icono: Library,
       items: [
-        { id: 'especialidades', etiqueta: 'Especialidades', Icono: Briefcase },
         { id: 'fallas_genericas', etiqueta: 'Fallas genéricas', Icono: AlertTriangle },
         { id: 'tareas_genericas', etiqueta: 'Tareas genéricas', Icono: ClipboardList },
       ],

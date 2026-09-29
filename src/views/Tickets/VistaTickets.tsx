@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Ticket as IconoTicket, RotateCcw, Wrench, ListChecks, Camera, X } from 'lucide-react';
-import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { ListaGenerica } from '../../components/Listado/ListaGenerica';
-import { FilaLista } from '../../components/Listado/FilaLista';
-import { Trash2 } from 'lucide-react';
+import { TarjetaTicket } from '../../components/TarjetaTicket';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { BotonAccion } from '../../components/BotonAccion';
 import { Modal } from '../../components/Modal';
@@ -562,23 +560,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       .slice(0, 1000);
   }, [ticketsParaOR]);
 
-  const formatearFechaHora = (iso: string): string => {
-    const fecha = new Date(iso);
-    if (Number.isNaN(fecha.getTime())) return '—';
-    return fecha.toLocaleString('es-AR', {
-      day: 'numeric',
-      month: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
 
   return (
-    <main className={estilosVista.areaContenido}>
-      <div className={estilosVista.envoltorioContenido}>
-      <SeccionCabecera titulo={esAdmin ? 'Tickets de falla' : 'Mis tickets de falla'} />
+    <>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
       <BarraFiltros
         terminoBusqueda={terminoBusqueda}
         alCambiarBusqueda={setTerminoBusqueda}
@@ -632,56 +617,21 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         mensajeVacio="No hay tickets"
         iconoVacio={<IconoTicket size={32} />}
       >
-        {ticketsFiltrados.map((ticket) => {
-          const textoDetalle = ticket.lineas.length > 0 ? ticket.lineas.map((l) => l.descripcion).join(' / ') : '—';
-          
-          let sub = `Reportó: ${ticket.usrautNombre} · Fecha: ${formatearFechaHora(ticket.fechaCreado)}`;
-          if (!esAdmin) {
-            sub = `Equipo: ${ticket.eqpNombre} · Fecha: ${formatearFechaHora(ticket.fechaCreado)}`;
-          }
-
-          const disableDelete = ticket.estado !== 0;
-
-          const badges = [];
-          if (modoSeleccion && esAdmin) {
-             badges.push(
-               <input
-                 key="checkbox"
-                 type="checkbox"
-                 className={estilosModal.checkboxPersonalizado}
-                 checked={idsSeleccionados.has(ticket.id)}
-                 onChange={() => alternarSeleccion(ticket.id)}
-                 disabled={ticket.estado !== 0}
-                 aria-label={`Seleccionar ticket ${ticket.id}`}
-                 onClick={(e) => e.stopPropagation()}
-               />
-             );
-          }
-
-          badges.push(<span key="estado">{MAPA_ESTADO_TICKET[ticket.estado]}</span>);
-
-          return (
-            <FilaLista
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
+          {ticketsFiltrados.map((ticket) => (
+            <TarjetaTicket
               key={ticket.id}
-              titulo={`Ticket #${ticket.id} - ${esAdmin ? ticket.eqpNombre : textoDetalle}`}
-              subtitulo={sub}
-              detallesAdicionales={ticket.orId ? [`OR: #${ticket.orId}`] : undefined}
-              badges={badges}
-              onClick={() => setTicketDetalle(ticket)}
-              acciones={
-                !disableDelete 
-                  ? [
-                      {
-                        icono: Trash2,
-                        onClick: () => setTicketAAnular(ticket),
-                        titulo: "Anular",
-                      }
-                    ]
-                  : []
-              }
+              ticket={ticket}
+              esAdmin={esAdmin}
+              alEliminar={(t) => setTicketAAnular(t)}
+              alHacerClic={(t) => setTicketDetalle(t)}
+              modoSeleccion={modoSeleccion && esAdmin}
+              estaSeleccionado={idsSeleccionados.has(ticket.id)}
+              alAlternarSeleccion={alternarSeleccion}
+              motivoDeshabilitarEliminar={undefined}
             />
-          );
-        })}
+          ))}
+        </div>
       </ListaGenerica>
 
       <FormularioTicket
@@ -838,7 +788,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       )}
       <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />
       </div>
-    </main>
+    </>
   );
 };
 

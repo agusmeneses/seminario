@@ -13,7 +13,7 @@ import { VistaLogin } from './views/Login/VistaLogin';
 import { VistaEstablecerContrasena } from './views/EstablecerContrasena/VistaEstablecerContrasena';
 import { VistaUsuarios } from './views/Usuarios/VistaUsuarios';
 import { VistaInventario } from './views/Inventario/VistaInventario';
-import { VistaOR } from './views/OR/VistaOR';
+import { VistaOperaciones } from './views/Operaciones/VistaOperaciones';
 import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
 import { VistaCatalogos } from './views/Catalogos/VistaCatalogos';
 import { VistaTickets } from './views/Tickets/VistaTickets';
@@ -87,15 +87,20 @@ const ContenidoPrincipal: React.FC = () => {
       case 'edificios':
         return <VistaInventario seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
       case 'ordenes_reparacion':
-        return <VistaOR />;
       case 'tickets':
-        return <VistaTickets modo="admin" />;
+        return <VistaOperaciones seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
       case 'empresas_externas':
         return <VistaEmpresasExternas />;
       case 'fallas_genericas':
       case 'tareas_genericas':
-      case 'especialidades':
         return <VistaCatalogos seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
+      case 'especialidades':
+        return (
+          <VistaUsuarios
+            key={seccionActual}
+            filtroRolInicial={"Especialidades" as any}
+          />
+        );
       default:
         return (
           <VistaUsuarios

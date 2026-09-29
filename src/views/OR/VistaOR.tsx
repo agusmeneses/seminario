@@ -5,7 +5,6 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
-import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { CuboAnimado } from "../../components/CuboAnimado";
@@ -499,9 +498,7 @@ export const VistaOR: React.FC = () => {
 
   return (
     <>
-      <main className={estilos.areaContenido}>
-        <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera titulo="Órdenes de Reparación" />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
 
           <BarraFiltros
             tooltipAgregar="Agregar nueva orden de reparación"
@@ -558,8 +555,7 @@ export const VistaOR: React.FC = () => {
               <span className={estilosTabla.subtextoEstadoVacio}>Crea una nueva orden de reparación presionando el botón '+' en la barra superior.</span>
             </div>
           )}
-        </div>
-      </main>
+      </div>
 
       {/* Modal para creación de orden de reparación */}
       <FormularioOR

@@ -4,7 +4,8 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioUsuario } from "./FormularioUsuario";
 import { ListaGenerica, FilaLista } from "../../components/Listado";
-import { Shield, Wrench, UserCheck, Mail, Phone, Pencil, Trash2 } from "lucide-react";
+import { Shield, Wrench, UserCheck, Mail, Phone, Pencil, Trash2, Briefcase } from "lucide-react";
+import { TabEspecialidades } from "../Catalogos/TabEspecialidades";
 import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
@@ -636,14 +637,25 @@ export const VistaUsuarios: React.FC<{
             </button>
             <button 
               className={`${estilos.botonTab} ${filtroRol === 'Usuario autorizado' ? estilos.tabActivo : ''}`}
-              onClick={() => setFiltroRol('Usuario autorizado')}
+              onClick={() => setFiltroRol('Usuario autorizado' as TipoFiltroRol)}
             >
               <UserCheck size={14} />
               Usuarios autorizados
             </button>
+            <button 
+              className={`${estilos.botonTab} ${filtroRol === 'Especialidades' as any ? estilos.tabActivo : ''}`}
+              onClick={() => setFiltroRol('Especialidades' as any)}
+            >
+              <Briefcase size={14} />
+              Especialidades
+            </button>
           </div>
 
-          <BarraFiltros
+          {filtroRol === 'Especialidades' as any ? (
+            <TabEspecialidades />
+          ) : (
+            <>
+              <BarraFiltros
             tooltipAgregar="Agregar nuevo usuario"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
@@ -713,7 +725,9 @@ export const VistaUsuarios: React.FC<{
                 />
               );
             })}
-          </ListaGenerica>
+            </ListaGenerica>
+            </>
+          )}
         </div>
       </main>
 
