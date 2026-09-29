@@ -6,6 +6,7 @@ import { TabTipos } from './TabTipos';
 import { TabProveedores } from './TabProveedores';
 import { VistaUbicaciones } from '../Ubicaciones/VistaUbicaciones';
 import { TipoSeccionBarraLateral } from '../../components/BarraLateral';
+import { useAutenticacion } from '../../context/ContextoAutenticacion';
 import estilos from './VistaInventario.module.css';
 
 interface VistaInventarioProps {
@@ -14,10 +15,15 @@ interface VistaInventarioProps {
 }
 
 export const VistaInventario: React.FC<VistaInventarioProps> = ({ seccionActiva, alCambiarSeccion }) => {
-  // Asegurarnos de que la sección activa sea una de las pestañas válidas, por defecto 'equipos_gestion'
-  const tabActivo = ['equipos_gestion', 'equipos', 'proveedores', 'edificios'].includes(seccionActiva) 
-    ? seccionActiva 
-    : 'equipos_gestion';
+  const { usuario } = useAutenticacion();
+  const esTecnico = usuario?.rol === 'Técnico';
+
+  // Si el usuario es técnico, restringir exclusivamente a la pestaña de equipos
+  const tabActivo = esTecnico
+    ? 'equipos_gestion'
+    : ['equipos_gestion', 'equipos', 'proveedores', 'edificios'].includes(seccionActiva)
+      ? seccionActiva
+      : 'equipos_gestion';
 
   return (
     <main className={estilos.areaContenido}>
@@ -32,34 +38,38 @@ export const VistaInventario: React.FC<VistaInventarioProps> = ({ seccionActiva,
             <Monitor size={14} />
             Equipos
           </button>
-          <button 
-            className={`${estilos.botonTab} ${tabActivo === 'equipos' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('equipos')}
-          >
-            <Layers size={14} />
-            Tipos de equipos
-          </button>
-          <button 
-            className={`${estilos.botonTab} ${tabActivo === 'edificios' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('edificios')}
-          >
-            <Building2 size={14} />
-            Ubicaciones
-          </button>
-          <button 
-            className={`${estilos.botonTab} ${tabActivo === 'proveedores' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('proveedores')}
-          >
-            <Truck size={14} />
-            Proveedores
-          </button>
+          {!esTecnico && (
+            <>
+              <button 
+                className={`${estilos.botonTab} ${tabActivo === 'equipos' ? estilos.tabActivo : ''}`}
+                onClick={() => alCambiarSeccion('equipos')}
+              >
+                <Layers size={14} />
+                Tipos de equipos
+              </button>
+              <button 
+                className={`${estilos.botonTab} ${tabActivo === 'edificios' ? estilos.tabActivo : ''}`}
+                onClick={() => alCambiarSeccion('edificios')}
+              >
+                <Building2 size={14} />
+                Ubicaciones
+              </button>
+              <button 
+                className={`${estilos.botonTab} ${tabActivo === 'proveedores' ? estilos.tabActivo : ''}`}
+                onClick={() => alCambiarSeccion('proveedores')}
+              >
+                <Truck size={14} />
+                Proveedores
+              </button>
+            </>
+          )}
         </div>
 
         <div className={estilos.contenidoTab}>
           {tabActivo === 'equipos_gestion' && <TabEquipos />}
-          {tabActivo === 'equipos' && <TabTipos />}
-          {tabActivo === 'edificios' && <VistaUbicaciones />}
-          {tabActivo === 'proveedores' && <TabProveedores />}
+          {!esTecnico && tabActivo === 'equipos' && <TabTipos />}
+          {!esTecnico && tabActivo === 'edificios' && <VistaUbicaciones />}
+          {!esTecnico && tabActivo === 'proveedores' && <TabProveedores />}
         </div>
       </div>
     </main>
