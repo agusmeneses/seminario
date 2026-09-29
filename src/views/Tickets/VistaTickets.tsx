@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Ticket as IconoTicket, RotateCcw, Wrench, ListChecks, Camera, X } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
-import { Tabla, ColumnaTabla } from '../../components/Tabla';
+import { ListaGenerica } from '../../components/Listado/ListaGenerica';
+import { FilaLista } from '../../components/Listado/FilaLista';
+import { Trash2 } from 'lucide-react';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { BotonAccion } from '../../components/BotonAccion';
 import { Modal } from '../../components/Modal';
@@ -572,79 +574,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     });
   };
 
-  const motivoNoAnulable = (fila: Ticket): string | undefined => {
-    if (fila.estado === 0) return undefined;
-    if (fila.orId) return `Tiene OR #${fila.orId}: se resuelve con la OR, no se anula`;
-    if (fila.estado === 1) return 'En curso: ya tiene OR en atención';
-    if (fila.estado === 2) return 'Resuelto: ticket finalizado';
-    return 'Anulado: ticket finalizado';
-  };
-
-  const columnas: ColumnaTabla<Ticket>[] = useMemo(() => {
-    const textoDetalle = (fila: Ticket): string =>
-      fila.lineas.length > 0 ? fila.lineas.map((l) => l.descripcion).join(' / ') : '—';
-    const base: ColumnaTabla<Ticket>[] = [
-      { clave: 'id', titulo: 'Ticket', ancho: '64px' },
-      {
-        clave: 'eqpNombre',
-        titulo: 'Equipo',
-        ancho: '130px',
-        renderizar: (fila) => <span title={fila.eqpNombre}>{fila.eqpNombre}</span>,
-      },
-      {
-        clave: 'detalle',
-        titulo: 'Detalle',
-        renderizar: (fila) => <span title={textoDetalle(fila)}>{textoDetalle(fila)}</span>,
-      },
-      {
-        clave: 'estado',
-        titulo: 'Estado',
-        ancho: '95px',
-        renderizar: (fila) => MAPA_ESTADO_TICKET[fila.estado],
-      },
-      {
-        clave: 'orId',
-        titulo: 'OR',
-        ancho: '60px',
-        renderizar: (fila) => (fila.orId ? `#${fila.orId}` : '—'),
-      },
-    ];
-    // Fecha y hora al lado de quien reportó (o del equipo en modo usuario)
-    const columnaFecha: ColumnaTabla<Ticket> = {
-      clave: 'fechaCreado',
-      titulo: 'Fecha y hora',
-      ancho: '125px',
-      renderizar: (fila) => (
-        <span title={new Date(fila.fechaCreado).toLocaleString('es-AR')}>{formatearFechaHora(fila.fechaCreado)}</span>
-      ),
-    };
-    if (esAdmin) {
-      base.splice(1, 0, { clave: 'usrautNombre', titulo: 'Reportó', ancho: '120px',
-        renderizar: (fila) => <span title={fila.usrautNombre}>{fila.usrautNombre}</span> });
-      base.splice(3, 0, columnaFecha);
-      if (modoSeleccion) {
-        base.unshift({
-          clave: 'sel',
-          titulo: 'Sel',
-          ancho: '46px',
-          renderizar: (fila) => (
-            <input
-              type="checkbox"
-              className={estilosModal.checkboxPersonalizado}
-              checked={idsSeleccionados.has(fila.id)}
-              onChange={() => alternarSeleccion(fila.id)}
-              disabled={fila.estado !== 0}
-              aria-label={`Seleccionar ticket ${fila.id}`}
-              onClick={(e) => e.stopPropagation()}
-            />
-          ),
-        });
-      }
-    } else {
-      base.splice(2, 0, columnaFecha);
-    }
-    return base;
-  }, [esAdmin, modoSeleccion, idsSeleccionados]);
 
   return (
     <main className={estilosVista.areaContenido}>
@@ -695,22 +624,65 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         </div>
       )}
 
-      <Tabla<Ticket>
-        filas={ticketsFiltrados}
-        obtenerIdFila={(f) => f.id}
-        columnas={columnas}
+      <ListaGenerica
         estaCargando={estaCargando}
         mensajeError={mensajeError}
         alReintentar={cargarTickets}
-        textoVacio="No hay tickets"
-        subtextoVacio="Registra el primero con el botón +."
+        estaVacio={ticketsFiltrados.length === 0}
+        mensajeVacio="No hay tickets"
         iconoVacio={<IconoTicket size={32} />}
-        alHacerClicFila={(f) => setTicketDetalle(f)}
-        alEliminar={(f) => setTicketAAnular(f)}
-        deshabilitarEliminar={(f) => f.estado !== 0}
-        tituloEliminar="Anular"
-        motivoDeshabilitarEliminar={motivoNoAnulable}
-      />
+      >
+        {ticketsFiltrados.map((ticket) => {
+          const textoDetalle = ticket.lineas.length > 0 ? ticket.lineas.map((l) => l.descripcion).join(' / ') : '—';
+          
+          let sub = `Reportó: ${ticket.usrautNombre} · Fecha: ${formatearFechaHora(ticket.fechaCreado)}`;
+          if (!esAdmin) {
+            sub = `Equipo: ${ticket.eqpNombre} · Fecha: ${formatearFechaHora(ticket.fechaCreado)}`;
+          }
+
+          const disableDelete = ticket.estado !== 0;
+
+          const badges = [];
+          if (modoSeleccion && esAdmin) {
+             badges.push(
+               <input
+                 key="checkbox"
+                 type="checkbox"
+                 className={estilosModal.checkboxPersonalizado}
+                 checked={idsSeleccionados.has(ticket.id)}
+                 onChange={() => alternarSeleccion(ticket.id)}
+                 disabled={ticket.estado !== 0}
+                 aria-label={`Seleccionar ticket ${ticket.id}`}
+                 onClick={(e) => e.stopPropagation()}
+               />
+             );
+          }
+
+          badges.push(<span key="estado">{MAPA_ESTADO_TICKET[ticket.estado]}</span>);
+
+          return (
+            <FilaLista
+              key={ticket.id}
+              titulo={`Ticket #${ticket.id} - ${esAdmin ? ticket.eqpNombre : textoDetalle}`}
+              subtitulo={sub}
+              detallesAdicionales={ticket.orId ? [`OR: #${ticket.orId}`] : undefined}
+              badges={badges}
+              onClick={() => setTicketDetalle(ticket)}
+              acciones={
+                !disableDelete 
+                  ? [
+                      {
+                        icono: Trash2,
+                        onClick: () => setTicketAAnular(ticket),
+                        titulo: "Anular",
+                      }
+                    ]
+                  : []
+              }
+            />
+          );
+        })}
+      </ListaGenerica>
 
       <FormularioTicket
         estaAbierto={modalCrearAbierto}
