@@ -1,0 +1,83 @@
+// Utilidades compartidas para los filtros del modal de filtrado de tablas.
+
+export type TipoGrupoFiltro = "chips" | "select" | "texto";
+
+export interface OpcionFiltro {
+  valor: string;
+  etiqueta: string;
+}
+
+export interface GrupoFiltro {
+  id: string;
+  etiqueta: string;
+  tipo: TipoGrupoFiltro;
+  opciones?: OpcionFiltro[];
+  placeholder?: string;
+}
+
+// Todos los grupos guardan arrays de strings:
+// chips: varios valores seleccionados; select/texto: 0 o 1 valor.
+export type ValoresFiltro = Record<string, string[]>;
+
+export const GRUPO_REGISTRO = "registro";
+
+export const opcionesRegistro: OpcionFiltro[] = [
+  { valor: "habilitados", etiqueta: "Habilitados" },
+  { valor: "inhabilitados", etiqueta: "Inhabilitados" },
+];
+
+export const filtrosIniciales: ValoresFiltro = {
+  [GRUPO_REGISTRO]: ["habilitados"],
+};
+
+/** Coincidencia del filtro de habilitados/inhabilitados (por defecto: solo habilitados). */
+export const coincideRegistro = (
+  activo: boolean | undefined,
+  valores: ValoresFiltro,
+): boolean => {
+  const seleccion = valores[GRUPO_REGISTRO] || ["habilitados"];
+  if (seleccion.length === 0) return true;
+  const muestraAmbos =
+    seleccion.includes("habilitados") && seleccion.includes("inhabilitados");
+  if (muestraAmbos) return true;
+
+  const esActivo = activo !== false;
+  return seleccion.includes("habilitados") ? esActivo : !esActivo;
+};
+
+/** Filtro de lista múltiple: vacío = sin restricción. */
+export const coincideMultiseleccion = (
+  seleccion: string[],
+  valorActual: string | number | null | undefined,
+): boolean => {
+  if (!seleccion || seleccion.length === 0) return true;
+  return seleccion.includes(String(valorActual));
+};
+
+/** Filtro de texto libre: vacío = sin restricción. */
+export const coincideTexto = (
+  seleccion: string[],
+  texto: string | null | undefined,
+): boolean => {
+  const filtro = (seleccion?.[0] || "").trim().toLowerCase();
+  if (!filtro) return true;
+  return String(texto ?? "").toLowerCase().includes(filtro);
+};
+
+/** Cantidad de filtros aplicados distintos de su valor por defecto. */
+export const contarFiltros = (
+  grupos: GrupoFiltro[],
+  valores: ValoresFiltro,
+): number => {
+  let total = 0;
+  for (const grupo of grupos) {
+    const seleccion = valores[grupo.id] || [];
+    const porDefecto =
+      grupo.id === GRUPO_REGISTRO ? ["habilitados"] : [];
+    const sinCambiar =
+      seleccion.length === porDefecto.length &&
+      porDefecto.every((valor) => seleccion.includes(valor));
+    if (!sinCambiar) total += 1;
+  }
+  return total;
+};

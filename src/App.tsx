@@ -12,23 +12,18 @@ import { CuboAnimado } from './components/CuboAnimado';
 import { VistaLogin } from './views/Login/VistaLogin';
 import { VistaEstablecerContrasena } from './views/EstablecerContrasena/VistaEstablecerContrasena';
 import { VistaUsuarios } from './views/Usuarios/VistaUsuarios';
-import { VistaEspecialidades } from './views/Especialidades/VistaEspecialidades';
-import { VistaTipoEquipo } from './views/TipoEquipo/VistaTipoEquipo';
-import { VistaEquipos } from './views/Equipos/VistaEquipos';
-import { VistaProveedores } from './views/Proveedores/VistaProveedores';
-import { VistaEdificios } from './views/Edificios/VistaEdificios';
-import { VistaUbicaciones } from './views/Ubicaciones/VistaUbicaciones';
-import { VistaOR } from './views/OR/VistaOR';
+import { VistaInventario } from './views/Inventario/VistaInventario';
+import { VistaOperaciones } from './views/Operaciones/VistaOperaciones';
 import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
-import { VistaFallasGenericas } from './views/FallasGenericas/VistaFallasGenericas';
-import { VistaTareasGenericas } from './views/TareasGenericas/VistaTareasGenericas';
+import { VistaCatalogos } from './views/Catalogos/VistaCatalogos';
 import { VistaTickets } from './views/Tickets/VistaTickets';
+import { TipoFiltroRol } from './types/usuario';
 import estilos from './App.module.css';
 
 const ContenidoPrincipal: React.FC = () => {
   const { usuario, sesion, estaCargando } = useAutenticacion();
   const [seccionActiva, setSeccionActiva] =
-    useState<TipoSeccionBarraLateral>('usuarios');
+    useState<TipoSeccionBarraLateral>('usuarios_administradores');
   const [esInvitacion, setEsInvitacion] = useState<boolean>(false);
 
   // Detectar si el usuario llegó desde un enlace de invitación de Supabase
@@ -76,34 +71,43 @@ const ContenidoPrincipal: React.FC = () => {
 
   const renderizarVista = () => {
     if (usuario.rol === 'Técnico') {
-      return <VistaEquipos />;
+      return <VistaInventario seccionActiva="equipos_gestion" alCambiarSeccion={setSeccionActiva} />;
     }
 
+    const filtroRolInicial: Record<string, TipoFiltroRol> = {
+      usuarios_administradores: 'Administrador',
+      usuarios_tecnicos: 'Técnico',
+      usuarios_autorizados: 'Usuario autorizado',
+    };
+
     switch (seccionActual) {
-      case 'especialidades':
-        return <VistaEspecialidades />;
       case 'equipos':
-        return <VistaTipoEquipo />;
       case 'equipos_gestion':
-        return <VistaEquipos />;
-      case 'ordenes_reparacion':
-        return <VistaOR />;
-      case 'tickets':
-        return <VistaTickets modo="admin" />;
       case 'proveedores':
-        return <VistaProveedores />;
       case 'edificios':
-        return <VistaEdificios />;
-      case 'ubicaciones':
-        return <VistaUbicaciones />;
+        return <VistaInventario seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
+      case 'ordenes_reparacion':
+      case 'tickets':
+        return <VistaOperaciones seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
       case 'empresas_externas':
         return <VistaEmpresasExternas />;
       case 'fallas_genericas':
-        return <VistaFallasGenericas />;
       case 'tareas_genericas':
-        return <VistaTareasGenericas />;
+        return <VistaCatalogos seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
+      case 'especialidades':
+        return (
+          <VistaUsuarios
+            key={seccionActual}
+            filtroRolInicial={"Especialidades" as any}
+          />
+        );
       default:
-        return <VistaUsuarios />;
+        return (
+          <VistaUsuarios
+            key={seccionActual}
+            filtroRolInicial={filtroRolInicial[seccionActual]}
+          />
+        );
     }
   };
 
@@ -129,3 +133,4 @@ export const App: React.FC = () => {
 };
 
 export default App;
+

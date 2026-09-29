@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, Tag } from "lucide-react";
-import { SeccionCabecera } from "../../components/SeccionCabecera";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { RotateCcw, Layers, Monitor, Pencil, Trash2, Laptop, Server, Printer, Smartphone, HardDrive, Cpu, Database, Shield, Wifi, Router, Radio, Mouse, Keyboard, Tablet } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTipoEquipo } from "./FormularioTipoEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
@@ -11,17 +9,61 @@ import { supabaseCliente } from "../../lib/supabaseCliente";
 import { TipoEquipoTabla } from "../../types/database";
 import { TipoEquipo, FormularioNuevoTipoEquipo } from "../../types/tipoEquipo";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./VistaTipoEquipo.module.css";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 
-// Límite de caracteres a partir del cual una descripción se considera extensa y muestra el botón ver más
-const LIMITE_CARACTERES_DESCRIPCION = 45;
+export const ICONOS_DISPONIBLES = [
+  "Monitor", "Laptop", "Server", "Printer", "Smartphone", "Tablet", "HardDrive", "Cpu", "Database", "Shield", "Wifi", "Router", "Radio", "Mouse", "Keyboard"
+];
+
+export const MAPA_ICONOS: Record<string, React.FC<any>> = {
+  Layers, Monitor, Laptop, Server, Printer, Smartphone, Tablet, HardDrive, Cpu, Database, Shield, Wifi, Router, Radio, Mouse, Keyboard
+};
 
 const formatearNombreTipoEquipo = (tipoEquipo: TipoEquipo): string => {
   const nombre = tipoEquipo.nombre.trim();
   return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
-export const VistaTipoEquipo: React.FC = () => {
+const FilaTipoEquipo = ({ 
+  tipo, 
+  alEditar, 
+  alEliminar,
+  alRestaurar
+}: { 
+  tipo: TipoEquipo, 
+  alEditar: (t: TipoEquipo) => void,
+  alEliminar: (t: TipoEquipo) => void,
+  alRestaurar: (t: TipoEquipo) => void
+}) => {
+  const IconoComponente = tipo.icono && MAPA_ICONOS[tipo.icono] ? MAPA_ICONOS[tipo.icono] : Layers;
+
+  return (
+    <FilaLista
+      iconoLucide={IconoComponente as any}
+      titulo={tipo.nombre}
+      subtitulo={tipo.descripcion}
+      inhabilitado={tipo.activo === false}
+      acciones={[
+        { icono: Pencil, onClick: () => alEditar(tipo), titulo: "Editar" },
+        ...(tipo.activo === false
+          ? [{ icono: RotateCcw, onClick: () => alRestaurar(tipo), titulo: "Restaurar" }]
+          : [{ icono: Trash2, onClick: () => alEliminar(tipo), titulo: "Eliminar" }])
+      ]}
+    />
+  );
+};
+
+export const TabTipos: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
 
   const [listaTiposEquipo, setListaTiposEquipo] = useState<TipoEquipo[]>([]);
@@ -29,6 +71,11 @@ export const VistaTipoEquipo: React.FC = () => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
@@ -43,22 +90,6 @@ export const VistaTipoEquipo: React.FC = () => {
   const [datosPendientesRenombre, setDatosPendientesRenombre] =
     useState<FormularioNuevoTipoEquipo | null>(null);
 
-  // Estado para controlar qué filas tienen la descripción expandida
-  const [idsDescripcionesExpandidas, setIdsDescripcionesExpandidas] = useState<
-    Set<number>
-  >(new Set());
-
-  const alternarExpansionDescripcion = useCallback((id: number) => {
-    setIdsDescripcionesExpandidas((prev) => {
-      const nuevo = new Set(prev);
-      if (nuevo.has(id)) {
-        nuevo.delete(id);
-      } else {
-        nuevo.add(id);
-      }
-      return nuevo;
-    });
-  }, []);
 
   const cargarTiposEquipoDesdeSupabase = useCallback(async () => {
     setEstaCargando(true);
@@ -69,8 +100,7 @@ export const VistaTipoEquipo: React.FC = () => {
         supabaseCliente
           .from("Tipo_Equipo")
           .select("*")
-          .eq("TEQ_activo", true)
-          .order("TEQ_ID", { ascending: true }),
+          .order("TEQ_nombre", { ascending: true }),
         supabaseCliente.from("Equipo").select("TEQ_ID")
       ]);
 
@@ -93,7 +123,9 @@ export const VistaTipoEquipo: React.FC = () => {
         id: Number(registro.TEQ_ID),
         nombre: registro.TEQ_nombre,
         descripcion: registro.TEQ_descripcion || "Sin descripción",
-        cantidadEquipos: conteoEquipos[Number(registro.TEQ_ID)] || 0
+        cantidadEquipos: conteoEquipos[Number(registro.TEQ_ID)] || 0,
+        icono: registro.TEQ_icono || undefined,
+        activo: registro.TEQ_activo,
       }));
 
       setListaTiposEquipo(registrosMapeados);
@@ -113,11 +145,25 @@ export const VistaTipoEquipo: React.FC = () => {
     cargarTiposEquipoDesdeSupabase();
   }, [cargarTiposEquipoDesdeSupabase]);
 
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+    ],
+    [],
+  );
+
   const tiposEquipoFiltrados = useMemo(() => {
-    return listaTiposEquipo.filter((item) =>
-      coincideBusqueda([item.id, item.nombre], terminoBusqueda)
-    );
-  }, [listaTiposEquipo, terminoBusqueda]);
+    return listaTiposEquipo.filter((item) => {
+      const coincideRegistroFiltro = coincideRegistro(item.activo, valoresFiltros);
+      const coincideTexto = coincideBusqueda([item.nombre], terminoBusqueda);
+      return coincideRegistroFiltro && coincideTexto;
+    });
+  }, [listaTiposEquipo, terminoBusqueda, valoresFiltros]);
 
   const ejecutarGuardadoTipoEquipo = async (datos: FormularioNuevoTipoEquipo) => {
     setEstaGuardando(true);
@@ -129,6 +175,7 @@ export const VistaTipoEquipo: React.FC = () => {
           .update({
             TEQ_nombre: datos.nombre.trim(),
             TEQ_descripcion: datos.descripcion.trim() || null,
+            TEQ_icono: datos.icono || null,
           })
           .eq("TEQ_ID", Number(tipoEquipoEditando.id));
 
@@ -139,6 +186,7 @@ export const VistaTipoEquipo: React.FC = () => {
           {
             TEQ_nombre: datos.nombre.trim(),
             TEQ_descripcion: datos.descripcion.trim() || null,
+            TEQ_icono: datos.icono || null,
           },
         ]);
         if (error) throw new Error(error.message);
@@ -201,12 +249,13 @@ export const VistaTipoEquipo: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      setListaTiposEquipo((previos) => {
-        if (previos.some((tipoEquipo) => tipoEquipo.id === tipoEquipoRecuperar.id)) {
-          return previos;
-        }
-        return [...previos, tipoEquipoRecuperar].sort((a, b) => a.id - b.id);
-      });
+      setListaTiposEquipo((previos) =>
+        previos.map((tipoEquipo) =>
+          tipoEquipo.id === tipoEquipoRecuperar.id
+            ? { ...tipoEquipo, activo: true }
+            : tipoEquipo,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreTipoEquipo(tipoEquipoRecuperar)}" con éxito`,
@@ -219,10 +268,6 @@ export const VistaTipoEquipo: React.FC = () => {
       console.error(desc);
       mostrarNotificacion(desc, "error");
     }
-  };
-
-  const abrirModalEliminar = (tipoEquipo: TipoEquipo) => {
-    setTipoEquipoAEliminar(tipoEquipo);
   };
 
   const cerrarModalEliminar = () => {
@@ -264,7 +309,11 @@ export const VistaTipoEquipo: React.FC = () => {
       }
 
       setListaTiposEquipo((previos) =>
-        previos.filter((tipoEquipo) => tipoEquipo.id !== tipoEquipoCopia.id),
+        previos.map((tipoEquipo) =>
+          tipoEquipo.id === tipoEquipoCopia.id
+            ? { ...tipoEquipo, activo: false }
+            : tipoEquipo,
+        ),
       );
       setTipoEquipoAEliminar(null);
       mostrarNotificacion(
@@ -307,134 +356,53 @@ export const VistaTipoEquipo: React.FC = () => {
     setDatosPendientesRenombre(null);
   };
 
-  const columnas: ColumnaTabla<TipoEquipo>[] = useMemo(
-    () => [
-      { clave: "id", titulo: "ID", ancho: "60px" },
-      { clave: "nombre", titulo: "Nombre" },
-      {
-        clave: "descripcion",
-        titulo: "Descripción",
-        claseCelda: estilos.columnaDescripcion,
-        renderizar: (fila) => {
-          const descripcion = fila.descripcion?.trim() || "Sin descripción";
-          if (descripcion === "Sin descripción" || descripcion === "") {
-            return (
-              <span className={estilos.descripcionVacia}>
-                {descripcion || "Sin descripción"}
-              </span>
-            );
-          }
 
-          const requiereTruncado =
-            descripcion.length > LIMITE_CARACTERES_DESCRIPCION;
-          const estaExpandido = idsDescripcionesExpandidas.has(fila.id);
-
-          if (!requiereTruncado) {
-            return (
-              <div className={estilos.contenedorColapsado}>
-                <span className={estilos.textoColapsado} title={descripcion}>
-                  {descripcion}
-                </span>
-              </div>
-            );
-          }
-
-          if (estaExpandido) {
-            return (
-              <div className={estilos.contenedorExpandido}>
-                <span className={estilos.textoExpandido}>
-                  {descripcion}{" "}
-                </span>
-                <button
-                  type="button"
-                  className={estilos.botonVerMas}
-                  onClick={(evento) => {
-                    evento.stopPropagation();
-                    alternarExpansionDescripcion(fila.id);
-                  }}
-                  aria-expanded={true}
-                  aria-label="Ver menos descripción"
-                >
-                  Ver menos
-                </button>
-              </div>
-            );
-          }
-
-          return (
-            <div className={estilos.contenedorColapsado}>
-              <span
-                className={estilos.textoColapsado}
-                title={descripcion}
-              >
-                {descripcion}
-              </span>
-              <button
-                type="button"
-                className={estilos.botonVerMas}
-                onClick={(evento) => {
-                  evento.stopPropagation();
-                  alternarExpansionDescripcion(fila.id);
-                }}
-                aria-expanded={false}
-                aria-label="Ver más descripción"
-              >
-                Ver más
-              </button>
-            </div>
-          );
-        },
-      },
-      { 
-        clave: "cantidadEquipos", 
-        titulo: "Equipos",
-        ancho: "80px",
-        renderizar: (fila) => fila.cantidadEquipos || 0 
-      },
-    ],
-    [idsDescripcionesExpandidas, alternarExpansionDescripcion]
-  );
-
-  const datosFormularioIniciales:
-    | Partial<FormularioNuevoTipoEquipo>
-    | undefined = tipoEquipoEditando
-    ? {
-        nombre: tipoEquipoEditando.nombre,
-        descripcion:
-          tipoEquipoEditando.descripcion !== "Sin descripción"
-            ? tipoEquipoEditando.descripcion
-            : "",
-      }
-    : undefined;
+  const datosFormularioIniciales = useMemo<Partial<FormularioNuevoTipoEquipo> | undefined>(() => {
+    return tipoEquipoEditando
+      ? {
+          nombre: tipoEquipoEditando.nombre,
+          descripcion:
+            tipoEquipoEditando.descripcion !== "Sin descripción"
+              ? tipoEquipoEditando.descripcion
+              : "",
+          icono: tipoEquipoEditando.icono
+        }
+      : undefined;
+  }, [tipoEquipoEditando]);
 
   return (
     <>
-      <main className={estilos.areaContenido}>
-        <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera titulo="Tipos de Equipo" />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+        <BarraFiltros
+          tooltipAgregar="Nuevo tipo de equipo"
+          terminoBusqueda={terminoBusqueda}
+          alCambiarBusqueda={setTerminoBusqueda}
+          placeholderBusqueda="Buscar por nombre..."
+          alHacerClicAgregar={abrirModalCrear}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          tooltipFiltrar="Filtrar tipos de equipo"
+          cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+        />
 
-          <BarraFiltros
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID o nombre..."
-            alHacerClicAgregar={abrirModalCrear}
-          />
-
-          <Tabla
-            filas={tiposEquipoFiltrados}
-            obtenerIdFila={(t) => String(t.id)}
-            columnas={columnas}
-            estaCargando={estaCargando}
-            mensajeError={mensajeError}
-            alReintentar={cargarTiposEquipoDesdeSupabase}
-            alEditar={abrirModalEditar}
-            alEliminar={abrirModalEliminar}
-            textoVacio="No se encontraron tipos de equipo"
-            subtextoVacio="Agrega un nuevo tipo de equipo para comenzar."
-            iconoVacio={<Tag size={32} />}
-          />
-        </div>
-      </main>
+        <ListaGenerica
+          estaCargando={estaCargando}
+          mensajeError={mensajeError}
+          alReintentar={cargarTiposEquipoDesdeSupabase}
+          estaVacio={tiposEquipoFiltrados.length === 0}
+          mensajeVacio={terminoBusqueda ? "Ningún tipo coincide con tu búsqueda" : "No hay tipos de equipo registrados"}
+          iconoVacio={<Layers size={32} />}
+        >
+          {tiposEquipoFiltrados.map((tipo) => (
+            <FilaTipoEquipo
+              key={tipo.id}
+              tipo={tipo}
+              alEditar={abrirModalEditar}
+              alEliminar={(t) => setTipoEquipoAEliminar(t)}
+              alRestaurar={restaurarTipoEquipo}
+            />
+          ))}
+        </ListaGenerica>
+      </div>
 
       <FormularioTipoEquipo
         estaAbierto={modalAbierto}
@@ -469,8 +437,16 @@ export const VistaTipoEquipo: React.FC = () => {
         estaCargando={estaEliminando}
         variante="peligro"
       />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
+      />
     </>
   );
 };
 
-export default VistaTipoEquipo;
+export default TabTipos;

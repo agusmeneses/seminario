@@ -32,6 +32,7 @@ export interface TecnicoOpcion {
   nombre: string;
   cuitEmpresa?: number;
   especialidades: number[];
+  estaDisponible?: boolean;
 }
 
 export interface EmpresaExternaOpcion {
@@ -350,7 +351,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                 </p>
                 <div 
                   className={estilosModal.input} 
-                  style={{ border: `1px solid ${colorPrioridad[prioridad]}`, backgroundColor: colorPrioridad[prioridad] + "22", cursor: "pointer" }}
+                  style={{ cursor: "pointer" }}
                   onClick={() => setDropdownPrioridadAbierta(!dropdownPrioridadAbierta)}
                 >
                   <AlertTriangle size={14} style={{ color: colorPrioridad[prioridad], position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)" }} />
@@ -474,7 +475,19 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                           tecnicosFiltrados.map((t) => {
                             const initials = t.nombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
                             return (
-                              <div key={t.legajo} className={estilosModal.opcionPersonalizada} style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={() => seleccionarTecnico(t)}>
+                              <div 
+                                key={t.legajo} 
+                                className={`${estilosModal.opcionPersonalizada} ${t.estaDisponible === false ? estilosModal.opcionInhabilitada : ''}`} 
+                                style={{ 
+                                  display: 'flex', 
+                                  alignItems: 'center', 
+                                  gap: '8px',
+                                  cursor: t.estaDisponible === false ? 'not-allowed' : 'pointer',
+                                  color: t.estaDisponible === false ? 'var(--color-texto-atenuado)' : 'inherit',
+                                  fontStyle: t.estaDisponible === false ? 'italic' : 'normal'
+                                }} 
+                                onClick={() => t.estaDisponible !== false && seleccionarTecnico(t)}
+                              >
                                 <Avatar initials={initials} size={20} tipo="tecnico" title={t.nombre} />
                                 {t.nombre}
                               </div>

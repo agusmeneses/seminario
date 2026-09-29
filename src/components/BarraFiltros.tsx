@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, SlidersHorizontal } from "lucide-react";
 import estilos from "./BarraFiltros.module.css";
 import { BotonAccion } from "./BotonAccion";
 
@@ -11,6 +11,11 @@ interface PropiedadesBarraFiltros {
   alCambiarFiltro?: (nuevoFiltro: string) => void;
   placeholderBusqueda?: string;
   alHacerClicAgregar?: () => void;
+  tooltipAgregar?: string;
+  alHacerClicFiltrar?: () => void;
+  tooltipFiltrar?: string;
+  cantidadFiltrosAplicados?: number;
+  accionesIzquierda?: React.ReactNode;
 }
 
 export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
@@ -21,6 +26,11 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
   alCambiarFiltro,
   placeholderBusqueda = "Buscar",
   alHacerClicAgregar,
+  tooltipAgregar = "Agregar nuevo",
+  alHacerClicFiltrar,
+  tooltipFiltrar = "Filtrar",
+  cantidadFiltrosAplicados = 0,
+  accionesIzquierda,
 }) => {
   const contenedorTabsRef = useRef<HTMLDivElement>(null);
   const [estiloIndicador, setEstiloIndicador] = useState({
@@ -52,9 +62,10 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
       className={estilos.contenedorFiltros}
       aria-label="Filtros y búsqueda"
     >
-      <div className={estilos.grupoIzquierdo}>
-        {/* Campo de búsqueda con icono */}
-        <div className={estilos.envoltorioBusqueda}>
+      <div className={estilos.seccionFiltros}>
+        <div className={estilos.grupoIzquierdo}>
+          {/* Campo de búsqueda con icono */}
+          <div className={estilos.envoltorioBusqueda}>
           <Search
             size={15}
             className={estilos.iconoBusqueda}
@@ -69,17 +80,30 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
             aria-label="Buscar"
           />
         </div>
-        {/* Botones de acción (solo si hay acción de agregar) */}
-        {alHacerClicAgregar && (
-          <BotonAccion
-            onClick={alHacerClicAgregar}
-            aria-label="Agregar nuevo"
-            title="Agregar nuevo"
-            icono={<Plus size={18} strokeWidth={1.5} />}
-          />
+        {/* Botón abrir modal de filtros */}
+        {alHacerClicFiltrar && (
+          <div className={estilos.contenedorFiltrar}>
+            <BotonAccion
+              onClick={alHacerClicFiltrar}
+              aria-label={tooltipFiltrar}
+              title={tooltipFiltrar}
+              variante="cancelar"
+              icono={<SlidersHorizontal size={17} strokeWidth={1.5} />}
+            />
+            {cantidadFiltrosAplicados > 0 && (
+              <span
+                className={estilos.indicadorFiltros}
+                aria-label={`${cantidadFiltrosAplicados} filtros aplicados`}
+              >
+                {cantidadFiltrosAplicados}
+              </span>
+            )}
+          </div>
         )}
+        
+        {accionesIzquierda}
       </div>
-
+      
       {/* Selector de pestañas / Filtro */}
       {opcionesFiltro && opcionesFiltro.length > 0 && alCambiarFiltro && (
         <div className={estilos.envoltorioFiltros}>
@@ -120,6 +144,21 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
               );
             })}
           </div>
+        </div>
+      )}
+      </div>
+
+      {/* Botones de acción (solo si hay acción de agregar) */}
+      {alHacerClicAgregar && (
+        <div className={estilos.grupoDerecho}>
+          <BotonAccion
+            onClick={alHacerClicAgregar}
+            aria-label={tooltipAgregar}
+            title={tooltipAgregar}
+            texto={tooltipAgregar}
+            icono={<Plus size={18} strokeWidth={1.5} />}
+            posicionIcono="derecha"
+          />
         </div>
       )}
     </section>

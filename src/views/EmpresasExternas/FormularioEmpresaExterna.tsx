@@ -4,6 +4,8 @@ import { FormularioNuevaEmpresaExterna, EmpresaExterna } from "../../types/empre
 import { EspecialidadTabla } from "../../types/database";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ModalFormulario } from "../../components/ModalFormulario";
+import { MAPA_ICONOS_ESPECIALIDADES } from "../../utils/iconosEspecialidades";
+import { Layers } from "lucide-react";
 import estilos from "../../components/ModalFormulario.module.css";
 import estilosVista from "./VistaEmpresasExternas.module.css";
 
@@ -67,7 +69,7 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
         try {
           const { data, error } = await supabaseCliente
             .from("Especialidad")
-            .select("ESP_ID, ESP_nombre, ESP_descripcion")
+            .select("ESP_ID, ESP_nombre, ESP_descripcion, ESP_icono")
             .eq("ESP_activo", true)
             .order("ESP_nombre", { ascending: true });
 
@@ -407,6 +409,7 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
                   datosFormulario.especialidadesIds || []
                 ).includes(idStr);
 
+                const Icono = esp.ESP_icono && MAPA_ICONOS_ESPECIALIDADES[esp.ESP_icono] ? MAPA_ICONOS_ESPECIALIDADES[esp.ESP_icono] : Layers;
                 return (
                   <button
                     key={esp.ESP_ID}
@@ -431,6 +434,7 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
                         readOnly
                         className={estilos.checkboxPersonalizado}
                       />
+                      <Icono size={14} />
                       <span>{esp.ESP_nombre}</span>
                     </div>
                   </button>

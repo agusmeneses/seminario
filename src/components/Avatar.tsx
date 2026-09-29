@@ -1,14 +1,23 @@
 import estilos from "./Avatar.module.css";
 
+export type TipoAvatar = "administrador" | "tecnico" | "autorizado" | "empresa";
+
 interface Props {
   initials: string;
   size?: number;
-  tipo?: "tecnico" | "empresa";
+  tipo?: TipoAvatar;
   title?: string;
 }
 
+const MAPA_TIPO_CLASE: Record<TipoAvatar, string> = {
+  administrador: estilos.administrador,
+  tecnico: estilos.tecnico,
+  autorizado: estilos.autorizado,
+  empresa: estilos.empresa,
+};
+
 export function Avatar({ initials, size = 26, tipo = "tecnico", title }: Props) {
-  const tipoClase = tipo === "tecnico" ? estilos.tecnico : estilos.empresa;
+  const tipoClase = MAPA_TIPO_CLASE[tipo] || estilos.tecnico;
 
   return (
     <div

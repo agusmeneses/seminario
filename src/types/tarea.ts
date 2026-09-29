@@ -19,4 +19,5 @@ export interface FormularioNuevaTareaGenerica {
 export interface OpcionEspecialidad {
   id: number;
   nombre: string;
+  icono?: string;
 }

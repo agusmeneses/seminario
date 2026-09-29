@@ -21,7 +21,7 @@
 .envoltorioContenido {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espacio-sm);
   max-width: 100%;
   width: 100%;
   margin: 0 auto;
@@ -58,4 +58,47 @@
 
 .textoNoDisponible {
   color: #bb5f5fff;
+}
+
+.contenedorTabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--color-borde-principal, #124549);
+  padding-left: 2px;
+  margin-bottom: var(--espacio-sm);
+}
+
+.botonTab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  font-size: 13.5px;
+  color: var(--color-texto-atenuado, rgba(255,255,255,0.46));
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+  font-family: var(--fuente-cuerpo);
+}
+
+.botonTab:hover {
+  color: var(--color-texto-principal, #fff);
+}
+
+.tabActivo {
+  color: var(--color-texto-principal, #fff);
+  border-bottom: 2px solid var(--color-secundario-claro, #4fa89f);
+}
+.filaNoDisponible {
+  background: linear-gradient(160deg, rgba(148, 158, 160, 0.16), transparent) !important;
+  color: var(--color-texto-atenuado, #7b8e8f) !important;
+  font-style: italic !important;
+}
+
+.filaNoDisponible span, .filaNoDisponible td, .filaNoDisponible svg, .filaNoDisponible button {
+  color: var(--color-texto-atenuado, #7b8e8f) !important;
+  font-style: italic !important;
 }

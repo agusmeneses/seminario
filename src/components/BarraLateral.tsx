@@ -4,16 +4,20 @@ import {
   Briefcase,
   Layers,
   Truck,
-  MapPin,
   Monitor,
   Building2,
   Building,
   ChevronLeft,
   ChevronRight,
-  LucideIcon,
-  AlertTriangle,
+  ChevronDown,
+  Shield,
   Wrench,
+  UserCheck,
+  AlertTriangle,
+  Library,
   ClipboardList,
+  Boxes,
+  LucideIcon,
   Ticket,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
@@ -22,6 +26,9 @@ import estilos from './BarraLateral.module.css';
 
 export type TipoSeccionBarraLateral =
   | 'usuarios'
+  | 'usuarios_administradores'
+  | 'usuarios_tecnicos'
+  | 'usuarios_autorizados'
   | 'especialidades'
   | 'equipos'
   | 'equipos_gestion'
@@ -29,7 +36,6 @@ export type TipoSeccionBarraLateral =
   | 'tickets'
   | 'proveedores'
   | 'edificios'
-  | 'ubicaciones'
   | 'empresas_externas'
   | 'fallas_genericas'
   | 'tareas_genericas';
@@ -53,77 +59,88 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
   const { usuario } = useAutenticacion();
   const [estaAnclada, setEstaAnclada] = useState<boolean>(leerEstadoAnclada);
 
-  // Lista de opciones de navegación del menú lateral
-  const todosElementos: Array<{
+  type ItemNav = {
+    tipo: 'simple';
     id: TipoSeccionBarraLateral;
     etiqueta: string;
     Icono: LucideIcon;
-  }> = [
+  };
+
+  type GrupoNav = {
+    tipo: 'grupo';
+    idGrupo: string;
+    etiqueta: string;
+    Icono: LucideIcon;
+    items: {
+      id: TipoSeccionBarraLateral;
+      etiqueta: string;
+      Icono: LucideIcon;
+    }[];
+  };
+
+  type ElementoNav = ItemNav | GrupoNav;
+
+  const todosElementos: ElementoNav[] = [
     {
-      id: 'usuarios',
+      tipo: 'grupo',
+      idGrupo: 'mantenimientos',
+      etiqueta: 'Mantenimientos',
+      Icono: Wrench,
+      items: [
+        { id: 'ordenes_reparacion', etiqueta: 'Órdenes de reparación', Icono: Wrench },
+        { id: 'tickets', etiqueta: 'Tickets', Icono: Ticket },
+      ],
+    },
+    {
+      tipo: 'grupo',
+      idGrupo: 'usuarios',
       etiqueta: 'Usuarios',
       Icono: User,
+      items: [
+        { id: 'usuarios_administradores', etiqueta: 'Administradores', Icono: Shield },
+        { id: 'usuarios_tecnicos', etiqueta: 'Técnicos', Icono: Wrench },
+        { id: 'usuarios_autorizados', etiqueta: 'Usuarios autorizados', Icono: UserCheck },
+        { id: 'especialidades', etiqueta: 'Especialidades', Icono: Briefcase },
+      ],
     },
     {
-      id: 'especialidades',
-      etiqueta: 'Especialidades',
-      Icono: Briefcase,
+      tipo: 'grupo',
+      idGrupo: 'inventario',
+      etiqueta: 'Inventario',
+      Icono: Boxes,
+      items: [
+        { id: 'equipos_gestion', etiqueta: 'Equipos', Icono: Monitor },
+        { id: 'equipos', etiqueta: 'Tipos de equipos', Icono: Layers },
+        { id: 'edificios', etiqueta: 'Ubicaciones', Icono: Building2 },
+        { id: 'proveedores', etiqueta: 'Proveedores', Icono: Truck },
+      ],
     },
     {
-      id: 'equipos',
-      etiqueta: 'Tipos de equipos',
-      Icono: Layers,
-    },
-    {
-      id: 'equipos_gestion',
-      etiqueta: 'Equipos',
-      Icono: Monitor,
-    },
-    {
-      id: 'ordenes_reparacion',
-      etiqueta: 'Órdenes de reparación',
-      Icono: Wrench,
-    },
-    {
-      id: 'tickets',
-      etiqueta: 'Tickets de falla',
-      Icono: Ticket,
-    },
-    {
-      id: 'proveedores',
-      etiqueta: 'Proveedores',
-      Icono: Truck,
-    },
-    {
-      id: 'edificios',
-      etiqueta: 'Edificios',
-      Icono: Building2,
-    },
-    {
-      id: 'ubicaciones',
-      etiqueta: 'Ubicaciones',
-      Icono: MapPin,
-    },
-    {
+      tipo: 'simple',
       id: 'empresas_externas',
       etiqueta: 'Empresas externas',
       Icono: Building,
     },
     {
-      id: 'fallas_genericas',
-      etiqueta: 'Fallas genéricas',
-      Icono: AlertTriangle,
-    },
-    {
-      id: 'tareas_genericas',
-      etiqueta: 'Tareas genéricas',
-      Icono: ClipboardList,
+      tipo: 'grupo',
+      idGrupo: 'plantillas',
+      etiqueta: 'Plantillas',
+      Icono: Library,
+      items: [
+        { id: 'fallas_genericas', etiqueta: 'Fallas genéricas', Icono: AlertTriangle },
+        { id: 'tareas_genericas', etiqueta: 'Tareas genéricas', Icono: ClipboardList },
+      ],
     },
   ];
 
   const elementosNavegacion = useMemo(() => {
     if (usuario?.rol === 'Técnico') {
-      return todosElementos.filter((item) => item.id === 'equipos_gestion');
+      return todosElementos.map(el => {
+        if (el.tipo === 'grupo') {
+          return { ...el, items: el.items.filter(i => i.id === 'equipos_gestion') };
+        }
+        return el;
+      }).filter(el => el.tipo === 'simple' ? el.id === 'equipos_gestion' : el.items.length > 0);
     }
     if (usuario?.rol === 'Usuario autorizado') {
       return [];
@@ -138,6 +155,20 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       return nuevo;
     });
   }, []);
+
+  const [gruposAbiertos, setGruposAbiertos] = useState<Record<string, boolean>>(() => {
+    const inicial: Record<string, boolean> = {};
+    todosElementos.forEach((el) => {
+      if (el.tipo === 'grupo') {
+        inicial[el.idGrupo] = el.items.some((i) => i.id === seccionActiva);
+      }
+    });
+    return inicial;
+  });
+
+  const toggleGrupo = (idGrupo: string) => {
+    setGruposAbiertos((prev) => ({ ...prev, [idGrupo]: !prev[idGrupo] }));
+  };
 
   return (
     <>
@@ -168,24 +199,64 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
         <nav className={estilos.navegacion}>
           <ul className={estilos.listaNavegacion}>
             {elementosNavegacion.map((elemento) => {
-              const ComponenteIcono = elemento.Icono;
-              const estaActivo = seccionActiva === elemento.id;
+              if (elemento.tipo === 'simple') {
+                const ComponenteIcono = elemento.Icono;
+                const estaActivo = seccionActiva === elemento.id;
+
+                return (
+                  <li key={elemento.id} className={estilos.itemNavegacion}>
+                    <button
+                      type="button"
+                      className={`${estilos.botonNavegacion} ${
+                        estaActivo ? estilos.botonActivo : ''
+                      }`}
+                      onClick={() => alCambiarSeccion(elemento.id)}
+                      aria-current={estaActivo ? 'page' : undefined}
+                    >
+                      <ComponenteIcono size={20} className={estilos.iconoNav} />
+                      <span className={estilos.etiquetaNav}>
+                        {elemento.etiqueta}
+                      </span>
+                    </button>
+                  </li>
+                );
+              }
+
+              // Es un grupo
+              const estaAbierto = gruposAbiertos[elemento.idGrupo];
+              const GrupoIcono = elemento.Icono;
+              const tieneHijoActivo = elemento.items.some(i => i.id === seccionActiva);
 
               return (
-                <li key={elemento.id} className={estilos.itemNavegacion}>
+                <li key={elemento.idGrupo} className={estilos.itemNavegacion}>
                   <button
                     type="button"
-                    className={`${estilos.botonNavegacion} ${
-                      estaActivo ? estilos.botonActivo : ''
-                    }`}
-                    onClick={() => alCambiarSeccion(elemento.id)}
-                    aria-current={estaActivo ? 'page' : undefined}
+                    className={`${estilos.botonGrupo} ${tieneHijoActivo ? estilos.botonGrupoActivo : ''}`}
+                    onClick={() => toggleGrupo(elemento.idGrupo)}
                   >
-                    <ComponenteIcono size={20} className={estilos.iconoNav} />
-                    <span className={estilos.etiquetaNav}>
-                      {elemento.etiqueta}
-                    </span>
+                    <GrupoIcono size={20} className={estilos.iconoNav} />
+                    <span className={estilos.etiquetaNavGrupo}>{elemento.etiqueta}</span>
+                    <ChevronDown size={14} className={`${estilos.iconoGrupoChevron} ${estaAbierto ? estilos.iconoGrupoChevronAbierto : estilos.iconoGrupoChevronCerrado}`} />
                   </button>
+                  
+                  {estaAbierto && (
+                    <ul className={estilos.listaSubItems}>
+                      {elemento.items.map((subItem) => {
+                        const estaActivo = seccionActiva === subItem.id;
+                        return (
+                          <li key={subItem.id} className={estilos.subItemNavegacion}>
+                            <button
+                              type="button"
+                              className={`${estilos.botonSubNavegacion} ${estaActivo ? estilos.botonSubActivo : ''}`}
+                              onClick={() => alCambiarSeccion(subItem.id)}
+                            >
+                              <span className={estilos.etiquetaSubNav}>{subItem.etiqueta}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </li>
               );
             })}

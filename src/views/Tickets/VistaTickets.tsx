@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Ticket as IconoTicket, RotateCcw, Wrench, ListChecks, Camera, X } from 'lucide-react';
-import { SeccionCabecera } from '../../components/SeccionCabecera';
-import { Tabla, ColumnaTabla } from '../../components/Tabla';
+import { ListaGenerica } from '../../components/Listado/ListaGenerica';
+import { TarjetaTicket } from '../../components/TarjetaTicket';
 import { BarraFiltros } from '../../components/BarraFiltros';
 import { BotonAccion } from '../../components/BotonAccion';
 import { Modal } from '../../components/Modal';
 import { ModalConfirmacion } from '../../components/ModalConfirmacion';
+import { ModalFiltros } from '../../components/ModalFiltros';
+import { GrupoFiltro, ValoresFiltro, contarFiltros } from '../../lib/utilsFiltros';
 import estilosVista from './VistaTickets.module.css';
 import estilosModal from '../../components/ModalFormulario.module.css';
 import { useNotificacion } from '../../context/ContextoNotificacion';
@@ -27,22 +29,7 @@ interface PropiedadesVistaTickets {
   modo: 'usuario' | 'admin';
 }
 
-const FILTROS = ['Todos', 'Abierta', 'En curso', 'Resueltos', 'Anulados'];
-
-function estadoAFiltro(estado: EstadoTicket): string {
-  switch (estado) {
-    case 0:
-      return 'Abierta';
-    case 1:
-      return 'En curso';
-    case 2:
-      return 'Resueltos';
-    case 3:
-      return 'Anulados';
-    default:
-      return 'Todos';
-  }
-}
+const filtrosIniciales: ValoresFiltro = { estado: [] };
 
 export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const { mostrarNotificacion } = useNotificacion();
@@ -60,7 +47,23 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  const [filtroActivo, setFiltroActivo] = useState<string>('Todos');
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({ ...filtrosIniciales });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
+
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: "estado",
+        etiqueta: "Estado",
+        tipo: "chips",
+        opciones: Object.entries(MAPA_ESTADO_TICKET).map(([valor, etiqueta]) => ({
+          valor,
+          etiqueta,
+        })),
+      },
+    ],
+    []
+  );
 
   const [modalCrearAbierto, setModalCrearAbierto] = useState<boolean>(false);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
@@ -222,13 +225,18 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   const ticketsFiltrados = useMemo(() => {
     return listaTickets.filter((t) => {
-      if (filtroActivo !== 'Todos' && estadoAFiltro(t.estado) !== filtroActivo) return false;
+      // Filtrar por estado
+      const pEstado = valoresFiltros.estado;
+      if (pEstado && pEstado.length > 0) {
+        if (!pEstado.includes(String(t.estado))) return false;
+      }
+
       return coincideBusqueda(
         [t.id, t.eqpNombre, t.eqpCodigo || '', t.usrautNombre, MAPA_ESTADO_TICKET[t.estado], t.orId ?? '', ...t.lineas.map((l) => l.descripcion)],
         terminoBusqueda
       );
     });
-  }, [listaTickets, filtroActivo, terminoBusqueda]);
+  }, [listaTickets, valoresFiltros, terminoBusqueda]);
 
   // HU-42: crean tickets el Usuario autorizado (con su legajo) y el Admin
   // (eligiendo el usuario autorizado por el que reporta, porque USRAUT_LEG es FK
@@ -560,117 +568,31 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       .slice(0, 1000);
   }, [ticketsParaOR]);
 
-  const formatearFechaHora = (iso: string): string => {
-    const fecha = new Date(iso);
-    if (Number.isNaN(fecha.getTime())) return '—';
-    return fecha.toLocaleString('es-AR', {
-      day: 'numeric',
-      month: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const motivoNoAnulable = (fila: Ticket): string | undefined => {
-    if (fila.estado === 0) return undefined;
-    if (fila.orId) return `Tiene OR #${fila.orId}: se resuelve con la OR, no se anula`;
-    if (fila.estado === 1) return 'En curso: ya tiene OR en atención';
-    if (fila.estado === 2) return 'Resuelto: ticket finalizado';
-    return 'Anulado: ticket finalizado';
-  };
-
-  const columnas: ColumnaTabla<Ticket>[] = useMemo(() => {
-    const textoDetalle = (fila: Ticket): string =>
-      fila.lineas.length > 0 ? fila.lineas.map((l) => l.descripcion).join(' / ') : '—';
-    const base: ColumnaTabla<Ticket>[] = [
-      { clave: 'id', titulo: 'Ticket', ancho: '64px' },
-      {
-        clave: 'eqpNombre',
-        titulo: 'Equipo',
-        ancho: '130px',
-        renderizar: (fila) => <span title={fila.eqpNombre}>{fila.eqpNombre}</span>,
-      },
-      {
-        clave: 'detalle',
-        titulo: 'Detalle',
-        renderizar: (fila) => <span title={textoDetalle(fila)}>{textoDetalle(fila)}</span>,
-      },
-      {
-        clave: 'estado',
-        titulo: 'Estado',
-        ancho: '95px',
-        renderizar: (fila) => MAPA_ESTADO_TICKET[fila.estado],
-      },
-      {
-        clave: 'orId',
-        titulo: 'OR',
-        ancho: '60px',
-        renderizar: (fila) => (fila.orId ? `#${fila.orId}` : '—'),
-      },
-    ];
-    // Fecha y hora al lado de quien reportó (o del equipo en modo usuario)
-    const columnaFecha: ColumnaTabla<Ticket> = {
-      clave: 'fechaCreado',
-      titulo: 'Fecha y hora',
-      ancho: '125px',
-      renderizar: (fila) => (
-        <span title={new Date(fila.fechaCreado).toLocaleString('es-AR')}>{formatearFechaHora(fila.fechaCreado)}</span>
-      ),
-    };
-    if (esAdmin) {
-      base.splice(1, 0, { clave: 'usrautNombre', titulo: 'Reportó', ancho: '120px',
-        renderizar: (fila) => <span title={fila.usrautNombre}>{fila.usrautNombre}</span> });
-      base.splice(3, 0, columnaFecha);
-      if (modoSeleccion) {
-        base.unshift({
-          clave: 'sel',
-          titulo: 'Sel',
-          ancho: '46px',
-          renderizar: (fila) => (
-            <input
-              type="checkbox"
-              className={estilosModal.checkboxPersonalizado}
-              checked={idsSeleccionados.has(fila.id)}
-              onChange={() => alternarSeleccion(fila.id)}
-              disabled={fila.estado !== 0}
-              aria-label={`Seleccionar ticket ${fila.id}`}
-              onClick={(e) => e.stopPropagation()}
-            />
-          ),
-        });
-      }
-    } else {
-      base.splice(2, 0, columnaFecha);
-    }
-    return base;
-  }, [esAdmin, modoSeleccion, idsSeleccionados]);
 
   return (
-    <main className={estilosVista.areaContenido}>
-      <div className={estilosVista.envoltorioContenido}>
-      <SeccionCabecera titulo={esAdmin ? 'Tickets de falla' : 'Mis tickets de falla'} />
+    <>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
       <BarraFiltros
         terminoBusqueda={terminoBusqueda}
         alCambiarBusqueda={setTerminoBusqueda}
-        filtroActivo={filtroActivo}
-        opcionesFiltro={FILTROS}
-        alCambiarFiltro={setFiltroActivo}
         placeholderBusqueda="Buscar por equipo, detalle, estado..."
+        tooltipAgregar="Nuevo ticket"
         alHacerClicAgregar={puedeCrearTicket ? () => setModalCrearAbierto(true) : undefined}
+        alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+        tooltipFiltrar="Filtrar tickets"
+        cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+        accionesIzquierda={
+          esAdmin && !modoSeleccion && (
+            <BotonAccion
+              variante="cancelar"
+              icono={<ListChecks size={14} />}
+              texto="Seleccionar para OR"
+              onClick={() => setModoSeleccion(true)}
+              title="Mostrar casillas para elegir tickets del mismo equipo"
+            />
+          )
+        }
       />
-
-      {esAdmin && !modoSeleccion && (
-        <div className={estilosVista.barraSeleccion}>
-          <BotonAccion
-            variante="cancelar"
-            icono={<ListChecks size={14} />}
-            texto="Seleccionar para OR"
-            onClick={() => setModoSeleccion(true)}
-            title="Mostrar casillas para elegir tickets del mismo equipo"
-          />
-        </div>
-      )}
 
       {esAdmin && modoSeleccion && (
         <div className={estilosVista.barraSeleccion}>
@@ -695,22 +617,30 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         </div>
       )}
 
-      <Tabla<Ticket>
-        filas={ticketsFiltrados}
-        obtenerIdFila={(f) => f.id}
-        columnas={columnas}
+      <ListaGenerica
         estaCargando={estaCargando}
         mensajeError={mensajeError}
         alReintentar={cargarTickets}
-        textoVacio="No hay tickets"
-        subtextoVacio="Registra el primero con el botón +."
+        estaVacio={ticketsFiltrados.length === 0}
+        mensajeVacio="No hay tickets"
         iconoVacio={<IconoTicket size={32} />}
-        alHacerClicFila={(f) => setTicketDetalle(f)}
-        alEliminar={(f) => setTicketAAnular(f)}
-        deshabilitarEliminar={(f) => f.estado !== 0}
-        tituloEliminar="Anular"
-        motivoDeshabilitarEliminar={motivoNoAnulable}
-      />
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
+          {ticketsFiltrados.map((ticket) => (
+            <TarjetaTicket
+              key={ticket.id}
+              ticket={ticket}
+              esAdmin={esAdmin}
+              alEliminar={(t) => setTicketAAnular(t)}
+              alHacerClic={(t) => setTicketDetalle(t)}
+              modoSeleccion={modoSeleccion && esAdmin}
+              estaSeleccionado={idsSeleccionados.has(ticket.id)}
+              alAlternarSeleccion={alternarSeleccion}
+              motivoDeshabilitarEliminar={undefined}
+            />
+          ))}
+        </div>
+      </ListaGenerica>
 
       <FormularioTicket
         estaAbierto={modalCrearAbierto}
@@ -866,7 +796,14 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       )}
       <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />
       </div>
-    </main>
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
+      />
+    </>
   );
 };
 

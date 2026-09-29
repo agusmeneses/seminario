@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw } from "lucide-react";
-import { SeccionCabecera } from "../../components/SeccionCabecera";
+import { RotateCcw, MapPin, Pencil, Trash2, Truck, CalendarDays, ShieldAlert, Layers } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
 import { FormularioEquipo } from "./FormularioEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
@@ -11,14 +9,26 @@ import {
   EquipoTabla,
   TipoEquipoTabla,
   ProveedorTabla,
-  UbicacionTabla,
 } from "../../types/database";
 import { Equipo, FormularioNuevoEquipo } from "../../types/equipo";
 import { TipoEquipo } from "../../types/tipoEquipo";
 import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import estilos from "./VistaEquipos.module.css";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  coincideMultiseleccion,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
+import { MAPA_ICONOS } from "./TabTipos";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
+import estilos from "../../components/Listado/Listado.module.css";
 
 // Mapeo descriptivo para los diferentes estados operativos de un equipo
 const MAPA_ESTADO_EQUIPO: Record<number, string> = {
@@ -40,7 +50,94 @@ const formatearNombreEquipo = (equipo: Equipo): string => {
   return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
-export const VistaEquipos: React.FC = () => {
+const FilaEquipo = ({ 
+  equipo, 
+  nombreTipo, 
+  iconoTipo,
+  nombreUbicacion, 
+  nombreProveedor, 
+  alEditar, 
+  alEliminar,
+  alRestaurar
+}: { 
+  equipo: Equipo, 
+  nombreTipo: string, 
+  iconoTipo?: string,
+  nombreUbicacion: string, 
+  nombreProveedor: string,
+  alEditar: (e: Equipo) => void,
+  alEliminar: (e: Equipo) => void,
+  alRestaurar: (e: Equipo) => void
+}) => {
+  const [abierto, setAbierto] = useState(false);
+  
+  const estadoTexto = obtenerTextoEstado(equipo.estado);
+  const esVigente = equipo.fechaVencGarantia 
+    ? new Date(`${equipo.fechaVencGarantia}T00:00:00`) >= new Date(new Date().setHours(0,0,0,0))
+    : false;
+
+  const IconoComponente = iconoTipo && MAPA_ICONOS[iconoTipo] ? MAPA_ICONOS[iconoTipo] : Layers;
+
+  const claseFondo =
+    equipo.activo === false
+      ? undefined
+      : equipo.estado === 1
+        ? estilos.filaFondoReparacion
+        : equipo.estado === 2 || equipo.estado === 3
+          ? estilos.filaFondoRetirado
+          : undefined;
+
+  return (
+    <FilaLista
+      iconoLucide={IconoComponente as any}
+      titulo={equipo.nombre}
+      claseFila={claseFondo}
+      inhabilitado={equipo.activo === false}
+      subtitulo={`${equipo.modelo} ${equipo.marca ? `- ${equipo.marca}` : ''}`}
+      badges={[
+        <div key="estado" className={`${estilos.badgeGenerico} ${estilos[`estado${equipo.estado}`]}`}>
+          {estadoTexto}
+        </div>
+      ]}
+      acciones={[
+        { icono: Pencil, onClick: () => alEditar(equipo), titulo: "Editar" },
+        ...(equipo.activo === false
+          ? [{ icono: RotateCcw, onClick: () => alRestaurar(equipo), titulo: "Restaurar" }]
+          : [{ icono: Trash2, onClick: () => alEliminar(equipo), titulo: "Eliminar" }])
+      ]}
+      onClick={() => setAbierto(!abierto)}
+    >
+      {abierto && (
+        <div className={estilos.filaExpandida}>
+          <div className={estilos.columnaDetalle}>
+            <div className={estilos.labelDetalle}><Layers size={10} /> TIPO</div>
+            <div className={estilos.valorDetalle}>{nombreTipo}</div>
+          </div>
+          <div className={estilos.columnaDetalle}>
+            <div className={estilos.labelDetalle}><MapPin size={10} /> UBICACIÓN</div>
+            <div className={estilos.valorDetalle}>{nombreUbicacion}</div>
+          </div>
+          <div className={estilos.columnaDetalle}>
+            <div className={estilos.labelDetalle}><Truck size={10} /> PROVEEDOR</div>
+            <div className={estilos.valorDetalle}>{nombreProveedor}</div>
+          </div>
+          <div className={estilos.columnaDetalle}>
+            <div className={estilos.labelDetalle}><CalendarDays size={10} /> COMPRA</div>
+            <div className={estilos.valorDetalleMono}>{equipo.fechaCompra || '-'}</div>
+          </div>
+          <div className={estilos.columnaDetalle}>
+            <div className={estilos.labelDetalle}><ShieldAlert size={10} /> GARANTÍA</div>
+            <div className={`${estilos.valorDetalleMono} ${!esVigente && equipo.fechaVencGarantia ? estilos.textoVencido : ''}`}>
+              {equipo.fechaVencGarantia || '-'} {!esVigente && equipo.fechaVencGarantia ? " (Vencida)" : ""}
+            </div>
+          </div>
+        </div>
+      )}
+    </FilaLista>
+  );
+};
+
+export const TabEquipos: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
   const [listaEquipos, setListaEquipos] = useState<Equipo[]>([]);
   const [tiposEquipo, setTiposEquipo] = useState<TipoEquipo[]>([]);
@@ -52,6 +149,11 @@ export const VistaEquipos: React.FC = () => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   // Estado consolidado para el modal
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
@@ -69,13 +171,12 @@ export const VistaEquipos: React.FC = () => {
         supabaseCliente
           .from("Equipo")
           .select("*")
-          .eq("EQP_activo", true)
-          .order("EQP_ID", { ascending: true }),
+          .order("EQP_nombre", { ascending: true }),
         supabaseCliente
           .from("Tipo_Equipo")
           .select("*")
           .eq("TEQ_activo", true)
-          .order("TEQ_ID", { ascending: true }),
+          .order("TEQ_nombre", { ascending: true }),
         supabaseCliente
           .from("Proveedor")
           .select("*")
@@ -83,7 +184,7 @@ export const VistaEquipos: React.FC = () => {
           .order("PROV_nombre", { ascending: true }),
         supabaseCliente
           .from("Ubicacion")
-          .select("*")
+          .select("*, Edificio(ED_nombre)")
           .eq("UBI_activo", true)
           .order("UBI_ID", { ascending: true }),
       ]);
@@ -124,6 +225,7 @@ export const VistaEquipos: React.FC = () => {
         id: t.TEQ_ID,
         nombre: t.TEQ_nombre,
         descripcion: t.TEQ_descripcion || "",
+        icono: t.TEQ_icono || undefined,
       }));
 
       const mapeadosProv: Proveedor[] = (
@@ -137,12 +239,13 @@ export const VistaEquipos: React.FC = () => {
       }));
 
       const mapeadosUbi: Ubicacion[] = (
-        (resUbi.data as UbicacionTabla[]) || []
+        (resUbi.data as any[]) || []
       ).map((u) => ({
         id: u.UBI_ID,
         piso: u.UBI_piso,
         oficina: u.UBI_oficina,
         idEdificio: u.ED_ID,
+        nombreEdificio: Array.isArray(u.Edificio) ? u.Edificio[0]?.ED_nombre : u.Edificio?.ED_nombre,
       }));
 
       setListaEquipos(mapeadosEquipos);
@@ -165,31 +268,98 @@ export const VistaEquipos: React.FC = () => {
     cargarDatos();
   }, [cargarDatos]);
 
+  const opcionesEstado: { valor: string; etiqueta: string }[] = Object.entries(
+    MAPA_ESTADO_EQUIPO,
+  ).map(([valor, etiqueta]) => ({ valor, etiqueta }));
+
+  const gruposFiltros = useMemo<GrupoFiltro[]>(() => {
+    const nombresEdificio = [
+      ...new Set(
+        ubicaciones
+          .map((u) => u.nombreEdificio)
+          .filter((n): n is string => Boolean(n)),
+      ),
+    ];
+    return [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+      {
+        id: "estado",
+        etiqueta: "Estado",
+        tipo: "chips",
+        opciones: opcionesEstado,
+      },
+      {
+        id: "tipo",
+        etiqueta: "Tipo de equipo",
+        tipo: "select",
+        opciones: tiposEquipo.map((t) => ({
+          valor: String(t.id),
+          etiqueta: t.nombre,
+        })),
+      },
+      {
+        id: "proveedor",
+        etiqueta: "Proveedor",
+        tipo: "select",
+        opciones: proveedores.map((p) => ({
+          valor: String(p.cuit),
+          etiqueta: p.nombre,
+        })),
+      },
+      {
+        id: "edificio",
+        etiqueta: "Edificio",
+        tipo: "select",
+        opciones: nombresEdificio.map((n) => ({ valor: n, etiqueta: n })),
+      },
+      {
+        id: "ubicacion",
+        etiqueta: "Ubicación",
+        tipo: "select",
+        opciones: ubicaciones.map((u) => ({
+          valor: String(u.id),
+          etiqueta: `Piso ${u.piso} - Of ${u.oficina}`,
+        })),
+      },
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tiposEquipo, proveedores, ubicaciones]);
+
   const equiposFiltrados = useMemo(() => {
-    return listaEquipos.filter((item) =>
-      coincideBusqueda([item.id, item.codigo || '', item.nombre], terminoBusqueda)
-    );
-  }, [listaEquipos, terminoBusqueda]);
+    return listaEquipos.filter((item) => {
+      const ubicacion = ubicaciones.find((u) => u.id === item.ubiId);
 
-  const mapaTipos = useMemo(() => {
-    const mapa = new Map<number, string>();
-    tiposEquipo.forEach((t) => mapa.set(t.id, t.nombre));
-    return mapa;
-  }, [tiposEquipo]);
+      return (
+        coincideRegistro(item.activo, valoresFiltros) &&
+        coincideMultiseleccion(valoresFiltros["estado"], item.estado) &&
+        coincideMultiseleccion(valoresFiltros["tipo"], item.teqId) &&
+        coincideMultiseleccion(valoresFiltros["proveedor"], item.provCuit) &&
+        coincideMultiseleccion(
+          valoresFiltros["edificio"],
+          ubicacion?.nombreEdificio,
+        ) &&
+        coincideMultiseleccion(valoresFiltros["ubicacion"], item.ubiId) &&
+        coincideBusqueda(
+          [item.nombre, item.codigo || '', item.modelo, item.marca],
+          terminoBusqueda,
+        )
+      );
+    });
+  }, [
+    listaEquipos,
+    tiposEquipo,
+    proveedores,
+    ubicaciones,
+    terminoBusqueda,
+    valoresFiltros,
+  ]);
 
-  const mapaProveedores = useMemo(() => {
-    const mapa = new Map<number, string>();
-    proveedores.forEach((p) => mapa.set(p.cuit, p.nombre));
-    return mapa;
-  }, [proveedores]);
 
-  const mapaUbicaciones = useMemo(() => {
-    const mapa = new Map<number, string>();
-    ubicaciones.forEach((u) =>
-      mapa.set(u.id, `Piso ${u.piso} - Of ${u.oficina}`),
-    );
-    return mapa;
-  }, [ubicaciones]);
 
   const manejarGuardarEquipo = async (datos: FormularioNuevoEquipo) => {
     setEstaGuardando(true);
@@ -280,12 +450,11 @@ export const VistaEquipos: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      setListaEquipos((previos) => {
-        if (previos.some((equipo) => equipo.id === equipoRecuperar.id)) {
-          return previos;
-        }
-        return [...previos, equipoRecuperar].sort((a, b) => a.id - b.id);
-      });
+      setListaEquipos((previos) =>
+        previos.map((equipo) =>
+          equipo.id === equipoRecuperar.id ? { ...equipo, activo: true } : equipo,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreEquipo(equipoRecuperar)}" con éxito`,
@@ -298,10 +467,6 @@ export const VistaEquipos: React.FC = () => {
       console.error(desc);
       mostrarNotificacion(desc, "error");
     }
-  };
-
-  const abrirModalEliminar = (equipo: Equipo) => {
-    setEquipoAEliminar(equipo);
   };
 
   const cerrarModalEliminar = () => {
@@ -330,7 +495,9 @@ export const VistaEquipos: React.FC = () => {
       }
 
       setListaEquipos((prev) =>
-        prev.filter((e) => e.id !== equipoCopia.id),
+        prev.map((e) =>
+          e.id === equipoCopia.id ? { ...e, activo: false } : e,
+        ),
       );
       setEquipoAEliminar(null);
       mostrarNotificacion(
@@ -354,102 +521,62 @@ export const VistaEquipos: React.FC = () => {
     }
   };
 
-
-
-  const columnas: ColumnaTabla<Equipo>[] = [
-    { clave: "id", titulo: "ID", ancho: "60px" },
-    {
-      clave: "codigo",
-      titulo: "Código",
-      ancho: "100px",
-      renderizar: (fila) => (
-        <span title={fila.codigo || ''}>{fila.codigo || "-"}</span>
-      ),
-    },
-    { clave: "nombre", titulo: "Nombre" },
-    {
-      clave: "modelo",
-      titulo: "Modelo",
-      renderizar: (fila) => fila.modelo || "-",
-    },
-    {
-      clave: "teqId",
-      titulo: "Tipo",
-      renderizar: (fila) => mapaTipos.get(fila.teqId) || `ID: ${fila.teqId}`,
-    },
-    {
-      clave: "marca",
-      titulo: "Marca",
-      renderizar: (fila) => fila.marca || "-",
-    },
-    {
-      clave: "estado",
-      titulo: "Estado",
-      renderizar: (fila) => obtenerTextoEstado(fila.estado),
-    },
-    {
-      clave: "provCuit",
-      titulo: "Proveedor",
-      renderizar: (fila) =>
-        mapaProveedores.get(fila.provCuit) || `${fila.provCuit}`,
-    },
-    {
-      clave: "fechaCompra",
-      titulo: "Fecha compra",
-      renderizar: (fila) => fila.fechaCompra || "-",
-    },
-    {
-      clave: "fechaVencGarantia",
-      titulo: "Venc. garantía",
-      renderizar: (fila) => {
-        if (!fila.fechaVencGarantia) return "-";
-        const estaVigente =
-          new Date(`${fila.fechaVencGarantia}T00:00:00`) >=
-          new Date(new Date().setHours(0, 0, 0, 0));
-        return (
-          <span
-            className={`${estilos.contenedorVigencia} ${estaVigente ? estilos.textoVigente : estilos.textoVencido}`}
-          >
-            {fila.fechaVencGarantia}
-          </span>
-        );
-      },
-    },
-    {
-      clave: "ubiId",
-      titulo: "Ubicación",
-      renderizar: (fila) =>
-        mapaUbicaciones.get(fila.ubiId) || `ID: ${fila.ubiId}`,
-    },
-  ];
+  const abrirModalCrear = manejarAbrirModalNuevo;
+  const abrirModalEditar = manejarAbrirModalEditar;
 
   return (
     <>
-      <main className={estilos.areaContenido}>
-        <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera titulo="Equipos" />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+        <BarraFiltros
+          tooltipAgregar="Nuevo equipo"
+          terminoBusqueda={terminoBusqueda}
+          alCambiarBusqueda={setTerminoBusqueda}
+          placeholderBusqueda="Buscar por nombre, modelo o marca..."
+          alHacerClicAgregar={abrirModalCrear}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          tooltipFiltrar="Filtrar equipos"
+          cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+        />
 
-          <BarraFiltros
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID, código o nombre..."
-            alHacerClicAgregar={manejarAbrirModalNuevo}
-          />
+        <ListaGenerica
+          estaCargando={estaCargando}
+          mensajeError={mensajeError}
+          alReintentar={cargarDatos}
+          estaVacio={equiposFiltrados.length === 0}
+          mensajeVacio={terminoBusqueda ? "Ningún equipo coincide con tu búsqueda" : "No hay equipos registrados"}
+          iconoVacio={<Layers size={32} />}
+        >
+          {equiposFiltrados.map((equipo) => {
+            const tipo = tiposEquipo.find(
+              (t) => t.id === equipo.teqId
+            );
+            const proveedor = proveedores.find(
+              (p) => p.cuit === equipo.provCuit
+            );
+            const ubicacion = ubicaciones.find(
+              (u) => u.id === equipo.ubiId
+            );
 
-          <Tabla
-            filas={equiposFiltrados}
-            obtenerIdFila={(e) => String(e.id)}
-            columnas={columnas}
-            estaCargando={estaCargando}
-            mensajeError={mensajeError}
-            alReintentar={cargarDatos}
-            alEditar={manejarAbrirModalEditar}
-            alEliminar={abrirModalEliminar}
-            textoVacio="No se encontraron equipos registrados"
-            subtextoVacio="Crea un nuevo equipo con el botón de agregar superior."
-          />
-        </div>
-      </main>
+            return (
+              <FilaEquipo
+                key={equipo.id}
+                equipo={equipo}
+                nombreTipo={tipo ? tipo.nombre : "Sin Tipo"}
+                iconoTipo={tipo?.icono}
+                nombreProveedor={
+                  proveedor ? proveedor.nombre : "Sin Proveedor"
+                }
+                nombreUbicacion={
+                  ubicacion ? `Piso ${ubicacion.piso} - Of ${ubicacion.oficina}` : "Sin Ubicación"
+                }
+                alEditar={abrirModalEditar}
+                alEliminar={(e) => setEquipoAEliminar(e)}
+                alRestaurar={restaurarEquipo}
+              />
+            );
+          })}
+        </ListaGenerica>
+      </div>
 
       <FormularioEquipo
         estaAbierto={modalAbierto}
@@ -474,8 +601,16 @@ export const VistaEquipos: React.FC = () => {
         estaCargando={estaEliminando}
         variante="peligro"
       />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
+      />
     </>
   );
 };
 
-export default VistaEquipos;
+export default TabEquipos;

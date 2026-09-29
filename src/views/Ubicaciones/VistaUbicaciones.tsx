@@ -1,116 +1,551 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { MapPin, RotateCcw } from "lucide-react";
-import { SeccionCabecera } from "../../components/SeccionCabecera";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import {
+  Building2,
+  ChevronRight,
+  DoorOpen,
+  Pencil,
+  Trash2,
+  Plus,
+  RotateCcw,
+} from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
-import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { FormularioEdificio } from "./FormularioEdificio";
 import { FormularioUbicacion } from "./FormularioUbicacion";
+import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import { ListaGenerica, FilaLista } from "../../components/Listado";
+
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
-
-import { UbicacionTabla, EdificioTabla } from "../../types/database";
+import { EdificioTabla, UbicacionTabla } from "../../types/database";
+import { Edificio, FormularioNuevoEdificio } from "../../types/edificio";
 import { Ubicacion, FormularioNuevaUbicacion } from "../../types/ubicacion";
-import { Edificio } from "../../types/edificio";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 import estilos from "./VistaUbicaciones.module.css";
+
+const CUIT_AGUS_EMPRESA = 20429945284;
+
+/* ───────── Helpers ───────── */
+
+const formatearNombreEdificio = (edificio: Edificio): string => {
+  const nombre = edificio.nombre.trim();
+  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+};
 
 const formatearNombreUbicacion = (ubicacion: Ubicacion): string => {
   const nombre = `Piso ${ubicacion.piso} - Oficina ${ubicacion.oficina}`.trim();
   return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
+/** Agrupa ubicaciones de un edificio por piso, ordenando numéricamente. */
+function agruparPorPiso(
+  ubicaciones: Ubicacion[],
+): [string, Ubicacion[]][] {
+  const mapa: Record<string, Ubicacion[]> = {};
+  ubicaciones.forEach((u) => {
+    const clavePiso = String(u.piso);
+    if (!mapa[clavePiso]) mapa[clavePiso] = [];
+    mapa[clavePiso].push(u);
+  });
+  return Object.entries(mapa).sort((a, b) => {
+    const na = parseFloat(a[0]);
+    const nb = parseFloat(b[0]);
+    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+    return a[0].localeCompare(b[0]);
+  });
+}
+
+/* ───────── Sub-componente: EdificioNode ───────── */
+
+interface PropsEdificioNode {
+  edificio: Edificio;
+  ubicaciones: Ubicacion[];
+  inicialmenteAbierto: boolean;
+  alEditarEdificio: (edificio: Edificio) => void;
+  alEliminarEdificio: (edificio: Edificio) => void;
+  alRestaurarEdificio: (edificio: Edificio) => void;
+  alAgregarUbicacion: (edificioId: number) => void;
+  alEditarUbicacion: (ubicacion: Ubicacion) => void;
+  alEliminarUbicacion: (ubicacion: Ubicacion) => void;
+  alRestaurarUbicacion: (ubicacion: Ubicacion) => void;
+  cantidadEquiposPorUbicacion: Record<number, number>;
+}
+
+const EdificioNode: React.FC<PropsEdificioNode> = ({
+  edificio,
+  ubicaciones,
+  inicialmenteAbierto,
+  alEditarEdificio,
+  alEliminarEdificio,
+  alRestaurarEdificio,
+  alAgregarUbicacion,
+  alEditarUbicacion,
+  alEliminarUbicacion,
+  alRestaurarUbicacion,
+  cantidadEquiposPorUbicacion,
+}) => {
+  const [abierto, setAbierto] = useState(inicialmenteAbierto);
+  const pisos = agruparPorPiso(ubicaciones);
+
+  // Sincronizar con prop cuando cambia la búsqueda
+  useEffect(() => {
+    setAbierto(inicialmenteAbierto);
+  }, [inicialmenteAbierto]);
+
+
+
+  return (
+    <FilaLista
+      iconoLucide={Building2}
+      titulo={edificio.nombre}
+      subtitulo={edificio.direccion}
+      inhabilitado={edificio.activo === false}
+      badges={[
+        <span
+          key="expandir"
+          className={`${estilos.chevronExpandir} ${
+            abierto ? estilos.chevronExpandirAbierto : ""
+          }`}
+        >
+          <ChevronRight size={14} />
+        </span>,
+      ]}
+      acciones={[
+        { icono: Pencil, onClick: () => alEditarEdificio(edificio), titulo: "Editar edificio" },
+        ...(edificio.activo === false
+          ? [{ icono: RotateCcw, onClick: () => alRestaurarEdificio(edificio), titulo: "Restaurar edificio" }]
+          : [{ icono: Trash2, onClick: () => alEliminarEdificio(edificio), titulo: "Inhabilitar edificio" }]),
+        { icono: Plus, onClick: () => alAgregarUbicacion(edificio.id), titulo: "Agregar ubicación en este edificio" },
+      ]}
+      onClick={() => setAbierto((prev) => !prev)}
+      contenidoExtraSinBorde
+    >
+      {abierto && (
+        <div className={estilos.edificioContenido}>
+          {pisos.length === 0 && (
+            <div className={estilos.edificioVacio}>
+              Este edificio todavía no tiene ubicaciones cargadas.
+            </div>
+          )}
+
+          {pisos.map(([piso, oficinas]) => (
+            <div key={piso} className={estilos.pisoGrupo}>
+              <div className={estilos.pisoSeparador}>
+                <span className={estilos.pisoEtiqueta}>PISO {piso}</span>
+                <div className={estilos.pisoLinea} />
+              </div>
+
+              {oficinas.map((ubicacion) => (
+                <div
+                  key={ubicacion.id}
+                  className={`${estilos.ubicacionFila} ${
+                    ubicacion.activo === false
+                      ? estilos.ubicacionFilaInhabilitada
+                      : ""
+                  }`}
+                >
+                  <DoorOpen
+                    size={13}
+                    className={estilos.ubicacionIcono}
+                  />
+                  <span className={estilos.ubicacionNombre}>
+                    {ubicacion.oficina}
+                  </span>
+                  <div className={estilos.ubicacionEquipos} title="Equipos en esta ubicación">
+                    <span>{cantidadEquiposPorUbicacion[ubicacion.id] || 0} Equipo{cantidadEquiposPorUbicacion[ubicacion.id] === 1 ? "" : "s"}</span>
+                  </div>
+                  <div className={estilos.ubicacionAcciones}>
+                    <button
+                      type="button"
+                      className={estilos.botonIcono}
+                      title="Editar ubicación"
+                      aria-label="Editar ubicación"
+                      onClick={() => alEditarUbicacion(ubicacion)}
+                    >
+                      <Pencil size={12} />
+                    </button>
+                    {ubicacion.activo === false ? (
+                      <button
+                        type="button"
+                        className={estilos.botonIcono}
+                        title="Restaurar ubicación"
+                        aria-label="Restaurar ubicación"
+                        onClick={() => alRestaurarUbicacion(ubicacion)}
+                      >
+                        <RotateCcw size={12} />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`${estilos.botonIcono} ${estilos.botonIconoEliminar}`}
+                        title="Inhabilitar ubicación"
+                        aria-label="Inhabilitar ubicación"
+                        onClick={() => alEliminarUbicacion(ubicacion)}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </FilaLista>
+  );
+};
+
+/* ───────── Componente principal: VistaEdificios ───────── */
+
 export const VistaUbicaciones: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
-  const [listaUbicaciones, setListaUbicaciones] = useState<Ubicacion[]>([]);
-  const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
 
+  // ── Datos ──
+  const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
+  const [listaUbicaciones, setListaUbicaciones] = useState<Ubicacion[]>([]);
+
+  const [equiposPorUbicacion, setEquiposPorUbicacion] = useState<Record<number, number>>({});
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
+  // ── Búsqueda ──
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
 
-  const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
-  const [modalAbierto, setModalAbierto] = useState<boolean>(false);
+  // ── Filtros ──
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
-  const [ubicacionEditando, setUbicacionEditando] = useState<Ubicacion | null>(
-    null,
-  );
-  const [ubicacionAEliminar, setUbicacionAEliminar] =
-    useState<Ubicacion | null>(null);
-  const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
+  // ── Modal de edificio ──
+  const [modalEdificioAbierto, setModalEdificioAbierto] = useState(false);
+  const [edificioEditando, setEdificioEditando] = useState<Edificio | null>(null);
 
-  const cargarUbicacionesDesdeSupabase = useCallback(async () => {
+  // ── Modal de ubicación ──
+  const [modalUbicacionAbierto, setModalUbicacionAbierto] = useState(false);
+  const [ubicacionEditando, setUbicacionEditando] = useState<Ubicacion | null>(null);
+  const [edificioIdParaNuevaUbicacion, setEdificioIdParaNuevaUbicacion] = useState<number | null>(null);
+  const [estaGuardandoUbicacion, setEstaGuardandoUbicacion] = useState(false);
+
+  // ── Confirmación de eliminar edificio ──
+  const [edificioAEliminar, setEdificioAEliminar] = useState<Edificio | null>(null);
+  const [estaEliminandoEdificio, setEstaEliminandoEdificio] = useState(false);
+
+  // ── Confirmación de eliminar ubicación ──
+  const [ubicacionAEliminar, setUbicacionAEliminar] = useState<Ubicacion | null>(null);
+  const [estaEliminandoUbicacion, setEstaEliminandoUbicacion] = useState(false);
+
+  /* ═══════ Carga de datos ═══════ */
+
+  const cargarDatos = useCallback(async () => {
     setEstaCargando(true);
     setMensajeError(null);
-
     try {
-      const [respuestaUbicaciones, respuestaEdificios] = await Promise.all([
-        supabaseCliente
-          .from("Ubicacion")
-          .select("*")
-          .eq("UBI_activo", true)
-          .order("UBI_ID", { ascending: true }),
+      const [respEdificios, respUbicaciones, respEquipos] = await Promise.all([
         supabaseCliente
           .from("Edificio")
           .select("*")
-          .eq("ED_activo", true)
-          .order("ED_ID", { ascending: true }),
+          .order("ED_nombre", { ascending: true }),
+        supabaseCliente
+          .from("Ubicacion")
+          .select("*")
+          .order("UBI_ID", { ascending: true }),
+        supabaseCliente.from("Equipo").select("UBI_ID").eq("EQP_activo", true),
       ]);
 
-      if (respuestaUbicaciones.error)
-        throw new Error(respuestaUbicaciones.error.message);
-      if (respuestaEdificios.error)
-        throw new Error(respuestaEdificios.error.message);
+      if (respEdificios.error) throw new Error(respEdificios.error.message);
+      if (respUbicaciones.error) throw new Error(respUbicaciones.error.message);
+      if (respEquipos.error) throw new Error(respEquipos.error.message);
+
+      const conteoEquipos: Record<number, number> = {};
+      (respEquipos.data || []).forEach((eq: any) => {
+        const ubiId = Number(eq.UBI_ID);
+        if (ubiId) {
+          conteoEquipos[ubiId] = (conteoEquipos[ubiId] || 0) + 1;
+        }
+      });
+      setEquiposPorUbicacion(conteoEquipos);
+
+
 
       const edificiosMapeados: Edificio[] = (
-        (respuestaEdificios.data as EdificioTabla[]) || []
+        (respEdificios.data as EdificioTabla[]) || []
       ).map((e) => ({
         id: Number(e.ED_ID),
         nombre: e.ED_nombre,
         direccion: e.ED_direccion,
         cuitEmpresa: Number(e.EMP_CUIT),
+        activo: e.ED_activo,
       }));
-
       setListaEdificios(edificiosMapeados);
 
       const mapaNombres = new Map<number, string>();
       edificiosMapeados.forEach((ed) => mapaNombres.set(ed.id, ed.nombre));
 
-      const registrosMapeados: Ubicacion[] = (
-        (respuestaUbicaciones.data as UbicacionTabla[]) || []
+      const ubicacionesMapeadas: Ubicacion[] = (
+        (respUbicaciones.data as UbicacionTabla[]) || []
       ).map((u) => ({
         id: Number(u.UBI_ID),
         piso: Number(u.UBI_piso),
         oficina: String(u.UBI_oficina),
         idEdificio: Number(u.ED_ID),
         nombreEdificio: mapaNombres.get(Number(u.ED_ID)),
+        activo: u.UBI_activo,
       }));
-
-      setListaUbicaciones(registrosMapeados);
+      setListaUbicaciones(ubicacionesMapeadas);
     } catch (err: unknown) {
-      const desc = err instanceof Error ? err.message : "Error inesperado";
-      console.error(desc);
-      setMensajeError(desc);
+      if (err instanceof Error) {
+        setMensajeError(err.message);
+      } else {
+        setMensajeError("Error desconocido al cargar datos.");
+      }
     } finally {
       setEstaCargando(false);
     }
   }, []);
 
   useEffect(() => {
-    cargarUbicacionesDesdeSupabase();
-  }, [cargarUbicacionesDesdeSupabase]);
+    cargarDatos();
+  }, [cargarDatos]);
 
-  const ubicacionesFiltradas = useMemo(() => {
-    return listaUbicaciones.filter((item) =>
-      coincideBusqueda([item.id, item.oficina], terminoBusqueda),
-    );
-  }, [listaUbicaciones, terminoBusqueda]);
+  /* ═══════ Filtrado ═══════ */
+
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+    ],
+    [],
+  );
+
+  const datosFiltrados = useMemo(() => {
+    const q = terminoBusqueda.toLowerCase().trim();
+
+    return listaEdificios
+      .map((edificio) => {
+        const coincideRegistroEdificio = coincideRegistro(
+          edificio.activo,
+          valoresFiltros,
+        );
+        const edificioCoincideTexto = coincideBusqueda(
+          [edificio.nombre],
+          terminoBusqueda,
+        );
+
+        const ubicacionesDelEdificio = listaUbicaciones.filter(
+          (u) => u.idEdificio === edificio.id,
+        );
+
+        const ubicacionesFiltradas = ubicacionesDelEdificio.filter((u) => {
+          const coincideRegistroUbicacion = coincideRegistro(
+            u.activo,
+            valoresFiltros,
+          );
+          const coincideTextoUbicacion =
+            !q ||
+            edificioCoincideTexto ||
+            coincideBusqueda([edificio.nombre, u.oficina], terminoBusqueda);
+          return coincideRegistroUbicacion && coincideTextoUbicacion;
+        });
+
+        return {
+          edificio,
+          ubicaciones: ubicacionesFiltradas,
+          visibles: coincideRegistroEdificio || ubicacionesFiltradas.length > 0,
+        };
+      })
+      .filter((g) => {
+        const coincideTextoGrupo =
+          !q ||
+          g.ubicaciones.length > 0 ||
+          coincideBusqueda([g.edificio.nombre], terminoBusqueda);
+        return g.visibles && coincideTextoGrupo;
+      });
+  }, [listaEdificios, listaUbicaciones, terminoBusqueda, valoresFiltros]);
+
+  /* ═══════ CRUD Edificio ═══════ */
+
+  const abrirModalCrearEdificio = () => {
+    setEdificioEditando(null);
+    setModalEdificioAbierto(true);
+  };
+
+  const abrirModalEditarEdificio = (edificio: Edificio) => {
+    setEdificioEditando(edificio);
+    setModalEdificioAbierto(true);
+  };
+
+  const cerrarModalEdificio = () => {
+    setModalEdificioAbierto(false);
+    setEdificioEditando(null);
+  };
+
+  const manejarGuardarEdificio = async (datos: FormularioNuevoEdificio) => {
+    try {
+      if (edificioEditando) {
+        const { error } = await supabaseCliente
+          .from("Edificio")
+          .update({
+            ED_nombre: datos.nombre.trim(),
+            ED_direccion: datos.direccion.trim(),
+          })
+          .eq("ED_ID", edificioEditando.id);
+        if (error) throw new Error(error.message);
+      } else {
+        const { error } = await supabaseCliente.from("Edificio").insert([
+          {
+            ED_nombre: datos.nombre.trim(),
+            ED_direccion: datos.direccion.trim(),
+            EMP_CUIT: CUIT_AGUS_EMPRESA,
+            ED_activo: true,
+          },
+        ]);
+        if (error) throw new Error(error.message);
+      }
+
+      setModalEdificioAbierto(false);
+      setEdificioEditando(null);
+      await cargarDatos();
+      mostrarNotificacion(
+        edificioEditando
+          ? "Se editó el edificio con éxito"
+          : "Se agregó el edificio con éxito",
+        "exito",
+      );
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        mostrarNotificacion(`Error al guardar: ${err.message}`, "error");
+      }
+    }
+  };
+
+  const restaurarEdificio = async (edificioRecuperar: Edificio) => {
+    try {
+      const { error } = await supabaseCliente
+        .from("Edificio")
+        .update({ ED_activo: true })
+        .eq("ED_ID", edificioRecuperar.id);
+      if (error) throw new Error(error.message);
+
+      setListaEdificios((previos) =>
+        previos.map((ed) =>
+          ed.id === edificioRecuperar.id ? { ...ed, activo: true } : ed,
+        ),
+      );
+
+      mostrarNotificacion(
+        `Se recuperó "${formatearNombreEdificio(edificioRecuperar)}" con éxito`,
+        "exito",
+      );
+    } catch (errorCapturado: unknown) {
+      const desc =
+        errorCapturado instanceof Error
+          ? errorCapturado.message
+          : "Error al recuperar el edificio.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
+  const abrirModalEliminarEdificio = (edificio: Edificio) => {
+    setEdificioAEliminar(edificio);
+  };
+
+  const cerrarModalEliminarEdificio = () => {
+    if (estaEliminandoEdificio) return;
+    setEdificioAEliminar(null);
+  };
+
+  const confirmarEliminarEdificio = async () => {
+    if (!edificioAEliminar) return;
+
+    const edificioCopia = { ...edificioAEliminar };
+    setEstaEliminandoEdificio(true);
+    try {
+      const { count, error: errorVerificacion } = await supabaseCliente
+        .from("Ubicacion")
+        .select("UBI_ID", { count: "exact", head: true })
+        .eq("ED_ID", edificioCopia.id)
+        .eq("UBI_activo", true);
+
+      if (errorVerificacion) throw new Error(errorVerificacion.message);
+      if (count && count > 0) {
+        throw new Error(
+          "No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.",
+        );
+      }
+
+      const { error } = await supabaseCliente
+        .from("Edificio")
+        .update({ ED_activo: false })
+        .eq("ED_ID", edificioCopia.id);
+      if (error) throw new Error(error.message);
+
+      setListaEdificios((previos) =>
+        previos.map((ed) =>
+          ed.id === edificioCopia.id ? { ...ed, activo: false } : ed,
+        ),
+      );
+      setEdificioAEliminar(null);
+      mostrarNotificacion(
+        `Se borró "${formatearNombreEdificio(edificioCopia)}" con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarEdificio(edificioCopia),
+        },
+      );
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        mostrarNotificacion(`Error al inhabilitar: ${err.message}`, "error");
+      }
+      setEdificioAEliminar(null);
+    } finally {
+      setEstaEliminandoEdificio(false);
+    }
+  };
+
+  /* ═══════ CRUD Ubicación ═══════ */
+
+  const abrirModalCrearUbicacion = (edificioId: number) => {
+    setUbicacionEditando(null);
+    setEdificioIdParaNuevaUbicacion(edificioId);
+    setModalUbicacionAbierto(true);
+  };
+
+  const abrirModalEditarUbicacion = (ubicacion: Ubicacion) => {
+    setUbicacionEditando(ubicacion);
+    setEdificioIdParaNuevaUbicacion(null);
+    setModalUbicacionAbierto(true);
+  };
+
+  const cerrarModalUbicacion = () => {
+    setModalUbicacionAbierto(false);
+    setUbicacionEditando(null);
+    setEdificioIdParaNuevaUbicacion(null);
+  };
 
   const manejarGuardarUbicacion = async (datos: FormularioNuevaUbicacion) => {
-    setEstaGuardando(true);
+    setEstaGuardandoUbicacion(true);
     try {
       if (ubicacionEditando) {
-        // UPDATE
         const { error } = await supabaseCliente
           .from("Ubicacion")
           .update({
@@ -119,10 +554,8 @@ export const VistaUbicaciones: React.FC = () => {
             ED_ID: parseInt(datos.idEdificio.trim(), 10),
           })
           .eq("UBI_ID", ubicacionEditando.id);
-
         if (error) throw new Error(error.message);
       } else {
-        // INSERT
         const { error } = await supabaseCliente.from("Ubicacion").insert([
           {
             UBI_piso: parseInt(datos.piso.trim(), 10),
@@ -133,13 +566,14 @@ export const VistaUbicaciones: React.FC = () => {
         if (error) throw new Error(error.message);
       }
 
-      await cargarUbicacionesDesdeSupabase();
-      setModalAbierto(false);
+      await cargarDatos();
+      setModalUbicacionAbierto(false);
       setUbicacionEditando(null);
+      setEdificioIdParaNuevaUbicacion(null);
       mostrarNotificacion(
         ubicacionEditando
-          ? "Se editó el elemento con éxito"
-          : "Se agregó el elemento con éxito",
+          ? "Se editó la ubicación con éxito"
+          : "Se agregó la ubicación con éxito",
         "exito",
       );
     } catch (err: unknown) {
@@ -148,7 +582,7 @@ export const VistaUbicaciones: React.FC = () => {
       console.error(desc);
       mostrarNotificacion(desc, "error");
     } finally {
-      setEstaGuardando(false);
+      setEstaGuardandoUbicacion(false);
     }
   };
 
@@ -167,7 +601,7 @@ export const VistaUbicaciones: React.FC = () => {
     }
   };
 
-  const abrirModalEliminar = async (ubicacion: Ubicacion) => {
+  const abrirModalEliminarUbicacion = async (ubicacion: Ubicacion) => {
     try {
       await verificarUbicacionPuedeEliminarse(ubicacion.id);
       setUbicacionAEliminar(ubicacion);
@@ -181,8 +615,8 @@ export const VistaUbicaciones: React.FC = () => {
     }
   };
 
-  const cerrarModalEliminar = () => {
-    if (estaEliminando) return;
+  const cerrarModalEliminarUbicacion = () => {
+    if (estaEliminandoUbicacion) return;
     setUbicacionAEliminar(null);
   };
 
@@ -192,18 +626,13 @@ export const VistaUbicaciones: React.FC = () => {
         .from("Ubicacion")
         .update({ UBI_activo: true })
         .eq("UBI_ID", ubicacionRecuperar.id);
-
       if (error) throw new Error(error.message);
 
-      setListaUbicaciones((previas) => {
-        if (
-          previas.some((ubicacion) => ubicacion.id === ubicacionRecuperar.id)
-        ) {
-          return previas;
-        }
-
-        return [...previas, ubicacionRecuperar].sort((a, b) => a.id - b.id);
-      });
+      setListaUbicaciones((previas) =>
+        previas.map((u) =>
+          u.id === ubicacionRecuperar.id ? { ...u, activo: true } : u,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreUbicacion(ubicacionRecuperar)}" con éxito`,
@@ -223,7 +652,7 @@ export const VistaUbicaciones: React.FC = () => {
     if (!ubicacionAEliminar) return;
 
     const ubicacionCopia = { ...ubicacionAEliminar };
-    setEstaEliminando(true);
+    setEstaEliminandoUbicacion(true);
     try {
       await verificarUbicacionPuedeEliminarse(ubicacionCopia.id);
 
@@ -231,11 +660,12 @@ export const VistaUbicaciones: React.FC = () => {
         .from("Ubicacion")
         .update({ UBI_activo: false })
         .eq("UBI_ID", ubicacionCopia.id);
-
       if (error) throw new Error(error.message);
 
       setListaUbicaciones((previas) =>
-        previas.filter((ubicacion) => ubicacion.id !== ubicacionCopia.id),
+        previas.map((u) =>
+          u.id === ubicacionCopia.id ? { ...u, activo: false } : u,
+        ),
       );
       setUbicacionAEliminar(null);
       mostrarNotificacion(
@@ -255,32 +685,22 @@ export const VistaUbicaciones: React.FC = () => {
       }
       setUbicacionAEliminar(null);
     } finally {
-      setEstaEliminando(false);
+      setEstaEliminandoUbicacion(false);
     }
   };
 
-  const abrirModalCrear = () => {
-    setUbicacionEditando(null);
-    setModalAbierto(true);
-  };
+  /* ═══════ Datos para los formularios ═══════ */
 
-  const abrirModalEditar = (ubicacion: Ubicacion) => {
-    setUbicacionEditando(ubicacion);
-    setModalAbierto(true);
-  };
+  const datosFormularioEdificio = edificioEditando
+    ? {
+        id: edificioEditando.id,
+        nombre: edificioEditando.nombre,
+        direccion: edificioEditando.direccion,
+        cuitEmpresa: String(edificioEditando.cuitEmpresa),
+      }
+    : undefined;
 
-  const columnas: ColumnaTabla<Ubicacion>[] = [
-    { clave: "id", titulo: "ID", ancho: "60px" },
-    {
-      clave: "idEdificio",
-      titulo: "Edificio",
-      renderizar: (fila: Ubicacion) => <span>{fila.nombreEdificio}</span>,
-    },
-    { clave: "piso", titulo: "Piso" },
-    { clave: "oficina", titulo: "Oficina" },
-  ];
-
-  const datosFormularioIniciales:
+  const datosFormularioUbicacion:
     | Partial<FormularioNuevaUbicacion>
     | undefined = ubicacionEditando
     ? {
@@ -288,48 +708,96 @@ export const VistaUbicaciones: React.FC = () => {
         piso: String(ubicacionEditando.piso),
         oficina: String(ubicacionEditando.oficina),
       }
-    : undefined;
+    : edificioIdParaNuevaUbicacion
+      ? { idEdificio: String(edificioIdParaNuevaUbicacion) }
+      : undefined;
+
+  /* ═══════ Render ═══════ */
+
+  const filtroIncluyeInhabilitados = (
+    valoresFiltros[GRUPO_REGISTRO] || []
+  ).includes("inhabilitados");
 
   return (
     <>
-      <main className={estilos.areaContenido}>
-        <div className={estilos.envoltorioContenido}>
-          <SeccionCabecera titulo="Ubicaciones" />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+        <BarraFiltros
+          tooltipAgregar="Nuevo edificio"
+          terminoBusqueda={terminoBusqueda}
+          alCambiarBusqueda={setTerminoBusqueda}
+          placeholderBusqueda="Buscar por edificio u oficina..."
+          alHacerClicAgregar={abrirModalCrearEdificio}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          tooltipFiltrar="Filtrar edificios y ubicaciones"
+          cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+        />
 
-          <BarraFiltros
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID u oficina..."
-            alHacerClicAgregar={abrirModalCrear}
-          />
+        <ListaGenerica
+          estaCargando={estaCargando}
+          mensajeError={mensajeError}
+          alReintentar={cargarDatos}
+          estaVacio={datosFiltrados.length === 0}
+          mensajeVacio="Nada coincide con tu búsqueda."
+          iconoVacio={<Building2 size={32} />}
+        >
+          {datosFiltrados.map((g) => (
+            <EdificioNode
+              key={g.edificio.id}
+              edificio={g.edificio}
+              ubicaciones={g.ubicaciones}
+              inicialmenteAbierto={
+                !!terminoBusqueda.trim() || filtroIncluyeInhabilitados
+              }
+              alEditarEdificio={abrirModalEditarEdificio}
+              alEliminarEdificio={abrirModalEliminarEdificio}
+              alRestaurarEdificio={restaurarEdificio}
+              alAgregarUbicacion={abrirModalCrearUbicacion}
+              alEditarUbicacion={abrirModalEditarUbicacion}
+              alEliminarUbicacion={abrirModalEliminarUbicacion}
+              alRestaurarUbicacion={restaurarUbicacion}
+              cantidadEquiposPorUbicacion={equiposPorUbicacion}
+            />
+          ))}
+        </ListaGenerica>
+      </div>
 
-          <Tabla
-            filas={ubicacionesFiltradas}
-            obtenerIdFila={(u) => String(u.id)}
-            columnas={columnas}
-            estaCargando={estaCargando}
-            mensajeError={mensajeError}
-            alReintentar={cargarUbicacionesDesdeSupabase}
-            alEditar={abrirModalEditar}
-            alEliminar={abrirModalEliminar}
-            textoVacio="No se encontraron ubicaciones"
-            subtextoVacio="Agrega una nueva Ubicación para comenzar."
-            iconoVacio={<MapPin size={32} />}
-          />
-        </div>
-      </main>
-
-      <FormularioUbicacion
-        estaAbierto={modalAbierto}
-        alCerrar={() => setModalAbierto(false)}
-        alGuardar={manejarGuardarUbicacion}
-        estaGuardando={estaGuardando}
-        listaEdificios={listaEdificios}
-        datosIniciales={datosFormularioIniciales}
-        ubicacionesExistentes={listaUbicaciones}
-        ubicacionIdActual={ubicacionEditando ? ubicacionEditando.id : undefined}
+      {/* Modal: Crear / Editar Edificio */}
+      <FormularioEdificio
+        estaAbierto={modalEdificioAbierto}
+        alCerrar={cerrarModalEdificio}
+        alGuardar={manejarGuardarEdificio}
+        edificioEditando={datosFormularioEdificio}
+        edificiosExistentes={listaEdificios}
       />
 
+      {/* Modal: Crear / Editar Ubicación */}
+      <FormularioUbicacion
+        estaAbierto={modalUbicacionAbierto}
+        alCerrar={cerrarModalUbicacion}
+        alGuardar={manejarGuardarUbicacion}
+        estaGuardando={estaGuardandoUbicacion}
+        listaEdificios={listaEdificios}
+        datosIniciales={datosFormularioUbicacion}
+        ubicacionesExistentes={listaUbicaciones}
+        ubicacionIdActual={
+          ubicacionEditando ? ubicacionEditando.id : undefined
+        }
+      />
+
+      {/* Confirmación: Inhabilitar Edificio */}
+      <ModalConfirmacion
+        estaAbierto={edificioAEliminar !== null}
+        titulo="Inhabilitar edificio"
+        mensaje={`¿Estás seguro de que deseas inhabilitar el edificio "${edificioAEliminar?.nombre || ""}"?`}
+        textoConfirmar="Inhabilitar"
+        textoCancelar="Cancelar"
+        alConfirmar={confirmarEliminarEdificio}
+        alCancelar={cerrarModalEliminarEdificio}
+        estaCargando={estaEliminandoEdificio}
+        variante="peligro"
+      />
+
+      {/* Confirmación: Inhabilitar Ubicación */}
       <ModalConfirmacion
         estaAbierto={ubicacionAEliminar !== null}
         titulo="Inhabilitar ubicación"
@@ -337,12 +805,18 @@ export const VistaUbicaciones: React.FC = () => {
         textoConfirmar="Inhabilitar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarUbicacion}
-        alCancelar={cerrarModalEliminar}
-        estaCargando={estaEliminando}
+        alCancelar={cerrarModalEliminarUbicacion}
+        estaCargando={estaEliminandoUbicacion}
         variante="peligro"
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );
 };
-
-export default VistaUbicaciones;

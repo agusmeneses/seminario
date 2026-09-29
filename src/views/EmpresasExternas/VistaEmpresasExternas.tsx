@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Building, RotateCcw } from "lucide-react";
+import { Building, RotateCcw, Pencil, Trash2, Mail, Phone } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
-import { Tabla, ColumnaTabla } from "../../components/Tabla";
+import { ListaGenerica, TablaDatos } from "../../components/Listado";
+import { Avatar } from "../../components/Avatar";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEmpresaExterna } from "./FormularioEmpresaExterna";
+import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
@@ -11,6 +13,16 @@ import { supabaseCliente } from "../../lib/supabaseCliente";
 import { EmpresaExternaTabla, EmpresaExternaInsercion } from "../../types/database";
 import { EmpresaExterna, FormularioNuevaEmpresaExterna } from "../../types/empresaExterna";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
+import { ModalFiltros } from "../../components/ModalFiltros";
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  contarFiltros,
+} from "../../lib/utilsFiltros";
 import estilos from "./VistaEmpresasExternas.module.css";
 
 const formatearNombreEmpresa = (nombre: string): string => {
@@ -31,6 +43,12 @@ export const VistaEmpresasExternas: React.FC = () => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+    ...filtrosIniciales,
+  });
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
+
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
 
@@ -58,7 +76,6 @@ export const VistaEmpresasExternas: React.FC = () => {
         supabaseCliente
           .from("Empresa_Externa")
           .select("*")
-          .eq("EMPEX_activo", true)
           .order("EMPEX_nombre", { ascending: true }),
         supabaseCliente
           .from("Especialidades_EmpresaExterna")
@@ -73,7 +90,7 @@ export const VistaEmpresasExternas: React.FC = () => {
           .eq("ESPEMPEX_activo", true),
         supabaseCliente
           .from("Especialidad")
-          .select("ESP_ID, ESP_nombre")
+          .select("ESP_ID, ESP_nombre, ESP_icono")
           .eq("ESP_activo", true),
       ]);
 
@@ -87,7 +104,7 @@ export const VistaEmpresasExternas: React.FC = () => {
       // Guardar mapa catálogo de especialidades para actualizaciones reactivas
       const catalogo: Record<string, string> = {};
       if (respuestaCatalogo.data) {
-        (respuestaCatalogo.data as { ESP_ID: number; ESP_nombre: string }[]).forEach(
+        (respuestaCatalogo.data as { ESP_ID: number; ESP_nombre: string; ESP_icono?: string | null }[]).forEach(
           (esp) => {
             catalogo[String(esp.ESP_ID)] = esp.ESP_nombre;
           },
@@ -148,20 +165,28 @@ export const VistaEmpresasExternas: React.FC = () => {
     cargarEmpresasDesdeSupabase();
   }, [cargarEmpresasDesdeSupabase]);
 
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "chips",
+        opciones: opcionesRegistro,
+      },
+    ],
+    [],
+  );
+
   const empresasFiltradas = useMemo(() => {
-    return listaEmpresas.filter((item) =>
-      coincideBusqueda(
-        [
-          item.cuit,
-          item.nombre,
-          item.correo,
-          item.telefono,
-          item.especialidades.join(" "),
-        ],
+    return listaEmpresas.filter((item) => {
+      const coincideRegistroFiltro = coincideRegistro(item.activo, valoresFiltros);
+      const coincideBusquedaTexto = coincideBusqueda(
+        [item.nombre, item.cuit],
         terminoBusqueda,
-      ),
-    );
-  }, [listaEmpresas, terminoBusqueda]);
+      );
+      return coincideRegistroFiltro && coincideBusquedaTexto;
+    });
+  }, [listaEmpresas, terminoBusqueda, valoresFiltros]);
 
   const manejarGuardarEmpresa = async (datos: FormularioNuevaEmpresaExterna) => {
     setEstaGuardando(true);
@@ -329,14 +354,11 @@ export const VistaEmpresasExternas: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
-      setListaEmpresas((previas) => {
-        if (previas.some((e) => e.cuit === empresaRecuperar.cuit)) {
-          return previas;
-        }
-        return [...previas, empresaRecuperar].sort((a, b) =>
-          a.nombre.localeCompare(b.nombre),
-        );
-      });
+      setListaEmpresas((previas) =>
+        previas.map((e) =>
+          e.cuit === empresaRecuperar.cuit ? { ...e, activo: true } : e,
+        ),
+      );
 
       mostrarNotificacion(
         `Se recuperó "${formatearNombreEmpresa(empresaRecuperar.nombre)}" con éxito`,
@@ -370,7 +392,9 @@ export const VistaEmpresasExternas: React.FC = () => {
 
       // Remover inmediatamente de la lista activa en pantalla
       setListaEmpresas((previas) =>
-        previas.filter((e) => e.cuit !== empresaCopia.cuit),
+        previas.map((e) =>
+          e.cuit === empresaCopia.cuit ? { ...e, activo: false } : e,
+        ),
       );
       setEmpresaAEliminar(null);
 
@@ -423,21 +447,6 @@ export const VistaEmpresasExternas: React.FC = () => {
       : undefined;
   }, [empresaEditando]);
 
-  const columnas: ColumnaTabla<EmpresaExterna>[] = [
-    { clave: "cuit", titulo: "CUIT", ancho: "120px" },
-    { clave: "nombre", titulo: "Nombre" },
-    { clave: "correo", titulo: "Correo electrónico" },
-    { clave: "telefono", titulo: "Teléfono" },
-    {
-      clave: "especialidades",
-      titulo: "Especialidades",
-      renderizar: (fila) =>
-        fila.especialidades && fila.especialidades.length > 0
-          ? fila.especialidades.join(", ")
-          : "Sin especialidad",
-    },
-  ];
-
   return (
     <>
       <main className={estilos.areaContenido}>
@@ -445,25 +454,94 @@ export const VistaEmpresasExternas: React.FC = () => {
           <SeccionCabecera titulo="Empresas externas" />
 
           <BarraFiltros
+            tooltipAgregar="Nueva empresa externa"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por CUIT, nombre, correo o especialidad..."
+            placeholderBusqueda="Buscar por nombre o CUIT..."
             alHacerClicAgregar={abrirModalCrear}
+            alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+            tooltipFiltrar="Filtrar empresas externas"
+            cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
           />
 
-          <Tabla
-            filas={empresasFiltradas}
-            obtenerIdFila={(empresa) => String(empresa.cuit)}
-            columnas={columnas}
+          <ListaGenerica
             estaCargando={estaCargando}
             mensajeError={mensajeError}
             alReintentar={cargarEmpresasDesdeSupabase}
-            alEditar={abrirModalEditar}
-            alEliminar={abrirModalEliminar}
-            textoVacio="No se encontraron empresas externas"
-            subtextoVacio="Agrega una nueva empresa externa para comenzar."
+            estaVacio={empresasFiltradas.length === 0}
+            mensajeVacio={terminoBusqueda ? "Ninguna empresa coincide con tu búsqueda" : "No hay empresas registradas"}
             iconoVacio={<Building size={32} />}
-          />
+          >
+            <TablaDatos
+              columnas={[
+                {
+                  id: 'cuit',
+                  cabecera: 'CUIT',
+                  renderCelda: (e) => e.cuit
+                },
+                {
+                  id: 'empresa',
+                  cabecera: 'Razón social',
+                  renderCelda: (e) => (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <Avatar initials={e.nombre.substring(0, 2).toUpperCase()} title={e.nombre} size={28} tipo="empresa" />
+                      <span style={{ fontSize: '12.5px' }}>{e.nombre}</span>
+                    </div>
+                  )
+                },
+                {
+                  id: 'correo',
+                  cabecera: 'Correo electrónico',
+                  renderCelda: (e) => (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                      <span>{e.correo}</span>
+                    </div>
+                  )
+                },
+                {
+                  id: 'telefono',
+                  cabecera: 'Teléfono',
+                  renderCelda: (e) => (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                      <span>{e.telefono || '-'}</span>
+                    </div>
+                  )
+                },
+                {
+                  id: 'acciones',
+                  cabecera: '',
+                  alineacion: 'right',
+                  renderCelda: (e) => {
+                    const acciones = [
+                      { icono: Pencil, onClick: () => abrirModalEditar(e), titulo: "Editar" }
+                    ];
+                    if (e.activo === false) {
+                      acciones.push({ icono: RotateCcw, onClick: () => restaurarEmpresa(e), titulo: "Restaurar" });
+                    } else {
+                      acciones.push({ icono: Trash2, onClick: () => abrirModalEliminar(e), titulo: "Eliminar" });
+                    }
+                    return (
+                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                        {acciones.map((acc, idx) => {
+                          const Icono = acc.icono;
+                          return (
+                            <button key={idx} onClick={(e) => { e.stopPropagation(); acc.onClick(); }} title={acc.titulo} className={estilosLocales.botonAccion}>
+                              <Icono size={14} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  }
+                }
+              ]}
+              datos={empresasFiltradas}
+              claveFila={(e) => e.cuit}
+              inhabilitado={(e) => e.activo === false}
+            />
+          </ListaGenerica>
         </div>
       </main>
 
@@ -491,6 +569,14 @@ export const VistaEmpresasExternas: React.FC = () => {
         alCancelar={cerrarModalEliminar}
         estaCargando={estaEliminando}
         variante="peligro"
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
     </>
   );

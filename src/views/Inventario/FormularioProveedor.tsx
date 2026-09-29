@@ -3,7 +3,6 @@ import { Building2, Mail, Phone, MapPin, Hash } from "lucide-react";
 import { FormularioNuevoProveedor, Proveedor } from "../../types/proveedor";
 import { ModalFormulario } from "../../components/ModalFormulario";
 import estilos from "../../components/ModalFormulario.module.css";
-import estilosVista from "./VistaProveedores.module.css";
 
 interface PropiedadesFormularioProveedor {
   estaAbierto: boolean;
@@ -142,7 +141,7 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
     if (!error) return null;
 
     return (
-      <label className={estilosVista.etiquetaErrorFormato}>
+      <label className={estilos.etiquetaErrorFormato}>
         {error}
       </label>
     );
@@ -160,13 +159,13 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
     >
       {/* Fila 1: CUIT (35%) y Nombre (65%) */}
       <div className={estilos.fieldRow}>
-        <div className={estilosVista.campoCuit}>
+        <div className={estilos.campoCuit}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>CUIT </span>
             <span className={estilos.required}>*</span>
           </p>
           <div
-            className={`${estilos.input} ${erroresValidacion.cuit ? `${estilos.inputConError} ${estilosVista.inputConError}` : ""}`}
+            className={`${estilos.input} ${erroresValidacion.cuit ? `${estilos.inputConError} ${estilos.inputConError}` : ""}`}
           >
             <Hash size={14} className={estilos.iconoInput} />
             <input
@@ -184,13 +183,13 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
           {renderizarErrorCampo("cuit")}
         </div>
 
-        <div className={estilosVista.campoLargo}>
+        <div className={estilos.campoLargo}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Empresa </span>
             <span className={estilos.required}>*</span>
           </p>
           <div
-            className={`${estilos.input} ${erroresValidacion.nombre ? `${estilos.inputConError} ${estilosVista.inputConError}` : ""}`}
+            className={`${estilos.input} ${erroresValidacion.nombre ? `${estilos.inputConError} ${estilos.inputConError}` : ""}`}
           >
             <Building2 size={14} className={estilos.iconoInput} />
             <input
@@ -215,7 +214,7 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
           <span className={estilos.required}>*</span>
         </p>
         <div
-          className={`${estilos.input} ${erroresValidacion.correo ? `${estilos.inputConError} ${estilosVista.inputConError}` : ""}`}
+          className={`${estilos.input} ${erroresValidacion.correo ? `${estilos.inputConError} ${estilos.inputConError}` : ""}`}
         >
           <Mail size={14} className={estilos.iconoInput} />
           <input
@@ -234,12 +233,12 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
 
       {/* Fila 3: Teléfono (35%) y Dirección (65%) */}
       <div className={estilos.fieldRow}>
-        <div className={estilosVista.campoCorto}>
+        <div className={estilos.campoCorto}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Teléfono </span>
           </p>
           <div
-            className={`${estilos.input} ${erroresValidacion.telefono ? `${estilos.inputConError} ${estilosVista.inputConError}` : ""}`}
+            className={`${estilos.input} ${erroresValidacion.telefono ? `${estilos.inputConError} ${estilos.inputConError}` : ""}`}
           >
             <Phone size={14} className={estilos.iconoInput} />
             <input
@@ -257,12 +256,12 @@ export const FormularioProveedor: React.FC<PropiedadesFormularioProveedor> = ({
           {renderizarErrorCampo("telefono")}
         </div>
 
-        <div className={estilosVista.campoLargo}>
+        <div className={estilos.campoLargo}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Dirección </span>
           </p>
           <div
-            className={`${estilos.input} ${erroresValidacion.direccion ? `${estilos.inputConError} ${estilosVista.inputConError}` : ""}`}
+            className={`${estilos.input} ${erroresValidacion.direccion ? `${estilos.inputConError} ${estilos.inputConError}` : ""}`}
           >
             <MapPin size={14} className={estilos.iconoInput} />
             <input

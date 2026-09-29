@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Tag, FileText, Briefcase, ChevronDown } from 'lucide-react';
 import { FormularioNuevaTareaGenerica, TareaGenerica, OpcionEspecialidad } from '../../types/tarea';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
+import { Layers } from 'lucide-react';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioTareaGenerica {
@@ -34,6 +36,7 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevaTareaGenerica>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
   const [menuEspecialidadAbierto, setMenuEspecialidadAbierto] = useState<boolean>(false);
+  const [busquedaEspecialidad, setBusquedaEspecialidad] = useState<string>('');
   const refSelectEspecialidad = useRef<HTMLDivElement>(null);
 
   const esEdicion = tareaIdActual !== undefined || (!!datosIniciales && Object.keys(datosIniciales).length > 0);
@@ -46,13 +49,16 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
           especialidadId: datosIniciales.especialidadId !== undefined ? String(datosIniciales.especialidadId) : '',
           descripcion: datosIniciales.descripcion || '',
         });
+        const esp = listaEspecialidades.find(e => String(e.id) === String(datosIniciales.especialidadId));
+        setBusquedaEspecialidad(esp ? esp.nombre : '');
       } else {
         setDatosFormulario(estadoInicialFormulario);
+        setBusquedaEspecialidad('');
       }
       setErroresValidacion({});
       setMenuEspecialidadAbierto(false);
     }
-  }, [estaAbierto, datosIniciales, tareaIdActual]);
+  }, [estaAbierto, datosIniciales, tareaIdActual, listaEspecialidades]);
 
   // Manejo de cierre al hacer clic fuera del menú de especialidades
   useEffect(() => {
@@ -89,11 +95,12 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
     }
   };
 
-  const seleccionarEspecialidad = (idEspecialidad: string | number) => {
+  const seleccionarEspecialidad = (idEspecialidad: string | number, nombreEspecialidad: string) => {
     setDatosFormulario((prev) => ({
       ...prev,
       especialidadId: idEspecialidad,
     }));
+    setBusquedaEspecialidad(nombreEspecialidad);
     setMenuEspecialidadAbierto(false);
 
     if (erroresValidacion.especialidadId) {
@@ -103,6 +110,12 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
         return nuevos;
       });
     }
+  };
+
+  const manejarCambioBusqueda = (evento: React.ChangeEvent<HTMLInputElement>) => {
+    setBusquedaEspecialidad(evento.target.value);
+    setDatosFormulario(prev => ({ ...prev, especialidadId: '' }));
+    setMenuEspecialidadAbierto(true);
   };
 
   const manejarEnvio = async (eventoSubmit: React.FormEvent<HTMLFormElement>) => {
@@ -157,10 +170,6 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
     return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
   };
 
-  const especialidadSeleccionada = listaEspecialidades.find(
-    (item) => String(item.id) === String(datosFormulario.especialidadId)
-  );
-
   return (
     <ModalFormulario
       estaAbierto={estaAbierto}
@@ -199,40 +208,37 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
           <span className={estilos.required}>*</span>
         </p>
         <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEspecialidad}>
-          <button
-            type="button"
-            className={`${estilos.botonSelectPersonalizado} ${
-              erroresValidacion.especialidadId ? estilos.inputConError : ''
-            }`}
-            onClick={() => setMenuEspecialidadAbierto((prev) => !prev)}
-            disabled={estaGuardando}
+          <div
+            className={`${estilos.input} ${erroresValidacion.especialidadId ? estilos.inputConError : ''}`}
+            onClick={() => !estaGuardando && setMenuEspecialidadAbierto(true)}
           >
-            <Briefcase size={14} className={estilos.iconoInputPersonalizado} />
-            <span
-              className={`${estilos.textoSelectPersonalizado} ${
-                !especialidadSeleccionada ? estilos.textoPlaceholderClaro : ''
-              }`}
-            >
-              {especialidadSeleccionada
-                ? especialidadSeleccionada.nombre
-                : 'Seleccione una especialidad...'}
-            </span>
+            <Briefcase size={14} className={estilos.iconoInput} style={{ color: datosFormulario.especialidadId ? 'var(--color-secundario-claro, #4fa89f)' : undefined }} />
+            <input
+              type="text"
+              className={estilos.inputElemento}
+              placeholder="Seleccione una especialidad..."
+              value={busquedaEspecialidad}
+              onChange={manejarCambioBusqueda}
+              onFocus={() => setMenuEspecialidadAbierto(true)}
+              disabled={estaGuardando}
+              style={{ cursor: estaGuardando ? 'not-allowed' : 'text' }}
+            />
             <ChevronDown
               size={14}
-              className={`${estilos.dropdownIconPersonalizado} ${
-                menuEspecialidadAbierto ? estilos.dropdownIconRotado : ''
-              }`}
+              className={`${estilos.dropdownIconPersonalizado} ${menuEspecialidadAbierto ? estilos.dropdownIconRotado : ''}`}
+              style={{ position: 'absolute', right: '10px', cursor: 'pointer' }}
+              onClick={(e) => { e.stopPropagation(); !estaGuardando && setMenuEspecialidadAbierto((prev) => !prev); }}
             />
-          </button>
+          </div>
 
           {menuEspecialidadAbierto && (
             <div className={estilos.listaOpcionesPersonalizada}>
-              {listaEspecialidades.length === 0 ? (
+              {listaEspecialidades.filter(e => e.nombre.toLowerCase().includes(busquedaEspecialidad.toLowerCase())).length === 0 ? (
                 <div className={estilos.opcionVacia}>No hay especialidades disponibles</div>
               ) : (
-                listaEspecialidades.map((especialidadItem) => {
-                  const estaSeleccionado =
-                    String(especialidadItem.id) === String(datosFormulario.especialidadId);
+                listaEspecialidades.filter(e => e.nombre.toLowerCase().includes(busquedaEspecialidad.toLowerCase())).map((especialidadItem) => {
+                  const estaSeleccionado = String(especialidadItem.id) === String(datosFormulario.especialidadId);
+                  const Icono = especialidadItem.icono && MAPA_ICONOS_ESPECIALIDADES[especialidadItem.icono] ? MAPA_ICONOS_ESPECIALIDADES[especialidadItem.icono] : Layers;
                   return (
                     <button
                       key={especialidadItem.id}
@@ -240,9 +246,12 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
                       className={`${estilos.opcionPersonalizada} ${
                         estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''
                       }`}
-                      onClick={() => seleccionarEspecialidad(especialidadItem.id)}
+                      onClick={() => seleccionarEspecialidad(especialidadItem.id, especialidadItem.nombre)}
                     >
-                      {especialidadItem.nombre}
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <Icono size={14} />
+                        {especialidadItem.nombre}
+                      </div>
                     </button>
                   );
                 })
