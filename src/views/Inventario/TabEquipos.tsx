@@ -4,6 +4,7 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEquipo } from "./FormularioEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
+import { useAutenticacion } from "../../context/ContextoAutenticacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import {
   EquipoTabla,
@@ -139,6 +140,10 @@ const FilaEquipo = ({
 
 export const TabEquipos: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
+  const { usuario } = useAutenticacion();
+  const esTecnico = usuario?.rol === "Técnico";
+  const legajoTecnico = usuario?.legajo !== undefined && usuario?.legajo !== null ? Number(usuario.legajo) : null;
+
   const [listaEquipos, setListaEquipos] = useState<Equipo[]>([]);
   const [tiposEquipo, setTiposEquipo] = useState<TipoEquipo[]>([]);
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
@@ -167,7 +172,7 @@ export const TabEquipos: React.FC = () => {
     setMensajeError(null);
 
     try {
-      const [resEquipos, resTipos, resProv, resUbi] = await Promise.all([
+      const [resEquipos, resTipos, resProv, resUbi, resLineas] = await Promise.all([
         supabaseCliente
           .from("Equipo")
           .select("*")
@@ -187,6 +192,13 @@ export const TabEquipos: React.FC = () => {
           .select("*, Edificio(ED_nombre)")
           .eq("UBI_activo", true)
           .order("UBI_ID", { ascending: true }),
+        esTecnico && legajoTecnico !== null
+          ? supabaseCliente
+              .from("Linea_Tarea")
+              .select("OR_ID")
+              .eq("TEC_LEG", legajoTecnico)
+              .eq("LINTAR_activo", true)
+          : Promise.resolve({ data: null, error: null } as { data: { OR_ID: number }[] | null; error: any }),
       ]);
 
       if (resEquipos.error)
@@ -199,8 +211,47 @@ export const TabEquipos: React.FC = () => {
         throw new Error(`Error en tabla Proveedor: ${resProv.error.message}`);
       if (resUbi.error)
         throw new Error(`Error en tabla Ubicacion: ${resUbi.error.message}`);
+      if (resLineas.error)
+        throw new Error(`Error en tabla Linea_Tarea: ${resLineas.error.message}`);
 
-      const mapeadosEquipos: Equipo[] = (
+      // Si el usuario es técnico, restringir a los equipos con órdenes de reparación abiertas asignadas a su perfil
+      let idsEquiposPermitidos: Set<number> | null = null;
+
+      if (esTecnico) {
+        if (legajoTecnico !== null && resLineas.data && resLineas.data.length > 0) {
+          const orIds = Array.from(
+            new Set(
+              (resLineas.data as any[])
+                .map((l) => l.OR_ID)
+                .filter((id): id is number => id !== null && id !== undefined)
+            )
+          );
+
+          if (orIds.length > 0) {
+            const resOR = await supabaseCliente
+              .from("OR")
+              .select("EQUIPO_ID, OR_estado, OR_activo")
+              .in("OR_ID", orIds)
+              .eq("OR_estado", 0);
+
+            if (resOR.error) {
+              throw new Error(`Error en tabla OR: ${resOR.error.message}`);
+            }
+
+            const equiposIds = (resOR.data || [])
+              .filter((o: any) => o.OR_activo !== false && o.EQUIPO_ID !== null && o.EQUIPO_ID !== undefined)
+              .map((o: any) => Number(o.EQUIPO_ID));
+
+            idsEquiposPermitidos = new Set(equiposIds);
+          } else {
+            idsEquiposPermitidos = new Set();
+          }
+        } else {
+          idsEquiposPermitidos = new Set();
+        }
+      }
+
+      let mapeadosEquipos: Equipo[] = (
         (resEquipos.data as EquipoTabla[]) || []
       ).map((e) => ({
         id: e.EQP_ID,
@@ -218,6 +269,12 @@ export const TabEquipos: React.FC = () => {
         fechaVencGarantia: e.EQP_fecha_venc_garantia || "",
         activo: e.EQP_activo ?? true,
       }));
+
+      if (idsEquiposPermitidos !== null) {
+        mapeadosEquipos = mapeadosEquipos.filter((e) =>
+          idsEquiposPermitidos!.has(Number(e.id))
+        );
+      }
 
       const mapeadosTipos: TipoEquipo[] = (
         (resTipos.data as TipoEquipoTabla[]) || []
@@ -262,7 +319,7 @@ export const TabEquipos: React.FC = () => {
     } finally {
       setEstaCargando(false);
     }
-  }, []);
+  }, [esTecnico, legajoTecnico]);
 
   useEffect(() => {
     cargarDatos();
@@ -543,7 +600,13 @@ export const TabEquipos: React.FC = () => {
           mensajeError={mensajeError}
           alReintentar={cargarDatos}
           estaVacio={equiposFiltrados.length === 0}
-          mensajeVacio={terminoBusqueda ? "Ningún equipo coincide con tu búsqueda" : "No hay equipos registrados"}
+          mensajeVacio={
+            terminoBusqueda
+              ? "Ningún equipo coincide con tu búsqueda"
+              : esTecnico
+                ? "No tienes equipos con órdenes de reparación abiertas asignadas"
+                : "No hay equipos registrados"
+          }
           iconoVacio={<Layers size={32} />}
         >
           {equiposFiltrados.map((equipo) => {
