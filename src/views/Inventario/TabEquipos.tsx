@@ -645,6 +645,9 @@ export const TabEquipos: React.FC = () => {
       <ModalDetallesEquipo
         estaAbierto={modalDetallesAbierto}
         equipo={equipoDetalle}
+        tiposEquipo={tiposEquipo}
+        proveedores={proveedores}
+        ubicaciones={ubicaciones}
         alCerrar={manejarCerrarModalDetalles}
       />
     </>
