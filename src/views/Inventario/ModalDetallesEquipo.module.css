@@ -101,15 +101,284 @@
   font-weight: 500;
 }
 
-.cuerpo {
-  padding: 24px 20px;
-  min-height: 100px;
+/* Sección media: Listado de Órdenes de Reparación asociadas */
+.seccionMedia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  flex: 1;
+}
+
+.seccionMediaCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.seccionMediaTitulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--fuente-titulos, 'Chillax', sans-serif);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.contadorBadge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 12px;
+  background: rgba(60, 194, 194, 0.15);
+  color: var(--color-primario-brillante, #3cc2c2);
+  border: 1px solid rgba(60, 194, 194, 0.3);
+}
+
+.contenedorListaOR {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Scrollbar estilizada */
+.contenedorListaOR::-webkit-scrollbar {
+  width: 6px;
+}
+.contenedorListaOR::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+}
+.contenedorListaOR::-webkit-scrollbar-thumb {
+  background: var(--color-borde-principal, #1b383c);
+  border-radius: 4px;
+}
+.contenedorListaOR::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario, #2d7a7b);
+}
+
+/* Tarjeta OR estilo VistaOR */
+.tarjetaOR {
+  display: flex;
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 8px);
+  overflow: hidden;
+  background: var(--color-fondo-superficie, #0b1719);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+  min-height: 72px;
+}
+
+.tarjetaOR:hover {
+  border-color: var(--color-primario, #2d7a7b);
+  transform: translateY(-1px);
+}
+
+/* Stub izquierdo con Nro de OR y prioridad */
+.stubOR {
+  width: 90px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  position: relative;
+}
+
+.prioridadBaja {
+  background: linear-gradient(160deg, rgba(60, 194, 194, 0.14), var(--color-fondo-principal, #070e10));
+}
+.prioridadMedia {
+  background: linear-gradient(160deg, rgba(201, 176, 79, 0.14), var(--color-fondo-principal, #070e10));
+}
+.prioridadAlta {
+  background: linear-gradient(160deg, rgba(201, 117, 79, 0.16), var(--color-fondo-principal, #070e10));
+}
+
+.stubEtiqueta {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 8.5px;
+  letter-spacing: 1px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+}
+
+.stubNumero {
+  font-family: var(--fuente-titulos, 'Chillax', sans-serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-texto-principal, #ffffff);
+  line-height: 1;
+}
+
+.stubPrioridad {
+  margin-top: 3px;
+  font-size: 8px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  letter-spacing: 0.8px;
+  border-radius: 10px;
+  padding: 2px 6px;
+  text-transform: uppercase;
+}
+
+.prioridadBaja .stubPrioridad {
+  color: var(--color-primario-brillante, #3cc2c2);
+  border: 1px solid rgba(60, 194, 194, 0.55);
+}
+.prioridadMedia .stubPrioridad {
+  color: #c9b04f;
+  border: 1px solid rgba(201, 176, 79, 0.55);
+}
+.prioridadAlta .stubPrioridad {
+  color: #c9754f;
+  border: 1px solid rgba(201, 117, 79, 0.55);
+}
+
+.perforacionContenedor {
+  position: relative;
+  width: 0;
+}
+
+.perforacionLinea {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed var(--color-borde-principal, #1b383c);
+}
+
+/* Cuerpo central de la OR */
+.cuerpoOR {
+  flex: 1;
+  padding: 10px 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.cabeceraOR {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tipoMantenimiento {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--color-primario-brillante, #3cc2c2);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.badgeEstado {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.estadoAbierta {
+  border: 1px solid var(--color-primario-brillante, #3cc2c2);
+  color: var(--color-primario-brillante, #3cc2c2);
+  background: rgba(60, 194, 194, 0.1);
+}
+
+.estadoCerrada {
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  color: var(--color-texto-secundario, #8ba3a6);
+  background: transparent;
+}
+
+.estadoSuspendida {
+  border: 1px solid #c9754f;
+  color: #c9754f;
+  background: rgba(201, 117, 79, 0.1);
+}
+
+.estadoCancelada {
+  border: 1px solid var(--color-texto-error, #ef4444);
+  color: var(--color-texto-error, #ef4444);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.descripcionOR {
+  font-size: 12.5px;
+  color: var(--color-texto-principal, #ffffff);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fechaOR {
+  font-size: 10.5px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+}
+
+/* Botón flecha en el extremo derecho */
+.accionOR {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
-  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  padding: 0 14px;
+  flex-shrink: 0;
+}
+
+.botonIrOR {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(60, 194, 194, 0.1);
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  color: var(--color-primario-brillante, #3cc2c2);
+  border-radius: var(--radio-sm, 6px);
+  padding: 7px 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.botonIrOR:hover {
+  background: var(--color-primario, #2d7a7b);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  color: #ffffff;
+  transform: translateX(3px);
+  box-shadow: 0 0 12px rgba(60, 194, 194, 0.4);
+}
+
+/* Estados de carga y vacío */
+.listaVacia {
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
   font-size: 13px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  border: 1px dashed var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 8px);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.cargandoContenedor {
+  padding: 24px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.5));
+  font-size: 13px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
 }
 
 .pie {
@@ -126,5 +395,9 @@
 
   .hileraDos {
     grid-template-columns: 1fr;
+  }
+
+  .stubOR {
+    width: 75px;
   }
 }

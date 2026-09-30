@@ -9,9 +9,16 @@ import estilos from '../Inventario/VistaInventario.module.css'; // Reusing style
 interface VistaOperacionesProps {
   seccionActiva: TipoSeccionBarraLateral;
   alCambiarSeccion: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
+  idORInicial?: string | null;
+  alLimpiarORInicial?: () => void;
 }
 
-export const VistaOperaciones: React.FC<VistaOperacionesProps> = ({ seccionActiva, alCambiarSeccion }) => {
+export const VistaOperaciones: React.FC<VistaOperacionesProps> = ({
+  seccionActiva,
+  alCambiarSeccion,
+  idORInicial,
+  alLimpiarORInicial,
+}) => {
   const tabActivo = ['ordenes_reparacion', 'tickets'].includes(seccionActiva)
     ? seccionActiva
     : 'ordenes_reparacion';
@@ -39,7 +46,12 @@ export const VistaOperaciones: React.FC<VistaOperacionesProps> = ({ seccionActiv
         </div>
 
         <div className={estilos.contenidoTab}>
-          {tabActivo === 'ordenes_reparacion' && <VistaOR />}
+          {tabActivo === 'ordenes_reparacion' && (
+            <VistaOR
+              idORInicial={idORInicial}
+              alLimpiarORInicial={alLimpiarORInicial}
+            />
+          )}
           {tabActivo === 'tickets' && <VistaTickets modo="admin" />}
         </div>
       </div>

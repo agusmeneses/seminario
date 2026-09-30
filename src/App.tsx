@@ -25,6 +25,13 @@ const ContenidoPrincipal: React.FC = () => {
   const [seccionActiva, setSeccionActiva] =
     useState<TipoSeccionBarraLateral>('usuarios_administradores');
   const [esInvitacion, setEsInvitacion] = useState<boolean>(false);
+  const [idORInicial, setIdORInicial] = useState<string | null>(null);
+
+  const manejarNavegarAOR = (orId: string) => {
+    setIdORInicial(orId);
+    sessionStorage.setItem('prisma_or_abrir', orId);
+    setSeccionActiva('ordenes_reparacion');
+  };
 
   // Detectar si el usuario llegó desde un enlace de invitación de Supabase
   useEffect(() => {
@@ -65,13 +72,31 @@ const ContenidoPrincipal: React.FC = () => {
     return <VistaTickets modo="usuario" />;
   }
 
-  // Vista para Técnico (acceso restringido a Equipos)
+  // Vista para Técnico (acceso a Equipos y a Órdenes de reparación al hacer clic en flecha)
   const seccionActual =
-    usuario.rol === 'Técnico' ? 'equipos_gestion' : seccionActiva;
+    usuario.rol === 'Técnico'
+      ? (seccionActiva === 'ordenes_reparacion' ? 'ordenes_reparacion' : 'equipos_gestion')
+      : seccionActiva;
 
   const renderizarVista = () => {
     if (usuario.rol === 'Técnico') {
-      return <VistaInventario seccionActiva="equipos_gestion" alCambiarSeccion={setSeccionActiva} />;
+      if (seccionActual === 'ordenes_reparacion') {
+        return (
+          <VistaOperaciones
+            seccionActiva="ordenes_reparacion"
+            alCambiarSeccion={setSeccionActiva}
+            idORInicial={idORInicial}
+            alLimpiarORInicial={() => setIdORInicial(null)}
+          />
+        );
+      }
+      return (
+        <VistaInventario
+          seccionActiva="equipos_gestion"
+          alCambiarSeccion={setSeccionActiva}
+          alNavegarAOR={manejarNavegarAOR}
+        />
+      );
     }
 
     const filtroRolInicial: Record<string, TipoFiltroRol> = {
@@ -85,10 +110,23 @@ const ContenidoPrincipal: React.FC = () => {
       case 'equipos_gestion':
       case 'proveedores':
       case 'edificios':
-        return <VistaInventario seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
+        return (
+          <VistaInventario
+            seccionActiva={seccionActual}
+            alCambiarSeccion={setSeccionActiva}
+            alNavegarAOR={manejarNavegarAOR}
+          />
+        );
       case 'ordenes_reparacion':
       case 'tickets':
-        return <VistaOperaciones seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
+        return (
+          <VistaOperaciones
+            seccionActiva={seccionActual}
+            alCambiarSeccion={setSeccionActiva}
+            idORInicial={idORInicial}
+            alLimpiarORInicial={() => setIdORInicial(null)}
+          />
+        );
       case 'empresas_externas':
         return <VistaEmpresasExternas />;
       case 'fallas_genericas':

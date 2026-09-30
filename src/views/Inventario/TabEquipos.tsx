@@ -105,7 +105,11 @@ const FilaEquipo: React.FC<FilaEquipoProps> = ({
   );
 };
 
-export const TabEquipos: React.FC = () => {
+interface TabEquiposProps {
+  alNavegarAOR?: (orId: string) => void;
+}
+
+export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
   const { mostrarNotificacion } = useNotificacion();
   const { usuario } = useAutenticacion();
   const esTecnico = usuario?.rol === "Técnico";
@@ -648,6 +652,7 @@ export const TabEquipos: React.FC = () => {
         tiposEquipo={tiposEquipo}
         proveedores={proveedores}
         ubicaciones={ubicaciones}
+        alNavegarAOR={alNavegarAOR}
         alCerrar={manejarCerrarModalDetalles}
       />
     </>

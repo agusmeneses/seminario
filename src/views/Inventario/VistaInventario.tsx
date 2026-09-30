@@ -12,9 +12,14 @@ import estilos from './VistaInventario.module.css';
 interface VistaInventarioProps {
   seccionActiva: TipoSeccionBarraLateral;
   alCambiarSeccion: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
+  alNavegarAOR?: (orId: string) => void;
 }
 
-export const VistaInventario: React.FC<VistaInventarioProps> = ({ seccionActiva, alCambiarSeccion }) => {
+export const VistaInventario: React.FC<VistaInventarioProps> = ({
+  seccionActiva,
+  alCambiarSeccion,
+  alNavegarAOR,
+}) => {
   const { usuario } = useAutenticacion();
   const esTecnico = usuario?.rol === 'Técnico';
 
@@ -66,7 +71,7 @@ export const VistaInventario: React.FC<VistaInventarioProps> = ({ seccionActiva,
         </div>
 
         <div className={estilos.contenidoTab}>
-          {tabActivo === 'equipos_gestion' && <TabEquipos />}
+          {tabActivo === 'equipos_gestion' && <TabEquipos alNavegarAOR={alNavegarAOR} />}
           {!esTecnico && tabActivo === 'equipos' && <TabTipos />}
           {!esTecnico && tabActivo === 'edificios' && <VistaUbicaciones />}
           {!esTecnico && tabActivo === 'proveedores' && <TabProveedores />}
