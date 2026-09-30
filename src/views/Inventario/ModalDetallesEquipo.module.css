@@ -1,0 +1,55 @@
+/* ModalDetallesEquipo — Estilos de la ventana emergente de detalles de equipo */
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-borde-principal, #124549);
+}
+
+.titulo {
+  font-family: var(--fuente-titulos, 'Chillax', sans-serif);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.botonCerrar {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.botonCerrar:hover {
+  color: var(--color-texto-principal, #ffffff);
+  background-color: var(--color-fondo-hover, rgba(255, 255, 255, 0.08));
+}
+
+.cuerpo {
+  padding: 32px 20px;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.5));
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 13.5px;
+}
+
+.pie {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-borde-principal, #124549);
+}

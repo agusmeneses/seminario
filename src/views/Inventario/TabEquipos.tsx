@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, MapPin, Pencil, Trash2, Truck, CalendarDays, ShieldAlert, Layers } from "lucide-react";
+import { RotateCcw, Pencil, Trash2, Layers, BookOpenText } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEquipo } from "./FormularioEquipo";
+import { ModalDetallesEquipo } from "./ModalDetallesEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { useAutenticacion } from "../../context/ContextoAutenticacion";
@@ -51,31 +52,24 @@ const formatearNombreEquipo = (equipo: Equipo): string => {
   return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
-const FilaEquipo = ({ 
+interface FilaEquipoProps {
+  equipo: Equipo;
+  iconoTipo?: string;
+  alVerDetalles: (e: Equipo) => void;
+  alEditar: (e: Equipo) => void;
+  alEliminar: (e: Equipo) => void;
+  alRestaurar: (e: Equipo) => void;
+}
+
+const FilaEquipo: React.FC<FilaEquipoProps> = ({ 
   equipo, 
-  nombreTipo, 
   iconoTipo,
-  nombreUbicacion, 
-  nombreProveedor, 
+  alVerDetalles,
   alEditar, 
   alEliminar,
   alRestaurar
-}: { 
-  equipo: Equipo, 
-  nombreTipo: string, 
-  iconoTipo?: string,
-  nombreUbicacion: string, 
-  nombreProveedor: string,
-  alEditar: (e: Equipo) => void,
-  alEliminar: (e: Equipo) => void,
-  alRestaurar: (e: Equipo) => void
 }) => {
-  const [abierto, setAbierto] = useState(false);
-  
   const estadoTexto = obtenerTextoEstado(equipo.estado);
-  const esVigente = equipo.fechaVencGarantia 
-    ? new Date(`${equipo.fechaVencGarantia}T00:00:00`) >= new Date(new Date().setHours(0,0,0,0))
-    : false;
 
   const IconoComponente = iconoTipo && MAPA_ICONOS[iconoTipo] ? MAPA_ICONOS[iconoTipo] : Layers;
 
@@ -101,40 +95,13 @@ const FilaEquipo = ({
         </div>
       ]}
       acciones={[
+        { icono: BookOpenText, onClick: () => alVerDetalles(equipo), titulo: "Ver detalles" },
         { icono: Pencil, onClick: () => alEditar(equipo), titulo: "Editar" },
         ...(equipo.activo === false
           ? [{ icono: RotateCcw, onClick: () => alRestaurar(equipo), titulo: "Restaurar" }]
           : [{ icono: Trash2, onClick: () => alEliminar(equipo), titulo: "Eliminar" }])
       ]}
-      onClick={() => setAbierto(!abierto)}
-    >
-      {abierto && (
-        <div className={estilos.filaExpandida}>
-          <div className={estilos.columnaDetalle}>
-            <div className={estilos.labelDetalle}><Layers size={10} /> TIPO</div>
-            <div className={estilos.valorDetalle}>{nombreTipo}</div>
-          </div>
-          <div className={estilos.columnaDetalle}>
-            <div className={estilos.labelDetalle}><MapPin size={10} /> UBICACIÓN</div>
-            <div className={estilos.valorDetalle}>{nombreUbicacion}</div>
-          </div>
-          <div className={estilos.columnaDetalle}>
-            <div className={estilos.labelDetalle}><Truck size={10} /> PROVEEDOR</div>
-            <div className={estilos.valorDetalle}>{nombreProveedor}</div>
-          </div>
-          <div className={estilos.columnaDetalle}>
-            <div className={estilos.labelDetalle}><CalendarDays size={10} /> COMPRA</div>
-            <div className={estilos.valorDetalleMono}>{equipo.fechaCompra || '-'}</div>
-          </div>
-          <div className={estilos.columnaDetalle}>
-            <div className={estilos.labelDetalle}><ShieldAlert size={10} /> GARANTÍA</div>
-            <div className={`${estilos.valorDetalleMono} ${!esVigente && equipo.fechaVencGarantia ? estilos.textoVencido : ''}`}>
-              {equipo.fechaVencGarantia || '-'} {!esVigente && equipo.fechaVencGarantia ? " (Vencida)" : ""}
-            </div>
-          </div>
-        </div>
-      )}
-    </FilaLista>
+    />
   );
 };
 
@@ -166,6 +133,20 @@ export const TabEquipos: React.FC = () => {
 
   const [equipoAEliminar, setEquipoAEliminar] = useState<Equipo | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
+
+  // Estado para la ventana emergente de detalles
+  const [equipoDetalle, setEquipoDetalle] = useState<Equipo | null>(null);
+  const [modalDetallesAbierto, setModalDetallesAbierto] = useState<boolean>(false);
+
+  const manejarAbrirModalDetalles = (equipo: Equipo) => {
+    setEquipoDetalle(equipo);
+    setModalDetallesAbierto(true);
+  };
+
+  const manejarCerrarModalDetalles = () => {
+    setModalDetallesAbierto(false);
+    setEquipoDetalle(null);
+  };
 
   const cargarDatos = useCallback(async () => {
     setEstaCargando(true);
@@ -613,25 +594,13 @@ export const TabEquipos: React.FC = () => {
             const tipo = tiposEquipo.find(
               (t) => t.id === equipo.teqId
             );
-            const proveedor = proveedores.find(
-              (p) => p.cuit === equipo.provCuit
-            );
-            const ubicacion = ubicaciones.find(
-              (u) => u.id === equipo.ubiId
-            );
 
             return (
               <FilaEquipo
                 key={equipo.id}
                 equipo={equipo}
-                nombreTipo={tipo ? tipo.nombre : "Sin Tipo"}
                 iconoTipo={tipo?.icono}
-                nombreProveedor={
-                  proveedor ? proveedor.nombre : "Sin Proveedor"
-                }
-                nombreUbicacion={
-                  ubicacion ? `Piso ${ubicacion.piso} - Of ${ubicacion.oficina}` : "Sin Ubicación"
-                }
+                alVerDetalles={manejarAbrirModalDetalles}
                 alEditar={abrirModalEditar}
                 alEliminar={(e) => setEquipoAEliminar(e)}
                 alRestaurar={restaurarEquipo}
@@ -671,6 +640,12 @@ export const TabEquipos: React.FC = () => {
         valores={valoresFiltros}
         alCerrar={() => setModalFiltrosAbierto(false)}
         alAplicar={setValoresFiltros}
+      />
+
+      <ModalDetallesEquipo
+        estaAbierto={modalDetallesAbierto}
+        equipo={equipoDetalle}
+        alCerrar={manejarCerrarModalDetalles}
       />
     </>
   );
