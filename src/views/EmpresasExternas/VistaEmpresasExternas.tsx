@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Building, RotateCcw, Pencil, Trash2, Mail, Phone } from "lucide-react";
+import { Building, RotateCcw, Pencil, Trash2, Mail, Phone, BookOpenText } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { ListaGenerica, TablaDatos } from "../../components/Listado";
 import { Avatar } from "../../components/Avatar";
@@ -7,6 +7,7 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEmpresaExterna } from "./FormularioEmpresaExterna";
 import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { ModalFichaLaboral } from "../../components/ModalFichaLaboral";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -56,6 +57,8 @@ export const VistaEmpresasExternas: React.FC = () => {
   const [empresaEditando, setEmpresaEditando] = useState<EmpresaExterna | null>(
     null,
   );
+  // Estado para modal ficha laboral
+  const [empresaFichaLaboral, setEmpresaFichaLaboral] = useState<EmpresaExterna | null>(null);
 
   // Estados para inhabilitación / baja lógica
   const [empresaAEliminar, setEmpresaAEliminar] = useState<EmpresaExterna | null>(
@@ -524,6 +527,7 @@ export const VistaEmpresasExternas: React.FC = () => {
                   alineacion: 'right',
                   renderCelda: (e) => {
                     const acciones = [
+                      { icono: BookOpenText, onClick: () => setEmpresaFichaLaboral(e), titulo: "Ficha laboral" },
                       { icono: Pencil, onClick: () => abrirModalEditar(e), titulo: "Editar" }
                     ];
                     if (e.activo === false) {
@@ -586,6 +590,13 @@ export const VistaEmpresasExternas: React.FC = () => {
         valores={valoresFiltros}
         alCerrar={() => setModalFiltrosAbierto(false)}
         alAplicar={setValoresFiltros}
+      />
+
+      <ModalFichaLaboral
+        estaAbierto={empresaFichaLaboral !== null}
+        alCerrar={() => setEmpresaFichaLaboral(null)}
+        tipo="empresa"
+        empresa={empresaFichaLaboral}
       />
     </>
   );
