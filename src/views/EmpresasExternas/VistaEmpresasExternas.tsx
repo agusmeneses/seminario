@@ -477,11 +477,15 @@ export const VistaEmpresasExternas: React.FC = () => {
                 {
                   id: 'cuit',
                   cabecera: 'CUIT',
+                  direccionInicial: 'desc',
+                  obtenerValorOrden: (e) => e.cuit,
                   renderCelda: (e) => e.cuit
                 },
                 {
                   id: 'empresa',
                   cabecera: 'Razón social',
+                  direccionInicial: 'asc',
+                  obtenerValorOrden: (e) => e.nombre,
                   renderCelda: (e) => (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                       <Avatar initials={e.nombre.substring(0, 2).toUpperCase()} title={e.nombre} size={28} tipo="empresa" />
@@ -492,6 +496,8 @@ export const VistaEmpresasExternas: React.FC = () => {
                 {
                   id: 'correo',
                   cabecera: 'Correo electrónico',
+                  direccionInicial: 'asc',
+                  obtenerValorOrden: (e) => e.correo,
                   renderCelda: (e) => (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
@@ -502,6 +508,8 @@ export const VistaEmpresasExternas: React.FC = () => {
                 {
                   id: 'telefono',
                   cabecera: 'Teléfono',
+                  direccionInicial: 'asc',
+                  obtenerValorOrden: (e) => e.telefono,
                   renderCelda: (e) => (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
@@ -512,6 +520,7 @@ export const VistaEmpresasExternas: React.FC = () => {
                 {
                   id: 'acciones',
                   cabecera: '',
+                  ordenable: false,
                   alineacion: 'right',
                   renderCelda: (e) => {
                     const acciones = [

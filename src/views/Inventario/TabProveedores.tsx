@@ -326,11 +326,15 @@ export const TabProveedores: React.FC = () => {
               {
                 id: 'cuit',
                 cabecera: 'CUIT',
+                direccionInicial: 'desc',
+                obtenerValorOrden: (p) => p.cuit,
                 renderCelda: (p) => p.cuit
               },
               {
                 id: 'proveedor',
                 cabecera: 'Razón social',
+                direccionInicial: 'asc',
+                obtenerValorOrden: (p) => p.nombre,
                 renderCelda: (p) => (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <Avatar initials={p.nombre.substring(0, 2).toUpperCase()} title={p.nombre} size={28} tipo="empresa" />
@@ -341,6 +345,8 @@ export const TabProveedores: React.FC = () => {
               {
                 id: 'correo',
                 cabecera: 'Correo electrónico',
+                direccionInicial: 'asc',
+                obtenerValorOrden: (p) => p.correo,
                 renderCelda: (p) => (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
@@ -351,6 +357,8 @@ export const TabProveedores: React.FC = () => {
               {
                 id: 'telefono',
                 cabecera: 'Teléfono',
+                direccionInicial: 'asc',
+                obtenerValorOrden: (p) => p.telefono,
                 renderCelda: (p) => (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
@@ -361,6 +369,8 @@ export const TabProveedores: React.FC = () => {
               {
                 id: 'direccion',
                 cabecera: 'Dirección',
+                direccionInicial: 'asc',
+                obtenerValorOrden: (p) => p.direccion,
                 renderCelda: (p) => (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <MapPin size={14} style={{ color: 'var(--color-texto-secundario)' }} />
@@ -371,6 +381,7 @@ export const TabProveedores: React.FC = () => {
               {
                 id: 'acciones',
                 cabecera: '',
+                ordenable: false,
                 alineacion: 'right',
                 renderCelda: (p) => {
                   const acciones = [

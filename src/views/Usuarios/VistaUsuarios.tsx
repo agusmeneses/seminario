@@ -703,11 +703,18 @@ export const VistaUsuarios: React.FC<{
                     {
                       id: 'legajo',
                       cabecera: 'Legajo',
+                      direccionInicial: 'desc',
+                      obtenerValorOrden: (u: Usuario) => {
+                        const num = Number(u.legajo);
+                        return isNaN(num) ? u.legajo : num;
+                      },
                       renderCelda: (u: any) => u.legajo,
                     },
                     {
                       id: 'usuario',
                       cabecera: 'Nombre y Apellido',
+                      direccionInicial: 'asc',
+                      obtenerValorOrden: (u: Usuario) => u.nombre,
                       renderCelda: (u: any) => {
                         const tipoAvatar = u.tipo === "Administrador" ? "administrador" : u.tipo === "Técnico" ? "tecnico" : "autorizado";
                         return (
@@ -728,6 +735,8 @@ export const VistaUsuarios: React.FC<{
                     {
                       id: 'correo',
                       cabecera: 'Correo electrónico',
+                      direccionInicial: 'asc',
+                      obtenerValorOrden: (u: Usuario) => u.correo,
                       renderCelda: (u: any) => (
                         <div className={estilos.celdaConIcono}>
                           <Mail size={14} className={estilos.iconoCelda} />
@@ -738,6 +747,8 @@ export const VistaUsuarios: React.FC<{
                     {
                       id: 'telefono',
                       cabecera: 'Teléfono',
+                      direccionInicial: 'asc',
+                      obtenerValorOrden: (u: Usuario) => u.telefono,
                       renderCelda: (u: any) => (
                         <div className={estilos.celdaConIcono}>
                           <Phone size={14} className={estilos.iconoCelda} />
@@ -748,6 +759,7 @@ export const VistaUsuarios: React.FC<{
                     {
                       id: 'acciones',
                       cabecera: '',
+                      ordenable: false,
                       alineacion: 'right',
                       renderCelda: (u: any) => {
                         const acciones = [
