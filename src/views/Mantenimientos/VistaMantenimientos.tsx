@@ -1,53 +1,48 @@
 import React from 'react';
 import { Wrench, Ticket } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
-import { VistaOR } from '../OR/VistaOR';
-import { VistaTickets } from '../Tickets/VistaTickets';
+import { Tabs, TabConfig } from '../../components/Tabs';
+import { VistaOR } from './OR/VistaOR';
+import { VistaTickets } from './Tickets/VistaTickets';
 import { TipoSeccionBarraLateral } from '../../components/BarraLateral';
-import estilos from '../Inventario/VistaInventario.module.css'; // Reusing styles from Inventario for tabs
+import estilos from './VistaMantenimientos.module.css';
 
-interface VistaOperacionesProps {
+interface VistaMantenimientosProps {
   seccionActiva: TipoSeccionBarraLateral;
   alCambiarSeccion: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
   idORInicial?: string | null;
   alLimpiarORInicial?: () => void;
 }
 
-export const VistaOperaciones: React.FC<VistaOperacionesProps> = ({
-  seccionActiva,
+export const VistaMantenimientos: React.FC<VistaMantenimientosProps> = ({ 
+  seccionActiva, 
   alCambiarSeccion,
   idORInicial,
-  alLimpiarORInicial,
+  alLimpiarORInicial
 }) => {
   const tabActivo = ['ordenes_reparacion', 'tickets'].includes(seccionActiva)
     ? seccionActiva
     : 'ordenes_reparacion';
+
+  const configTabs: TabConfig<TipoSeccionBarraLateral>[] = [
+    { id: 'ordenes_reparacion', etiqueta: 'Órdenes de reparación', Icono: Wrench },
+    { id: 'tickets', etiqueta: 'Tickets', Icono: Ticket },
+  ];
 
   return (
     <main className={estilos.areaContenido}>
       <div className={estilos.envoltorioContenido}>
         <SeccionCabecera titulo="Mantenimientos" />
 
-        <div className={estilos.contenedorTabs}>
-          <button
-            className={`${estilos.botonTab} ${tabActivo === 'ordenes_reparacion' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('ordenes_reparacion')}
-          >
-            <Wrench size={14} />
-            Órdenes de reparación
-          </button>
-          <button
-            className={`${estilos.botonTab} ${tabActivo === 'tickets' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('tickets')}
-          >
-            <Ticket size={14} />
-            Tickets
-          </button>
-        </div>
+        <Tabs
+          tabs={configTabs}
+          tabActivo={tabActivo}
+          alCambiarTab={alCambiarSeccion}
+        />
 
         <div className={estilos.contenidoTab}>
           {tabActivo === 'ordenes_reparacion' && (
-            <VistaOR
+            <VistaOR 
               idORInicial={idORInicial}
               alLimpiarORInicial={alLimpiarORInicial}
             />

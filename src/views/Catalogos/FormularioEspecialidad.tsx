@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Tag, FileText, Briefcase } from 'lucide-react';
-import { FormularioNuevaEspecialidad, Especialidad } from '../../types/usuario';
+import { FormularioNuevaEspecialidad, Especialidad } from '../../types/especialidad';
 import { ModalFormulario } from '../../components/ModalFormulario';
 import estilos from '../../components/ModalFormulario.module.css';
-import estilosLocales from '../Inventario/FormularioTipoEquipo.module.css';
+import estilosLocales from './FormularioEspecialidad.module.css';
 import { ICONOS_ESPECIALIDADES_DISPONIBLES, MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
 
 interface PropiedadesFormularioEspecialidad {
@@ -157,7 +157,7 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
                   }}
                   title="Sin ícono"
                 >
-                  <Briefcase size={16} style={{ marginRight: '6px' }} /> Sin ícono
+                  <Briefcase size={16} className={estilosLocales.iconoMargen} /> Sin ícono
                 </button>
                 {ICONOS_ESPECIALIDADES_DISPONIBLES.map((nombreIcono) => {
                   const IconoRenderizar = MAPA_ICONOS_ESPECIALIDADES[nombreIcono];
@@ -183,7 +183,7 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
             )}
           </div>
           
-          <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`} style={{ flex: 1, margin: 0 }}>
+          <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''} ${estilosLocales.inputNombre}`}>
             <Tag size={14} className={estilos.iconoInput} />
             <input
               name="nombre"

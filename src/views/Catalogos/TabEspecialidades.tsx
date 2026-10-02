@@ -7,7 +7,7 @@ import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { EspecialidadTabla } from "../../types/database";
-import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
+import { Especialidad, FormularioNuevaEspecialidad } from "../../types/especialidad";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import { MAPA_ICONOS_ESPECIALIDADES } from "../../utils/iconosEspecialidades";
 import { ListaGenerica, FilaLista } from "../../components/Listado";
@@ -21,6 +21,7 @@ import {
   coincideRegistro,
   contarFiltros,
 } from "../../lib/utilsFiltros";
+import estilos from "./TabEspecialidades.module.css";
 
 const formatearNombreEspecialidad = (especialidad: Especialidad): string => {
   const nombre = especialidad.nombre.trim();
@@ -307,7 +308,7 @@ export const TabEspecialidades: React.FC = () => {
 
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+      <div className={estilos.contenedorFiltrosYLista}>
         <BarraFiltros
           tooltipAgregar="Nueva especialidad"
           terminoBusqueda={terminoBusqueda}

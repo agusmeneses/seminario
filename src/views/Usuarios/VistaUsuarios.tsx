@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, UserX } from "lucide-react";
+import { RotateCcw, UserX, Shield, Wrench, UserCheck, Pencil, Trash2, Briefcase, Mail, Phone } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioUsuario } from "./FormularioUsuario";
 import { ListaGenerica, TablaDatos } from "../../components/Listado";
 import { Avatar } from "../../components/Avatar";
-import { Shield, Wrench, UserCheck, Pencil, Trash2, Briefcase, Mail, Phone } from "lucide-react";
 import { TabEspecialidades } from "../Catalogos/TabEspecialidades";
 import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
@@ -36,6 +35,8 @@ import {
   TipoFiltroRol,
   FormularioNuevoUsuario,
 } from "../../types/usuario";
+import { Tabs, TabConfig } from "../../components/Tabs";
+import { TipoSeccionBarraLateral } from "../../components/BarraLateral";
 import estilos from "./VistaUsuarios.module.css";
 
 const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
@@ -47,7 +48,8 @@ const formatearNombreUsuario = (usuario: Usuario): string => {
 
 export const VistaUsuarios: React.FC<{
   filtroRolInicial?: TipoFiltroRol;
-}> = ({ filtroRolInicial }) => {
+  alCambiarSeccion?: (seccion: TipoSeccionBarraLateral) => void;
+}> = ({ filtroRolInicial, alCambiarSeccion }) => {
   const { mostrarNotificacion } = useNotificacion();
   const { usuario } = useAutenticacion();
   const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
@@ -56,6 +58,13 @@ export const VistaUsuarios: React.FC<{
   );
 
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
+
+  const configTabs: TabConfig<TipoFiltroRol>[] = [
+    { id: 'Administrador', etiqueta: 'Administradores', Icono: Shield },
+    { id: 'Técnico', etiqueta: 'Técnicos', Icono: Wrench },
+    { id: 'Usuario autorizado', etiqueta: 'Usuarios autorizados', Icono: UserCheck },
+    { id: 'Especialidades', etiqueta: 'Especialidades', Icono: Briefcase },
+  ];
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
@@ -208,6 +217,12 @@ export const VistaUsuarios: React.FC<{
   useEffect(() => {
     cargarUsuariosDesdeSupabase();
   }, [cargarUsuariosDesdeSupabase]);
+
+  useEffect(() => {
+    if (filtroRolInicial) {
+      setFiltroRol(filtroRolInicial);
+    }
+  }, [filtroRolInicial]);
 
   const todasEspecialidades = useMemo(() => {
     const mapa = new Map<string, string>();
@@ -646,137 +661,120 @@ export const VistaUsuarios: React.FC<{
         <div className={estilos.envoltorioContenido}>
           <SeccionCabecera titulo="Usuarios" />
           
-          <div className={estilos.contenedorTabs}>
-            <button 
-              className={`${estilos.botonTab} ${filtroRol === 'Administrador' ? estilos.tabActivo : ''}`}
-              onClick={() => setFiltroRol('Administrador')}
-            >
-              <Shield size={14} />
-              Administradores
-            </button>
-            <button 
-              className={`${estilos.botonTab} ${filtroRol === 'Técnico' ? estilos.tabActivo : ''}`}
-              onClick={() => setFiltroRol('Técnico')}
-            >
-              <Wrench size={14} />
-              Técnicos
-            </button>
-            <button 
-              className={`${estilos.botonTab} ${filtroRol === 'Usuario autorizado' ? estilos.tabActivo : ''}`}
-              onClick={() => setFiltroRol('Usuario autorizado' as TipoFiltroRol)}
-            >
-              <UserCheck size={14} />
-              Usuarios autorizados
-            </button>
-            <button 
-              className={`${estilos.botonTab} ${filtroRol === 'Especialidades' as any ? estilos.tabActivo : ''}`}
-              onClick={() => setFiltroRol('Especialidades' as any)}
-            >
-              <Briefcase size={14} />
-              Especialidades
-            </button>
-          </div>
+          <Tabs<TipoFiltroRol>
+            tabs={configTabs}
+            tabActivo={filtroRol}
+            alCambiarTab={(tabId) => {
+              setFiltroRol(tabId);
+              if (alCambiarSeccion) {
+                if (tabId === 'Administrador') alCambiarSeccion('usuarios_administradores');
+                if (tabId === 'Técnico') alCambiarSeccion('usuarios_tecnicos');
+                if (tabId === 'Usuario autorizado') alCambiarSeccion('usuarios_autorizados');
+                if (tabId === 'Especialidades') alCambiarSeccion('especialidades');
+              }
+            }}
+          />
 
-          {filtroRol === 'Especialidades' as any ? (
+          {filtroRol === 'Especialidades' ? (
             <TabEspecialidades />
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--espacio-lg)' }}>
+            <div className={estilos.contenidoTab}>
               <BarraFiltros
-            tooltipAgregar={filtroRol === 'Administrador' ? 'Nuevo administrador' : filtroRol === 'Técnico' ? 'Nuevo técnico' : 'Nuevo usuario autorizado'}
-            terminoBusqueda={terminoBusqueda}
-            alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por legajo o nombre..."
-            alHacerClicAgregar={abrirModalCrear}
-            alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
-            tooltipFiltrar="Filtrar usuarios"
-            cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
-          />
-          
-          <ListaGenerica
-            estaCargando={estaCargando}
-            mensajeError={mensajeError}
-            alReintentar={cargarUsuariosDesdeSupabase}
-            estaVacio={usuariosFiltrados.length === 0}
-            mensajeVacio={terminoBusqueda ? "Ningún usuario coincide con tu búsqueda" : "No hay usuarios registrados"}
-            iconoVacio={<UserX size={32} />}
-          >
-            <TablaDatos
-              columnas={([
-                {
-                  id: 'legajo',
-                  cabecera: 'Legajo',
-                  renderCelda: (u: any) => u.legajo,
-                },
-                {
-                  id: 'usuario',
-                  cabecera: 'Nombre y Apellido',
-                  renderCelda: (u: any) => {
-                    const tipoAvatar = u.tipo === "Administrador" ? "administrador" : u.tipo === "Técnico" ? "tecnico" : "autorizado";
-                    return (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <Avatar initials={u.nombre.substring(0, 2).toUpperCase()} title={u.nombre} size={28} tipo={tipoAvatar} />
-                        <span style={{ fontSize: '12.5px' }}>
-                          {u.nombre}
-                          {u.tipo === "Técnico" && u.estaDisponible === false && (
-                            <span style={{ marginLeft: '8px', color: 'var(--color-texto-atenuado)', fontStyle: 'italic', fontSize: '11px' }}>
-                              (No disponible)
+                tooltipAgregar={filtroRol === 'Administrador' ? 'Nuevo administrador' : filtroRol === 'Técnico' ? 'Nuevo técnico' : 'Nuevo usuario autorizado'}
+                terminoBusqueda={terminoBusqueda}
+                alCambiarBusqueda={setTerminoBusqueda}
+                placeholderBusqueda="Buscar por legajo o nombre..."
+                alHacerClicAgregar={abrirModalCrear}
+                alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+                tooltipFiltrar="Filtrar usuarios"
+                cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+              />
+
+              <ListaGenerica
+                estaCargando={estaCargando}
+                mensajeError={mensajeError}
+                alReintentar={cargarUsuariosDesdeSupabase}
+                estaVacio={usuariosFiltrados.length === 0}
+                mensajeVacio={terminoBusqueda ? "Ningún usuario coincide con tu búsqueda" : "No hay usuarios registrados"}
+                iconoVacio={<UserX size={32} />}
+              >
+                <TablaDatos
+                  columnas={([
+                    {
+                      id: 'legajo',
+                      cabecera: 'Legajo',
+                      renderCelda: (u: any) => u.legajo,
+                    },
+                    {
+                      id: 'usuario',
+                      cabecera: 'Nombre y Apellido',
+                      renderCelda: (u: any) => {
+                        const tipoAvatar = u.tipo === "Administrador" ? "administrador" : u.tipo === "Técnico" ? "tecnico" : "autorizado";
+                        return (
+                          <div className={estilos.celdaUsuario}>
+                            <Avatar initials={u.nombre.substring(0, 2).toUpperCase()} title={u.nombre} size={28} tipo={tipoAvatar} />
+                            <span className={estilos.nombreUsuario}>
+                              {u.nombre}
+                              {u.tipo === "Técnico" && u.estaDisponible === false && (
+                                <span className={estilos.etiquetaNoDisponible}>
+                                  (No disponible)
+                                </span>
+                              )}
                             </span>
-                          )}
-                        </span>
-                      </div>
-                    );
-                  }
-                },
-                {
-                  id: 'correo',
-                  cabecera: 'Correo electrónico',
-                  renderCelda: (u: any) => (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
-                      <span>{u.correo}</span>
-                    </div>
-                  )
-                },
-                {
-                  id: 'telefono',
-                  cabecera: 'Teléfono',
-                  renderCelda: (u: any) => (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
-                      <span>{u.telefono || '-'}</span>
-                    </div>
-                  )
-                },
-                {
-                  id: 'acciones',
-                  cabecera: '',
-                  alineacion: 'right',
-                  renderCelda: (u: any) => {
-                    const acciones = [
-                      { icono: Pencil, onClick: () => abrirModalEditar(u), titulo: "Editar" }
-                    ];
-                    if (u.correo !== usuario?.email) {
-                      if (u.activo === false) {
-                        acciones.push({ icono: RotateCcw, onClick: () => restaurarUsuario(u), titulo: "Restaurar" });
-                      } else {
-                        acciones.push({ icono: Trash2, onClick: () => abrirModalEliminar(u), titulo: "Eliminar" });
+                          </div>
+                        );
+                      }
+                    },
+                    {
+                      id: 'correo',
+                      cabecera: 'Correo electrónico',
+                      renderCelda: (u: any) => (
+                        <div className={estilos.celdaConIcono}>
+                          <Mail size={14} className={estilos.iconoCelda} />
+                          <span>{u.correo}</span>
+                        </div>
+                      )
+                    },
+                    {
+                      id: 'telefono',
+                      cabecera: 'Teléfono',
+                      renderCelda: (u: any) => (
+                        <div className={estilos.celdaConIcono}>
+                          <Phone size={14} className={estilos.iconoCelda} />
+                          <span>{u.telefono || '-'}</span>
+                        </div>
+                      )
+                    },
+                    {
+                      id: 'acciones',
+                      cabecera: '',
+                      alineacion: 'right',
+                      renderCelda: (u: any) => {
+                        const acciones = [
+                          { icono: Pencil, onClick: () => abrirModalEditar(u), titulo: "Editar" }
+                        ];
+                        if (u.correo !== usuario?.email) {
+                          if (u.activo === false) {
+                            acciones.push({ icono: RotateCcw, onClick: () => restaurarUsuario(u), titulo: "Restaurar" });
+                          } else {
+                            acciones.push({ icono: Trash2, onClick: () => abrirModalEliminar(u), titulo: "Eliminar" });
+                          }
+                        }
+                        return (
+                          <div className={estilos.celdaAcciones}>
+                            {acciones.map((acc, idx) => {
+                              const Icono = acc.icono;
+                              return (
+                                <button key={idx} onClick={(e) => { e.stopPropagation(); acc.onClick(); }} title={acc.titulo} className={estilosLocales.botonAccion}>
+                                  <Icono size={14} />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
                       }
                     }
-                    return (
-                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                        {acciones.map((acc, idx) => {
-                          const Icono = acc.icono;
-                          return (
-                            <button key={idx} onClick={(e) => { e.stopPropagation(); acc.onClick(); }} title={acc.titulo} className={estilosLocales.botonAccion}>
-                              <Icono size={14} />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    );
-                  }
-                }
-              ]).filter(Boolean) as any[]}
+                  ]).filter(Boolean) as any[]}
               datos={usuariosFiltrados}
               claveFila={(u) => u.id}
               inhabilitado={(u) => u.activo === false}
@@ -794,7 +792,7 @@ export const VistaUsuarios: React.FC<{
         alGuardar={manejarGuardarUsuario}
         estaGuardando={estaGuardando}
         datosIniciales={datosFormularioIniciales}
-        tipoPorDefecto={filtroRol === "Todos" ? undefined : filtroRol}
+        tipoPorDefecto={filtroRol === "Todos" || filtroRol === "Especialidades" ? undefined : filtroRol}
         usuariosExistentes={listaUsuarios}
       />
 

@@ -1,8 +1,8 @@
 import React from "react";
 import { Monitor, Trash2, Edit2, RotateCcw } from "lucide-react";
-import estilos from "./TarjetaOR.module.css";
-import { Avatar } from "./Avatar";
-import type { OR, PrioridadOR, EstadoOR } from "../types/or";
+import estilos from "../../../components/TarjetaOR.module.css";
+import { Avatar } from "../../../components/Avatar";
+import type { OR, PrioridadOR, EstadoOR } from "../../../types/or";
 
 interface PropiedadesTarjetaOR {
   orden: OR;

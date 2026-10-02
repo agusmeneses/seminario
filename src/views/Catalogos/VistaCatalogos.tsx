@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, ClipboardList } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
+import { Tabs, TabConfig } from '../../components/Tabs';
 import { TabFallas } from './TabFallas';
 import { TabTareas } from './TabTareas';
 import { TipoSeccionBarraLateral } from '../../components/BarraLateral';
@@ -16,27 +17,21 @@ export const VistaCatalogos: React.FC<VistaCatalogosProps> = ({ seccionActiva, a
     ? seccionActiva 
     : 'fallas_genericas';
 
+  const configTabs: TabConfig<TipoSeccionBarraLateral>[] = [
+    { id: 'fallas_genericas', etiqueta: 'Fallas genéricas', Icono: AlertTriangle },
+    { id: 'tareas_genericas', etiqueta: 'Tareas genéricas', Icono: ClipboardList },
+  ];
+
   return (
     <main className={estilos.areaContenido}>
       <div className={estilos.envoltorioContenido}>
         <SeccionCabecera titulo="Catálogos" />
 
-        <div className={estilos.contenedorTabs}>
-          <button 
-            className={`${estilos.botonTab} ${tabActivo === 'fallas_genericas' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('fallas_genericas')}
-          >
-            <AlertTriangle size={14} />
-            Fallas genéricas
-          </button>
-          <button 
-            className={`${estilos.botonTab} ${tabActivo === 'tareas_genericas' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('tareas_genericas')}
-          >
-            <ClipboardList size={14} />
-            Tareas genéricas
-          </button>
-        </div>
+        <Tabs
+          tabs={configTabs}
+          tabActivo={tabActivo}
+          alCambiarTab={alCambiarSeccion}
+        />
 
         <div className={estilos.contenidoTab}>
           {tabActivo === 'fallas_genericas' && <TabFallas />}

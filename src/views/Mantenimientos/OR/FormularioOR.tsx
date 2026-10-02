@@ -13,11 +13,11 @@ import {
   Trash2,
 } from "lucide-react";
 
-import type { FormularioOR as DatosFormularioOR, PrioridadOR } from "../../types/or";
-import { Modal } from "../../components/Modal";
-import { Avatar } from "../../components/Avatar";
+import type { FormularioOR as DatosFormularioOR, PrioridadOR } from "../../../types/or";
+import { Modal } from "../../../components/Modal";
+import { Avatar } from "../../../components/Avatar";
 import estilos from "./FormularioOR.module.css";
-import estilosModal from "../../components/ModalFormulario.module.css";
+import estilosModal from "../../../components/ModalFormulario.module.css";
 
 export interface EquipoOpcion {
   id: number;

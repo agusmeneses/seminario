@@ -57,48 +57,61 @@
 }
 
 .textoNoDisponible {
-  color: #bb5f5fff;
+  color: var(--color-error, #bb5f5f);
 }
 
-.contenedorTabs {
+.contenidoTab {
   display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--color-borde-principal, #124549);
-  padding-left: 2px;
-  margin-bottom: var(--espacio-sm);
+  flex-direction: column;
+  gap: var(--espacio-lg);
 }
 
-.botonTab {
+/* Estilos para celdas de la tabla */
+.celdaUsuario {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 10px 16px;
-  font-size: 13.5px;
-  color: var(--color-texto-atenuado, rgba(255,255,255,0.46));
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
-  font-family: var(--fuente-cuerpo);
+  gap: var(--espacio-sm, 12px);
 }
 
-.botonTab:hover {
-  color: var(--color-texto-principal, #fff);
+.nombreUsuario {
+  font-size: 12.5px;
 }
 
-.tabActivo {
-  color: var(--color-texto-principal, #fff);
-  border-bottom: 2px solid var(--color-secundario-claro, #4fa89f);
+.etiquetaNoDisponible {
+  margin-left: var(--espacio-xs, 8px);
+  color: var(--color-texto-atenuado);
+  font-style: italic;
+  font-size: 11px;
 }
+
+.celdaConIcono {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-xs, 6px);
+}
+
+.iconoCelda {
+  color: var(--color-texto-secundario);
+}
+
+.celdaAcciones {
+  display: flex;
+  gap: var(--espacio-xs, 6px);
+  justify-content: flex-end;
+}
+
+/* Fila de técnico no disponible */
 .filaNoDisponible {
-  background: linear-gradient(160deg, rgba(148, 158, 160, 0.16), transparent) !important;
-  color: var(--color-texto-atenuado, #7b8e8f) !important;
-  font-style: italic !important;
+  background: linear-gradient(160deg, rgba(148, 158, 160, 0.16), transparent);
 }
 
-.filaNoDisponible span, .filaNoDisponible td, .filaNoDisponible svg, .filaNoDisponible button {
-  color: var(--color-texto-atenuado, #7b8e8f) !important;
-  font-style: italic !important;
+.filaNoDisponible td {
+  color: var(--color-texto-atenuado, #7b8e8f);
+  font-style: italic;
+}
+
+.filaNoDisponible span,
+.filaNoDisponible svg,
+.filaNoDisponible button {
+  color: var(--color-texto-atenuado, #7b8e8f);
 }
