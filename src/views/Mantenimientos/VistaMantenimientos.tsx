@@ -10,9 +10,16 @@ import estilos from './VistaMantenimientos.module.css';
 interface VistaMantenimientosProps {
   seccionActiva: TipoSeccionBarraLateral;
   alCambiarSeccion: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
+  idORInicial?: string | null;
+  alLimpiarORInicial?: () => void;
 }
 
-export const VistaMantenimientos: React.FC<VistaMantenimientosProps> = ({ seccionActiva, alCambiarSeccion }) => {
+export const VistaMantenimientos: React.FC<VistaMantenimientosProps> = ({ 
+  seccionActiva, 
+  alCambiarSeccion,
+  idORInicial,
+  alLimpiarORInicial
+}) => {
   const tabActivo = ['ordenes_reparacion', 'tickets'].includes(seccionActiva)
     ? seccionActiva
     : 'ordenes_reparacion';
@@ -34,7 +41,12 @@ export const VistaMantenimientos: React.FC<VistaMantenimientosProps> = ({ seccio
         />
 
         <div className={estilos.contenidoTab}>
-          {tabActivo === 'ordenes_reparacion' && <VistaOR />}
+          {tabActivo === 'ordenes_reparacion' && (
+            <VistaOR 
+              idORInicial={idORInicial}
+              alLimpiarORInicial={alLimpiarORInicial}
+            />
+          )}
           {tabActivo === 'tickets' && <VistaTickets modo="admin" />}
         </div>
       </div>

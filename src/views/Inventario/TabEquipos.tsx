@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, MapPin, Pencil, Trash2, Truck, CalendarDays, ShieldAlert, Layers } from "lucide-react";
+import { RotateCcw, Pencil, Trash2, Layers, BookOpenText } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEquipo } from "./FormularioEquipo";
+import { ModalDetallesEquipo } from "./ModalDetallesEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
+import { useAutenticacion } from "../../context/ContextoAutenticacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import {
   EquipoTabla,
@@ -50,31 +52,24 @@ const formatearNombreEquipo = (equipo: Equipo): string => {
   return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
 };
 
-const FilaEquipo = ({ 
+interface FilaEquipoProps {
+  equipo: Equipo;
+  iconoTipo?: string;
+  alVerDetalles: (e: Equipo) => void;
+  alEditar: (e: Equipo) => void;
+  alEliminar: (e: Equipo) => void;
+  alRestaurar: (e: Equipo) => void;
+}
+
+const FilaEquipo: React.FC<FilaEquipoProps> = ({ 
   equipo, 
-  nombreTipo, 
   iconoTipo,
-  nombreUbicacion, 
-  nombreProveedor, 
+  alVerDetalles,
   alEditar, 
   alEliminar,
   alRestaurar
-}: { 
-  equipo: Equipo, 
-  nombreTipo: string, 
-  iconoTipo?: string,
-  nombreUbicacion: string, 
-  nombreProveedor: string,
-  alEditar: (e: Equipo) => void,
-  alEliminar: (e: Equipo) => void,
-  alRestaurar: (e: Equipo) => void
 }) => {
-  const [abierto, setAbierto] = useState(false);
-  
   const estadoTexto = obtenerTextoEstado(equipo.estado);
-  const esVigente = equipo.fechaVencGarantia 
-    ? new Date(`${equipo.fechaVencGarantia}T00:00:00`) >= new Date(new Date().setHours(0,0,0,0))
-    : false;
 
   const IconoComponente = iconoTipo && MAPA_ICONOS[iconoTipo] ? MAPA_ICONOS[iconoTipo] : Layers;
 
@@ -100,45 +95,26 @@ const FilaEquipo = ({
         </div>
       ]}
       acciones={[
+        { icono: BookOpenText, onClick: () => alVerDetalles(equipo), titulo: "Ver detalles" },
         { icono: Pencil, onClick: () => alEditar(equipo), titulo: "Editar" },
         ...(equipo.activo === false
           ? [{ icono: RotateCcw, onClick: () => alRestaurar(equipo), titulo: "Restaurar" }]
           : [{ icono: Trash2, onClick: () => alEliminar(equipo), titulo: "Eliminar" }])
       ]}
-      onClick={() => setAbierto(!abierto)}
-    >
-      {abierto && (
-        <div className={estilos.filaExpandida}>
-          <div className={estilos.columnaDetalle}>
-            <div className={estilos.labelDetalle}><Layers size={10} /> TIPO</div>
-            <div className={estilos.valorDetalle}>{nombreTipo}</div>
-          </div>
-          <div className={estilos.columnaDetalle}>
-            <div className={estilos.labelDetalle}><MapPin size={10} /> UBICACIÓN</div>
-            <div className={estilos.valorDetalle}>{nombreUbicacion}</div>
-          </div>
-          <div className={estilos.columnaDetalle}>
-            <div className={estilos.labelDetalle}><Truck size={10} /> PROVEEDOR</div>
-            <div className={estilos.valorDetalle}>{nombreProveedor}</div>
-          </div>
-          <div className={estilos.columnaDetalle}>
-            <div className={estilos.labelDetalle}><CalendarDays size={10} /> COMPRA</div>
-            <div className={estilos.valorDetalleMono}>{equipo.fechaCompra || '-'}</div>
-          </div>
-          <div className={estilos.columnaDetalle}>
-            <div className={estilos.labelDetalle}><ShieldAlert size={10} /> GARANTÍA</div>
-            <div className={`${estilos.valorDetalleMono} ${!esVigente && equipo.fechaVencGarantia ? estilos.textoVencido : ''}`}>
-              {equipo.fechaVencGarantia || '-'} {!esVigente && equipo.fechaVencGarantia ? " (Vencida)" : ""}
-            </div>
-          </div>
-        </div>
-      )}
-    </FilaLista>
+    />
   );
 };
 
-export const TabEquipos: React.FC = () => {
+interface TabEquiposProps {
+  alNavegarAOR?: (orId: string) => void;
+}
+
+export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
   const { mostrarNotificacion } = useNotificacion();
+  const { usuario } = useAutenticacion();
+  const esTecnico = usuario?.rol === "Técnico";
+  const legajoTecnico = usuario?.legajo !== undefined && usuario?.legajo !== null ? Number(usuario.legajo) : null;
+
   const [listaEquipos, setListaEquipos] = useState<Equipo[]>([]);
   const [tiposEquipo, setTiposEquipo] = useState<TipoEquipo[]>([]);
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
@@ -162,12 +138,26 @@ export const TabEquipos: React.FC = () => {
   const [equipoAEliminar, setEquipoAEliminar] = useState<Equipo | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
+  // Estado para la ventana emergente de detalles
+  const [equipoDetalle, setEquipoDetalle] = useState<Equipo | null>(null);
+  const [modalDetallesAbierto, setModalDetallesAbierto] = useState<boolean>(false);
+
+  const manejarAbrirModalDetalles = (equipo: Equipo) => {
+    setEquipoDetalle(equipo);
+    setModalDetallesAbierto(true);
+  };
+
+  const manejarCerrarModalDetalles = () => {
+    setModalDetallesAbierto(false);
+    setEquipoDetalle(null);
+  };
+
   const cargarDatos = useCallback(async () => {
     setEstaCargando(true);
     setMensajeError(null);
 
     try {
-      const [resEquipos, resTipos, resProv, resUbi] = await Promise.all([
+      const [resEquipos, resTipos, resProv, resUbi, resLineas] = await Promise.all([
         supabaseCliente
           .from("Equipo")
           .select("*")
@@ -187,6 +177,13 @@ export const TabEquipos: React.FC = () => {
           .select("*, Edificio(ED_nombre)")
           .eq("UBI_activo", true)
           .order("UBI_ID", { ascending: true }),
+        esTecnico && legajoTecnico !== null
+          ? supabaseCliente
+              .from("Linea_Tarea")
+              .select("OR_ID")
+              .eq("TEC_LEG", legajoTecnico)
+              .eq("LINTAR_activo", true)
+          : Promise.resolve({ data: null, error: null } as { data: { OR_ID: number }[] | null; error: any }),
       ]);
 
       if (resEquipos.error)
@@ -199,8 +196,47 @@ export const TabEquipos: React.FC = () => {
         throw new Error(`Error en tabla Proveedor: ${resProv.error.message}`);
       if (resUbi.error)
         throw new Error(`Error en tabla Ubicacion: ${resUbi.error.message}`);
+      if (resLineas.error)
+        throw new Error(`Error en tabla Linea_Tarea: ${resLineas.error.message}`);
 
-      const mapeadosEquipos: Equipo[] = (
+      // Si el usuario es técnico, restringir a los equipos con órdenes de reparación abiertas asignadas a su perfil
+      let idsEquiposPermitidos: Set<number> | null = null;
+
+      if (esTecnico) {
+        if (legajoTecnico !== null && resLineas.data && resLineas.data.length > 0) {
+          const orIds = Array.from(
+            new Set(
+              (resLineas.data as any[])
+                .map((l) => l.OR_ID)
+                .filter((id): id is number => id !== null && id !== undefined)
+            )
+          );
+
+          if (orIds.length > 0) {
+            const resOR = await supabaseCliente
+              .from("OR")
+              .select("EQUIPO_ID, OR_estado, OR_activo")
+              .in("OR_ID", orIds)
+              .eq("OR_estado", 0);
+
+            if (resOR.error) {
+              throw new Error(`Error en tabla OR: ${resOR.error.message}`);
+            }
+
+            const equiposIds = (resOR.data || [])
+              .filter((o: any) => o.OR_activo !== false && o.EQUIPO_ID !== null && o.EQUIPO_ID !== undefined)
+              .map((o: any) => Number(o.EQUIPO_ID));
+
+            idsEquiposPermitidos = new Set(equiposIds);
+          } else {
+            idsEquiposPermitidos = new Set();
+          }
+        } else {
+          idsEquiposPermitidos = new Set();
+        }
+      }
+
+      let mapeadosEquipos: Equipo[] = (
         (resEquipos.data as EquipoTabla[]) || []
       ).map((e) => ({
         id: e.EQP_ID,
@@ -218,6 +254,12 @@ export const TabEquipos: React.FC = () => {
         fechaVencGarantia: e.EQP_fecha_venc_garantia || "",
         activo: e.EQP_activo ?? true,
       }));
+
+      if (idsEquiposPermitidos !== null) {
+        mapeadosEquipos = mapeadosEquipos.filter((e) =>
+          idsEquiposPermitidos!.has(Number(e.id))
+        );
+      }
 
       const mapeadosTipos: TipoEquipo[] = (
         (resTipos.data as TipoEquipoTabla[]) || []
@@ -262,7 +304,7 @@ export const TabEquipos: React.FC = () => {
     } finally {
       setEstaCargando(false);
     }
-  }, []);
+  }, [esTecnico, legajoTecnico]);
 
   useEffect(() => {
     cargarDatos();
@@ -543,32 +585,26 @@ export const TabEquipos: React.FC = () => {
           mensajeError={mensajeError}
           alReintentar={cargarDatos}
           estaVacio={equiposFiltrados.length === 0}
-          mensajeVacio={terminoBusqueda ? "Ningún equipo coincide con tu búsqueda" : "No hay equipos registrados"}
+          mensajeVacio={
+            terminoBusqueda
+              ? "Ningún equipo coincide con tu búsqueda"
+              : esTecnico
+                ? "No tienes equipos con órdenes de reparación abiertas asignadas"
+                : "No hay equipos registrados"
+          }
           iconoVacio={<Layers size={32} />}
         >
           {equiposFiltrados.map((equipo) => {
             const tipo = tiposEquipo.find(
               (t) => t.id === equipo.teqId
             );
-            const proveedor = proveedores.find(
-              (p) => p.cuit === equipo.provCuit
-            );
-            const ubicacion = ubicaciones.find(
-              (u) => u.id === equipo.ubiId
-            );
 
             return (
               <FilaEquipo
                 key={equipo.id}
                 equipo={equipo}
-                nombreTipo={tipo ? tipo.nombre : "Sin Tipo"}
                 iconoTipo={tipo?.icono}
-                nombreProveedor={
-                  proveedor ? proveedor.nombre : "Sin Proveedor"
-                }
-                nombreUbicacion={
-                  ubicacion ? `Piso ${ubicacion.piso} - Of ${ubicacion.oficina}` : "Sin Ubicación"
-                }
+                alVerDetalles={manejarAbrirModalDetalles}
                 alEditar={abrirModalEditar}
                 alEliminar={(e) => setEquipoAEliminar(e)}
                 alRestaurar={restaurarEquipo}
@@ -608,6 +644,16 @@ export const TabEquipos: React.FC = () => {
         valores={valoresFiltros}
         alCerrar={() => setModalFiltrosAbierto(false)}
         alAplicar={setValoresFiltros}
+      />
+
+      <ModalDetallesEquipo
+        estaAbierto={modalDetallesAbierto}
+        equipo={equipoDetalle}
+        tiposEquipo={tiposEquipo}
+        proveedores={proveedores}
+        ubicaciones={ubicaciones}
+        alNavegarAOR={alNavegarAOR}
+        alCerrar={manejarCerrarModalDetalles}
       />
     </>
   );

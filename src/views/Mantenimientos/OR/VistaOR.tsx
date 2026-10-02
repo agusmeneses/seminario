@@ -42,7 +42,15 @@ import { coincideBusqueda } from "../../../lib/utilsBusqueda";
 import { propagarEstadoTicketsDeOR } from "../../../lib/propagacionTickets";
 
 
-export const VistaOR: React.FC = () => {
+export interface VistaORProps {
+  idORInicial?: string | null;
+  alLimpiarORInicial?: () => void;
+}
+
+export const VistaOR: React.FC<VistaORProps> = ({
+  idORInicial,
+  alLimpiarORInicial,
+}) => {
   const { mostrarNotificacion } = useNotificacion();
 
   // Estados de datos principales
@@ -208,6 +216,21 @@ export const VistaOR: React.FC = () => {
   useEffect(() => {
     cargarDatos();
   }, [cargarDatos]);
+
+  // Si se navegó especificando una OR (desde modal de detalles de equipo), abrirla automáticamente
+  useEffect(() => {
+    const targetId = idORInicial || sessionStorage.getItem('prisma_or_abrir');
+    if (targetId && !estaCargando && listaOR.length > 0) {
+      const encontrada = listaOR.find(
+        (o) => String(o.or_id) === String(targetId)
+      );
+      if (encontrada) {
+        setOrdenSeleccionada(encontrada);
+      }
+      sessionStorage.removeItem('prisma_or_abrir');
+      alLimpiarORInicial?.();
+    }
+  }, [idORInicial, estaCargando, listaOR, alLimpiarORInicial]);
 
   // Mapa de código de equipo para búsqueda (sin cambiar las tarjetas)
   const mapaCodigoEquipo = useMemo(() => {
