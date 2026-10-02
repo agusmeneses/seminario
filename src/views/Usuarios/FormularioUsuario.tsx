@@ -177,14 +177,14 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       const nuevosIds = idsActuales.includes(idEsp)
         ? idsActuales.filter((id) => id !== idEsp)
         : [...idsActuales, idEsp];
-      
+
       return {
         ...prev,
         especialidadesIds: nuevosIds,
       };
     });
     // No cerramos el menú porque es selección múltiple
-    
+
     if (erroresValidacion.especialidadesIds) {
       setErroresValidacion((prev) => {
         const nuevos = { ...prev };
@@ -242,7 +242,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
         (usuario) =>
           usuario.legajo !== legajoActualEdicion &&
           usuario.correo.trim().toLowerCase() ===
-            datosFormulario.correo.trim().toLowerCase(),
+          datosFormulario.correo.trim().toLowerCase(),
       )
     ) {
       nuevosErrores.correo = "Ya existe ese correo.";
@@ -436,7 +436,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
         <div className={esEdicion ? estilos.fieldRow : estilos.field}>
           <div className={esEdicion ? estilos.halfField : ""} style={esEdicion ? { flex: '0 0 68%' } : { width: '100%', display: 'flex', flexDirection: 'column', gap: '5px' }}>
             <p className={esEdicion ? estilos.halfLabel : estilos.label}>
-              <span className={estilos.labelText}>Especialidad </span>
+              <span className={estilos.labelText}>Especialidades </span>
               <span className={estilos.required}>*</span>
             </p>
             <div
@@ -466,28 +466,28 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
                   className={`${estilos.dropdownIconPersonalizado} ${menuEspecialidadAbierto ? estilos.dropdownIconRotado : ""}`}
                 />
               </button>
-            {menuEspecialidadAbierto && (
+              {menuEspecialidadAbierto && (
                 <div className={estilos.listaOpcionesPersonalizada}>
                   {especialidades.map((esp) => {
                     const Icono = esp.ESP_icono && MAPA_ICONOS_ESPECIALIDADES[esp.ESP_icono] ? MAPA_ICONOS_ESPECIALIDADES[esp.ESP_icono] : Layers;
                     return (
-                    <button
-                      key={esp.ESP_ID}
-                      type="button"
-                      className={`${estilos.opcionPersonalizada} ${(datosFormulario.especialidadesIds || []).includes(String(esp.ESP_ID)) ? estilos.opcionPersonalizadaSeleccionada : ""}`}
-                      onClick={() => seleccionarEspecialidad(String(esp.ESP_ID))}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <input 
-                          type="checkbox" 
-                          checked={(datosFormulario.especialidadesIds || []).includes(String(esp.ESP_ID))}
-                          readOnly
-                          className={estilos.checkboxPersonalizado}
-                        />
-                        <Icono size={14} />
-                        {esp.ESP_nombre}
-                      </div>
-                    </button>
+                      <button
+                        key={esp.ESP_ID}
+                        type="button"
+                        className={`${estilos.opcionPersonalizada} ${(datosFormulario.especialidadesIds || []).includes(String(esp.ESP_ID)) ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                        onClick={() => seleccionarEspecialidad(String(esp.ESP_ID))}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <input
+                            type="checkbox"
+                            checked={(datosFormulario.especialidadesIds || []).includes(String(esp.ESP_ID))}
+                            readOnly
+                            className={estilos.checkboxPersonalizado}
+                          />
+                          <Icono size={14} />
+                          {esp.ESP_nombre}
+                        </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -495,7 +495,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
             </div>
             {renderizarErrorCampo("especialidadesIds")}
           </div>
-          
+
           {esEdicion && (
             <div className={estilos.halfField} style={{ flex: '1' }}>
               <p className={estilos.halfLabel}>
@@ -518,14 +518,14 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
                     <button
                       type="button"
                       className={`${estilos.opcionPersonalizada} ${datosFormulario.estaDisponible !== false ? estilos.opcionPersonalizadaSeleccionada : ""}`}
-                      onClick={() => { setDatosFormulario({...datosFormulario, estaDisponible: true}); setMenuDisponibilidadAbierto(false); }}
+                      onClick={() => { setDatosFormulario({ ...datosFormulario, estaDisponible: true }); setMenuDisponibilidadAbierto(false); }}
                     >
                       Disponible
                     </button>
                     <button
                       type="button"
                       className={`${estilos.opcionPersonalizada} ${datosFormulario.estaDisponible === false ? estilos.opcionPersonalizadaSeleccionada : ""}`}
-                      onClick={() => { setDatosFormulario({...datosFormulario, estaDisponible: false}); setMenuDisponibilidadAbierto(false); }}
+                      onClick={() => { setDatosFormulario({ ...datosFormulario, estaDisponible: false }); setMenuDisponibilidadAbierto(false); }}
                     >
                       No disponible
                     </button>
