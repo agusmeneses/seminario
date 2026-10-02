@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Monitor, FileText, Plus, Trash2, ChevronDown, User, MapPin, Building2, Search, Camera, X } from 'lucide-react';
-import type { FormularioNuevoTicket } from '../../types/ticket';
-import { ModalFormulario } from '../../components/ModalFormulario';
-import { VisorImagen } from '../../components/VisorImagen';
-import { validarFoto, MAX_FOTOS_POR_TICKET } from '../../lib/evidencias';
-import estilos from '../../components/ModalFormulario.module.css';
+import type { FormularioNuevoTicket } from '../../../types/ticket';
+import { ModalFormulario } from '../../../components/ModalFormulario';
+import { VisorImagen } from '../../../components/VisorImagen';
+import { validarFoto, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
+import estilos from '../../../components/ModalFormulario.module.css';
 import estilosTicket from './FormularioTicket.module.css';
 
 export interface EquipoOpcionTicket {

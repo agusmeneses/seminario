@@ -7,7 +7,7 @@ import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
 import { EspecialidadTabla } from "../../types/database";
-import { Especialidad, FormularioNuevaEspecialidad } from "../../types/usuario";
+import { Especialidad, FormularioNuevaEspecialidad } from "../../types/especialidad";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import { MAPA_ICONOS_ESPECIALIDADES } from "../../utils/iconosEspecialidades";
 import { ListaGenerica, FilaLista } from "../../components/Listado";

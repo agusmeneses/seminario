@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Tag, FileText, Briefcase } from 'lucide-react';
-import { FormularioNuevaEspecialidad, Especialidad } from '../../types/usuario';
+import { FormularioNuevaEspecialidad, Especialidad } from '../../types/especialidad';
 import { ModalFormulario } from '../../components/ModalFormulario';
 import estilos from '../../components/ModalFormulario.module.css';
 import estilosLocales from '../Inventario/FormularioTipoEquipo.module.css';

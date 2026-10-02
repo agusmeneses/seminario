@@ -135,9 +135,9 @@ export interface TareaGenericaInsercion {
 }
 
 // Tipos para los valores de estado y prioridad de OR y Línea de Tarea
-export type EstadoOR = 0 | 1 | 2 | 3; // 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada
-export type PrioridadOR = 0 | 1 | 2; // 0: Baja, 1: Media, 2: Alta
-export type EstadoLineaTarea = 0 | 1 | 2 | 3; // 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada
+// Fuente única de verdad: src/types/or.ts
+import type { EstadoOR, PrioridadOR, EstadoLineaTarea } from './or';
+export type { EstadoOR, PrioridadOR, EstadoLineaTarea };
 
 // Definición del modelo de datos de la tabla public."OR"
 export interface ORTabla {

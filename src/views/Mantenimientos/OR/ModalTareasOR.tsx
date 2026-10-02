@@ -5,16 +5,16 @@ import {
   Monitor,
   Check,
 } from "lucide-react";
-import { Modal } from "../../components/Modal";
+import { Modal } from "../../../components/Modal";
 import {
   OR,
   MAPA_PRIORIDAD_OR,
   MAPA_ESTADO_OR,
   EstadoOR,
-} from "../../types/or";
-import { LineaTareaTabla } from "../../types/database";
+} from "../../../types/or";
+import { LineaTareaTabla } from "../../../types/database";
 import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
-import { supabaseCliente } from "../../lib/supabaseCliente";
+import { supabaseCliente } from "../../../lib/supabaseCliente";
 import estilos from "./ModalTareasOR.module.css";
 
 interface PropiedadesModalTareasOR {
@@ -48,7 +48,7 @@ const getEstadoMeta = (estado: number) => {
   return meta[estado] || meta[0];
 };
 
-import { Avatar } from "../../components/Avatar";
+import { Avatar } from "../../../components/Avatar";
 
 export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   estaAbierto,

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Monitor, Layers, Truck, Building2 } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
+import { Tabs, TabConfig } from '../../components/Tabs';
 import { TabEquipos } from './TabEquipos';
 import { TabTipos } from './TabTipos';
 import { TabProveedores } from './TabProveedores';
@@ -19,41 +20,23 @@ export const VistaInventario: React.FC<VistaInventarioProps> = ({ seccionActiva,
     ? seccionActiva 
     : 'equipos_gestion';
 
+  const configTabs: TabConfig<TipoSeccionBarraLateral>[] = [
+    { id: 'equipos_gestion', etiqueta: 'Equipos', Icono: Monitor },
+    { id: 'equipos', etiqueta: 'Tipos de equipos', Icono: Layers },
+    { id: 'edificios', etiqueta: 'Ubicaciones', Icono: Building2 },
+    { id: 'proveedores', etiqueta: 'Proveedores', Icono: Truck },
+  ];
+
   return (
     <main className={estilos.areaContenido}>
       <div className={estilos.envoltorioContenido}>
         <SeccionCabecera titulo="Inventario" />
 
-        <div className={estilos.contenedorTabs}>
-          <button 
-            className={`${estilos.botonTab} ${tabActivo === 'equipos_gestion' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('equipos_gestion')}
-          >
-            <Monitor size={14} />
-            Equipos
-          </button>
-          <button 
-            className={`${estilos.botonTab} ${tabActivo === 'equipos' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('equipos')}
-          >
-            <Layers size={14} />
-            Tipos de equipos
-          </button>
-          <button 
-            className={`${estilos.botonTab} ${tabActivo === 'edificios' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('edificios')}
-          >
-            <Building2 size={14} />
-            Ubicaciones
-          </button>
-          <button 
-            className={`${estilos.botonTab} ${tabActivo === 'proveedores' ? estilos.tabActivo : ''}`}
-            onClick={() => alCambiarSeccion('proveedores')}
-          >
-            <Truck size={14} />
-            Proveedores
-          </button>
-        </div>
+        <Tabs
+          tabs={configTabs}
+          tabActivo={tabActivo}
+          alCambiarTab={alCambiarSeccion}
+        />
 
         <div className={estilos.contenidoTab}>
           {tabActivo === 'equipos_gestion' && <TabEquipos />}

@@ -5,15 +5,15 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
-import { BarraFiltros } from "../../components/BarraFiltros";
-import { ModalConfirmacion } from "../../components/ModalConfirmacion";
-import { CuboAnimado } from "../../components/CuboAnimado";
+import { BarraFiltros } from "../../../components/BarraFiltros";
+import { ModalConfirmacion } from "../../../components/ModalConfirmacion";
+import { CuboAnimado } from "../../../components/CuboAnimado";
 import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion } from "./FormularioOR";
 import { ModalTareasOR } from "./ModalTareasOR";
-import { TarjetaOR } from "../../components/TarjetaOR";
-import { useNotificacion } from "../../context/ContextoNotificacion";
-import { supabaseCliente } from "../../lib/supabaseCliente";
-import { ModalFiltros } from "../../components/ModalFiltros";
+import { TarjetaOR } from "./TarjetaOR";
+import { useNotificacion } from "../../../context/ContextoNotificacion";
+import { supabaseCliente } from "../../../lib/supabaseCliente";
+import { ModalFiltros } from "../../../components/ModalFiltros";
 import {
   GrupoFiltro,
   ValoresFiltro,
@@ -23,9 +23,9 @@ import {
   coincideRegistro,
   coincideMultiseleccion,
   contarFiltros,
-} from "../../lib/utilsFiltros";
+} from "../../../lib/utilsFiltros";
 import estilos from "./VistaOR.module.css";
-import estilosTabla from "../../components/Tabla.module.css";
+import estilosTabla from "../../../components/Tabla.module.css";
 import {
   OR,
   FormularioOR as TipoFormularioOR,
@@ -34,12 +34,12 @@ import {
   EstadoLineaTarea,
   MAPA_ESTADO_OR,
   MAPA_PRIORIDAD_OR,
-} from "../../types/or";
+} from "../../../types/or";
 import {
   EquipoTabla,
-} from "../../types/database";
-import { coincideBusqueda } from "../../lib/utilsBusqueda";
-import { propagarEstadoTicketsDeOR } from "../../lib/propagacionTickets";
+} from "../../../types/database";
+import { coincideBusqueda } from "../../../lib/utilsBusqueda";
+import { propagarEstadoTicketsDeOR } from "../../../lib/propagacionTickets";
 
 
 export const VistaOR: React.FC = () => {
