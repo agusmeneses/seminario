@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, Pencil, Trash2, Layers, BookOpenText } from "lucide-react";
+import { RotateCcw, Pencil, Trash2, Layers } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEquipo } from "./FormularioEquipo";
 import { ModalDetallesEquipo } from "./ModalDetallesEquipo";
@@ -94,8 +94,8 @@ const FilaEquipo: React.FC<FilaEquipoProps> = ({
           {estadoTexto}
         </div>
       ]}
+      onClick={() => alVerDetalles(equipo)}
       acciones={[
-        { icono: BookOpenText, onClick: () => alVerDetalles(equipo), titulo: "Ver detalles" },
         { icono: Pencil, onClick: () => alEditar(equipo), titulo: "Editar" },
         ...(equipo.activo === false
           ? [{ icono: RotateCcw, onClick: () => alRestaurar(equipo), titulo: "Restaurar" }]

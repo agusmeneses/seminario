@@ -285,18 +285,40 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
               <span className={estilos.labelText}>Edificio (¿dónde está?)</span>
             </p>
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEdificio}>
-              <button
-                type="button"
-                className={estilos.botonSelectPersonalizado}
-                onClick={() => setMenuEdificioAbierto((prev) => !prev)}
-                disabled={estaGuardando}
+              <div
+                role="button"
+                tabIndex={0}
+                className={`${estilos.botonSelectPersonalizado} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
+                onClick={() => !estaGuardando && setMenuEdificioAbierto((prev) => !prev)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (!estaGuardando) setMenuEdificioAbierto((prev) => !prev);
+                  }
+                }}
               >
                 <Building2 size={14} className={estilos.iconoInputPersonalizado} />
                 <span className={`${estilos.textoSelectPersonalizado} ${!edificioSeleccionado ? estilos.textoPlaceholder : ''}`}>
                   {edificioSeleccionado ? edificioSeleccionado.nombre : 'Todos los edificios'}
                 </span>
+                {edificioId && !estaGuardando && (
+                  <button
+                    type="button"
+                    className={estilos.btnClearInputRelativo}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      seleccionarEdificio('');
+                      setMenuEdificioAbierto(true);
+                    }}
+                    title="Borrar selección de edificio"
+                    aria-label="Borrar selección de edificio"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
                 <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${menuEdificioAbierto ? estilos.dropdownIconRotado : ''}`} />
-              </button>
+              </div>
               {menuEdificioAbierto && (
                 <div className={estilos.listaOpcionesPersonalizada}>
                   <button type="button" className={estilos.opcionPersonalizada} onClick={() => seleccionarEdificio('')}>
@@ -321,18 +343,40 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
               <span className={estilos.labelText}>Ubicación</span>
             </p>
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectUbi}>
-              <button
-                type="button"
-                className={estilos.botonSelectPersonalizado}
-                onClick={() => setMenuUbiAbierto((prev) => !prev)}
-                disabled={estaGuardando}
+              <div
+                role="button"
+                tabIndex={0}
+                className={`${estilos.botonSelectPersonalizado} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
+                onClick={() => !estaGuardando && setMenuUbiAbierto((prev) => !prev)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (!estaGuardando) setMenuUbiAbierto((prev) => !prev);
+                  }
+                }}
               >
                 <MapPin size={14} className={estilos.iconoInputPersonalizado} />
                 <span className={`${estilos.textoSelectPersonalizado} ${!ubiSeleccionada ? estilos.textoPlaceholder : ''}`}>
                   {ubiSeleccionada ? ubiSeleccionada.descripcion : 'Todas las ubicaciones'}
                 </span>
+                {ubiId && !estaGuardando && (
+                  <button
+                    type="button"
+                    className={estilos.btnClearInputRelativo}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      seleccionarUbi('');
+                      setMenuUbiAbierto(true);
+                    }}
+                    title="Borrar selección de ubicación"
+                    aria-label="Borrar selección de ubicación"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
                 <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${menuUbiAbierto ? estilos.dropdownIconRotado : ''}`} />
-              </button>
+              </div>
               {menuUbiAbierto && (
                 <div className={estilos.listaOpcionesPersonalizada}>
                   <button type="button" className={estilos.opcionPersonalizada} onClick={() => seleccionarUbi('')}>
@@ -361,11 +405,17 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             <span className={estilos.required}>*</span>
           </p>
           <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEquipo}>
-            <button
-              type="button"
-              className={`${estilos.botonSelectPersonalizado} ${errores.equipo ? estilos.inputConError : ''}`}
-              onClick={() => setMenuEquipoAbierto((prev) => !prev)}
-              disabled={estaGuardando || equipoFijoId !== null}
+            <div
+              role="button"
+              tabIndex={0}
+              className={`${estilos.botonSelectPersonalizado} ${errores.equipo ? estilos.inputConError : ''} ${estaGuardando || equipoFijoId !== null ? estilos.inputDeshabilitado : ''}`}
+              onClick={() => !estaGuardando && equipoFijoId === null && setMenuEquipoAbierto((prev) => !prev)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (!estaGuardando && equipoFijoId === null) setMenuEquipoAbierto((prev) => !prev);
+                }
+              }}
             >
               <Monitor size={14} className={estilos.iconoInputPersonalizado} />
               <span className={`${estilos.textoSelectPersonalizado} ${!equipoSeleccionado ? estilos.textoPlaceholder : ''}`}>
@@ -373,8 +423,25 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   ? `${equipoSeleccionado.nombre}${equipoSeleccionado.codigo ? ` · ${equipoSeleccionado.codigo}` : ''}`
                   : 'Seleccione un equipo...'}
               </span>
+              {equipoId && !estaGuardando && equipoFijoId === null && (
+                <button
+                  type="button"
+                  className={estilos.btnClearInputRelativo}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    seleccionarEquipo('');
+                    setBusquedaEquipo('');
+                    setMenuEquipoAbierto(true);
+                  }}
+                  title="Borrar selección de equipo"
+                  aria-label="Borrar selección de equipo"
+                >
+                  <X size={13} />
+                </button>
+              )}
               <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${menuEquipoAbierto ? estilos.dropdownIconRotado : ''}`} />
-            </button>
+            </div>
             {menuEquipoAbierto && (
               <div className={estilos.listaOpcionesPersonalizada}>
                 <div className={estilosTicket.buscadorEquipo}>
@@ -430,18 +497,40 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
               <span className={estilos.required}>*</span>
             </p>
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectReportero}>
-              <button
-                type="button"
-                className={`${estilos.botonSelectPersonalizado} ${errores.reportero ? estilos.inputConError : ''}`}
-                onClick={() => setMenuReporteroAbierto((prev) => !prev)}
-                disabled={estaGuardando}
+              <div
+                role="button"
+                tabIndex={0}
+                className={`${estilos.botonSelectPersonalizado} ${errores.reportero ? estilos.inputConError : ''} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
+                onClick={() => !estaGuardando && setMenuReporteroAbierto((prev) => !prev)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (!estaGuardando) setMenuReporteroAbierto((prev) => !prev);
+                  }
+                }}
               >
                 <User size={14} className={estilos.iconoInputPersonalizado} />
                 <span className={`${estilos.textoSelectPersonalizado} ${!reporteroSeleccionado ? estilos.textoPlaceholder : ''}`}>
                   {reporteroSeleccionado ? `${reporteroSeleccionado.nombre} (#${reporteroSeleccionado.legajo})` : 'Seleccione quién reporta...'}
                 </span>
+                {reporteroLeg && !estaGuardando && (
+                  <button
+                    type="button"
+                    className={estilos.btnClearInputRelativo}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      seleccionarReportero('');
+                      setMenuReporteroAbierto(true);
+                    }}
+                    title="Borrar selección de reportero"
+                    aria-label="Borrar selección de reportero"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
                 <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${menuReporteroAbierto ? estilos.dropdownIconRotado : ''}`} />
-              </button>
+              </div>
               {menuReporteroAbierto && (
                 <div className={estilos.listaOpcionesPersonalizada}>
                   {reporteros.length === 0 ? (

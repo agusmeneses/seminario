@@ -393,22 +393,28 @@
   transition: border-color 0.15s ease;
 }
 
-.botonSelectPersonalizado:hover:not(:disabled) {
+.botonSelectPersonalizado:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: #3cc2c2;
 }
 
-.botonSelectPersonalizado:disabled {
+.botonSelectPersonalizado:disabled,
+.botonSelectPersonalizado[aria-disabled="true"],
+.botonSelectPersonalizado.inputDeshabilitado {
   opacity: 0.65;
   cursor: not-allowed;
   border-color: rgba(34, 109, 112, 0.4);
   background: rgba(10, 28, 30, 0.4);
 }
 
-.botonSelectPersonalizado:disabled .textoSelectPersonalizado {
+.botonSelectPersonalizado:disabled .textoSelectPersonalizado,
+.botonSelectPersonalizado[aria-disabled="true"] .textoSelectPersonalizado,
+.botonSelectPersonalizado.inputDeshabilitado .textoSelectPersonalizado {
   color: var(--color-texto-secundario, #8ba3a6);
 }
 
-.botonSelectPersonalizado:disabled .dropdownIconPersonalizado {
+.botonSelectPersonalizado:disabled .dropdownIconPersonalizado,
+.botonSelectPersonalizado[aria-disabled="true"] .dropdownIconPersonalizado,
+.botonSelectPersonalizado.inputDeshabilitado .dropdownIconPersonalizado {
   opacity: 0.35;
 }
 
@@ -651,7 +657,9 @@
 /* Estilos para inputs deshabilitados */
 .input:has(input:disabled),
 .input:has(textarea:disabled),
-.botonSelectPersonalizado:disabled {
+.botonSelectPersonalizado:disabled,
+.botonSelectPersonalizado[aria-disabled="true"],
+.botonSelectPersonalizado.inputDeshabilitado {
   background: rgba(0, 0, 0, 0.4) !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
   cursor: not-allowed !important;
@@ -661,8 +669,14 @@
 .inputElemento:disabled,
 .textareaElemento:disabled,
 .botonSelectPersonalizado:disabled .textoSelectPersonalizado,
+.botonSelectPersonalizado[aria-disabled="true"] .textoSelectPersonalizado,
+.botonSelectPersonalizado.inputDeshabilitado .textoSelectPersonalizado,
 .botonSelectPersonalizado:disabled .iconoInputPersonalizado,
-.botonSelectPersonalizado:disabled .dropdownIconPersonalizado {
+.botonSelectPersonalizado[aria-disabled="true"] .iconoInputPersonalizado,
+.botonSelectPersonalizado.inputDeshabilitado .iconoInputPersonalizado,
+.botonSelectPersonalizado:disabled .dropdownIconPersonalizado,
+.botonSelectPersonalizado[aria-disabled="true"] .dropdownIconPersonalizado,
+.botonSelectPersonalizado.inputDeshabilitado .dropdownIconPersonalizado {
   color: #7b8e8f !important;
   cursor: not-allowed !important;
 }

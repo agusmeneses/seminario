@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import estilos from './ModalFormulario.module.css';
 
 interface PropiedadesSelectorFecha {
@@ -93,18 +93,41 @@ export const SelectorFecha: React.FC<PropiedadesSelectorFecha> = ({
 
   return (
     <div className={estilos.contenedorSelectPersonalizado} ref={refContenedor}>
-      <button
-        type="button"
-        className={`${estilos.botonSelectPersonalizado} ${conError ? estilos.inputConError : ''}`}
-        onClick={abrirPanel}
-        disabled={deshabilitado}
+      <div
+        role="button"
+        tabIndex={deshabilitado ? -1 : 0}
+        className={`${estilos.botonSelectPersonalizado} ${conError ? estilos.inputConError : ''} ${deshabilitado ? estilos.inputDeshabilitado : ''}`}
+        onClick={deshabilitado ? undefined : abrirPanel}
+        onKeyDown={(e) => {
+          if (deshabilitado) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            abrirPanel();
+          }
+        }}
+        aria-disabled={deshabilitado}
       >
         <Calendar size={14} className={estilos.iconoInputPersonalizado} />
         <span className={`${estilos.textoSelectPersonalizado} ${!fechaFormateada ? `${estilos.textoPlaceholder} ${estilos.textoPlaceholderClaro}` : ''}`}>
           {fechaFormateada || placeholder}
         </span>
+        {valor && !deshabilitado && (
+          <button
+            type="button"
+            className={estilos.btnClearInputRelativo}
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              alCambiar('');
+            }}
+            title="Borrar fecha"
+            aria-label="Borrar fecha"
+          >
+            <X size={13} />
+          </button>
+        )}
         <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${panelAbierto ? estilos.dropdownIconRotado : ''}`} />
-      </button>
+      </div>
       {panelAbierto && (
         <div className={estilos.panelCalendario}>
           <div className={estilos.cabeceraCalendario}>

@@ -156,12 +156,19 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
 
               {grupo.tipo === "select" && (
                 <div className={estilosFormulario.contenedorSelectPersonalizado}>
-                  <button
-                    type="button"
+                  <div
+                    role="button"
+                    tabIndex={0}
                     className={estilosFormulario.botonSelectPersonalizado}
                     onClick={() =>
                       setMenuAbierto(menuAbierto === grupo.id ? null : grupo.id)
                     }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setMenuAbierto(menuAbierto === grupo.id ? null : grupo.id);
+                      }
+                    }}
                   >
                     <span
                       className={`${estilosFormulario.textoSelectPersonalizado} ${
@@ -174,6 +181,20 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
                         (opcion) => opcion.valor === borrador[grupo.id]?.[0],
                       )?.etiqueta || "Todos"}
                     </span>
+                    {borrador[grupo.id]?.[0] && (
+                      <button
+                        type="button"
+                        className={estilosFormulario.btnClearInputRelativo}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          seleccionarValor(grupo.id, "");
+                        }}
+                        title="Borrar filtro"
+                        aria-label="Borrar filtro"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
                     <ChevronDown
                       size={14}
                       className={`${estilosFormulario.dropdownIconPersonalizado} ${
@@ -182,7 +203,7 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
                           : ""
                       }`}
                     />
-                  </button>
+                  </div>
                   {menuAbierto === grupo.id && (
                     <div className={estilosFormulario.listaOpcionesPersonalizada}>
                       <button
