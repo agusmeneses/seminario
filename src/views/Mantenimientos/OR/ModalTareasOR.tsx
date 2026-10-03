@@ -4,6 +4,8 @@ import {
   ListChecks,
   Monitor,
   Check,
+  ChevronDown,
+  Loader2,
 } from "lucide-react";
 import { Modal } from "../../../components/Modal";
 import {
@@ -125,7 +127,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               <Monitor size={12} strokeWidth={2} />
               {orden.eqp_tipo_nombre.toUpperCase()}
             </div>
-            <h2 className={estilos.ticketTitle}>{orden.eqp_nombre}</h2>
+            <h2 className={estilos.ticketTitle} id="tituloModalDetalle">{orden.eqp_nombre}</h2>
           </div>
           
           <div className={estilos.ticketStatusGroup}>
@@ -250,25 +252,39 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           </div>
         </div>
 
-        {/* HU-44: avance de OR propaga a tickets */}
-        {alCambiarEstado && orden && (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
-            <span style={{ fontSize: 12 }}>Avanzar OR a:</span>
-            <select
-              value={String(orden.estado)}
-              onChange={(e) => alCambiarEstado(orden, Number(e.target.value) as EstadoOR)}
-              disabled={estaCambiandoEstado}
-            >
-              <option value="0">0 Abierta</option>
-              <option value="1">1 Cerrada</option>
-              <option value="2">2 Suspendida</option>
-              <option value="3">3 Cancelada</option>
-            </select>
-            {estaCambiandoEstado && <span style={{ fontSize: 12 }}>Actualizando tickets...</span>}
-          </div>
-        )}
-
         <div className={estilos.modalFooter}>
+          {/* HU-44: avance de OR propaga a tickets */}
+          {alCambiarEstado && orden && (
+            <div className={estilos.seccionAvanzarEstado}>
+              <label htmlFor="selectAvanzarEstadoOR" className={estilos.labelAvanzarEstado}>
+                Avanzar OR a:
+              </label>
+              <div className={estilos.envoltorioSelect}>
+                <select
+                  id="selectAvanzarEstadoOR"
+                  name="selectAvanzarEstadoOR"
+                  value={String(orden.estado)}
+                  onChange={(e) => alCambiarEstado(orden, Number(e.target.value) as EstadoOR)}
+                  disabled={estaCambiandoEstado}
+                  className={estilos.selectEstado}
+                  aria-label="Avanzar estado de la orden de reparación"
+                >
+                  <option value="0">0 Abierta</option>
+                  <option value="1">1 Cerrada</option>
+                  <option value="2">2 Suspendida</option>
+                  <option value="3">3 Cancelada</option>
+                </select>
+                <ChevronDown size={14} className={estilos.iconoSelect} />
+              </div>
+              {estaCambiandoEstado && (
+                <span className={estilos.textoActualizando}>
+                  <Loader2 size={12} className={estilos.spinner} />
+                  Actualizando tickets...
+                </span>
+              )}
+            </div>
+          )}
+
           <button onClick={alCerrar} className={estilos.botonCerrar}>
             Cerrar
           </button>

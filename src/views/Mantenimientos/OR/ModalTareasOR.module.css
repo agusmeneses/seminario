@@ -302,9 +302,10 @@
 /* Pie de modal */
 .modalFooter {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 16px 24px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
   border-top: 1px solid var(--color-borde-sutil);
   position: sticky;
   bottom: 0;
@@ -312,10 +313,97 @@
   background: #041012;
   border-bottom-left-radius: 8px;
   border-bottom-right-radius: 8px;
+  flex-wrap: wrap;
+}
+
+.seccionAvanzarEstado {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.labelAvanzarEstado {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.envoltorioSelect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.selectEstado {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: var(--color-primario, #1a4c4e);
+  color: #ffffff;
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 6px;
+  padding: 6px 32px 6px 12px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  font-weight: 400;
+  cursor: pointer;
+  outline: none;
+  min-height: 32px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.selectEstado:focus {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.2);
+}
+
+.selectEstado:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.selectEstado option {
+  background-color: #0b1719;
+  color: #ffffff;
+}
+
+.iconoSelect {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+  color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.textoActualizando {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-style: italic;
+}
+
+.spinner {
+  animation: girarSpinner 1s linear infinite;
+}
+
+@keyframes girarSpinner {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .botonCerrar {
-  padding: 10px 16px;
+  margin-left: auto;
+  padding: 10px 18px;
   border-radius: 6px;
   border: 1px solid var(--color-secundario, #226d70);
   background: transparent;
@@ -324,6 +412,7 @@
   font-family: var(--fuente-titular, 'Chillax', sans-serif);
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
 }
 
 .botonCerrar:hover {
