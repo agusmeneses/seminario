@@ -11,6 +11,7 @@ import {
   Check,
   ChevronDown,
   Trash2,
+  X,
 } from "lucide-react";
 
 import type { FormularioOR as DatosFormularioOR, PrioridadOR } from "../../../types/or";
@@ -226,6 +227,17 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
     setDropdownAsignadoAbierto(false);
   };
 
+  const cambiarPestanaAsignacion = (tipo: "tecnico" | "empresa") => {
+    if (tipo === tipoAsignacionInline) return;
+    setTipoAsignacionInline(tipo);
+    // Preservar la tarea genérica seleccionada (tareaBuscada y tareaSeleccionadaId)
+    // Limpiar únicamente la búsqueda y selección del asignado anterior
+    setAsignadoBuscado("");
+    setTecnicoSeleccionadoLeg(null);
+    setEmpresaSeleccionadaCuit(null);
+    setDropdownAsignadoAbierto(false);
+  };
+
   const cancelarInline = () => {
     setTareaBuscada("");
     setTareaSeleccionadaId(null);
@@ -305,8 +317,8 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
         <form onSubmit={handleSubmit}>
           <div className={estilos.modalBody}>
             {/* Fila: Equipo (70%) y Prioridad (30%) */}
-            <div className={estilos.fila}>
-              <div style={{ flex: 7, position: "relative", display: "flex", flexDirection: "column", gap: "6px" }} ref={refDropdownEquipo}>
+            <div className={estilos.fila} style={{ position: "relative", zIndex: (dropdownEquipoAbierto || dropdownPrioridadAbierta) ? 40 : 1 }}>
+              <div style={{ flex: 7, position: "relative", display: "flex", flexDirection: "column", gap: "6px", zIndex: dropdownEquipoAbierto ? 45 : 1 }} ref={refDropdownEquipo}>
                 <p className={estilosModal.label}>
                   <span className={estilosModal.labelText}>Equipo a reparar </span>
                   <span className={estilosModal.required}>*</span>
@@ -316,7 +328,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   <input
                     type="text"
                     className={estilosModal.inputElemento}
-                    style={{ paddingLeft: 34 }}
+                    style={{ paddingLeft: 34, paddingRight: (equipoBuscado || equipoSeleccionadoId !== null) ? 28 : 10 }}
                     placeholder="Buscar por nombre, ID o código..."
                     value={equipoBuscado}
                     onChange={(e) => {
@@ -327,10 +339,27 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                     }}
                     onFocus={() => setDropdownEquipoAbierto(true)}
                   />
+                  {(equipoBuscado || equipoSeleccionadoId !== null) && (
+                    <button
+                      type="button"
+                      className={estilos.btnClearInput}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        setEquipoBuscado("");
+                        setEquipoSeleccionadoId(null);
+                        setDropdownEquipoAbierto(false);
+                      }}
+                      title="Borrar selección de equipo"
+                      aria-label="Borrar selección de equipo"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
                 </div>
                 {errores.equipo && <span className={estilosModal.etiquetaErrorFormato}>{errores.equipo}</span>}
                 {dropdownEquipoAbierto && (
-                  <div className={estilosModal.listaOpcionesPersonalizada}>
+                  <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
                     {equiposFiltrados.length > 0 ? (
                       equiposFiltrados.map((eq) => (
                         <div key={eq.id} className={estilosModal.opcionPersonalizada} onClick={() => seleccionarEquipo(eq)}>
@@ -344,7 +373,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                 )}
               </div>
 
-              <div style={{ flex: 3, position: "relative", display: "flex", flexDirection: "column", gap: "6px" }} ref={refDropdownPrioridad}>
+              <div style={{ flex: 3, position: "relative", display: "flex", flexDirection: "column", gap: "6px", zIndex: dropdownPrioridadAbierta ? 45 : 1 }} ref={refDropdownPrioridad}>
                 <p className={estilosModal.label}>
                   <span className={estilosModal.labelText}>Prioridad </span>
                   <span className={estilosModal.required}>*</span>
@@ -359,7 +388,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   <ChevronDown size={14} color="#65b6b0" style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)" }} />
                 </div>
                 {dropdownPrioridadAbierta && (
-                  <div className={estilosModal.listaOpcionesPersonalizada}>
+                  <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
                     {[0, 1, 2].map((val) => (
                       <div key={val} className={estilosModal.opcionPersonalizada} onClick={() => seleccionarPrioridad(val as PrioridadOR)}>
                         {labelsPrioridad[val]}
@@ -386,26 +415,43 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
               </div>
             </div>
 
-            {/* Líneas de Tarea (Rediseñado dinámico) */}
-            <div className={estilos.tareasSection}>
-              <div className={estilos.tareasHeader}>
-                <ListChecks size={15} color="#4fa89f" />
-                <span className={estilos.tareasHeaderTitle}>Líneas de tarea <span className={estilosModal.required}>*</span></span>
-                <span className={estilos.tareasHeaderCount} style={{ marginLeft: "auto" }}>{lineasGuardadas.length} agregadas</span>
-              </div>
-              {errores.tareas && (
-                <div style={{ color: "#ef4444", fontSize: "11px", padding: "0 10px" }}>{errores.tareas}</div>
-              )}
+            {/* Línea de tarea */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+              <p className={estilosModal.label}>
+                <span className={estilosModal.labelText}>Línea de tarea </span>
+                <span className={estilosModal.required}>*</span>
+              </p>
 
-              {/* Fila Composer Inline Permanente */}
-              <div className={estilos.inlineComposer}>
-                <div style={{ flex: 1, position: "relative" }} ref={refDropdownTarea}>
+              {/* Pestañas de asignación: Técnico vs Empresa Externa sobre el fondo del modal */}
+              <div className={estilos.contenedorTabsAsignacion}>
+                <button
+                  type="button"
+                  className={`${estilos.tabAsignacion} ${tipoAsignacionInline === "tecnico" ? estilos.tabAsignacionActiva : ""}`}
+                  onClick={() => cambiarPestanaAsignacion("tecnico")}
+                >
+                  <Wrench size={13} />
+                  <span>Técnico</span>
+                </button>
+                <button
+                  type="button"
+                  className={`${estilos.tabAsignacion} ${tipoAsignacionInline === "empresa" ? estilos.tabAsignacionActiva : ""}`}
+                  onClick={() => cambiarPestanaAsignacion("empresa")}
+                >
+                  <Building size={13} />
+                  <span>Empresa externa</span>
+                </button>
+              </div>
+
+              <div className={estilos.tareasSection}>
+                {/* Fila Composer Inline Permanente */}
+                <div className={estilos.inlineComposer}>
+                <div style={{ flex: 1, position: "relative", zIndex: dropdownTareaAbierto ? 40 : 1 }} ref={refDropdownTarea}>
                   <div className={estilosModal.input}>
                     <ListChecks size={14} className={estilosModal.iconoInput} />
                     <input
                       type="text"
                       className={estilosModal.inputElemento}
-                      style={{ paddingLeft: 34 }}
+                      style={{ paddingLeft: 34, paddingRight: (tareaBuscada || tareaSeleccionadaId !== null) ? 28 : 10 }}
                       placeholder="Buscar tarea genérica..."
                       value={tareaBuscada}
                       onChange={(e) => {
@@ -415,9 +461,26 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                       }}
                       onFocus={() => setDropdownTareaAbierto(true)}
                     />
+                    {(tareaBuscada || tareaSeleccionadaId !== null) && (
+                      <button
+                        type="button"
+                        className={estilos.btnClearInput}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setTareaBuscada("");
+                          setTareaSeleccionadaId(null);
+                          setDropdownTareaAbierto(false);
+                        }}
+                        title="Borrar selección de tarea"
+                        aria-label="Borrar selección de tarea"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
                   </div>
                   {dropdownTareaAbierto && (
-                    <div className={estilosModal.listaOpcionesPersonalizada}>
+                    <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
                       {tareasFiltradas.length > 0 ? (
                         tareasFiltradas.map((t) => (
                           <div key={t.id} className={estilosModal.opcionPersonalizada} onClick={() => seleccionarTarea(t)}>
@@ -431,32 +494,17 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   )}
                 </div>
 
-                <div className={estilos.typeToggle}>
-                  <button
-                    type="button"
-                    className={`${estilos.typeBtn} ${tipoAsignacionInline === "tecnico" ? estilos.typeBtnActive : estilos.typeBtnInactive}`}
-                    onClick={() => { setTipoAsignacionInline("tecnico"); setAsignadoBuscado(""); setTecnicoSeleccionadoLeg(null); }}
-                  >
-                    <Wrench size={12} />
-                    {tipoAsignacionInline === "tecnico" && <span className={estilos.btnText}>Técnico</span>}
-                  </button>
-                  <button
-                    type="button"
-                    className={`${estilos.typeBtn} ${tipoAsignacionInline === "empresa" ? estilos.typeBtnActive : estilos.typeBtnInactive}`}
-                    onClick={() => { setTipoAsignacionInline("empresa"); setAsignadoBuscado(""); setEmpresaSeleccionadaCuit(null); }}
-                  >
-                    <Building size={12} />
-                    {tipoAsignacionInline === "empresa" && <span className={estilos.btnText}>Externo</span>}
-                  </button>
-                </div>
-
-                <div style={{ flex: 1, position: "relative" }} ref={refDropdownAsignado}>
+                <div style={{ flex: 1, position: "relative", zIndex: dropdownAsignadoAbierto ? 40 : 1 }} ref={refDropdownAsignado}>
                   <div className={estilosModal.input}>
-                    <User size={14} className={estilosModal.iconoInput} />
+                    {tipoAsignacionInline === "tecnico" ? (
+                      <User size={14} className={estilosModal.iconoInput} />
+                    ) : (
+                      <Building size={14} className={estilosModal.iconoInput} />
+                    )}
                     <input
                       type="text"
                       className={estilosModal.inputElemento}
-                      style={{ paddingLeft: 34 }}
+                      style={{ paddingLeft: 34, paddingRight: (asignadoBuscado || tecnicoSeleccionadoLeg !== null || empresaSeleccionadaCuit !== null) ? 28 : 10 }}
                       placeholder={tipoAsignacionInline === "tecnico" ? "Buscar técnico..." : "Buscar empresa externa..."}
                       value={asignadoBuscado}
                       onChange={(e) => {
@@ -467,9 +515,27 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                       }}
                       onFocus={() => setDropdownAsignadoAbierto(true)}
                     />
+                    {(asignadoBuscado || tecnicoSeleccionadoLeg !== null || empresaSeleccionadaCuit !== null) && (
+                      <button
+                        type="button"
+                        className={estilos.btnClearInput}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setAsignadoBuscado("");
+                          setTecnicoSeleccionadoLeg(null);
+                          setEmpresaSeleccionadaCuit(null);
+                          setDropdownAsignadoAbierto(false);
+                        }}
+                        title={tipoAsignacionInline === "tecnico" ? "Borrar selección de técnico" : "Borrar selección de empresa"}
+                        aria-label={tipoAsignacionInline === "tecnico" ? "Borrar selección de técnico" : "Borrar selección de empresa"}
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
                   </div>
                   {dropdownAsignadoAbierto && (
-                    <div className={estilosModal.listaOpcionesPersonalizada}>
+                    <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
                       {tipoAsignacionInline === "tecnico" ? (
                         tecnicosFiltrados.length > 0 ? (
                           tecnicosFiltrados.map((t) => {
@@ -559,10 +625,14 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                         </button>
                       </div>
                     </div>
-                  )
+                  );
                 })}
               </div>
             </div>
+            {errores.tareas && (
+              <span className={estilosModal.etiquetaErrorFormato}>{errores.tareas}</span>
+            )}
+          </div>
           </div>
 
           <div className={estilos.modalFooter}>
