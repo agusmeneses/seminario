@@ -275,9 +275,18 @@ export const TabFallas: React.FC = () => {
           alCambiarBusqueda={setTerminoBusqueda}
           placeholderBusqueda="Buscar por nombre..."
           alHacerClicAgregar={abrirModalCrear}
-          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
           tooltipFiltrar="Filtrar fallas genéricas"
           cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+          estaFiltrosAbierto={modalFiltrosAbierto}
+        />
+
+        <ModalFiltros
+          estaAbierto={modalFiltrosAbierto}
+          grupos={gruposFiltros}
+          valores={valoresFiltros}
+          alCerrar={() => setModalFiltrosAbierto(false)}
+          alAplicar={setValoresFiltros}
         />
 
         <ListaGenerica
@@ -328,13 +337,6 @@ export const TabFallas: React.FC = () => {
         estaCargando={estaEliminando}
       />
 
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
-      />
     </>
   );
 };

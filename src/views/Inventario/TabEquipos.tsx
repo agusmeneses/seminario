@@ -575,9 +575,18 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           alCambiarBusqueda={setTerminoBusqueda}
           placeholderBusqueda="Buscar por nombre, modelo o marca..."
           alHacerClicAgregar={abrirModalCrear}
-          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
           tooltipFiltrar="Filtrar equipos"
           cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+          estaFiltrosAbierto={modalFiltrosAbierto}
+        />
+
+        <ModalFiltros
+          estaAbierto={modalFiltrosAbierto}
+          grupos={gruposFiltros}
+          valores={valoresFiltros}
+          alCerrar={() => setModalFiltrosAbierto(false)}
+          alAplicar={setValoresFiltros}
         />
 
         <ListaGenerica
@@ -638,13 +647,6 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         variante="peligro"
       />
 
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
-      />
 
       <ModalDetallesEquipo
         estaAbierto={modalDetallesAbierto}

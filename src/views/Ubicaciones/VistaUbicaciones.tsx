@@ -727,9 +727,18 @@ export const VistaUbicaciones: React.FC = () => {
           alCambiarBusqueda={setTerminoBusqueda}
           placeholderBusqueda="Buscar por edificio u oficina..."
           alHacerClicAgregar={abrirModalCrearEdificio}
-          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
           tooltipFiltrar="Filtrar edificios y ubicaciones"
           cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+          estaFiltrosAbierto={modalFiltrosAbierto}
+        />
+
+        <ModalFiltros
+          estaAbierto={modalFiltrosAbierto}
+          grupos={gruposFiltros}
+          valores={valoresFiltros}
+          alCerrar={() => setModalFiltrosAbierto(false)}
+          alAplicar={setValoresFiltros}
         />
 
         <ListaGenerica
@@ -810,13 +819,6 @@ export const VistaUbicaciones: React.FC = () => {
         variante="peligro"
       />
 
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
-      />
     </>
   );
 };

@@ -315,9 +315,18 @@ export const TabEspecialidades: React.FC = () => {
           alCambiarBusqueda={setTerminoBusqueda}
           placeholderBusqueda="Buscar por nombre..."
           alHacerClicAgregar={abrirModalCrear}
-          alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+          alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
           tooltipFiltrar="Filtrar especialidades"
           cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+          estaFiltrosAbierto={modalFiltrosAbierto}
+        />
+
+        <ModalFiltros
+          estaAbierto={modalFiltrosAbierto}
+          grupos={gruposFiltros}
+          valores={valoresFiltros}
+          alCerrar={() => setModalFiltrosAbierto(false)}
+          alAplicar={setValoresFiltros}
         />
 
         <ListaGenerica
@@ -369,13 +378,6 @@ export const TabEspecialidades: React.FC = () => {
         estaCargando={estaEliminando}
       />
 
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
-      />
     </>
   );
 };

@@ -462,9 +462,18 @@ export const VistaEmpresasExternas: React.FC = () => {
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por nombre o CUIT..."
             alHacerClicAgregar={abrirModalCrear}
-            alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+            alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
             tooltipFiltrar="Filtrar empresas externas"
             cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+            estaFiltrosAbierto={modalFiltrosAbierto}
+          />
+
+          <ModalFiltros
+            estaAbierto={modalFiltrosAbierto}
+            grupos={gruposFiltros}
+            valores={valoresFiltros}
+            alCerrar={() => setModalFiltrosAbierto(false)}
+            alAplicar={setValoresFiltros}
           />
 
           <ListaGenerica
@@ -584,13 +593,6 @@ export const VistaEmpresasExternas: React.FC = () => {
         variante="peligro"
       />
 
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
-      />
 
       <ModalFichaLaboral
         estaAbierto={empresaFichaLaboral !== null}

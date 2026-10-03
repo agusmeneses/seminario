@@ -687,9 +687,18 @@ export const VistaUsuarios: React.FC<{
                 alCambiarBusqueda={setTerminoBusqueda}
                 placeholderBusqueda="Buscar por legajo o nombre..."
                 alHacerClicAgregar={abrirModalCrear}
-                alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+                alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
                 tooltipFiltrar="Filtrar usuarios"
                 cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+                estaFiltrosAbierto={modalFiltrosAbierto}
+              />
+
+              <ModalFiltros
+                estaAbierto={modalFiltrosAbierto}
+                grupos={gruposFiltros}
+                valores={valoresFiltros}
+                alCerrar={() => setModalFiltrosAbierto(false)}
+                alAplicar={setValoresFiltros}
               />
 
               <ListaGenerica
@@ -828,13 +837,6 @@ export const VistaUsuarios: React.FC<{
         variante="peligro"
       />
 
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
-      />
 
       <ModalFichaLaboral
         estaAbierto={usuarioFichaLaboral !== null}

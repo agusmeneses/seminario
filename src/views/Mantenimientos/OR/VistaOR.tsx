@@ -530,9 +530,18 @@ export const VistaOR: React.FC<VistaORProps> = ({
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por ID, equipo, código o descripción..."
             alHacerClicAgregar={() => setModalCrearAbierto(true)}
-            alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+            alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
             tooltipFiltrar="Filtrar órdenes de reparación"
             cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+            estaFiltrosAbierto={modalFiltrosAbierto}
+          />
+
+          <ModalFiltros
+            estaAbierto={modalFiltrosAbierto}
+            grupos={gruposFiltros}
+            valores={valoresFiltros}
+            alCerrar={() => setModalFiltrosAbierto(false)}
+            alAplicar={setValoresFiltros}
           />
 
           {/* Renderizado de lista de Tarjetas en lugar de Tabla */}
@@ -619,13 +628,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
         variante="peligro"
       />
 
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
-      />
     </>
   );
 };
