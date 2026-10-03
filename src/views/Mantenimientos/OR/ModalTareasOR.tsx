@@ -17,6 +17,7 @@ import {
 import { LineaTareaTabla } from "../../../types/database";
 import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
+import { useAutenticacion } from "../../../context/ContextoAutenticacion";
 import estilos from "./ModalTareasOR.module.css";
 
 interface PropiedadesModalTareasOR {
@@ -61,8 +62,74 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   alCambiarEstado,
   estaCambiandoEstado = false,
 }) => {
+  const { usuario } = useAutenticacion();
   const [listaTareas, setListaTareas] = useState<LineaTareaTabla[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
+  const [nombreAdmin, setNombreAdmin] = useState<string>("");
+  const [nombreUsuarioAutorizado, setNombreUsuarioAutorizado] = useState<string>("");
+
+  // Cargar información de autores (administrador que levantó la OR y usuario autorizado que reportó el ticket)
+  useEffect(() => {
+    if (!estaAbierto || !orden) return;
+
+    let cancelado = false;
+
+    // 1. Administrador que levantó la OR
+    if (usuario?.rol === "Administrador" && usuario.nombre) {
+      setNombreAdmin(usuario.nombre);
+    } else {
+      supabaseCliente
+        .from("Admin")
+        .select("ADM_nya")
+        .eq("ADM_activo", true)
+        .limit(1)
+        .then(({ data }) => {
+          if (!cancelado) {
+            setNombreAdmin(data?.[0]?.ADM_nya || "Administrador");
+          }
+        });
+    }
+
+    // 2. Usuario autorizado que reportó el ticket vinculado a esta OR
+    const cargarUsuarioReporto = async () => {
+      try {
+        const { data: ticketPorOR } = await supabaseCliente
+          .from("Ticket")
+          .select("TCK_ID, USRAUT_LEG, Usuario_Autorizado(USRAUT_nya)")
+          .eq("OR_ID", Number(orden.or_id))
+          .limit(1)
+          .maybeSingle();
+
+        let nombre = (ticketPorOR as any)?.Usuario_Autorizado?.USRAUT_nya;
+
+        if (!nombre && orden.eqp_id) {
+          const { data: ticketPorEquipo } = await supabaseCliente
+            .from("Ticket")
+            .select("TCK_ID, USRAUT_LEG, Usuario_Autorizado(USRAUT_nya)")
+            .eq("EQP_ID", Number(orden.eqp_id))
+            .order("TCK_ID", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          nombre = (ticketPorEquipo as any)?.Usuario_Autorizado?.USRAUT_nya;
+        }
+
+        if (!cancelado) {
+          setNombreUsuarioAutorizado(nombre || "Usuario autorizado");
+        }
+      } catch {
+        if (!cancelado) {
+          setNombreUsuarioAutorizado("Usuario autorizado");
+        }
+      }
+    };
+
+    cargarUsuarioReporto();
+
+    return () => {
+      cancelado = true;
+    };
+  }, [estaAbierto, orden, usuario]);
 
   // Cargar tareas asociadas a la orden desde Supabase
   const cargarTareasDeOrden = useCallback(async () => {
@@ -127,7 +194,16 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               <Monitor size={12} strokeWidth={2} />
               {orden.eqp_tipo_nombre.toUpperCase()}
             </div>
-            <h2 className={estilos.ticketTitle} id="tituloModalDetalle">{orden.eqp_nombre}</h2>
+            <h2 className={estilos.ticketTitle} id="tituloModalDetalle" title={orden.eqp_nombre}>
+              {orden.eqp_nombre}
+            </h2>
+          </div>
+
+          <div className={estilos.bloqueAutorHeader}>
+            <div className={estilos.etiquetaAutor}>LEVANTADA POR</div>
+            <div className={estilos.valorAutor} title={nombreAdmin || "Administrador"}>
+              {nombreAdmin || "Administrador"}
+            </div>
           </div>
           
           <div className={estilos.ticketStatusGroup}>
@@ -162,14 +238,26 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         </div>
 
         <div className={estilos.modalBody}>
-          {/* Descripción */}
-          <div>
-            <div className={estilos.sectionHeader}>
-              <FileText size={12} /> DESCRIPCIÓN DEL PROBLEMA
+          {/* Descripción y Autor de Ticket */}
+          <div className={estilos.seccionDescripcionFila}>
+            <div className={estilos.columnaDescripcion}>
+              <div className={estilos.sectionHeader}>
+                <FileText size={12} /> DESCRIPCIÓN DEL PROBLEMA
+              </div>
+              <p className={estilos.descriptionText}>
+                {orden.descripcion || "Sin descripción proporcionada."}
+              </p>
             </div>
-            <p className={estilos.descriptionText}>
-              {orden.descripcion || "Sin descripción proporcionada."}
-            </p>
+
+            <div className={estilos.bloqueAutorTicket}>
+              <div className={estilos.etiquetaAutor}>REPORTADO POR</div>
+              <div className={estilos.valorAutor} title={nombreUsuarioAutorizado || "Usuario autorizado"}>
+                {nombreUsuarioAutorizado || "Usuario autorizado"}
+              </div>
+            </div>
+
+            {/* Espaciador para alinear horizontalmente con ticketStatusGroup del header */}
+            <div className={estilos.espaciadorStatusHeader} />
           </div>
 
           {/* Meta grid */}
