@@ -180,7 +180,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
     >
       <>
         {/* Header estilo talón */}
-        <div 
+        <div
           className={estilos.ticketHeader}
           style={{ background: `linear-gradient(135deg, ${pMeta.color}44 0%, #081b1d 60%)` }}
         >
@@ -205,7 +205,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               {nombreAdmin || "Administrador"}
             </div>
           </div>
-          
+
           <div className={estilos.ticketStatusGroup}>
             {/* Estado Badge */}
             <div
@@ -213,8 +213,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               style={{
                 border: `1px solid ${estadoMeta.style === "muted" ? "var(--color-borde-sutil)" : estadoMeta.color}`,
                 color: estadoMeta.style === "muted" ? "rgba(255,255,255,0.46)" : (estadoMeta.style === "filled" ? "#ffffff" : estadoMeta.color),
-                background: estadoMeta.style === "filled" 
-                  ? `linear-gradient(135deg, var(--color-primario), #14413d)` 
+                background: estadoMeta.style === "filled"
+                  ? `linear-gradient(135deg, var(--color-primario), #14413d)`
                   : (estadoMeta.style === "muted" ? "transparent" : `${estadoMeta.color}18`),
               }}
             >
@@ -223,7 +223,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               )}
               {estadoMeta.label}
             </div>
-            
+
             {/* Prioridad Badge */}
             <div
               className={estilos.badgePriority}
@@ -284,22 +284,22 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           <div>
             <div className={estilos.tasksHeader}>
               <ListChecks size={12} color="rgba(255,255,255,0.24)" />
-              <span className={estilos.tasksLabel}>LÍNEAS DE TAREA</span>
+              <span className={estilos.tasksLabel}>PROGRESO DE TAREAS COMPLETADAS</span>
               <span className={estilos.tasksCount}>
                 {tareasHechas}/{tareasTotal}
               </span>
             </div>
-            
+
             <div className={estilos.progressBarContainer}>
               <div className={estilos.progressBarFill} style={{ width: `${progressPct}%` }} />
             </div>
-            
+
             <div className={estilos.tasksList}>
               {estaCargando && <div className={estilos.emptyTasks}>Cargando...</div>}
               {!estaCargando && listaTareas.length === 0 && (
                 <div className={estilos.emptyTasks}>No hay tareas asignadas a esta orden.</div>
               )}
-              
+
               {!estaCargando && listaTareas.map((l, i) => {
                 const nombreTarea = tareasGenericas.find((t) => t.id === l.TAR_ID)?.nombre || `Tarea #${l.TAR_ID}`;
                 const esCompletada = l.LINTAR_estado === 3;
@@ -322,14 +322,14 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                       <div className={`${estilos.taskCheckbox} ${esCompletada ? estilos.taskCheckboxDone : estilos.taskCheckboxPending}`}>
                         {esCompletada && <Check size={11} color="#ffffff" />}
                       </div>
-                      
+
                       <div className={estilos.taskInfo}>
                         <div className={esCompletada ? estilos.taskNameDone : estilos.taskNamePending}>
                           {nombreTarea}
                         </div>
                       </div>
                     </div>
-                    
+
                     <div style={{ marginLeft: "auto" }}>
                       <Avatar initials={inicialesAsig} size={24} tipo={tipoAsig} title={nombreAsignado} />
                     </div>
