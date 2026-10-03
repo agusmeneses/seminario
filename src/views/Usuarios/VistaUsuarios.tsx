@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, UserX, Shield, Wrench, UserCheck, Pencil, Trash2, Briefcase, Mail, Phone } from "lucide-react";
+import { RotateCcw, UserX, Shield, Wrench, UserCheck, Pencil, Trash2, Briefcase, Mail, Phone, BookOpenText } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioUsuario } from "./FormularioUsuario";
@@ -8,6 +8,7 @@ import { Avatar } from "../../components/Avatar";
 import { TabEspecialidades } from "../Catalogos/TabEspecialidades";
 import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { ModalFichaLaboral } from "../../components/ModalFichaLaboral";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ModalFiltros } from "../../components/ModalFiltros";
@@ -80,6 +81,7 @@ export const VistaUsuarios: React.FC<{
 
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
+  const [usuarioFichaLaboral, setUsuarioFichaLaboral] = useState<Usuario | null>(null);
 
   const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
@@ -685,9 +687,18 @@ export const VistaUsuarios: React.FC<{
                 alCambiarBusqueda={setTerminoBusqueda}
                 placeholderBusqueda="Buscar por legajo o nombre..."
                 alHacerClicAgregar={abrirModalCrear}
-                alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+                alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
                 tooltipFiltrar="Filtrar usuarios"
                 cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+                estaFiltrosAbierto={modalFiltrosAbierto}
+              />
+
+              <ModalFiltros
+                estaAbierto={modalFiltrosAbierto}
+                grupos={gruposFiltros}
+                valores={valoresFiltros}
+                alCerrar={() => setModalFiltrosAbierto(false)}
+                alAplicar={setValoresFiltros}
               />
 
               <ListaGenerica
@@ -703,11 +714,18 @@ export const VistaUsuarios: React.FC<{
                     {
                       id: 'legajo',
                       cabecera: 'Legajo',
+                      direccionInicial: 'desc',
+                      obtenerValorOrden: (u: Usuario) => {
+                        const num = Number(u.legajo);
+                        return isNaN(num) ? u.legajo : num;
+                      },
                       renderCelda: (u: any) => u.legajo,
                     },
                     {
                       id: 'usuario',
                       cabecera: 'Nombre y Apellido',
+                      direccionInicial: 'asc',
+                      obtenerValorOrden: (u: Usuario) => u.nombre,
                       renderCelda: (u: any) => {
                         const tipoAvatar = u.tipo === "Administrador" ? "administrador" : u.tipo === "Técnico" ? "tecnico" : "autorizado";
                         return (
@@ -728,6 +746,8 @@ export const VistaUsuarios: React.FC<{
                     {
                       id: 'correo',
                       cabecera: 'Correo electrónico',
+                      direccionInicial: 'asc',
+                      obtenerValorOrden: (u: Usuario) => u.correo,
                       renderCelda: (u: any) => (
                         <div className={estilos.celdaConIcono}>
                           <Mail size={14} className={estilos.iconoCelda} />
@@ -738,6 +758,8 @@ export const VistaUsuarios: React.FC<{
                     {
                       id: 'telefono',
                       cabecera: 'Teléfono',
+                      direccionInicial: 'asc',
+                      obtenerValorOrden: (u: Usuario) => u.telefono,
                       renderCelda: (u: any) => (
                         <div className={estilos.celdaConIcono}>
                           <Phone size={14} className={estilos.iconoCelda} />
@@ -748,11 +770,18 @@ export const VistaUsuarios: React.FC<{
                     {
                       id: 'acciones',
                       cabecera: '',
+                      ordenable: false,
                       alineacion: 'right',
                       renderCelda: (u: any) => {
-                        const acciones = [
-                          { icono: Pencil, onClick: () => abrirModalEditar(u), titulo: "Editar" }
-                        ];
+                        const acciones = [];
+                        if (u.tipo === 'Técnico' || u.tipo === 'Usuario autorizado') {
+                          acciones.push({
+                            icono: BookOpenText,
+                            onClick: () => setUsuarioFichaLaboral(u),
+                            titulo: u.tipo === 'Técnico' ? "Ficha laboral" : "Ficha de usuario",
+                          });
+                        }
+                        acciones.push({ icono: Pencil, onClick: () => abrirModalEditar(u), titulo: "Editar" });
                         if (u.correo !== usuario?.email) {
                           if (u.activo === false) {
                             acciones.push({ icono: RotateCcw, onClick: () => restaurarUsuario(u), titulo: "Restaurar" });
@@ -808,12 +837,12 @@ export const VistaUsuarios: React.FC<{
         variante="peligro"
       />
 
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
+
+      <ModalFichaLaboral
+        estaAbierto={usuarioFichaLaboral !== null}
+        alCerrar={() => setUsuarioFichaLaboral(null)}
+        tipo={usuarioFichaLaboral?.tipo === 'Usuario autorizado' ? 'autorizado' : 'tecnico'}
+        usuario={usuarioFichaLaboral}
       />
     </>
   );

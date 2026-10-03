@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Building, Mail, Phone, Hash, Wrench, ChevronDown } from "lucide-react";
+import { Building, Mail, Phone, Hash, Wrench, ChevronDown, X } from "lucide-react";
 import { FormularioNuevaEmpresaExterna, EmpresaExterna } from "../../types/empresaExterna";
 import { EspecialidadTabla } from "../../types/database";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -365,15 +365,23 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
           className={estilos.contenedorSelectPersonalizado}
           ref={refSelectEspecialidad}
         >
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             className={`${estilos.botonSelectPersonalizado} ${
               erroresValidacion.especialidadesIds ? estilos.inputConError : ""
-            }`}
+            } ${estaGuardando || cargandoEspecialidades ? estilos.inputDeshabilitado : ""}`}
             onClick={() =>
-              setMenuEspecialidadAbierto(!menuEspecialidadAbierto)
+              !estaGuardando && !cargandoEspecialidades && setMenuEspecialidadAbierto(!menuEspecialidadAbierto)
             }
-            disabled={estaGuardando || cargandoEspecialidades}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                if (!estaGuardando && !cargandoEspecialidades) {
+                  setMenuEspecialidadAbierto(!menuEspecialidadAbierto);
+                }
+              }
+            }}
           >
             <Wrench size={14} className={estilos.iconoInputPersonalizado} />
             <span
@@ -393,13 +401,29 @@ export const FormularioEmpresaExterna: React.FC<PropiedadesFormularioEmpresaExte
                   ? `${datosFormulario.especialidadesIds.length} seleccionada(s)`
                   : "Seleccione especialidades"}
             </span>
+            {datosFormulario.especialidadesIds && datosFormulario.especialidadesIds.length > 0 && !estaGuardando && (
+              <button
+                type="button"
+                className={estilos.btnClearInputRelativo}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  setDatosFormulario(prev => ({ ...prev, especialidadesIds: [] }));
+                  setMenuEspecialidadAbierto(true);
+                }}
+                title="Borrar todas las especialidades seleccionadas"
+                aria-label="Borrar todas las especialidades seleccionadas"
+              >
+                <X size={13} />
+              </button>
+            )}
             <ChevronDown
               size={14}
               className={`${estilos.dropdownIconPersonalizado} ${
                 menuEspecialidadAbierto ? estilos.dropdownIconRotado : ""
               }`}
             />
-          </button>
+          </div>
 
           {menuEspecialidadAbierto && (
             <div className={estilos.listaOpcionesPersonalizada}>

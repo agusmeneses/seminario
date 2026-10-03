@@ -16,6 +16,7 @@ interface PropiedadesBarraFiltros {
   tooltipFiltrar?: string;
   cantidadFiltrosAplicados?: number;
   accionesIzquierda?: React.ReactNode;
+  estaFiltrosAbierto?: boolean;
 }
 
 export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
@@ -31,6 +32,7 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
   tooltipFiltrar = "Filtrar",
   cantidadFiltrosAplicados = 0,
   accionesIzquierda,
+  estaFiltrosAbierto = false,
 }) => {
   const contenedorTabsRef = useRef<HTMLDivElement>(null);
   const [estiloIndicador, setEstiloIndicador] = useState({
@@ -87,7 +89,7 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
               onClick={alHacerClicFiltrar}
               aria-label={tooltipFiltrar}
               title={tooltipFiltrar}
-              variante="cancelar"
+              variante={estaFiltrosAbierto ? "confirmar" : "cancelar"}
               icono={<SlidersHorizontal size={17} strokeWidth={1.5} />}
             />
             {cantidadFiltrosAplicados > 0 && (

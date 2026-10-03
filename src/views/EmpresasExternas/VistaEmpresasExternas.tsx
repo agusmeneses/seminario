@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Building, RotateCcw, Pencil, Trash2, Mail, Phone } from "lucide-react";
+import { Building, RotateCcw, Pencil, Trash2, Mail, Phone, BookOpenText } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { ListaGenerica, TablaDatos } from "../../components/Listado";
 import { Avatar } from "../../components/Avatar";
@@ -7,6 +7,7 @@ import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEmpresaExterna } from "./FormularioEmpresaExterna";
 import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { ModalFichaLaboral } from "../../components/ModalFichaLaboral";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -56,6 +57,8 @@ export const VistaEmpresasExternas: React.FC = () => {
   const [empresaEditando, setEmpresaEditando] = useState<EmpresaExterna | null>(
     null,
   );
+  // Estado para modal ficha laboral
+  const [empresaFichaLaboral, setEmpresaFichaLaboral] = useState<EmpresaExterna | null>(null);
 
   // Estados para inhabilitación / baja lógica
   const [empresaAEliminar, setEmpresaAEliminar] = useState<EmpresaExterna | null>(
@@ -459,9 +462,18 @@ export const VistaEmpresasExternas: React.FC = () => {
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por nombre o CUIT..."
             alHacerClicAgregar={abrirModalCrear}
-            alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+            alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
             tooltipFiltrar="Filtrar empresas externas"
             cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+            estaFiltrosAbierto={modalFiltrosAbierto}
+          />
+
+          <ModalFiltros
+            estaAbierto={modalFiltrosAbierto}
+            grupos={gruposFiltros}
+            valores={valoresFiltros}
+            alCerrar={() => setModalFiltrosAbierto(false)}
+            alAplicar={setValoresFiltros}
           />
 
           <ListaGenerica
@@ -477,11 +489,15 @@ export const VistaEmpresasExternas: React.FC = () => {
                 {
                   id: 'cuit',
                   cabecera: 'CUIT',
+                  direccionInicial: 'desc',
+                  obtenerValorOrden: (e) => e.cuit,
                   renderCelda: (e) => e.cuit
                 },
                 {
                   id: 'empresa',
                   cabecera: 'Razón social',
+                  direccionInicial: 'asc',
+                  obtenerValorOrden: (e) => e.nombre,
                   renderCelda: (e) => (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                       <Avatar initials={e.nombre.substring(0, 2).toUpperCase()} title={e.nombre} size={28} tipo="empresa" />
@@ -492,6 +508,8 @@ export const VistaEmpresasExternas: React.FC = () => {
                 {
                   id: 'correo',
                   cabecera: 'Correo electrónico',
+                  direccionInicial: 'asc',
+                  obtenerValorOrden: (e) => e.correo,
                   renderCelda: (e) => (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
@@ -502,6 +520,8 @@ export const VistaEmpresasExternas: React.FC = () => {
                 {
                   id: 'telefono',
                   cabecera: 'Teléfono',
+                  direccionInicial: 'asc',
+                  obtenerValorOrden: (e) => e.telefono,
                   renderCelda: (e) => (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
@@ -512,9 +532,11 @@ export const VistaEmpresasExternas: React.FC = () => {
                 {
                   id: 'acciones',
                   cabecera: '',
+                  ordenable: false,
                   alineacion: 'right',
                   renderCelda: (e) => {
                     const acciones = [
+                      { icono: BookOpenText, onClick: () => setEmpresaFichaLaboral(e), titulo: "Ficha laboral" },
                       { icono: Pencil, onClick: () => abrirModalEditar(e), titulo: "Editar" }
                     ];
                     if (e.activo === false) {
@@ -571,12 +593,12 @@ export const VistaEmpresasExternas: React.FC = () => {
         variante="peligro"
       />
 
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
+
+      <ModalFichaLaboral
+        estaAbierto={empresaFichaLaboral !== null}
+        alCerrar={() => setEmpresaFichaLaboral(null)}
+        tipo="empresa"
+        empresa={empresaFichaLaboral}
       />
     </>
   );

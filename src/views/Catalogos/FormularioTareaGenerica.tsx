@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Tag, FileText, Briefcase, ChevronDown } from 'lucide-react';
+import { Tag, FileText, Briefcase, ChevronDown, X } from 'lucide-react';
 import { FormularioNuevaTareaGenerica, TareaGenerica, OpcionEspecialidad } from '../../types/tarea';
 import { ModalFormulario } from '../../components/ModalFormulario';
 import { MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
@@ -221,22 +221,45 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
               onChange={manejarCambioBusqueda}
               onFocus={() => setMenuEspecialidadAbierto(true)}
               disabled={estaGuardando}
-              style={{ cursor: estaGuardando ? 'not-allowed' : 'text' }}
+              style={{
+                cursor: estaGuardando ? 'not-allowed' : 'text',
+                paddingRight: (datosFormulario.especialidadId || busquedaEspecialidad) && !estaGuardando ? 48 : 28,
+              }}
             />
+            {(datosFormulario.especialidadId || busquedaEspecialidad) && !estaGuardando && (
+              <button
+                type="button"
+                className={estilos.btnClearInput}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  setDatosFormulario(prev => ({ ...prev, especialidadId: '' }));
+                  setBusquedaEspecialidad('');
+                  setMenuEspecialidadAbierto(true);
+                }}
+                title="Borrar selección de especialidad"
+                aria-label="Borrar selección de especialidad"
+              >
+                <X size={13} />
+              </button>
+            )}
             <ChevronDown
               size={14}
               className={`${estilos.dropdownIconPersonalizado} ${menuEspecialidadAbierto ? estilos.dropdownIconRotado : ''}`}
-              style={{ position: 'absolute', right: '10px', cursor: 'pointer' }}
+              style={{ position: 'absolute', right: '8px', cursor: 'pointer' }}
               onClick={(e) => { e.stopPropagation(); !estaGuardando && setMenuEspecialidadAbierto((prev) => !prev); }}
             />
           </div>
 
           {menuEspecialidadAbierto && (
             <div className={estilos.listaOpcionesPersonalizada}>
-              {listaEspecialidades.filter(e => e.nombre.toLowerCase().includes(busquedaEspecialidad.toLowerCase())).length === 0 ? (
-                <div className={estilos.opcionVacia}>No hay especialidades disponibles</div>
-              ) : (
-                listaEspecialidades.filter(e => e.nombre.toLowerCase().includes(busquedaEspecialidad.toLowerCase())).map((especialidadItem) => {
+              {(() => {
+                const terminoEsp = (datosFormulario.especialidadId ? '' : busquedaEspecialidad).toLowerCase();
+                const espFiltradas = listaEspecialidades.filter(e => e.nombre.toLowerCase().includes(terminoEsp));
+                if (espFiltradas.length === 0) {
+                  return <div className={estilos.opcionVacia}>No hay especialidades disponibles</div>;
+                }
+                return espFiltradas.map((especialidadItem) => {
                   const estaSeleccionado = String(especialidadItem.id) === String(datosFormulario.especialidadId);
                   const Icono = especialidadItem.icono && MAPA_ICONOS_ESPECIALIDADES[especialidadItem.icono] ? MAPA_ICONOS_ESPECIALIDADES[especialidadItem.icono] : Layers;
                   return (
@@ -254,8 +277,8 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
                       </div>
                     </button>
                   );
-                })
-              )}
+                });
+              })()}
             </div>
           )}
         </div>

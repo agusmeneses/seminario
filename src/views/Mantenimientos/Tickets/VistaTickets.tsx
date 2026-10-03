@@ -578,9 +578,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         placeholderBusqueda="Buscar por equipo, detalle, estado..."
         tooltipAgregar="Nuevo ticket"
         alHacerClicAgregar={puedeCrearTicket ? () => setModalCrearAbierto(true) : undefined}
-        alHacerClicFiltrar={() => setModalFiltrosAbierto(true)}
+        alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
         tooltipFiltrar="Filtrar tickets"
         cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+        estaFiltrosAbierto={modalFiltrosAbierto}
         accionesIzquierda={
           esAdmin && !modoSeleccion && (
             <BotonAccion
@@ -592,6 +593,14 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             />
           )
         }
+      />
+
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
       />
 
       {esAdmin && modoSeleccion && (
@@ -796,13 +805,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       )}
       <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />
       </div>
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
-      />
     </>
   );
 };

@@ -4,6 +4,8 @@ import {
   ListChecks,
   Monitor,
   Check,
+  ChevronDown,
+  Loader2,
 } from "lucide-react";
 import { Modal } from "../../../components/Modal";
 import {
@@ -15,6 +17,7 @@ import {
 import { LineaTareaTabla } from "../../../types/database";
 import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
+import { useAutenticacion } from "../../../context/ContextoAutenticacion";
 import estilos from "./ModalTareasOR.module.css";
 
 interface PropiedadesModalTareasOR {
@@ -59,8 +62,74 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   alCambiarEstado,
   estaCambiandoEstado = false,
 }) => {
+  const { usuario } = useAutenticacion();
   const [listaTareas, setListaTareas] = useState<LineaTareaTabla[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
+  const [nombreAdmin, setNombreAdmin] = useState<string>("");
+  const [nombreUsuarioAutorizado, setNombreUsuarioAutorizado] = useState<string>("");
+
+  // Cargar información de autores (administrador que levantó la OR y usuario autorizado que reportó el ticket)
+  useEffect(() => {
+    if (!estaAbierto || !orden) return;
+
+    let cancelado = false;
+
+    // 1. Administrador que levantó la OR
+    if (usuario?.rol === "Administrador" && usuario.nombre) {
+      setNombreAdmin(usuario.nombre);
+    } else {
+      supabaseCliente
+        .from("Admin")
+        .select("ADM_nya")
+        .eq("ADM_activo", true)
+        .limit(1)
+        .then(({ data }) => {
+          if (!cancelado) {
+            setNombreAdmin(data?.[0]?.ADM_nya || "Administrador");
+          }
+        });
+    }
+
+    // 2. Usuario autorizado que reportó el ticket vinculado a esta OR
+    const cargarUsuarioReporto = async () => {
+      try {
+        const { data: ticketPorOR } = await supabaseCliente
+          .from("Ticket")
+          .select("TCK_ID, USRAUT_LEG, Usuario_Autorizado(USRAUT_nya)")
+          .eq("OR_ID", Number(orden.or_id))
+          .limit(1)
+          .maybeSingle();
+
+        let nombre = (ticketPorOR as any)?.Usuario_Autorizado?.USRAUT_nya;
+
+        if (!nombre && orden.eqp_id) {
+          const { data: ticketPorEquipo } = await supabaseCliente
+            .from("Ticket")
+            .select("TCK_ID, USRAUT_LEG, Usuario_Autorizado(USRAUT_nya)")
+            .eq("EQP_ID", Number(orden.eqp_id))
+            .order("TCK_ID", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          nombre = (ticketPorEquipo as any)?.Usuario_Autorizado?.USRAUT_nya;
+        }
+
+        if (!cancelado) {
+          setNombreUsuarioAutorizado(nombre || "Usuario autorizado");
+        }
+      } catch {
+        if (!cancelado) {
+          setNombreUsuarioAutorizado("Usuario autorizado");
+        }
+      }
+    };
+
+    cargarUsuarioReporto();
+
+    return () => {
+      cancelado = true;
+    };
+  }, [estaAbierto, orden, usuario]);
 
   // Cargar tareas asociadas a la orden desde Supabase
   const cargarTareasDeOrden = useCallback(async () => {
@@ -111,7 +180,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
     >
       <>
         {/* Header estilo talón */}
-        <div 
+        <div
           className={estilos.ticketHeader}
           style={{ background: `linear-gradient(135deg, ${pMeta.color}44 0%, #081b1d 60%)` }}
         >
@@ -125,9 +194,18 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               <Monitor size={12} strokeWidth={2} />
               {orden.eqp_tipo_nombre.toUpperCase()}
             </div>
-            <h2 className={estilos.ticketTitle}>{orden.eqp_nombre}</h2>
+            <h2 className={estilos.ticketTitle} id="tituloModalDetalle" title={orden.eqp_nombre}>
+              {orden.eqp_nombre}
+            </h2>
           </div>
-          
+
+          <div className={estilos.bloqueAutorHeader}>
+            <div className={estilos.etiquetaAutor}>LEVANTADA POR</div>
+            <div className={estilos.valorAutor} title={nombreAdmin || "Administrador"}>
+              {nombreAdmin || "Administrador"}
+            </div>
+          </div>
+
           <div className={estilos.ticketStatusGroup}>
             {/* Estado Badge */}
             <div
@@ -135,8 +213,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               style={{
                 border: `1px solid ${estadoMeta.style === "muted" ? "var(--color-borde-sutil)" : estadoMeta.color}`,
                 color: estadoMeta.style === "muted" ? "rgba(255,255,255,0.46)" : (estadoMeta.style === "filled" ? "#ffffff" : estadoMeta.color),
-                background: estadoMeta.style === "filled" 
-                  ? `linear-gradient(135deg, var(--color-primario), #14413d)` 
+                background: estadoMeta.style === "filled"
+                  ? `linear-gradient(135deg, var(--color-primario), #14413d)`
                   : (estadoMeta.style === "muted" ? "transparent" : `${estadoMeta.color}18`),
               }}
             >
@@ -145,7 +223,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               )}
               {estadoMeta.label}
             </div>
-            
+
             {/* Prioridad Badge */}
             <div
               className={estilos.badgePriority}
@@ -160,14 +238,26 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         </div>
 
         <div className={estilos.modalBody}>
-          {/* Descripción */}
-          <div>
-            <div className={estilos.sectionHeader}>
-              <FileText size={12} /> DESCRIPCIÓN DEL PROBLEMA
+          {/* Descripción y Autor de Ticket */}
+          <div className={estilos.seccionDescripcionFila}>
+            <div className={estilos.columnaDescripcion}>
+              <div className={estilos.sectionHeader}>
+                <FileText size={12} /> DESCRIPCIÓN DEL PROBLEMA
+              </div>
+              <p className={estilos.descriptionText}>
+                {orden.descripcion || "Sin descripción proporcionada."}
+              </p>
             </div>
-            <p className={estilos.descriptionText}>
-              {orden.descripcion || "Sin descripción proporcionada."}
-            </p>
+
+            <div className={estilos.bloqueAutorTicket}>
+              <div className={estilos.etiquetaAutor}>REPORTADO POR</div>
+              <div className={estilos.valorAutor} title={nombreUsuarioAutorizado || "Usuario autorizado"}>
+                {nombreUsuarioAutorizado || "Usuario autorizado"}
+              </div>
+            </div>
+
+            {/* Espaciador para alinear horizontalmente con ticketStatusGroup del header */}
+            <div className={estilos.espaciadorStatusHeader} />
           </div>
 
           {/* Meta grid */}
@@ -194,22 +284,22 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           <div>
             <div className={estilos.tasksHeader}>
               <ListChecks size={12} color="rgba(255,255,255,0.24)" />
-              <span className={estilos.tasksLabel}>LÍNEAS DE TAREA</span>
+              <span className={estilos.tasksLabel}>PROGRESO DE TAREAS COMPLETADAS</span>
               <span className={estilos.tasksCount}>
                 {tareasHechas}/{tareasTotal}
               </span>
             </div>
-            
+
             <div className={estilos.progressBarContainer}>
               <div className={estilos.progressBarFill} style={{ width: `${progressPct}%` }} />
             </div>
-            
+
             <div className={estilos.tasksList}>
               {estaCargando && <div className={estilos.emptyTasks}>Cargando...</div>}
               {!estaCargando && listaTareas.length === 0 && (
                 <div className={estilos.emptyTasks}>No hay tareas asignadas a esta orden.</div>
               )}
-              
+
               {!estaCargando && listaTareas.map((l, i) => {
                 const nombreTarea = tareasGenericas.find((t) => t.id === l.TAR_ID)?.nombre || `Tarea #${l.TAR_ID}`;
                 const esCompletada = l.LINTAR_estado === 3;
@@ -232,14 +322,14 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                       <div className={`${estilos.taskCheckbox} ${esCompletada ? estilos.taskCheckboxDone : estilos.taskCheckboxPending}`}>
                         {esCompletada && <Check size={11} color="#ffffff" />}
                       </div>
-                      
+
                       <div className={estilos.taskInfo}>
                         <div className={esCompletada ? estilos.taskNameDone : estilos.taskNamePending}>
                           {nombreTarea}
                         </div>
                       </div>
                     </div>
-                    
+
                     <div style={{ marginLeft: "auto" }}>
                       <Avatar initials={inicialesAsig} size={24} tipo={tipoAsig} title={nombreAsignado} />
                     </div>
@@ -250,25 +340,39 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           </div>
         </div>
 
-        {/* HU-44: avance de OR propaga a tickets */}
-        {alCambiarEstado && orden && (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
-            <span style={{ fontSize: 12 }}>Avanzar OR a:</span>
-            <select
-              value={String(orden.estado)}
-              onChange={(e) => alCambiarEstado(orden, Number(e.target.value) as EstadoOR)}
-              disabled={estaCambiandoEstado}
-            >
-              <option value="0">0 Abierta</option>
-              <option value="1">1 Cerrada</option>
-              <option value="2">2 Suspendida</option>
-              <option value="3">3 Cancelada</option>
-            </select>
-            {estaCambiandoEstado && <span style={{ fontSize: 12 }}>Actualizando tickets...</span>}
-          </div>
-        )}
-
         <div className={estilos.modalFooter}>
+          {/* HU-44: avance de OR propaga a tickets */}
+          {alCambiarEstado && orden && (
+            <div className={estilos.seccionAvanzarEstado}>
+              <label htmlFor="selectAvanzarEstadoOR" className={estilos.labelAvanzarEstado}>
+                Avanzar OR a:
+              </label>
+              <div className={estilos.envoltorioSelect}>
+                <select
+                  id="selectAvanzarEstadoOR"
+                  name="selectAvanzarEstadoOR"
+                  value={String(orden.estado)}
+                  onChange={(e) => alCambiarEstado(orden, Number(e.target.value) as EstadoOR)}
+                  disabled={estaCambiandoEstado}
+                  className={estilos.selectEstado}
+                  aria-label="Avanzar estado de la orden de reparación"
+                >
+                  <option value="0">0 Abierta</option>
+                  <option value="1">1 Cerrada</option>
+                  <option value="2">2 Suspendida</option>
+                  <option value="3">3 Cancelada</option>
+                </select>
+                <ChevronDown size={14} className={estilos.iconoSelect} />
+              </div>
+              {estaCambiandoEstado && (
+                <span className={estilos.textoActualizando}>
+                  <Loader2 size={12} className={estilos.spinner} />
+                  Actualizando tickets...
+                </span>
+              )}
+            </div>
+          )}
+
           <button onClick={alCerrar} className={estilos.botonCerrar}>
             Cerrar
           </button>

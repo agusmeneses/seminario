@@ -15,6 +15,71 @@
   background-color: rgba(0, 0, 0, 0.2);
 }
 
+.cabeceraOrdenable {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transicion-rapida, 0.15s ease);
+}
+
+.cabeceraOrdenable:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.cabeceraOrdenable:focus-visible {
+  outline: 2px solid var(--color-primario-brillante, #3cc2c2);
+  outline-offset: -2px;
+}
+
+.cabeceraContenido {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.cabeceraTexto {
+  font-weight: normal;
+  transition: font-weight 0.15s ease;
+}
+
+/* Al acercar el puntero a las cabeceras correspondientes, se coloca en negrita */
+.cabeceraOrdenable:hover .cabeceraTexto {
+  font-weight: 700;
+}
+
+.envoltorioIcono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Icono ArrowDownUp cuando no está activa la columna */
+.iconoOrdenHover {
+  opacity: 0;
+  color: var(--color-texto-secundario, #8ba3a6);
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+/* Al acercar el puntero aparece ArrowDownUp */
+.cabeceraOrdenable:not(.cabeceraActiva):hover .iconoOrdenHover {
+  opacity: 1;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+/* Cuando está seleccionada una columna, está fija la etiqueta en negrita */
+.cabeceraActiva .cabeceraTexto {
+  font-weight: 700;
+}
+
+/* Al costado de la etiqueta seleccionada el icono se reemplaza por ArrowUp si es asc y ArrowDown si es desc */
+.iconoOrdenActivo {
+  opacity: 1;
+  color: var(--color-texto-principal, #ffffff);
+}
+
 .tablaEstructurada td {
   padding: 12px 16px;
   font-size: 11.5px;

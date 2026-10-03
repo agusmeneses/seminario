@@ -7,7 +7,7 @@ import {
   MapPin,
   ShieldCheck,
   ChevronDown,
-  Barcode,
+  X,
 } from "lucide-react";
 import { Equipo, FormularioNuevoEquipo } from "../../types/equipo";
 import { TipoEquipo } from "../../types/tipoEquipo";
@@ -228,6 +228,8 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       errores.provCuit = "Debe seleccionar un proveedor.";
     if (!datosFormulario.ubiId)
       errores.ubiId = "Debe seleccionar una ubicación.";
+    if (!datosFormulario.tipoGarantia && datosFormulario.tipoGarantia !== "0")
+      errores.tipoGarantia = "Debe seleccionar un tipo de garantía.";
     if (!datosFormulario.fechaCompra) {
       errores.fechaCompra = "Campo obligatorio.";
     } else {
@@ -263,10 +265,11 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       alEnviar={manejarEnvio}
       estaGuardando={estaGuardando}
       textoBotonConfirmar={esEdicion ? "Guardar cambios" : "Crear"}
-      anchoMaximo="680px"
+      anchoMaximo="580px"
     >
+      {/* Fila 1: Nombre de equipo y Tipo de equipo */}
       <div className={estilos.fieldRow}>
-        <div className={estilos.campoNombreEquipo}>
+        <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Nombre </span>
             <span className={estilos.required}>*</span>
@@ -289,7 +292,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           {renderizarErrorCampo("nombre")}
         </div>
 
-        <div className={estilos.campoTipoEquipo}>
+        <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Tipo de equipo </span>
             <span className={estilos.required}>*</span>
@@ -315,25 +318,49 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
                 onChange={(e) => manejarCambioBusqueda("teqId", e.target.value)}
                 onFocus={() => setMenuAbierto("teqId")}
                 disabled={estaGuardando}
-                style={{ cursor: estaGuardando ? 'not-allowed' : 'text' }}
+                style={{
+                  cursor: estaGuardando ? 'not-allowed' : 'text',
+                  paddingRight: (datosFormulario.teqId || busquedas.teqId) && !estaGuardando ? 48 : 28,
+                }}
               />
+              {(datosFormulario.teqId || busquedas.teqId) && !estaGuardando && (
+                <button
+                  type="button"
+                  className={estilos.btnClearInput}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    setDatosFormulario(prev => ({ ...prev, teqId: "" }));
+                    setBusquedas(prev => ({ ...prev, teqId: "" }));
+                    setMenuAbierto("teqId");
+                  }}
+                  title="Borrar selección de tipo de equipo"
+                  aria-label="Borrar selección de tipo de equipo"
+                >
+                  <X size={13} />
+                </button>
+              )}
               <ChevronDown
                 size={14}
                 className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "teqId" ? estilos.dropdownIconRotado : ""}`}
-                style={{ position: 'absolute', right: '10px', cursor: 'pointer' }}
+                style={{ position: 'absolute', right: '8px', cursor: 'pointer' }}
                 onClick={(e) => { e.stopPropagation(); !estaGuardando && setMenuAbierto(menuAbierto === "teqId" ? null : "teqId"); }}
               />
             </div>
             {menuAbierto === "teqId" && (
               <div className={estilos.listaOpcionesPersonalizada}>
-                {tiposEquipo.filter(t => t.nombre.toLowerCase().includes((busquedas.teqId || "").toLowerCase())).length === 0 ? (
-                  <div className={estilos.opcionVacia}>
-                    No hay tipos de equipo disponibles
-                  </div>
-                ) : (
-                  tiposEquipo.filter(t => t.nombre.toLowerCase().includes((busquedas.teqId || "").toLowerCase())).map((t) => {
-                    const estaSeleccionado =
-                      String(t.id) === datosFormulario.teqId;
+                {(() => {
+                  const terminoTeq = (datosFormulario.teqId ? "" : (busquedas.teqId || "")).toLowerCase();
+                  const tiposFiltrados = tiposEquipo.filter(t => t.nombre.toLowerCase().includes(terminoTeq));
+                  if (tiposFiltrados.length === 0) {
+                    return (
+                      <div className={estilos.opcionVacia}>
+                        No hay tipos de equipo disponibles
+                      </div>
+                    );
+                  }
+                  return tiposFiltrados.map((t) => {
+                    const estaSeleccionado = String(t.id) === datosFormulario.teqId;
                     const IconoOpcion = t.icono && MAPA_ICONOS[t.icono] ? MAPA_ICONOS[t.icono] : Tag;
                     return (
                       <button
@@ -347,8 +374,8 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
                         {t.nombre}
                       </button>
                     );
-                  })
-                )}
+                  });
+                })()}
               </div>
             )}
           </div>
@@ -356,28 +383,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         </div>
       </div>
 
-      <div className={estilos.field}>
-        <p className={estilos.label}>
-          <span className={estilos.labelText}>Código de inventario (opcional)</span>
-        </p>
-        <div
-          className={`${estilos.input} ${erroresValidacion.codigo ? estilos.inputConError : ""}`}
-        >
-          <Barcode size={14} className={estilos.iconoInput} />
-          <input
-            name="codigo"
-            type="text"
-            maxLength={60}
-            className={estilos.inputElemento}
-            placeholder="Ej: EQ-PC-001"
-            value={datosFormulario.codigo || ""}
-            onChange={manejarCambio}
-            disabled={estaGuardando}
-          />
-        </div>
-        {renderizarErrorCampo("codigo")}
-      </div>
-
+      {/* Fila 2: Modelo y Marca */}
       <div className={estilos.fieldRow}>
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
@@ -401,6 +407,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           </div>
           {renderizarErrorCampo("modelo")}
         </div>
+
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Marca </span>
@@ -425,68 +432,283 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         </div>
       </div>
 
-      <div className={estilos.field}>
-        <p className={estilos.label}>
-          <span className={estilos.labelText}>Proveedor </span>
-          <span className={estilos.required}>*</span>
-        </p>
-        <div
-          className={estilos.contenedorSelectPersonalizado}
-          ref={refSelectProvCuit}
-        >
+      {/* Fila 3: Proveedor e Ubicación */}
+      <div className={estilos.fieldRow}>
+        <div className={estilos.halfField}>
+          <p className={estilos.halfLabel}>
+            <span className={estilos.labelText}>Proveedor </span>
+            <span className={estilos.required}>*</span>
+          </p>
           <div
-            className={`${estilos.input} ${erroresValidacion.provCuit ? estilos.inputConError : ""}`}
-            onClick={() => !esEdicion && !estaGuardando && setMenuAbierto("provCuit")}
+            className={estilos.contenedorSelectPersonalizado}
+            ref={refSelectProvCuit}
           >
-            <Building2 size={14} className={estilos.iconoInput} style={{ color: datosFormulario.provCuit ? 'var(--color-secundario-claro, #4fa89f)' : undefined }} />
-            <input
-              type="text"
-              className={estilos.inputElemento}
-              placeholder="Seleccionar proveedor..."
-              value={busquedas.provCuit ?? ""}
-              onChange={(e) => manejarCambioBusqueda("provCuit", e.target.value)}
-              onFocus={() => !esEdicion && setMenuAbierto("provCuit")}
-              disabled={estaGuardando || esEdicion}
-              style={{ cursor: estaGuardando || esEdicion ? 'not-allowed' : 'text' }}
-            />
-            <ChevronDown
-              size={14}
-              className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "provCuit" ? estilos.dropdownIconRotado : ""}`}
-              style={{ position: 'absolute', right: '10px', cursor: 'pointer' }}
-              onClick={(e) => { e.stopPropagation(); !esEdicion && !estaGuardando && setMenuAbierto(menuAbierto === "provCuit" ? null : "provCuit"); }}
-            />
-          </div>
-          {menuAbierto === "provCuit" && !esEdicion && (
-            <div className={estilos.listaOpcionesPersonalizada}>
-              {proveedores.filter(p => p.nombre.toLowerCase().includes((busquedas.provCuit || "").toLowerCase())).length === 0 ? (
-                <div className={estilos.opcionVacia}>
-                  No hay proveedores disponibles
+            {datosFormulario.provCuit ? (
+              <div
+                className={`${estilos.input} ${estilos.inputProveedorWrap} ${estaGuardando || esEdicion ? estilos.inputDeshabilitado : ""} ${erroresValidacion.provCuit ? estilos.inputConError : ""}`}
+                onClick={() => !esEdicion && !estaGuardando && setMenuAbierto(menuAbierto === "provCuit" ? null : "provCuit")}
+                style={{ cursor: estaGuardando || esEdicion ? 'not-allowed' : 'pointer' }}
+              >
+                <Building2
+                  size={14}
+                  className={estilos.iconoInput}
+                  style={{
+                    color: 'var(--color-secundario-claro, #4fa89f)',
+                    top: '10px',
+                    transform: 'none',
+                  }}
+                />
+                <div
+                  className={estilos.textoWrapProveedor}
+                  title={proveedores.find(p => String(p.cuit) === String(datosFormulario.provCuit))?.nombre || busquedas.provCuit || ""}
+                >
+                  {proveedores.find(p => String(p.cuit) === String(datosFormulario.provCuit))?.nombre || busquedas.provCuit || ""}
                 </div>
-              ) : (
-                proveedores.filter(p => p.nombre.toLowerCase().includes((busquedas.provCuit || "").toLowerCase())).map((p) => {
-                  const estaSeleccionado =
-                    String(p.cuit) === datosFormulario.provCuit;
-                  return (
-                    <button
-                      key={p.cuit}
-                      type="button"
-                      className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
-                      onClick={() =>
-                        seleccionarCampo("provCuit", String(p.cuit), p.nombre)
-                      }
-                    >
-                      {p.nombre}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          )}
+                {!esEdicion && !estaGuardando && (
+                  <button
+                    type="button"
+                    className={estilos.btnClearInput}
+                    style={{ top: '8px', transform: 'none', right: '26px' }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      setDatosFormulario(prev => ({ ...prev, provCuit: "" }));
+                      setBusquedas(prev => ({ ...prev, provCuit: "" }));
+                      setMenuAbierto("provCuit");
+                    }}
+                    title="Borrar selección de proveedor"
+                    aria-label="Borrar selección de proveedor"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+                <ChevronDown
+                  size={14}
+                  className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "provCuit" ? estilos.dropdownIconRotado : ""}`}
+                  style={{
+                    position: 'absolute',
+                    right: '8px',
+                    top: '10px',
+                    cursor: estaGuardando || esEdicion ? 'not-allowed' : 'pointer',
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!esEdicion && !estaGuardando) {
+                      setMenuAbierto(menuAbierto === "provCuit" ? null : "provCuit");
+                    }
+                  }}
+                />
+              </div>
+            ) : (
+              <div
+                className={`${estilos.input} ${estaGuardando || esEdicion ? estilos.inputDeshabilitado : ""} ${erroresValidacion.provCuit ? estilos.inputConError : ""}`}
+                onClick={() => !esEdicion && !estaGuardando && setMenuAbierto("provCuit")}
+                style={{ cursor: estaGuardando || esEdicion ? 'not-allowed' : 'text' }}
+              >
+                <Building2
+                  size={14}
+                  className={estilos.iconoInput}
+                  style={{ color: datosFormulario.provCuit ? 'var(--color-secundario-claro, #4fa89f)' : undefined }}
+                />
+                <input
+                  type="text"
+                  className={estilos.inputElemento}
+                  placeholder="Seleccionar proveedor..."
+                  value={busquedas.provCuit ?? ""}
+                  onChange={(e) =>
+                    manejarCambioBusqueda("provCuit", e.target.value)
+                  }
+                  onFocus={() => !esEdicion && setMenuAbierto("provCuit")}
+                  disabled={estaGuardando || esEdicion}
+                  style={{
+                    cursor: estaGuardando || esEdicion ? "not-allowed" : "text",
+                    paddingRight: (datosFormulario.provCuit || busquedas.provCuit) && !estaGuardando && !esEdicion ? 48 : 28,
+                  }}
+                />
+                {(datosFormulario.provCuit || busquedas.provCuit) && !esEdicion && !estaGuardando && (
+                  <button
+                    type="button"
+                    className={estilos.btnClearInput}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      setDatosFormulario(prev => ({ ...prev, provCuit: "" }));
+                      setBusquedas(prev => ({ ...prev, provCuit: "" }));
+                      setMenuAbierto("provCuit");
+                    }}
+                    title="Borrar selección de proveedor"
+                    aria-label="Borrar selección de proveedor"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+                <ChevronDown
+                  size={14}
+                  className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "provCuit" ? estilos.dropdownIconRotado : ""}`}
+                  style={{
+                    position: "absolute",
+                    right: "8px",
+                    cursor: estaGuardando || esEdicion ? "not-allowed" : "pointer",
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!esEdicion && !estaGuardando) {
+                      setMenuAbierto(menuAbierto === "provCuit" ? null : "provCuit");
+                    }
+                  }}
+                />
+              </div>
+            )}
+            {menuAbierto === "provCuit" && !esEdicion && (
+              <div className={estilos.listaOpcionesPersonalizada}>
+                {(() => {
+                  const terminoProv = (datosFormulario.provCuit ? "" : (busquedas.provCuit || "")).toLowerCase();
+                  const proveedoresFiltrados = proveedores.filter(p => p.nombre.toLowerCase().includes(terminoProv));
+                  if (proveedoresFiltrados.length === 0) {
+                    return (
+                      <div className={estilos.opcionVacia}>
+                        No hay proveedores disponibles
+                      </div>
+                    );
+                  }
+                  return proveedoresFiltrados.map((p) => {
+                    const estaSeleccionado = String(p.cuit) === datosFormulario.provCuit;
+                    return (
+                      <button
+                        key={p.cuit}
+                        type="button"
+                        className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                        onClick={() =>
+                          seleccionarCampo("provCuit", String(p.cuit), p.nombre)
+                        }
+                      >
+                        {p.nombre}
+                      </button>
+                    );
+                  });
+                })()}
+              </div>
+            )}
+          </div>
+          {renderizarErrorCampo("provCuit")}
         </div>
-        {renderizarErrorCampo("provCuit")}
+
+        <div className={estilos.halfField}>
+          <p className={estilos.halfLabel}>
+            <span className={estilos.labelText}>Ubicación </span>
+            <span className={estilos.required}>*</span>
+          </p>
+          <div
+            className={estilos.contenedorSelectPersonalizado}
+            ref={refSelectUbiId}
+          >
+            <div
+              className={`${estilos.input} ${erroresValidacion.ubiId ? estilos.inputConError : ""}`}
+              onClick={() => !estaGuardando && setMenuAbierto("ubiId")}
+            >
+              <MapPin size={14} className={estilos.iconoInput} style={{ color: datosFormulario.ubiId ? 'var(--color-secundario-claro, #4fa89f)' : undefined }} />
+              <input
+                type="text"
+                className={estilos.inputElemento}
+                placeholder="Seleccionar ubicación..."
+                value={busquedas.ubiId ?? ""}
+                onChange={(e) => manejarCambioBusqueda("ubiId", e.target.value)}
+                onFocus={() => setMenuAbierto("ubiId")}
+                disabled={estaGuardando}
+                style={{
+                  cursor: estaGuardando ? 'not-allowed' : 'text',
+                  paddingRight: (datosFormulario.ubiId || busquedas.ubiId) && !estaGuardando ? 48 : 28,
+                }}
+              />
+              {(datosFormulario.ubiId || busquedas.ubiId) && !estaGuardando && (
+                <button
+                  type="button"
+                  className={estilos.btnClearInput}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    setDatosFormulario(prev => ({ ...prev, ubiId: "" }));
+                    setBusquedas(prev => ({ ...prev, ubiId: "" }));
+                    setMenuAbierto("ubiId");
+                  }}
+                  title="Borrar selección de ubicación"
+                  aria-label="Borrar selección de ubicación"
+                >
+                  <X size={13} />
+                </button>
+              )}
+              <ChevronDown
+                size={14}
+                className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "ubiId" ? estilos.dropdownIconRotado : ""}`}
+                style={{ position: 'absolute', right: '8px', cursor: 'pointer' }}
+                onClick={(e) => { e.stopPropagation(); !estaGuardando && setMenuAbierto(menuAbierto === "ubiId" ? null : "ubiId"); }}
+              />
+            </div>
+            {menuAbierto === "ubiId" && (
+              <div
+                className={estilos.listaOpcionesPersonalizada}
+                style={{ maxHeight: "160px" }}
+              >
+                {ubicaciones.length === 0 ? (
+                  <div className={estilos.opcionVacia}>
+                    No hay ubicaciones disponibles
+                  </div>
+                ) : (
+                  (() => {
+                    const termino = (datosFormulario.ubiId ? "" : (busquedas.ubiId || "")).toLowerCase();
+                    const ubiFiltradas = ubicaciones.filter(u => {
+                      const nombreBusqueda = `Piso ${u.piso} - Oficina ${u.oficina}`.toLowerCase();
+                      const nombreEdificio = (u.nombreEdificio || "Edificio Desconocido").toLowerCase();
+                      return nombreBusqueda.includes(termino) || nombreEdificio.includes(termino);
+                    });
+
+                    if (ubiFiltradas.length === 0) {
+                      return <div className={estilos.opcionVacia}>No hay coincidencias</div>;
+                    }
+
+                    const agrupadas = ubiFiltradas.reduce((acc, u) => {
+                      const ed = u.nombreEdificio || "Edificio Desconocido";
+                      if (!acc[ed]) acc[ed] = [];
+                      acc[ed].push(u);
+                      return acc;
+                    }, {} as Record<string, Ubicacion[]>);
+
+                    const edificiosOrdenados = Object.keys(agrupadas).sort((a, b) => a.localeCompare(b));
+
+                    return edificiosOrdenados.map((edificio) => (
+                      <React.Fragment key={`grupo-${edificio}`}>
+                        <div className={estilos.separadorEdificio}>
+                          {edificio}
+                        </div>
+                        {agrupadas[edificio].map(u => {
+                          const estaSeleccionado = String(u.id) === datosFormulario.ubiId;
+                          const nombreVisual = `Piso ${u.piso} - Oficina ${u.oficina}`;
+                          return (
+                            <button
+                              key={u.id}
+                              type="button"
+                              className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                              onClick={() => seleccionarCampo("ubiId", String(u.id), nombreVisual)}
+                            >
+                              {nombreVisual}
+                            </button>
+                          );
+                        })}
+                      </React.Fragment>
+                    ));
+                  })()
+                )}
+              </div>
+            )}
+          </div>
+          {renderizarErrorCampo("ubiId")}
+        </div>
+
       </div>
 
+      {/* Fila 4: Fecha Compra y Tipo de Garantia */}
       <div className={estilos.fieldRow}>
+
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Fecha de compra </span>
@@ -501,6 +723,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           />
           {renderizarErrorCampo("fechaCompra")}
         </div>
+
         <div className={estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Tipo de garantía </span>
@@ -510,33 +733,58 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             className={estilos.contenedorSelectPersonalizado}
             ref={refSelectTipoGarantia}
           >
-            <button
-              type="button"
-              className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.tipoGarantia ? estilos.inputConError : ""}`}
+            <div
+              role="button"
+              tabIndex={0}
+              className={`${estilos.botonSelectPersonalizado} ${estilos.botonSelectWrap} ${estaGuardando || esEdicion ? estilos.inputDeshabilitado : ""} ${erroresValidacion.tipoGarantia ? estilos.inputConError : ""}`}
               onClick={() =>
                 !esEdicion &&
+                !estaGuardando &&
                 setMenuAbierto(
                   menuAbierto === "tipoGarantia" ? null : "tipoGarantia",
                 )
               }
-              disabled={estaGuardando || esEdicion}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  if (!esEdicion && !estaGuardando) {
+                    setMenuAbierto(menuAbierto === "tipoGarantia" ? null : "tipoGarantia");
+                  }
+                }
+              }}
             >
               <ShieldCheck
                 size={14}
                 className={estilos.iconoInputPersonalizado}
               />
               <span
-                className={`${estilos.textoSelectPersonalizado} ${!datosFormulario.tipoGarantia ? `${estilos.textoPlaceholder} ${estilos.textoPlaceholderClaro}` : ""}`}
+                className={`${estilos.textoSelectPersonalizado} ${estilos.textoSelectWrap} ${!datosFormulario.tipoGarantia ? `${estilos.textoPlaceholder} ${estilos.textoPlaceholderClaro}` : ""}`}
               >
                 {datosFormulario.tipoGarantia
                   ? `Tipo ${Number(datosFormulario.tipoGarantia) + 1} (${MAPA_DURACION_GARANTIA[datosFormulario.tipoGarantia]})`
                   : "Seleccionar tipo de garantía..."}
               </span>
+              {datosFormulario.tipoGarantia && !esEdicion && !estaGuardando && (
+                <button
+                  type="button"
+                  className={estilos.btnClearInputRelativo}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    seleccionarCampo("tipoGarantia", "");
+                    setMenuAbierto("tipoGarantia");
+                  }}
+                  title="Borrar selección de tipo de garantía"
+                  aria-label="Borrar selección de tipo de garantía"
+                >
+                  <X size={13} />
+                </button>
+              )}
               <ChevronDown
                 size={14}
                 className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "tipoGarantia" ? estilos.dropdownIconRotado : ""}`}
               />
-            </button>
+            </div>
             {menuAbierto === "tipoGarantia" && !esEdicion && (
               <div className={estilos.listaOpcionesPersonalizada}>
                 {OPCIONES_TIPO_GARANTIA.map((opcion) => {
@@ -556,98 +804,8 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
               </div>
             )}
           </div>
+          {renderizarErrorCampo("tipoGarantia")}
         </div>
-      </div>
-
-      <div className={estilos.field}>
-        <p className={estilos.label}>
-          <span className={estilos.labelText}>Ubicación </span>
-          <span className={estilos.required}>*</span>
-        </p>
-        <div
-          className={estilos.contenedorSelectPersonalizado}
-          ref={refSelectUbiId}
-        >
-          <div
-            className={`${estilos.input} ${erroresValidacion.ubiId ? estilos.inputConError : ""}`}
-            onClick={() => !estaGuardando && setMenuAbierto("ubiId")}
-          >
-            <MapPin size={14} className={estilos.iconoInput} style={{ color: datosFormulario.ubiId ? 'var(--color-secundario-claro, #4fa89f)' : undefined }} />
-            <input
-              type="text"
-              className={estilos.inputElemento}
-              placeholder="Seleccionar ubicación..."
-              value={busquedas.ubiId ?? ""}
-              onChange={(e) => manejarCambioBusqueda("ubiId", e.target.value)}
-              onFocus={() => setMenuAbierto("ubiId")}
-              disabled={estaGuardando}
-              style={{ cursor: estaGuardando ? 'not-allowed' : 'text' }}
-            />
-            <ChevronDown
-              size={14}
-              className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "ubiId" ? estilos.dropdownIconRotado : ""}`}
-              style={{ position: 'absolute', right: '10px', cursor: 'pointer' }}
-              onClick={(e) => { e.stopPropagation(); !estaGuardando && setMenuAbierto(menuAbierto === "ubiId" ? null : "ubiId"); }}
-            />
-          </div>
-          {menuAbierto === "ubiId" && (
-            <div
-              className={estilos.listaOpcionesPersonalizada}
-              style={{ maxHeight: "128px" }}
-            >
-              {ubicaciones.length === 0 ? (
-                <div className={estilos.opcionVacia}>
-                  No hay ubicaciones disponibles
-                </div>
-              ) : (
-                (() => {
-                  const termino = (busquedas.ubiId || "").toLowerCase();
-                  const ubiFiltradas = ubicaciones.filter(u => {
-                    const nombreBusqueda = `Piso ${u.piso} - Oficina ${u.oficina}`.toLowerCase();
-                    const nombreEdificio = (u.nombreEdificio || "Edificio Desconocido").toLowerCase();
-                    return nombreBusqueda.includes(termino) || nombreEdificio.includes(termino);
-                  });
-
-                  if (ubiFiltradas.length === 0) {
-                    return <div className={estilos.opcionVacia}>No hay coincidencias</div>;
-                  }
-
-                  const agrupadas = ubiFiltradas.reduce((acc, u) => {
-                    const ed = u.nombreEdificio || "Edificio Desconocido";
-                    if (!acc[ed]) acc[ed] = [];
-                    acc[ed].push(u);
-                    return acc;
-                  }, {} as Record<string, Ubicacion[]>);
-
-                  const edificiosOrdenados = Object.keys(agrupadas).sort((a, b) => a.localeCompare(b));
-
-                  return edificiosOrdenados.map((edificio) => (
-                    <React.Fragment key={`grupo-${edificio}`}>
-                      <div className={estilos.separadorEdificio}>
-                        {edificio}
-                      </div>
-                      {agrupadas[edificio].map(u => {
-                        const estaSeleccionado = String(u.id) === datosFormulario.ubiId;
-                        const nombreVisual = `Piso ${u.piso} - Oficina ${u.oficina}`;
-                        return (
-                          <button
-                            key={u.id}
-                            type="button"
-                            className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
-                            onClick={() => seleccionarCampo("ubiId", String(u.id), nombreVisual)}
-                          >
-                            {nombreVisual}
-                          </button>
-                        );
-                      })}
-                    </React.Fragment>
-                  ));
-                })()
-              )}
-            </div>
-          )}
-        </div>
-        {renderizarErrorCampo("ubiId")}
       </div>
     </ModalFormulario>
   );
