@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Tag, FileText, Briefcase } from 'lucide-react';
 import { FormularioNuevaEspecialidad, Especialidad } from '../../types/especialidad';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { sonTextosIguales } from '../../lib/utilsBusqueda';
 import estilos from '../../components/ModalFormulario.module.css';
 import estilosLocales from './FormularioEspecialidad.module.css';
 import { ICONOS_ESPECIALIDADES_DISPONIBLES, MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
@@ -89,7 +90,7 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
       especialidadesExistentes.some(
         (esp) =>
           String(esp.id) !== especialidadIdActual &&
-          esp.nombre.trim().toLowerCase() === datosFormulario.nombre.trim().toLowerCase(),
+          sonTextosIguales(esp.nombre, datosFormulario.nombre),
       )
     ) {
       nuevosErrores.nombre = 'Ya existe ese nombre.';

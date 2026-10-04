@@ -49,7 +49,7 @@ const obtenerTextoEstado = (estado: number | null): string => {
 
 const formatearNombreEquipo = (equipo: Equipo): string => {
   const nombre = equipo.nombre.trim();
-  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+  return nombre.length > 20 ? `${nombre.slice(0, 20).trimEnd()}...` : nombre;
 };
 
 interface FilaEquipoProps {
@@ -84,7 +84,7 @@ const FilaEquipo: React.FC<FilaEquipoProps> = ({
 
   return (
     <FilaLista
-      iconoLucide={IconoComponente as any}
+      iconoLucide={IconoComponente}
       titulo={equipo.nombre}
       claseFila={claseFondo}
       inhabilitado={equipo.activo === false}
@@ -522,6 +522,22 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
     const equipoCopia = { ...equipoAEliminar };
     setEstaEliminando(true);
     try {
+      // Verificar si el equipo se encuentra en alguna orden de reparación que no esté cerrada (OR_estado != 1)
+      const { count, error: errorVerificacion } = await supabaseCliente
+        .from("OR")
+        .select("OR_ID", { count: "exact", head: true })
+        .eq("EQUIPO_ID", equipoCopia.id)
+        .eq("OR_activo", true)
+        .neq("OR_estado", 1);
+
+      if (errorVerificacion) {
+        throw new Error(errorVerificacion.message);
+      }
+
+      if (count && count > 0) {
+        throw new Error("el equipo se encuentra en una OR sin cerrar.");
+      }
+
       const { data, error } = await supabaseCliente
         .from("Equipo")
         .update({ EQP_activo: false })

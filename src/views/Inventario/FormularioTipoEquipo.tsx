@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Tag, FileText, Layers } from 'lucide-react';
 import { FormularioNuevoTipoEquipo, TipoEquipo } from '../../types/tipoEquipo';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { sonTextosIguales } from '../../lib/utilsBusqueda';
 import estilos from '../../components/ModalFormulario.module.css';
 import estilosLocales from './FormularioTipoEquipo.module.css';
 import { ICONOS_DISPONIBLES, MAPA_ICONOS } from './TabTipos';
@@ -89,7 +90,7 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
       tiposEquipoExistentes.some(
         (tipo) =>
           tipo.id !== tipoEquipoIdActual &&
-          tipo.nombre.trim().toLowerCase() === datosFormulario.nombre.trim().toLowerCase(),
+          sonTextosIguales(tipo.nombre, datosFormulario.nombre),
       )
     ) {
       nuevosErrores.nombre = 'Ya existe ese nombre.';

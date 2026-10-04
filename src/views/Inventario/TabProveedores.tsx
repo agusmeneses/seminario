@@ -25,8 +25,8 @@ import {
 
 const formatearNombreEmpresa = (nombre: string): string => {
   const nombreLimpio = nombre.trim();
-  if (nombreLimpio.length > 10) {
-    return `${nombreLimpio.slice(0, 10).trimEnd()}...`;
+  if (nombreLimpio.length > 20) {
+    return `${nombreLimpio.slice(0, 20).trimEnd()}...`;
   }
   return nombreLimpio;
 };
@@ -227,7 +227,7 @@ export const TabProveedores: React.FC = () => {
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
         throw new Error(
-          "No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.",
+          "existen registros activos asociados.",
         );
       }
 

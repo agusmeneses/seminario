@@ -8,13 +8,14 @@ import {
   ChevronDown,
   Wrench,
   X,
+  Layers,
 } from "lucide-react";
 import { FormularioNuevoUsuario, RolUsuario, Usuario } from "../../types/usuario";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { EspecialidadTabla } from "../../types/database";
 import { ModalFormulario } from "../../components/ModalFormulario";
 import { MAPA_ICONOS_ESPECIALIDADES } from "../../utils/iconosEspecialidades";
-import { Layers } from "lucide-react";
+import { sonTextosIguales } from "../../lib/utilsBusqueda";
 import estilos from "../../components/ModalFormulario.module.css"; // Reutilizamos los estilos del ModalFormulario para los campos
 import estilosVista from "./VistaUsuarios.module.css";
 interface PropiedadesFormularioUsuario {
@@ -242,8 +243,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       usuariosExistentes.some(
         (usuario) =>
           usuario.legajo !== legajoActualEdicion &&
-          usuario.correo.trim().toLowerCase() ===
-          datosFormulario.correo.trim().toLowerCase(),
+          sonTextosIguales(usuario.correo, datosFormulario.correo),
       )
     ) {
       nuevosErrores.correo = "Ya existe ese correo.";

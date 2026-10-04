@@ -16,6 +16,7 @@ import { Ubicacion } from "../../types/ubicacion";
 import { ModalFormulario } from "../../components/ModalFormulario";
 import { SelectorFecha } from "../../components/SelectorFecha";
 import { MAPA_ICONOS } from "./TabTipos";
+import { sonTextosIguales, normalizarTexto } from "../../lib/utilsBusqueda";
 import estilos from "../../components/ModalFormulario.module.css";
 
 interface PropiedadesFormularioEquipo {
@@ -191,8 +192,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       equiposExistentes.some(
         (eq) =>
           eq.id !== equipoAEditar?.id &&
-          eq.nombre.trim().toLowerCase() ===
-            datosFormulario.nombre.trim().toLowerCase(),
+          sonTextosIguales(eq.nombre, datosFormulario.nombre),
       )
     )
       errores.nombre = "Ya existe ese nombre.";
@@ -206,7 +206,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         equiposExistentes.some(
           (eq) =>
             eq.id !== equipoAEditar?.id &&
-            (eq.codigo || "").trim().toLowerCase() === codigoTrim.toLowerCase(),
+            sonTextosIguales(eq.codigo, codigoTrim),
         )
       )
         errores.codigo = "Ya existe ese código.";
@@ -350,8 +350,8 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             {menuAbierto === "teqId" && (
               <div className={estilos.listaOpcionesPersonalizada}>
                 {(() => {
-                  const terminoTeq = (datosFormulario.teqId ? "" : (busquedas.teqId || "")).toLowerCase();
-                  const tiposFiltrados = tiposEquipo.filter(t => t.nombre.toLowerCase().includes(terminoTeq));
+                  const terminoTeq = normalizarTexto(datosFormulario.teqId ? "" : (busquedas.teqId || ""));
+                  const tiposFiltrados = tiposEquipo.filter(t => normalizarTexto(t.nombre).includes(terminoTeq));
                   if (tiposFiltrados.length === 0) {
                     return (
                       <div className={estilos.opcionVacia}>
@@ -562,8 +562,8 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             {menuAbierto === "provCuit" && !esEdicion && (
               <div className={estilos.listaOpcionesPersonalizada}>
                 {(() => {
-                  const terminoProv = (datosFormulario.provCuit ? "" : (busquedas.provCuit || "")).toLowerCase();
-                  const proveedoresFiltrados = proveedores.filter(p => p.nombre.toLowerCase().includes(terminoProv));
+                  const terminoProv = normalizarTexto(datosFormulario.provCuit ? "" : (busquedas.provCuit || ""));
+                  const proveedoresFiltrados = proveedores.filter(p => normalizarTexto(p.nombre).includes(terminoProv));
                   if (proveedoresFiltrados.length === 0) {
                     return (
                       <div className={estilos.opcionVacia}>
@@ -655,11 +655,11 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
                   </div>
                 ) : (
                   (() => {
-                    const termino = (datosFormulario.ubiId ? "" : (busquedas.ubiId || "")).toLowerCase();
+                    const termino = normalizarTexto(datosFormulario.ubiId ? "" : (busquedas.ubiId || ""));
                     const ubiFiltradas = ubicaciones.filter(u => {
-                      const nombreBusqueda = `Piso ${u.piso} - Oficina ${u.oficina}`.toLowerCase();
-                      const nombreEdificio = (u.nombreEdificio || "Edificio Desconocido").toLowerCase();
-                      return nombreBusqueda.includes(termino) || nombreEdificio.includes(termino);
+                      const nombreBusqueda = `Piso ${u.piso} - Oficina ${u.oficina}`;
+                      const nombreEdificio = u.nombreEdificio || "Edificio Desconocido";
+                      return normalizarTexto(nombreBusqueda).includes(termino) || normalizarTexto(nombreEdificio).includes(termino);
                     });
 
                     if (ubiFiltradas.length === 0) {

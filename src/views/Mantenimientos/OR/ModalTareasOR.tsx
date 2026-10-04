@@ -17,7 +17,7 @@ import {
 import { LineaTareaTabla } from "../../../types/database";
 import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
-import { useAutenticacion } from "../../../context/ContextoAutenticacion";
+import { Avatar } from "../../../components/Avatar";
 import estilos from "./ModalTareasOR.module.css";
 
 interface PropiedadesModalTareasOR {
@@ -51,8 +51,6 @@ const getEstadoMeta = (estado: number) => {
   return meta[estado] || meta[0];
 };
 
-import { Avatar } from "../../../components/Avatar";
-
 export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   estaAbierto,
   alCerrar,
@@ -62,7 +60,6 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   alCambiarEstado,
   estaCambiandoEstado = false,
 }) => {
-  const { usuario } = useAutenticacion();
   const [listaTareas, setListaTareas] = useState<LineaTareaTabla[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const [nombreAdmin, setNombreAdmin] = useState<string>("");
@@ -75,24 +72,34 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
     let cancelado = false;
 
     // 1. Administrador que levantó la OR
-    if (usuario?.rol === "Administrador" && usuario.nombre) {
-      setNombreAdmin(usuario.nombre);
-    } else {
+    if (orden.admin_nya) {
+      setNombreAdmin(orden.admin_nya);
+    } else if (orden.Admin?.ADM_nya) {
+      setNombreAdmin(orden.Admin.ADM_nya);
+    } else if (orden.adm_leg) {
       supabaseCliente
         .from("Admin")
         .select("ADM_nya")
-        .eq("ADM_activo", true)
-        .limit(1)
+        .eq("ADM_LEG", Number(orden.adm_leg))
+        .maybeSingle()
         .then(({ data }) => {
           if (!cancelado) {
-            setNombreAdmin(data?.[0]?.ADM_nya || "Administrador");
+            setNombreAdmin(data?.ADM_nya || "Administrador");
           }
         });
+    } else {
+      setNombreAdmin("Administrador");
     }
 
     // 2. Usuario autorizado que reportó el ticket vinculado a esta OR
     const cargarUsuarioReporto = async () => {
       try {
+        interface TicketConUsuario {
+          TCK_ID: number;
+          USRAUT_LEG: number;
+          Usuario_Autorizado?: { USRAUT_nya: string } | { USRAUT_nya: string }[] | null;
+        }
+
         const { data: ticketPorOR } = await supabaseCliente
           .from("Ticket")
           .select("TCK_ID, USRAUT_LEG, Usuario_Autorizado(USRAUT_nya)")
@@ -100,7 +107,11 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           .limit(1)
           .maybeSingle();
 
-        let nombre = (ticketPorOR as any)?.Usuario_Autorizado?.USRAUT_nya;
+        const ticketORCast = ticketPorOR as unknown as TicketConUsuario | null;
+        const usuarioAutorizadoOR = Array.isArray(ticketORCast?.Usuario_Autorizado)
+          ? ticketORCast.Usuario_Autorizado[0]
+          : ticketORCast?.Usuario_Autorizado;
+        let nombre = usuarioAutorizadoOR?.USRAUT_nya;
 
         if (!nombre && orden.eqp_id) {
           const { data: ticketPorEquipo } = await supabaseCliente
@@ -111,7 +122,11 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             .limit(1)
             .maybeSingle();
 
-          nombre = (ticketPorEquipo as any)?.Usuario_Autorizado?.USRAUT_nya;
+          const ticketEquipoCast = ticketPorEquipo as unknown as TicketConUsuario | null;
+          const usuarioAutorizadoEquipo = Array.isArray(ticketEquipoCast?.Usuario_Autorizado)
+            ? ticketEquipoCast.Usuario_Autorizado[0]
+            : ticketEquipoCast?.Usuario_Autorizado;
+          nombre = usuarioAutorizadoEquipo?.USRAUT_nya;
         }
 
         if (!cancelado) {
@@ -129,7 +144,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
     return () => {
       cancelado = true;
     };
-  }, [estaAbierto, orden, usuario]);
+  }, [estaAbierto, orden]);
 
   // Cargar tareas asociadas a la orden desde Supabase
   const cargarTareasDeOrden = useCallback(async () => {

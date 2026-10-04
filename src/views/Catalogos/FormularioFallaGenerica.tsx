@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Tag, FileText } from 'lucide-react';
 import { FormularioNuevaFalla, Falla } from '../../types/falla';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { sonTextosIguales } from '../../lib/utilsBusqueda';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioFallaGenerica {
@@ -79,7 +80,7 @@ export const FormularioFallaGenerica: React.FC<PropiedadesFormularioFallaGeneric
       fallasExistentes.some(
         (falla) =>
           falla.id !== fallaIdActual &&
-          falla.nombre.trim().toLowerCase() === nombreTrim.toLowerCase()
+          sonTextosIguales(falla.nombre, nombreTrim)
       )
     ) {
       nuevosErrores.nombre = 'Ya existe ese nombre.';

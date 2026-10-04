@@ -4,6 +4,7 @@ import type { FormularioNuevoTicket } from '../../../types/ticket';
 import { ModalFormulario } from '../../../components/ModalFormulario';
 import { VisorImagen } from '../../../components/VisorImagen';
 import { validarFoto, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
+import { normalizarTexto } from '../../../lib/utilsBusqueda';
 import estilos from '../../../components/ModalFormulario.module.css';
 import estilosTicket from './FormularioTicket.module.css';
 
@@ -128,15 +129,15 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
   // Equipos filtrados por edificio, ubicación y texto (nombre, ID o código)
   const equiposFiltrados = useMemo(() => {
-    const texto = busquedaEquipo.trim().toLowerCase();
+    const texto = normalizarTexto(busquedaEquipo);
     return equipos.filter((eq) => {
       if (edificioId && String(eq.edificioId) !== edificioId) return false;
       if (ubiId && String(eq.ubiId) !== ubiId) return false;
       if (!texto) return true;
       return (
-        eq.nombre.toLowerCase().includes(texto) ||
+        normalizarTexto(eq.nombre).includes(texto) ||
         String(eq.id).includes(texto) ||
-        (eq.codigo || '').toLowerCase().includes(texto)
+        normalizarTexto(eq.codigo).includes(texto)
       );
     });
   }, [equipos, edificioId, ubiId, busquedaEquipo]);

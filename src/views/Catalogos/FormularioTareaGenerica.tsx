@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Tag, FileText, Briefcase, ChevronDown, X } from 'lucide-react';
+import { Tag, FileText, Briefcase, ChevronDown, X, Layers } from 'lucide-react';
 import { FormularioNuevaTareaGenerica, TareaGenerica, OpcionEspecialidad } from '../../types/tarea';
 import { ModalFormulario } from '../../components/ModalFormulario';
 import { MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
-import { Layers } from 'lucide-react';
+import { sonTextosIguales, normalizarTexto } from '../../lib/utilsBusqueda';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioTareaGenerica {
@@ -132,7 +132,7 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
       tareasExistentes.some(
         (tarea) =>
           tarea.id !== tareaIdActual &&
-          tarea.nombre.trim().toLowerCase() === nombreTrim.toLowerCase()
+          sonTextosIguales(tarea.nombre, nombreTrim)
       )
     ) {
       nuevosErrores.nombre = 'Ya existe ese nombre.';
@@ -254,8 +254,8 @@ export const FormularioTareaGenerica: React.FC<PropiedadesFormularioTareaGeneric
           {menuEspecialidadAbierto && (
             <div className={estilos.listaOpcionesPersonalizada}>
               {(() => {
-                const terminoEsp = (datosFormulario.especialidadId ? '' : busquedaEspecialidad).toLowerCase();
-                const espFiltradas = listaEspecialidades.filter(e => e.nombre.toLowerCase().includes(terminoEsp));
+                const terminoEsp = normalizarTexto(datosFormulario.especialidadId ? '' : busquedaEspecialidad);
+                const espFiltradas = listaEspecialidades.filter(e => normalizarTexto(e.nombre).includes(terminoEsp));
                 if (espFiltradas.length === 0) {
                   return <div className={estilos.opcionVacia}>No hay especialidades disponibles</div>;
                 }

@@ -3,6 +3,7 @@ import { Layers, DoorClosed } from 'lucide-react';
 import { FormularioNuevaUbicacion, Ubicacion } from '../../types/ubicacion';
 import { Edificio } from '../../types/edificio';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { sonTextosIguales } from '../../lib/utilsBusqueda';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioUbicacion {
@@ -93,8 +94,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
           ubicacion.id !== ubicacionIdActual &&
           String(ubicacion.idEdificio) === datosFormulario.idEdificio.trim() &&
           String(ubicacion.piso) === datosFormulario.piso.trim() &&
-          ubicacion.oficina.trim().toLowerCase() ===
-            datosFormulario.oficina.trim().toLowerCase(),
+          sonTextosIguales(ubicacion.oficina, datosFormulario.oficina),
       )
     ) {
       nuevosErrores.oficina =

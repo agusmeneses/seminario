@@ -17,7 +17,7 @@ import {
   Monitor,
 } from 'lucide-react';
 import { Modal } from './Modal';
-import { Avatar } from './Avatar';
+import { Avatar, obtenerIniciales } from './Avatar';
 import { BotonAccion } from './BotonAccion';
 import { Usuario } from '../types/usuario';
 import { EmpresaExterna } from '../types/empresaExterna';
@@ -434,7 +434,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
     return null;
   }
 
-  const iniciales = datosEntidad.nombre.substring(0, 2).toUpperCase();
+  const iniciales = obtenerIniciales(datosEntidad.nombre);
   const tituloModal =
     tipo === 'autorizado'
       ? 'Ficha de usuario autorizado'

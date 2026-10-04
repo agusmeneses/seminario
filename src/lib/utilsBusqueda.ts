@@ -21,6 +21,21 @@ export const normalizarTexto = (valor: unknown): string => {
 };
 
 /**
+ * Compara dos valores de texto verificando si son equivalentes,
+ * ignorando mayúsculas/minúsculas, tildes/acentos y espacios redundantes.
+ *
+ * @param a - Primer valor a comparar.
+ * @param b - Segundo valor a comparar.
+ * @returns true si ambos textos normalizados coinciden y tienen contenido; false en caso contrario.
+ */
+export const sonTextosIguales = (a: unknown, b: unknown): boolean => {
+  const normA = normalizarTexto(a).trim().replace(/\s+/g, ' ');
+  const normB = normalizarTexto(b).trim().replace(/\s+/g, ' ');
+  if (!normA || !normB) return false;
+  return normA === normB;
+};
+
+/**
  * Remueve todos los caracteres que no sean letras (a-z) ni números (0-9).
  * Permite comparar cadenas ignorando guiones, espacios, puntos, numerales u otros símbolos.
  *
