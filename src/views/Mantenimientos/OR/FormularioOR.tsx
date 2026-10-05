@@ -8,7 +8,6 @@ import {
   Wrench,
   Building,
   Plus,
-  Check,
   ChevronDown,
   Trash2,
   X,
@@ -16,6 +15,7 @@ import {
 
 import type { FormularioOR as DatosFormularioOR, PrioridadOR } from "../../../types/or";
 import { Modal } from "../../../components/Modal";
+import { BotonAccion } from "../../../components/BotonAccion";
 import { Avatar } from "../../../components/Avatar";
 import { normalizarTexto } from "../../../lib/utilsBusqueda";
 import estilos from "./FormularioOR.module.css";
@@ -639,11 +639,21 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
           </div>
 
           <div className={estilos.modalFooter}>
-            <button type="button" onClick={alCerrar} className={estilos.btnCancel} disabled={estaGuardando}>Cancelar</button>
-            <button type="submit" disabled={estaGuardando} className={estilos.btnSubmit}>
-              <Check size={15} />
-              {estaGuardando ? "Guardando..." : "Guardar"}
-            </button>
+            <BotonAccion
+              variante="cancelar"
+              type="button"
+              texto="Cancelar"
+              onClick={alCerrar}
+              disabled={estaGuardando}
+            />
+            <BotonAccion
+              variante="confirmar"
+              type="submit"
+              texto={estaGuardando ? "Creando..." : "Crear"}
+              icono={<Plus size={14} />}
+              posicionIcono="derecha"
+              disabled={estaGuardando}
+            />
           </div>
         </form>
       </div>

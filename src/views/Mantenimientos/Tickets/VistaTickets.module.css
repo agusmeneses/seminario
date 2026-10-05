@@ -104,7 +104,283 @@
   margin-bottom: 10px;
 }
 
-/* Detalle del ticket dentro del Modal */
+/* Modal de detalle de ticket */
+.contenedorModalDetalle {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012)) !important;
+  border-radius: 8px !important;
+}
+
+.ticketHeader {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--color-borde-sutil);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.17) 0%, #081b1d 60%);
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.ticketNumberBlock {
+  text-align: center;
+  min-width: 60px;
+}
+
+.ticketNumberLabel {
+  font-family: var(--fuente-mono, 'JetBrains Mono', monospace);
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.24));
+}
+
+.ticketNumberValue {
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.ticketDivider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-borde-sutil);
+}
+
+.ticketInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.ticketType {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #4fa89f;
+  font-size: 10px;
+  font-family: var(--fuente-mono, 'JetBrains Mono', monospace);
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.ticketTitle {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-weight: 500;
+  font-size: 15px;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filaAutorHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.etiquetaAutorInline {
+  font-family: var(--fuente-mono, 'JetBrains Mono', monospace);
+  font-size: 9.5px;
+  letter-spacing: 1.2px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.valorAutorInline {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ticketStatusGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  width: 150px;
+  flex-shrink: 0;
+}
+
+.badgeStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.badgePriority {
+  font-size: 10.5px;
+  font-family: var(--fuente-mono, 'JetBrains Mono', monospace);
+  letter-spacing: 1px;
+  border-radius: 20px;
+  padding: 3px 10px;
+  text-transform: uppercase;
+}
+
+.modalBody {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.seccionDescripcionFila {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.columnaDescripcion {
+  flex: 1;
+  min-width: 0;
+}
+
+.sectionHeader {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.24));
+  font-family: var(--fuente-mono, 'JetBrains Mono', monospace);
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  line-height: 16px;
+}
+
+.descriptionText {
+  margin: 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.76);
+  line-height: 1.6;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Grilla de metadatos balanceada para 3 columnas cubriendo todo el ancho */
+.metaGridTicket {
+  display: grid;
+  grid-template-columns: 2fr 1.1fr 1fr;
+  gap: 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-borde-sutil);
+  border-bottom: 1px solid var(--color-borde-sutil);
+  align-items: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.metaLabel {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.24));
+  font-family: var(--fuente-mono, 'JetBrains Mono', monospace);
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.metaValue {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.metaValueMono {
+  font-family: var(--fuente-mono, 'JetBrains Mono', monospace);
+}
+
+.metaValueFaint {
+  color: #4fa89f;
+  font-style: italic;
+}
+
+/* Galería de capturas (solo lectura en detalle) */
+.contenedorGaleriaCapturas {
+  width: 100%;
+}
+
+.galeriaFotos {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.marcoFoto {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--color-secundario, #226d70);
+  background-color: var(--color-fondo-panel, #0c181a);
+  flex-shrink: 0;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.marcoFoto:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.miniaturaFoto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: zoom-in;
+  display: block;
+}
+
+.textoSinCapturas {
+  font-size: 12px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+  font-style: italic;
+  padding: 4px 0;
+}
+
+/* Footer del modal */
+.modalFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--color-borde-sutil);
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: #041012;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  flex-wrap: wrap;
+}
+
 .opcionSeleccionDetalleFooter {
   display: flex;
   gap: 8px;
@@ -113,4 +389,11 @@
   color: rgba(255, 255, 255, 0.72);
   font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
   font-size: 11px;
+}
+
+.grupoAccionesFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
 }
