@@ -2,7 +2,7 @@ import { normalizarTexto } from "./utilsBusqueda";
 
 // Utilidades compartidas para los filtros del modal de filtrado de tablas.
 
-export type TipoGrupoFiltro = "chips" | "select" | "texto";
+export type TipoGrupoFiltro = "chips" | "select" | "texto" | "rangoFecha";
 
 export interface OpcionFiltro {
   valor: string;
@@ -18,7 +18,7 @@ export interface GrupoFiltro {
 }
 
 // Todos los grupos guardan arrays de strings:
-// chips: varios valores seleccionados; select/texto: 0 o 1 valor.
+// chips/select: varios valores seleccionados; texto: 1 valor; rangoFecha: [desde, hasta]
 export type ValoresFiltro = Record<string, string[]>;
 
 export const GRUPO_REGISTRO = "registro";
@@ -64,6 +64,20 @@ export const coincideTexto = (
   const filtro = normalizarTexto(seleccion?.[0] || "");
   if (!filtro) return true;
   return normalizarTexto(texto).includes(filtro);
+};
+
+/** Filtro de rango de fechas [desde, hasta] (formato YYYY-MM-DD o timestamp ISO): vacío = sin restricción. */
+export const coincideRangoFecha = (
+  fechaISO: string | null | undefined,
+  valores: string[] | undefined,
+): boolean => {
+  if (!valores || valores.length === 0) return true;
+  if (!fechaISO) return false;
+  const fecha = fechaISO.slice(0, 10);
+  const [desde, hasta] = valores;
+  if (desde && fecha < desde) return false;
+  if (hasta && fecha > hasta) return false;
+  return true;
 };
 
 /** Cantidad de filtros aplicados distintos de su valor por defecto. */

@@ -380,3 +380,16 @@
   background-color: rgba(201, 117, 79, 0.12);
   border: 1px solid rgba(201, 117, 79, 0.3);
 }
+
+.estadoInhabilitado {
+  color: #e5ecee;
+  background-color: #202729;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-weight: 500;
+}
+
+.filaInhabilitada .estadoInhabilitado,
+.filaInhabilitada .badgeGenerico.estadoInhabilitado {
+  opacity: 1;
+}
+

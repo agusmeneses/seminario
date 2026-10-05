@@ -259,7 +259,7 @@ export const VistaUsuarios: React.FC<{
         {
           id: "disponibilidad",
           etiqueta: "Disponibilidad",
-          tipo: "chips",
+          tipo: "select",
           opciones: [
             { valor: "disponible", etiqueta: "Disponible" },
             { valor: "indisponible", etiqueta: "No disponible" },

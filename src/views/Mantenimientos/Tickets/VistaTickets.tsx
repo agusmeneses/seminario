@@ -8,7 +8,7 @@ import { BotonAccion } from '../../../components/BotonAccion';
 import { Modal } from '../../../components/Modal';
 import { ModalConfirmacion } from '../../../components/ModalConfirmacion';
 import { ModalFiltros } from '../../../components/ModalFiltros';
-import { GrupoFiltro, ValoresFiltro, contarFiltros } from '../../../lib/utilsFiltros';
+import { GrupoFiltro, ValoresFiltro, contarFiltros, coincideRangoFecha } from '../../../lib/utilsFiltros';
 import estilosVista from './VistaTickets.module.css';
 import estilosModal from '../../../components/ModalFormulario.module.css';
 import { useNotificacion } from '../../../context/ContextoNotificacion';
@@ -58,11 +58,19 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       {
         id: "estado",
         etiqueta: "Estado",
-        tipo: "chips",
-        opciones: Object.entries(MAPA_ESTADO_TICKET).map(([valor, etiqueta]) => ({
-          valor,
-          etiqueta,
-        })),
+        tipo: "select",
+        opciones: [
+          { valor: "0", etiqueta: "Abierto" },
+          { valor: "1", etiqueta: "En curso" },
+          { valor: "2", etiqueta: "Resuelto" },
+          { valor: "3", etiqueta: "Anulado" },
+        ],
+      },
+      {
+        id: "periodo",
+        etiqueta: "Período",
+        tipo: "rangoFecha",
+        placeholder: "Período",
       },
     ],
     []
@@ -232,14 +240,19 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   const ticketsFiltrados = useMemo(() => {
     return listaTickets.filter((t) => {
-      // Filtrar por estado
+      // Filtrar por estado (incluye 3: Anulado)
       const pEstado = valoresFiltros.estado;
       if (pEstado && pEstado.length > 0) {
         if (!pEstado.includes(String(t.estado))) return false;
       }
 
+      // Filtrar por rango de fecha / período
+      if (!coincideRangoFecha(t.fechaCreado, valoresFiltros.periodo)) {
+        return false;
+      }
+
       return coincideBusqueda(
-        [t.id, t.eqpNombre, t.eqpCodigo || '', t.usrautNombre, MAPA_ESTADO_TICKET[t.estado], t.orId ?? '', ...t.lineas.map((l) => l.descripcion)],
+        [t.id, t.orId ?? '', t.eqpNombre, t.eqpCodigo || ''],
         terminoBusqueda
       );
     });
@@ -582,7 +595,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       <BarraFiltros
         terminoBusqueda={terminoBusqueda}
         alCambiarBusqueda={setTerminoBusqueda}
-        placeholderBusqueda="Buscar por equipo, detalle, estado..."
+        placeholderBusqueda="Buscar por equipo o número de ticket/OR..."
         tooltipAgregar="Nuevo ticket"
         alHacerClicAgregar={puedeCrearTicket ? () => setModalCrearAbierto(true) : undefined}
         alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}

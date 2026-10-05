@@ -6,7 +6,7 @@
 export type EstadoTicket = 0 | 1 | 2 | 3;
 
 export const MAPA_ESTADO_TICKET: Record<EstadoTicket, string> = {
-  0: 'Abierta',
+  0: 'Abierto',
   1: 'En curso',
   2: 'Resuelto',
   3: 'Anulado',

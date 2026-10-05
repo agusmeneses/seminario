@@ -18,11 +18,8 @@ import { ModalFiltros } from "../../../components/ModalFiltros";
 import {
   GrupoFiltro,
   ValoresFiltro,
-  GRUPO_REGISTRO,
-  opcionesRegistro,
-  filtrosIniciales,
-  coincideRegistro,
   coincideMultiseleccion,
+  coincideRangoFecha,
   contarFiltros,
 } from "../../../lib/utilsFiltros";
 import estilos from "./VistaOR.module.css";
@@ -33,7 +30,6 @@ import {
   EstadoOR,
   PrioridadOR,
   EstadoLineaTarea,
-  MAPA_ESTADO_OR,
   MAPA_PRIORIDAD_OR,
 } from "../../../types/or";
 import {
@@ -83,12 +79,10 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
 
   const filtrosInicialesOR = useMemo<ValoresFiltro>(() => ({
-    ...filtrosIniciales,
     estado: ["0", "2"], // Por defecto no muestra "Cerradas" ('1') ni "Canceladas" ('3')
   }), []);
 
   const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
-    ...filtrosIniciales,
     estado: ["0", "2"],
   });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
@@ -269,24 +263,20 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const gruposFiltros = useMemo<GrupoFiltro[]>(
     () => [
       {
-        id: GRUPO_REGISTRO,
-        etiqueta: "Registro",
-        tipo: "chips",
-        opciones: opcionesRegistro,
-      },
-      {
         id: "estado",
         etiqueta: "Estado",
-        tipo: "chips",
-        opciones: Object.entries(MAPA_ESTADO_OR).map(([valor, etiqueta]) => ({
-          valor,
-          etiqueta,
-        })),
+        tipo: "select",
+        opciones: [
+          { valor: "0", etiqueta: "Abierta" },
+          { valor: "1", etiqueta: "Cerrada" },
+          { valor: "2", etiqueta: "Suspendida" },
+          { valor: "3", etiqueta: "Cancelada" },
+        ],
       },
       {
         id: "prioridad",
         etiqueta: "Prioridad",
-        tipo: "chips",
+        tipo: "select",
         opciones: Object.entries(MAPA_PRIORIDAD_OR).map(([valor, etiqueta]) => ({
           valor,
           etiqueta,
@@ -295,7 +285,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       {
         id: "tipoMantenimiento",
         etiqueta: "Tipo de mantenimiento",
-        tipo: "chips",
+        tipo: "select",
         opciones: [
           { valor: "correctivo", etiqueta: "Correctivo" },
           { valor: "preventivo", etiqueta: "Preventivo" },
@@ -310,6 +300,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
           etiqueta: eq.nombre,
         })),
       },
+      {
+        id: "periodo",
+        etiqueta: "Período",
+        tipo: "rangoFecha",
+        placeholder: "Período",
+      },
     ],
     [listaEquipos],
   );
@@ -317,8 +313,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const ordenesFiltradas = useMemo(() => {
     return listaOR.filter((orden) => {
       const tipoMantenimiento = orden.plmn_id ? "preventivo" : "correctivo";
+
       return (
-        coincideRegistro(orden.activo, valoresFiltros) &&
         coincideMultiseleccion(valoresFiltros["estado"], orden.estado) &&
         coincideMultiseleccion(valoresFiltros["prioridad"], orden.prioridad) &&
         coincideMultiseleccion(
@@ -326,13 +322,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
           tipoMantenimiento,
         ) &&
         coincideMultiseleccion(valoresFiltros["equipo"], orden.eqp_id) &&
+        coincideRangoFecha(orden.fecha_alta, valoresFiltros["periodo"]) &&
         coincideBusqueda(
           [
             orden.or_id,
             orden.eqp_nombre,
             mapaCodigoEquipo.get(String(orden.eqp_id)) || '',
-            orden.descripcion,
-            orden.plmn_id,
           ],
           terminoBusqueda,
         )
@@ -559,7 +554,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
             tooltipAgregar="Nueva orden de reparación"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID, equipo, código o descripción..."
+            placeholderBusqueda="Buscar por equipo o número de OR..."
             alHacerClicAgregar={() => setModalCrearAbierto(true)}
             alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
             tooltipFiltrar="Filtrar órdenes de reparación"
