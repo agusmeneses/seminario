@@ -86,6 +86,7 @@ export interface LineaTarea {
 
 export interface FormularioOR {
   eqp_id: string;
+  eqp_nombre?: string;
   descripcion: string;
   prioridad: PrioridadOR;
   tareas: {

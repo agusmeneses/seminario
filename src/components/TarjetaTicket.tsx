@@ -1,5 +1,5 @@
 import React from "react";
-import { Monitor, Trash2 } from "lucide-react";
+import { Monitor, Trash2, Edit2, Check } from "lucide-react";
 import estilos from "./TarjetaOR.module.css";
 import { Avatar } from "./Avatar";
 import type { Ticket } from "../types/ticket";
@@ -9,27 +9,31 @@ interface PropiedadesTarjetaTicket {
   ticket: Ticket;
   esAdmin: boolean;
   alEliminar: (ticket: Ticket) => void;
+  alEditar?: (ticket: Ticket) => void;
   alHacerClic: (ticket: Ticket) => void;
   modoSeleccion?: boolean;
   estaSeleccionado?: boolean;
+  deshabilitadoSeleccion?: boolean;
   alAlternarSeleccion?: (id: number) => void;
   motivoDeshabilitarEliminar?: (ticket: Ticket) => string | undefined;
 }
 
 const MAPA_ESTADO = {
   0: { etiqueta: "Abierto", clase: estilos.estadoAbierta },
-  1: { etiqueta: "En curso", clase: estilos.estadoSuspendida }, // Similar to 'En curso' color, suspendida is yellowish
-  2: { etiqueta: "Resuelto", clase: estilos.estadoCerrada }, // Cerrada is green
-  3: { etiqueta: "Anulado", clase: estilos.estadoCancelada }, // Cancelada is red
+  1: { etiqueta: "En curso", clase: estilos.estadoSuspendida },
+  2: { etiqueta: "Resuelto", clase: estilos.estadoCerrada },
+  3: { etiqueta: "Anulado", clase: estilos.estadoCancelada },
 };
 
 export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
   ticket,
   esAdmin,
   alEliminar,
+  alEditar,
   alHacerClic,
   modoSeleccion = false,
   estaSeleccionado = false,
+  deshabilitadoSeleccion = false,
   alAlternarSeleccion,
   motivoDeshabilitarEliminar,
 }) => {
@@ -39,44 +43,74 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
   
   const formatoFecha = (f?: string | null) => {
     if (!f) return null;
-    return new Date(f).toLocaleDateString("es-AR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    return new Date(f).toLocaleDateString("es-AR");
   };
-
-  const lineasCount = ticket.lineas.length;
-  const textoDetalle = lineasCount > 0 ? ticket.lineas[0].descripcion : '—';
 
   const initials = ticket.usrautNombre
     ? ticket.usrautNombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase()
     : "US";
 
-  const disableDelete = ticket.estado !== 0;
-  const deleteTitle = motivoDeshabilitarEliminar ? motivoDeshabilitarEliminar(ticket) || "Anular" : "Anular";
+  // Solo se pueden anular manualmente tickets que están en "Abierto" (0)
+  const puedeAnular = ticket.estado === 0;
+  let motivoAnular = "Anula ticket";
+  if (ticket.estado === 1) {
+    motivoAnular = "No se puede anular un ticket en curso directamente (se anula al cancelar su OR)";
+  } else if (ticket.estado === 2) {
+    motivoAnular = "No se puede anular un ticket resuelto";
+  } else if (ticket.estado === 3) {
+    motivoAnular = "El ticket ya está anulado";
+  }
+
+  if (motivoDeshabilitarEliminar) {
+    const motivoCustom = motivoDeshabilitarEliminar(ticket);
+    if (motivoCustom) motivoAnular = motivoCustom;
+  }
+
+  // Todos los tickets que no estén resueltos (2) o anulados (3), se pueden editar
+  const puedeEditar = ticket.estado !== 2 && ticket.estado !== 3;
+  let motivoEditar = "Edita ticket";
+  if (ticket.estado === 2) {
+    motivoEditar = "No se puede editar un ticket resuelto";
+  } else if (ticket.estado === 3) {
+    motivoEditar = "No se puede editar un ticket anulado";
+  }
+
+  // Funcionalidades futuras (sprint posterior): edición y anulación deshabilitadas por ahora
+  const EDICION_TICKET_HABILITADA = false;
+  const ANULACION_TICKET_HABILITADA = false;
+
+  const editarDisponible = EDICION_TICKET_HABILITADA && puedeEditar && Boolean(alEditar);
+  const anularDisponible = ANULACION_TICKET_HABILITADA && puedeAnular;
+
+  const tituloAnular = anularDisponible
+    ? motivoAnular
+    : "La anulación de tickets no está disponible por ahora";
+  const tituloEditar = editarDisponible
+    ? motivoEditar
+    : "La edición de tickets no está disponible por ahora";
+
+  const textoFin = (ticket.estado === 2 || ticket.estado === 3) ? MAPA_ESTADO_TICKET[ticket.estado] : "En curso";
+  const claseFin = (ticket.estado === 2 || ticket.estado === 3) ? estilos.valorDetalle : estilos.valorIncompleto;
 
   return (
     <div
-      className={`${estilos.tarjeta} ${estaSeleccionado ? estilos.tarjetaSeleccionada : ""}`}
+      className={`${estilos.tarjeta} ${estaSeleccionado ? estilos.tarjetaSeleccionada : ""} ${
+        modoSeleccion && deshabilitadoSeleccion ? estilos.tarjetaDeshabilitadaSeleccion : ""
+      }`}
       onClick={() => {
-        if (modoSeleccion && alAlternarSeleccion) {
+        if (modoSeleccion) {
+          if (!deshabilitadoSeleccion && alAlternarSeleccion) {
             alAlternarSeleccion(ticket.id);
+          }
         } else {
-            alHacerClic(ticket);
+          alHacerClic(ticket);
         }
       }}
-      style={{ border: estaSeleccionado ? '2px solid var(--primario)' : undefined }}
     >
-      <div className={`${estilos.stub} ${estilos.stubNeutral}`}>
+      <div className={`${estilos.stub} ${estilos.prioridadBaja}`}>
         <div className={estilos.stubEtiqueta}>TICKET N.º</div>
         <div className={estilos.stubNumero}>
           {String(ticket.id).padStart(3, "0")}
-        </div>
-        <div className={estilos.stubPrioridad}>
-          Falla
         </div>
       </div>
 
@@ -89,10 +123,10 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
           <div className={estilos.infoPrincipal}>
             <div className={estilos.tipoEquipo}>
               <TipoIcon size={12} strokeWidth={2} />
-              {ticket.eqpNombre.toUpperCase()}
+              {ticket.eqpTipoNombre.toUpperCase()}
             </div>
             <h3 className={estilos.tituloEquipo}>
-              {textoDetalle.length > 50 ? textoDetalle.slice(0, 50) + "..." : textoDetalle}
+              {ticket.eqpNombre}
             </h3>
           </div>
           <div className={`${estilos.badgeEstado} ${eMeta.clase}`}>
@@ -102,49 +136,80 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
 
         <div className={estilos.detalles}>
           <div className={estilos.bloqueDetalle}>
-            <div className={estilos.etiquetaDetalle}>CREADO</div>
+            <div className={estilos.etiquetaDetalle}>OR VINCULADA</div>
+            <div className={`${estilos.valorDetalle} ${ticket.orId ? estilos.valorDetalleConOr : estilos.valorDetalleSinOr}`}>
+              {ticket.orId ? `#${ticket.orId}` : "Aun ninguna"}
+            </div>
+          </div>
+          <div className={estilos.bloqueDetalle}>
+            <div className={estilos.etiquetaDetalle}>ALTA</div>
             <div className={estilos.valorMono}>{formatoFecha(ticket.fechaCreado) || "-"}</div>
           </div>
           <div className={estilos.bloqueDetalle}>
-            <div className={estilos.etiquetaDetalle}>OR VINCULADA</div>
-            <div className={estilos.valorDetalle}>{ticket.orId ? `#${ticket.orId}` : "Ninguna"}</div>
-          </div>
-          <div className={estilos.bloqueDetalle}>
-            <div className={estilos.etiquetaDetalle}>LÍNEAS</div>
-            <div className={estilos.valorMono}>{lineasCount}</div>
+            <div className={estilos.etiquetaDetalle}>FIN</div>
+            <div className={claseFin}>{textoFin}</div>
           </div>
 
-          <div className={estilos.progresoYAsignados}>
-            <div className={estilos.avatarList}>
-              <div className={estilos.avatarWrapper}>
-                <Avatar initials={initials} size={28} tipo="autorizado" title={`Reportado por: ${ticket.usrautNombre}`} />
-              </div>
+          <div className={estilos.grupoReporteroAcciones}>
+            <Avatar initials={initials} size={28} tipo="autorizado" title={`Reportado por: ${ticket.usrautNombre}`} />
+
+            <div className={`${estilos.acciones} ${estilos.accionesTicket}`}>
+              {modoSeleccion && esAdmin && (
+                <button
+                  type="button"
+                  className={`${estilos.casillaCheckbox} ${
+                    estaSeleccionado ? estilos.casillaCheckboxMarcada : ""
+                  } ${deshabilitadoSeleccion ? estilos.casillaCheckboxDeshabilitada : ""}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!deshabilitadoSeleccion && alAlternarSeleccion) {
+                      alAlternarSeleccion(ticket.id);
+                    }
+                  }}
+                  disabled={deshabilitadoSeleccion}
+                  title={
+                    deshabilitadoSeleccion
+                      ? "Solo podés seleccionar tickets del mismo equipo"
+                      : estaSeleccionado
+                      ? "Deseleccionar ticket"
+                      : "Seleccionar ticket para la Orden de Reparación"
+                  }
+                  aria-label={estaSeleccionado ? "Deseleccionar ticket" : "Seleccionar ticket"}
+                >
+                  {estaSeleccionado && <Check size={12} strokeWidth={3} />}
+                </button>
+              )}
+              {!modoSeleccion && (
+                <>
+                  <button
+                    type="button"
+                    className={`${estilos.botonAccion} ${estilos.botonEditar}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (editarDisponible && alEditar) alEditar(ticket);
+                    }}
+                    title={tituloEditar}
+                    disabled={!editarDisponible}
+                  >
+                    <Edit2 size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (anularDisponible) {
+                        alEliminar(ticket);
+                      }
+                    }}
+                    title={tituloAnular}
+                    disabled={!anularDisponible}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </>
+              )}
             </div>
-          </div>
-
-          <div className={estilos.acciones}>
-            {modoSeleccion && esAdmin && (
-              <input
-                type="checkbox"
-                checked={estaSeleccionado}
-                onChange={() => alAlternarSeleccion && alAlternarSeleccion(ticket.id)}
-                disabled={ticket.estado !== 0}
-                style={{ cursor: ticket.estado !== 0 ? 'not-allowed' : 'pointer' }}
-                onClick={(e) => e.stopPropagation()}
-              />
-            )}
-            {!disableDelete && !modoSeleccion && (
-              <button
-                className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  alEliminar(ticket);
-                }}
-                title={deleteTitle}
-              >
-                <Trash2 size={14} />
-              </button>
-            )}
           </div>
         </div>
       </div>

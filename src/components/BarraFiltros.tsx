@@ -16,6 +16,7 @@ interface PropiedadesBarraFiltros {
   tooltipFiltrar?: string;
   cantidadFiltrosAplicados?: number;
   accionesIzquierda?: React.ReactNode;
+  accionesDerecha?: React.ReactNode;
   estaFiltrosAbierto?: boolean;
 }
 
@@ -32,6 +33,7 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
   tooltipFiltrar = "Filtrar",
   cantidadFiltrosAplicados = 0,
   accionesIzquierda,
+  accionesDerecha,
   estaFiltrosAbierto = false,
 }) => {
   const contenedorTabsRef = useRef<HTMLDivElement>(null);
@@ -150,17 +152,20 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
       )}
       </div>
 
-      {/* Botones de acción (solo si hay acción de agregar) */}
-      {alHacerClicAgregar && (
+      {/* Botones de acción derecha */}
+      {(alHacerClicAgregar || accionesDerecha) && (
         <div className={estilos.grupoDerecho}>
-          <BotonAccion
-            onClick={alHacerClicAgregar}
-            aria-label={tooltipAgregar}
-            title={tooltipAgregar}
-            texto={tooltipAgregar}
-            icono={<Plus size={18} strokeWidth={1.5} />}
-            posicionIcono="derecha"
-          />
+          {accionesDerecha}
+          {!accionesDerecha && alHacerClicAgregar && (
+            <BotonAccion
+              onClick={alHacerClicAgregar}
+              aria-label={tooltipAgregar}
+              title={tooltipAgregar}
+              texto={tooltipAgregar}
+              icono={<Plus size={18} strokeWidth={1.5} />}
+              posicionIcono="derecha"
+            />
+          )}
         </div>
       )}
     </section>

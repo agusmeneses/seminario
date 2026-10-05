@@ -18,11 +18,8 @@ import { ModalFiltros } from "../../../components/ModalFiltros";
 import {
   GrupoFiltro,
   ValoresFiltro,
-  GRUPO_REGISTRO,
-  opcionesRegistro,
-  filtrosIniciales,
-  coincideRegistro,
   coincideMultiseleccion,
+  coincideRangoFecha,
   contarFiltros,
 } from "../../../lib/utilsFiltros";
 import estilos from "./VistaOR.module.css";
@@ -33,7 +30,6 @@ import {
   EstadoOR,
   PrioridadOR,
   EstadoLineaTarea,
-  MAPA_ESTADO_OR,
   MAPA_PRIORIDAD_OR,
 } from "../../../types/or";
 import {
@@ -82,8 +78,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
   // Filtros de búsqueda
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
 
+  const filtrosInicialesOR = useMemo<ValoresFiltro>(() => ({
+    estado: ["0", "2"], // Por defecto no muestra "Cerradas" ('1') ni "Canceladas" ('3')
+  }), []);
+
   const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
-    ...filtrosIniciales,
+    estado: ["0", "2"],
   });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
@@ -252,35 +252,24 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   }, [idORInicial, estaCargando, listaOR, alLimpiarORInicial]);
 
-  // Mapa de código de equipo para búsqueda (sin cambiar las tarjetas)
-  const mapaCodigoEquipo = useMemo(() => {
-    const mapa = new Map<string, string>();
-    listaEquipos.forEach((eq) => mapa.set(String(eq.id), eq.codigo || ''));
-    return mapa;
-  }, [listaEquipos]);
-
   // Filtrado de órdenes según búsqueda
   const gruposFiltros = useMemo<GrupoFiltro[]>(
     () => [
       {
-        id: GRUPO_REGISTRO,
-        etiqueta: "Registro",
-        tipo: "chips",
-        opciones: opcionesRegistro,
-      },
-      {
         id: "estado",
         etiqueta: "Estado",
-        tipo: "chips",
-        opciones: Object.entries(MAPA_ESTADO_OR).map(([valor, etiqueta]) => ({
-          valor,
-          etiqueta,
-        })),
+        tipo: "select",
+        opciones: [
+          { valor: "0", etiqueta: "Abierta" },
+          { valor: "1", etiqueta: "Cerrada" },
+          { valor: "2", etiqueta: "Suspendida" },
+          { valor: "3", etiqueta: "Cancelada" },
+        ],
       },
       {
         id: "prioridad",
         etiqueta: "Prioridad",
-        tipo: "chips",
+        tipo: "select",
         opciones: Object.entries(MAPA_PRIORIDAD_OR).map(([valor, etiqueta]) => ({
           valor,
           etiqueta,
@@ -289,7 +278,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       {
         id: "tipoMantenimiento",
         etiqueta: "Tipo de mantenimiento",
-        tipo: "chips",
+        tipo: "select",
         opciones: [
           { valor: "correctivo", etiqueta: "Correctivo" },
           { valor: "preventivo", etiqueta: "Preventivo" },
@@ -304,6 +293,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
           etiqueta: eq.nombre,
         })),
       },
+      {
+        id: "periodo",
+        etiqueta: "Período",
+        tipo: "rangoFecha",
+        placeholder: "Período",
+      },
     ],
     [listaEquipos],
   );
@@ -311,8 +306,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const ordenesFiltradas = useMemo(() => {
     return listaOR.filter((orden) => {
       const tipoMantenimiento = orden.plmn_id ? "preventivo" : "correctivo";
+
       return (
-        coincideRegistro(orden.activo, valoresFiltros) &&
         coincideMultiseleccion(valoresFiltros["estado"], orden.estado) &&
         coincideMultiseleccion(valoresFiltros["prioridad"], orden.prioridad) &&
         coincideMultiseleccion(
@@ -320,19 +315,11 @@ export const VistaOR: React.FC<VistaORProps> = ({
           tipoMantenimiento,
         ) &&
         coincideMultiseleccion(valoresFiltros["equipo"], orden.eqp_id) &&
-        coincideBusqueda(
-          [
-            orden.or_id,
-            orden.eqp_nombre,
-            mapaCodigoEquipo.get(String(orden.eqp_id)) || '',
-            orden.descripcion,
-            orden.plmn_id,
-          ],
-          terminoBusqueda,
-        )
+        coincideRangoFecha(orden.fecha_alta, valoresFiltros["periodo"]) &&
+        coincideBusqueda([orden.or_id, orden.eqp_nombre], terminoBusqueda)
       );
     });
-  }, [listaOR, mapaCodigoEquipo, terminoBusqueda, valoresFiltros]);
+  }, [listaOR, terminoBusqueda, valoresFiltros]);
 
   // Registrar nueva orden de reparación en Supabase
   const manejarGuardarOR = async (datos: TipoFormularioOR) => {
@@ -454,12 +441,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   };
 
-  // Restaurar orden inhabilitada (deshacer cambios)
+  // Restaurar orden cancelada (deshacer cambios)
   const restaurarOR = async (ordenRecuperar: OR) => {
     try {
       const { error } = await supabaseCliente
         .from("OR")
-        .update({ OR_activo: true })
+        .update({ OR_estado: ordenRecuperar.estado, OR_fecha_fin: ordenRecuperar.fecha_fin })
         .eq("OR_ID", Number(ordenRecuperar.or_id));
 
       if (error) throw new Error(error.message);
@@ -467,13 +454,13 @@ export const VistaOR: React.FC<VistaORProps> = ({
       setListaOR((previas) =>
         previas.map((item) =>
           item.or_id === ordenRecuperar.or_id
-            ? { ...item, activo: true }
+            ? { ...item, estado: ordenRecuperar.estado, fecha_fin: ordenRecuperar.fecha_fin }
             : item,
         ),
       );
 
       mostrarNotificacion(
-        `Se recuperó la orden #${ordenRecuperar.or_id} con éxito`,
+        `Se restauró la orden #${ordenRecuperar.or_id} con éxito`,
         "exito"
       );
     } catch (errCapturado: unknown) {
@@ -486,7 +473,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   };
 
-  // Confirmar inhabilitación lógica de la orden de reparación
+  // Confirmar inhabilitación de la orden de reparación (pasa a Cancelada)
   const confirmarInhabilitarOR = async () => {
     if (!orAInhabilitar) return;
 
@@ -494,36 +481,36 @@ export const VistaOR: React.FC<VistaORProps> = ({
     setEstaInhabilitando(true);
 
     try {
+      const fechaFin = new Date().toISOString();
       const { error } = await supabaseCliente
         .from("OR")
-        .update({ OR_activo: false })
+        .update({ OR_estado: 3, OR_fecha_fin: fechaFin })
         .eq("OR_ID", Number(ordenCopia.or_id));
 
       if (error) throw new Error(error.message);
 
-      // Inhabilitar también sus líneas de tarea asociadas
+      // Inhabilitar/suspender sus líneas de tarea asociadas
       await supabaseCliente
         .from("Linea_Tarea")
-        .update({ LINTAR_activo: false })
+        .update({ LINTAR_estado: 2 })
         .eq("OR_ID", Number(ordenCopia.or_id));
 
-      // HU-44 según diagrama: Cancelada también resuelve el ticket (no lo anula).
-      // Anulado solo sale directo de Abierta, nunca por la OR.
+      // Propagar a los tickets asociados: los que estén en estado "En curso" (1) pasarán a "Anulado" (3)
       try {
         await propagarEstadoTicketsDeOR(Number(ordenCopia.or_id), Number(ordenCopia.eqp_id), 3 as EstadoOR);
       } catch (errProp: unknown) {
-        console.error(errProp instanceof Error ? errProp.message : 'No se pudo actualizar tickets.');
+        console.error(errProp instanceof Error ? errProp.message : 'No se pudo actualizar tickets asociados.');
       }
 
       setListaOR((prev) =>
         prev.map((o) =>
-          o.or_id === ordenCopia.or_id ? { ...o, activo: false } : o,
+          o.or_id === ordenCopia.or_id ? { ...o, estado: 3 as EstadoOR, fecha_fin: fechaFin } : o,
         ),
       );
       setOrAInhabilitar(null);
 
       mostrarNotificacion(
-        `Se inhabilitó la orden #${ordenCopia.or_id} con éxito`,
+        `Se canceló la orden #${ordenCopia.or_id} con éxito`,
         "exito",
         {
           textoBoton: "Deshacer cambios",
@@ -553,7 +540,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
             tooltipAgregar="Nueva orden de reparación"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por ID, equipo, código o descripción..."
+            placeholderBusqueda="Buscar por nombre de equipo o número de OR..."
             alHacerClicAgregar={() => setModalCrearAbierto(true)}
             alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
             tooltipFiltrar="Filtrar órdenes de reparación"
@@ -565,6 +552,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
             estaAbierto={modalFiltrosAbierto}
             grupos={gruposFiltros}
             valores={valoresFiltros}
+            valoresIniciales={filtrosInicialesOR}
             alCerrar={() => setModalFiltrosAbierto(false)}
             alAplicar={setValoresFiltros}
           />
@@ -599,7 +587,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
                   orden={orden}
                   tarjetaInactiva={orden.activo === false}
                   alEliminar={(o) => setOrAInhabilitar(o)}
-                  alRestaurar={restaurarOR}
+                  alEditar={(o) => setOrdenSeleccionada(o)}
                   alHacerClic={(o) => setOrdenSeleccionada(o)}
                 />
               ))}
@@ -638,13 +626,13 @@ export const VistaOR: React.FC<VistaORProps> = ({
         estaCambiandoEstado={estaCambiandoEstado}
       />
 
-      {/* Modal de confirmación para inhabilitar */}
+      {/* Modal de confirmación para cancelar OR */}
       <ModalConfirmacion
         estaAbierto={orAInhabilitar !== null}
-        titulo="Inhabilitar orden de reparación"
-        mensaje={`¿Estás seguro de que deseas inhabilitar la orden de reparación #${orAInhabilitar?.or_id}? Esta acción ocultará la orden y sus líneas de tarea asociadas.`}
-        textoConfirmar="Inhabilitar"
-        textoCancelar="Cancelar"
+        titulo="Cancelar orden de reparación"
+        mensaje="¿Estás seguro de cancelar esta OR? Sus tickets asociados pasarán al estado anulado."
+        textoConfirmar="Cancelar OR"
+        textoCancelar="Volver"
         alConfirmar={confirmarInhabilitarOR}
         alCancelar={() => {
           if (!estaInhabilitando) setOrAInhabilitar(null);

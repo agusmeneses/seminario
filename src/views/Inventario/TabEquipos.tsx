@@ -69,12 +69,14 @@ const FilaEquipo: React.FC<FilaEquipoProps> = ({
   alEliminar,
   alRestaurar
 }) => {
-  const estadoTexto = obtenerTextoEstado(equipo.estado);
+  const estaInhabilitado = equipo.activo === false;
+  const estadoTexto = estaInhabilitado ? "Inhabilitado" : obtenerTextoEstado(equipo.estado);
+  const claseEstado = estaInhabilitado ? estilos.estadoInhabilitado : estilos[`estado${equipo.estado}`];
 
   const IconoComponente = iconoTipo && MAPA_ICONOS[iconoTipo] ? MAPA_ICONOS[iconoTipo] : Layers;
 
   const claseFondo =
-    equipo.activo === false
+    estaInhabilitado
       ? undefined
       : equipo.estado === 1
         ? estilos.filaFondoReparacion
@@ -87,19 +89,29 @@ const FilaEquipo: React.FC<FilaEquipoProps> = ({
       iconoLucide={IconoComponente}
       titulo={equipo.nombre}
       claseFila={claseFondo}
-      inhabilitado={equipo.activo === false}
+      inhabilitado={estaInhabilitado}
       subtitulo={`${equipo.modelo} ${equipo.marca ? `- ${equipo.marca}` : ''}`}
       badges={[
-        <div key="estado" className={`${estilos.badgeGenerico} ${estilos[`estado${equipo.estado}`]}`}>
+        <div key="estado" className={`${estilos.badgeGenerico} ${claseEstado}`}>
           {estadoTexto}
         </div>
       ]}
       onClick={() => alVerDetalles(equipo)}
       acciones={[
-        { icono: Pencil, onClick: () => alEditar(equipo), titulo: "Editar" },
-        ...(equipo.activo === false
-          ? [{ icono: RotateCcw, onClick: () => alRestaurar(equipo), titulo: "Restaurar" }]
-          : [{ icono: Trash2, onClick: () => alEliminar(equipo), titulo: "Eliminar" }])
+        {
+          icono: Pencil,
+          onClick: () => alEditar(equipo),
+          titulo: estaInhabilitado ? "No se puede editar un equipo inhabilitado" : "Editar",
+          deshabilitado: estaInhabilitado,
+        },
+        ...(estaInhabilitado
+          ? [{
+              icono: RotateCcw,
+              onClick: () => alRestaurar(equipo),
+              titulo: "Restaurar",
+              variante: 'restaurar' as const,
+            }]
+          : [{ icono: Trash2, onClick: () => alEliminar(equipo), titulo: "Inhabilitar" }])
       ]}
     />
   );
@@ -326,13 +338,13 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
       {
         id: GRUPO_REGISTRO,
         etiqueta: "Registro",
-        tipo: "chips",
+        tipo: "select",
         opciones: opcionesRegistro,
       },
       {
         id: "estado",
         etiqueta: "Estado",
-        tipo: "chips",
+        tipo: "select",
         opciones: opcionesEstado,
       },
       {
@@ -387,7 +399,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         ) &&
         coincideMultiseleccion(valoresFiltros["ubicacion"], item.ubiId) &&
         coincideBusqueda(
-          [item.nombre, item.codigo || '', item.modelo, item.marca],
+          [item.nombre, item.codigo || ''],
           terminoBusqueda,
         )
       );
@@ -559,7 +571,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
       );
       setEquipoAEliminar(null);
       mostrarNotificacion(
-        `Se borró "${formatearNombreEquipo(equipoCopia)}" con éxito`,
+        `Se inhabilitó "${formatearNombreEquipo(equipoCopia)}" con éxito`,
         "exito",
         {
           textoBoton: "Deshacer cambios",
@@ -589,7 +601,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           tooltipAgregar="Nuevo equipo"
           terminoBusqueda={terminoBusqueda}
           alCambiarBusqueda={setTerminoBusqueda}
-          placeholderBusqueda="Buscar por nombre, modelo o marca..."
+          placeholderBusqueda="Buscar por equipo..."
           alHacerClicAgregar={abrirModalCrear}
           alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
           tooltipFiltrar="Filtrar equipos"

@@ -54,9 +54,21 @@ const FilaTipoEquipo = ({
       subtitulo={tipo.descripcion}
       inhabilitado={tipo.activo === false}
       acciones={[
-        { icono: Pencil, onClick: () => alEditar(tipo), titulo: "Editar" },
+        {
+          icono: Pencil,
+          onClick: () => alEditar(tipo),
+          titulo: tipo.activo === false
+            ? "No se puede editar un tipo de equipo inhabilitado"
+            : "Editar",
+          deshabilitado: tipo.activo === false,
+        },
         ...(tipo.activo === false
-          ? [{ icono: RotateCcw, onClick: () => alRestaurar(tipo), titulo: "Restaurar" }]
+          ? [{
+              icono: RotateCcw,
+              onClick: () => alRestaurar(tipo),
+              titulo: "Restaurar",
+              variante: 'restaurar' as const,
+            }]
           : [{ icono: Trash2, onClick: () => alEliminar(tipo), titulo: "Eliminar" }])
       ]}
     />

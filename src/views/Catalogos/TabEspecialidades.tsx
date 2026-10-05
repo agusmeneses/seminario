@@ -48,9 +48,21 @@ const FilaEspecialidad = ({
       subtitulo={especialidad.descripcion || "Sin descripción"}
       inhabilitado={especialidad.activo === false}
       acciones={[
-        { icono: Pencil, onClick: () => alEditar(especialidad), titulo: "Editar" },
+        {
+          icono: Pencil,
+          onClick: () => alEditar(especialidad),
+          titulo: especialidad.activo === false
+            ? "No se puede editar una especialidad inhabilitada"
+            : "Editar",
+          deshabilitado: especialidad.activo === false,
+        },
         ...(especialidad.activo === false
-          ? [{ icono: RotateCcw, onClick: () => alRestaurar(especialidad), titulo: "Restaurar" }]
+          ? [{
+              icono: RotateCcw,
+              onClick: () => alRestaurar(especialidad),
+              titulo: "Restaurar",
+              variante: 'restaurar' as const,
+            }]
           : [{ icono: Trash2, onClick: () => alEliminar(especialidad), titulo: "Eliminar" }])
       ]}
     />

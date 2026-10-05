@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Building, RotateCcw, Pencil, Trash2, Mail, Phone, BookOpenText } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { ListaGenerica, TablaDatos } from "../../components/Listado";
+import { BotonIconoFila, AccionCelda } from "../../components/Listado/BotonIconoFila";
 import { Avatar } from "../../components/Avatar";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEmpresaExterna } from "./FormularioEmpresaExterna";
@@ -534,24 +535,42 @@ export const VistaEmpresasExternas: React.FC = () => {
                   cabecera: '',
                   ordenable: false,
                   alineacion: 'right',
+                  esColumnaAcciones: true,
                   renderCelda: (e) => {
-                    const acciones = [
+                    const estaInhabilitado = e.activo === false;
+                    const acciones: AccionCelda[] = [
                       { icono: BookOpenText, onClick: () => setEmpresaFichaLaboral(e), titulo: "Ficha laboral" },
-                      { icono: Pencil, onClick: () => abrirModalEditar(e), titulo: "Editar" }
+                      {
+                        icono: Pencil,
+                        onClick: () => abrirModalEditar(e),
+                        titulo: estaInhabilitado
+                          ? "No se puede editar una empresa externa inhabilitada"
+                          : "Editar",
+                        deshabilitado: estaInhabilitado,
+                      }
                     ];
-                    if (e.activo === false) {
-                      acciones.push({ icono: RotateCcw, onClick: () => restaurarEmpresa(e), titulo: "Restaurar" });
+                    if (estaInhabilitado) {
+                      acciones.push({
+                        icono: RotateCcw,
+                        onClick: () => restaurarEmpresa(e),
+                        titulo: "Restaurar",
+                        variante: 'restaurar',
+                      });
                     } else {
-                      acciones.push({ icono: Trash2, onClick: () => abrirModalEliminar(e), titulo: "Eliminar" });
+                      acciones.push({
+                        icono: Trash2,
+                        onClick: () => abrirModalEliminar(e),
+                        titulo: "Eliminar",
+                      });
                     }
                     return (
-                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                      <div className={estilosLocales.accionesCelda}>
                         {acciones.map((acc, idx) => {
                           const Icono = acc.icono;
                           return (
-                            <button key={idx} onClick={(e) => { e.stopPropagation(); acc.onClick(); }} title={acc.titulo} className={estilosLocales.botonAccion}>
+                            <BotonIconoFila key={idx} accion={acc}>
                               <Icono size={14} />
-                            </button>
+                            </BotonIconoFila>
                           );
                         })}
                       </div>

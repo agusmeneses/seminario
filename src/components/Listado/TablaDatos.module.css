@@ -104,7 +104,23 @@
   background-color: rgba(255, 255, 255, 0.02);
 }
 
+.celdaAcciones {
+  white-space: nowrap;
+}
+
+.celdaAcciones > * {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
 .filaInhabilitada td {
   opacity: 0.4;
   filter: grayscale(1);
+}
+
+/* La celda de acciones nunca se atenúa: el botón Restaurar debe verse siempre activo */
+.filaInhabilitada td.celdaAcciones {
+  opacity: 1;
+  filter: none;
 }

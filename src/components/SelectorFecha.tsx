@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import estilos from './ModalFormulario.module.css';
 
 interface PropiedadesSelectorFecha {
@@ -111,21 +111,7 @@ export const SelectorFecha: React.FC<PropiedadesSelectorFecha> = ({
         <span className={`${estilos.textoSelectPersonalizado} ${!fechaFormateada ? `${estilos.textoPlaceholder} ${estilos.textoPlaceholderClaro}` : ''}`}>
           {fechaFormateada || placeholder}
         </span>
-        {valor && !deshabilitado && (
-          <button
-            type="button"
-            className={estilos.btnClearInputRelativo}
-            onClick={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              alCambiar('');
-            }}
-            title="Borrar fecha"
-            aria-label="Borrar fecha"
-          >
-            <X size={13} />
-          </button>
-        )}
+
         <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${panelAbierto ? estilos.dropdownIconRotado : ''}`} />
       </div>
       {panelAbierto && (

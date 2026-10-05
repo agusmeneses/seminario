@@ -16,7 +16,7 @@ import { VistaInventario } from './views/Inventario/VistaInventario';
 import { VistaMantenimientos } from './views/Mantenimientos/VistaMantenimientos';
 import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
 import { VistaCatalogos } from './views/Catalogos/VistaCatalogos';
-import { VistaTickets } from './views/Mantenimientos/Tickets/VistaTickets';
+import { VistaMisTickets } from './views/Mantenimientos/Tickets/VistaMisTickets';
 import { TipoFiltroRol } from './types/usuario';
 import estilos from './App.module.css';
 
@@ -69,7 +69,17 @@ const ContenidoPrincipal: React.FC = () => {
 
   // Vista para Usuario Autorizado (HU-42: registra y sigue sus tickets)
   if (usuario.rol === 'Usuario autorizado') {
-    return <VistaTickets modo="usuario" />;
+    return (
+      <div className={estilos.layoutPrincipal}>
+        <BarraLateral
+          seccionActiva="tickets"
+          alCambiarSeccion={setSeccionActiva}
+        />
+        <div className={estilos.areaContenidoPrincipal}>
+          <VistaMisTickets />
+        </div>
+      </div>
+    );
   }
 
   // Vista para Técnico (acceso a Equipos y a Órdenes de reparación al hacer clic en flecha)

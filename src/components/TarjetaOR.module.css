@@ -267,21 +267,88 @@
   transition: all var(--transicion-rapida);
 }
 
-.botonEditar:hover:not(:disabled) {
-  color: var(--color-primario-brillante);
-  border-color: rgba(60, 194, 194, 0.5);
-  background: rgba(60, 194, 194, 0.1);
-}
-
-.botonEliminar:hover {
-  color: var(--color-texto-error);
-  border-color: rgba(239, 68, 68, 0.5);
-  background: rgba(239, 68, 68, 0.1);
+.botonAccion:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-texto-principal);
 }
 
 .botonAccion:disabled {
-  opacity: 0.5;
+  opacity: 0.35;
   cursor: not-allowed;
+}
+
+.tarjeta.tarjetaSeleccionada {
+  border-color: var(--color-primario-brillante);
+  box-shadow: 0 0 0 1px var(--color-primario-brillante);
+}
+
+.valorDetalleSinOr {
+  font-style: italic;
+  color: var(--color-texto-atenuado);
+}
+
+.valorDetalleConOr {
+  color: var(--color-primario-brillante);
+}
+
+.grupoReporteroAcciones {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.accionesTicket {
+  margin-left: 0;
+}
+
+.casillaCheckbox {
+  align-items: center;
+  background-color: var(--color-fondo-panel, #081b1d);
+  border: 1.5px solid var(--color-borde-principal, #184e52);
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  height: 22px;
+  justify-content: center;
+  padding: 0;
+  transition: all var(--transicion-rapida, 0.15s ease-in-out);
+  width: 22px;
+  flex-shrink: 0;
+}
+
+.casillaCheckbox:hover:not(:disabled) {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  background-color: rgba(60, 194, 194, 0.12);
+}
+
+.casillaCheckboxMarcada {
+  background-color: var(--color-primario-brillante, #3cc2c2);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  color: #06191b;
+}
+
+.casillaCheckboxMarcada:hover:not(:disabled) {
+  background-color: var(--color-primario-brillante, #3cc2c2);
+  filter: brightness(1.1);
+}
+
+.casillaCheckboxDeshabilitada,
+.casillaCheckbox:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+  border-color: rgba(255, 255, 255, 0.15);
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.tarjetaDeshabilitadaSeleccion {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.tarjetaDeshabilitadaSeleccion:hover {
+  transform: none;
+  border-color: var(--color-borde-principal, #124549);
 }
 
 .tarjetaInactiva {

@@ -1,5 +1,5 @@
 import React from "react";
-import { Monitor, Trash2, Edit2, RotateCcw } from "lucide-react";
+import { Monitor, Trash2, Edit2 } from "lucide-react";
 import estilos from "../../../components/TarjetaOR.module.css";
 import { Avatar } from "../../../components/Avatar";
 import type { OR, PrioridadOR, EstadoOR } from "../../../types/or";
@@ -8,7 +8,7 @@ interface PropiedadesTarjetaOR {
   orden: OR;
   tarjetaInactiva?: boolean;
   alEliminar: (orden: OR) => void;
-  alRestaurar?: (orden: OR) => void;
+  alEditar?: (orden: OR) => void;
   alHacerClic: (orden: OR) => void;
 }
 
@@ -29,7 +29,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   orden,
   tarjetaInactiva = false,
   alEliminar,
-  alRestaurar,
+  alEditar,
   alHacerClic,
 }) => {
   // Configuración según datos
@@ -91,6 +91,38 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     const initials = asig.nombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
     return { ...asig, initials };
   });
+
+// Al estar Cerrada (1) o ya Cancelada (3), la OR no se puede cancelar
+  const puedeCancelar = orden.estado !== 1 && orden.estado !== 3;
+  let motivoInhabilitar = "Cancela OR";
+  if (orden.estado === 1) {
+    motivoInhabilitar = "No se puede cancelar una orden cerrada";
+  } else if (orden.estado === 3) {
+    motivoInhabilitar = "La orden ya está cancelada";
+  }
+
+  // Todas las ORs que no estén cerradas (1) o canceladas (3), se pueden editar
+  const puedeEditar = orden.estado !== 1 && orden.estado !== 3;
+  let motivoEditar = "Edita OR";
+  if (orden.estado === 1) {
+    motivoEditar = "No se puede editar una orden cerrada";
+  } else if (orden.estado === 3) {
+    motivoEditar = "No se puede editar una orden cancelada";
+  }
+
+  // Funcionalidades futuras (sprint posterior): edición e inhabilitación deshabilitadas por ahora
+  const EDICION_OR_HABILITADA = false;
+  const INHABILITACION_OR_HABILITADA = false;
+
+  const editarDisponible = EDICION_OR_HABILITADA && puedeEditar && Boolean(alEditar);
+  const inhabilitarDisponible = INHABILITACION_OR_HABILITADA && puedeCancelar;
+
+  const tituloEditar = editarDisponible
+    ? motivoEditar
+    : "La edición de órdenes no está disponible por ahora";
+  const tituloInhabilitar = inhabilitarDisponible
+    ? motivoInhabilitar
+    : "La cancelación de órdenes no está disponible por ahora";
 
   return (
     <div
@@ -170,39 +202,33 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
 
           <div className={estilos.acciones}>
             <button
+              type="button"
               className={`${estilos.botonAccion} ${estilos.botonEditar}`}
               onClick={(e) => {
                 e.stopPropagation();
-                // TODO: Implementar edición
+                if (editarDisponible && alEditar) {
+                  alEditar(orden);
+                }
               }}
-              title="Editar (Próximamente)"
-              disabled
+              title={tituloEditar}
+              disabled={!editarDisponible}
             >
               <Edit2 size={14} />
             </button>
-            {tarjetaInactiva ? (
-              <button
-                className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  alRestaurar && alRestaurar(orden);
-                }}
-                title="Restaurar"
-              >
-                <RotateCcw size={14} />
-              </button>
-            ) : (
-              <button
-                className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
-                onClick={(e) => {
-                  e.stopPropagation();
+            <button
+              type="button"
+              className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (inhabilitarDisponible) {
                   alEliminar(orden);
-                }}
-                title="Inhabilitar"
-              >
-                <Trash2 size={14} />
-              </button>
-            )}
+                }
+              }}
+              title={tituloInhabilitar}
+              disabled={!inhabilitarDisponible}
+            >
+              <Trash2 size={14} />
+            </button>
           </div>
         </div>
       </div>

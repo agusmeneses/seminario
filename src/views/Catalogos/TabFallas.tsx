@@ -44,9 +44,21 @@ const FilaFalla = ({
       subtitulo={falla.descripcion || "Sin descripción"}
       inhabilitado={falla.activo === false}
       acciones={[
-        { icono: Pencil, onClick: () => alEditar(falla), titulo: "Editar" },
+        {
+          icono: Pencil,
+          onClick: () => alEditar(falla),
+          titulo: falla.activo === false
+            ? "No se puede editar una falla inhabilitada"
+            : "Editar",
+          deshabilitado: falla.activo === false,
+        },
         ...(falla.activo === false
-          ? [{ icono: RotateCcw, onClick: () => alRestaurar(falla), titulo: "Restaurar" }]
+          ? [{
+              icono: RotateCcw,
+              onClick: () => alRestaurar(falla),
+              titulo: "Restaurar",
+              variante: 'restaurar' as const,
+            }]
           : [{ icono: Trash2, onClick: () => alEliminar(falla), titulo: "Eliminar" }])
       ]}
     />
