@@ -1,5 +1,5 @@
 import React from "react";
-import { Monitor, Trash2, Edit2 } from "lucide-react";
+import { Monitor, Trash2, Edit2, Check } from "lucide-react";
 import estilos from "./TarjetaOR.module.css";
 import { Avatar } from "./Avatar";
 import type { Ticket } from "../types/ticket";
@@ -13,6 +13,7 @@ interface PropiedadesTarjetaTicket {
   alHacerClic: (ticket: Ticket) => void;
   modoSeleccion?: boolean;
   estaSeleccionado?: boolean;
+  deshabilitadoSeleccion?: boolean;
   alAlternarSeleccion?: (id: number) => void;
   motivoDeshabilitarEliminar?: (ticket: Ticket) => string | undefined;
 }
@@ -32,6 +33,7 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
   alHacerClic,
   modoSeleccion = false,
   estaSeleccionado = false,
+  deshabilitadoSeleccion = false,
   alAlternarSeleccion,
   motivoDeshabilitarEliminar,
 }) => {
@@ -50,42 +52,56 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
 
   // Solo se pueden anular manualmente tickets que están en "Abierto" (0)
   const puedeAnular = ticket.estado === 0;
-
-  let tituloAnular = "Anula ticket";
+  let motivoAnular = "Anula ticket";
   if (ticket.estado === 1) {
-    tituloAnular = "No se puede anular un ticket en curso directamente (se anula al cancelar su OR)";
+    motivoAnular = "No se puede anular un ticket en curso directamente (se anula al cancelar su OR)";
   } else if (ticket.estado === 2) {
-    tituloAnular = "No se puede anular un ticket resuelto";
+    motivoAnular = "No se puede anular un ticket resuelto";
   } else if (ticket.estado === 3) {
-    tituloAnular = "El ticket ya está anulado";
+    motivoAnular = "El ticket ya está anulado";
   }
 
   if (motivoDeshabilitarEliminar) {
     const motivoCustom = motivoDeshabilitarEliminar(ticket);
-    if (motivoCustom) tituloAnular = motivoCustom;
+    if (motivoCustom) motivoAnular = motivoCustom;
   }
 
   // Todos los tickets que no estén resueltos (2) o anulados (3), se pueden editar
   const puedeEditar = ticket.estado !== 2 && ticket.estado !== 3;
-  let tituloEditar = "Edita ticket";
+  let motivoEditar = "Edita ticket";
   if (ticket.estado === 2) {
-    tituloEditar = "No se puede editar un ticket resuelto";
+    motivoEditar = "No se puede editar un ticket resuelto";
   } else if (ticket.estado === 3) {
-    tituloEditar = "No se puede editar un ticket anulado";
+    motivoEditar = "No se puede editar un ticket anulado";
   }
 
-  // Funcionalidad futura (sprint posterior): temporalmente deshabilitada la edición de tickets
+  // Funcionalidades futuras (sprint posterior): edición y anulación deshabilitadas por ahora
   const EDICION_TICKET_HABILITADA = false;
+  const ANULACION_TICKET_HABILITADA = false;
+
+  const editarDisponible = EDICION_TICKET_HABILITADA && puedeEditar && Boolean(alEditar);
+  const anularDisponible = ANULACION_TICKET_HABILITADA && puedeAnular;
+
+  const tituloAnular = anularDisponible
+    ? motivoAnular
+    : "La anulación de tickets no está disponible por ahora";
+  const tituloEditar = editarDisponible
+    ? motivoEditar
+    : "La edición de tickets no está disponible por ahora";
 
   const textoFin = (ticket.estado === 2 || ticket.estado === 3) ? MAPA_ESTADO_TICKET[ticket.estado] : "En curso";
   const claseFin = (ticket.estado === 2 || ticket.estado === 3) ? estilos.valorDetalle : estilos.valorIncompleto;
 
   return (
     <div
-      className={`${estilos.tarjeta} ${estaSeleccionado ? estilos.tarjetaSeleccionada : ""}`}
+      className={`${estilos.tarjeta} ${estaSeleccionado ? estilos.tarjetaSeleccionada : ""} ${
+        modoSeleccion && deshabilitadoSeleccion ? estilos.tarjetaDeshabilitadaSeleccion : ""
+      }`}
       onClick={() => {
-        if (modoSeleccion && alAlternarSeleccion) {
-          alAlternarSeleccion(ticket.id);
+        if (modoSeleccion) {
+          if (!deshabilitadoSeleccion && alAlternarSeleccion) {
+            alAlternarSeleccion(ticket.id);
+          }
         } else {
           alHacerClic(ticket);
         }
@@ -139,14 +155,29 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
 
             <div className={`${estilos.acciones} ${estilos.accionesTicket}`}>
               {modoSeleccion && esAdmin && (
-                <input
-                  type="checkbox"
-                  className={estilos.checkboxSeleccion}
-                  checked={estaSeleccionado}
-                  onChange={() => alAlternarSeleccion && alAlternarSeleccion(ticket.id)}
-                  disabled={ticket.estado !== 0}
-                  onClick={(e) => e.stopPropagation()}
-                />
+                <button
+                  type="button"
+                  className={`${estilos.casillaCheckbox} ${
+                    estaSeleccionado ? estilos.casillaCheckboxMarcada : ""
+                  } ${deshabilitadoSeleccion ? estilos.casillaCheckboxDeshabilitada : ""}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!deshabilitadoSeleccion && alAlternarSeleccion) {
+                      alAlternarSeleccion(ticket.id);
+                    }
+                  }}
+                  disabled={deshabilitadoSeleccion}
+                  title={
+                    deshabilitadoSeleccion
+                      ? "Solo podés seleccionar tickets del mismo equipo"
+                      : estaSeleccionado
+                      ? "Deseleccionar ticket"
+                      : "Seleccionar ticket para la Orden de Reparación"
+                  }
+                  aria-label={estaSeleccionado ? "Deseleccionar ticket" : "Seleccionar ticket"}
+                >
+                  {estaSeleccionado && <Check size={12} strokeWidth={3} />}
+                </button>
               )}
               {!modoSeleccion && (
                 <>
@@ -155,10 +186,10 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
                     className={`${estilos.botonAccion} ${estilos.botonEditar}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (EDICION_TICKET_HABILITADA && puedeEditar && alEditar) alEditar(ticket);
+                      if (editarDisponible && alEditar) alEditar(ticket);
                     }}
                     title={tituloEditar}
-                    disabled={!EDICION_TICKET_HABILITADA || !puedeEditar || !alEditar}
+                    disabled={!editarDisponible}
                   >
                     <Edit2 size={14} />
                   </button>
@@ -167,12 +198,12 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
                     className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (puedeAnular) {
+                      if (anularDisponible) {
                         alEliminar(ticket);
                       }
                     }}
                     title={tituloAnular}
-                    disabled={!puedeAnular}
+                    disabled={!anularDisponible}
                   >
                     <Trash2 size={14} />
                   </button>

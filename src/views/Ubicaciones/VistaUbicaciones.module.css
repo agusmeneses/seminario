@@ -173,10 +173,36 @@
   padding: 0;
 }
 
-.botonIcono:hover {
+.botonIcono:hover:not(:disabled) {
   background-color: rgba(255, 255, 255, 0.06);
   color: var(--color-texto-principal);
   border-color: var(--color-borde-activo);
+}
+
+/* Restaurar: siempre habilitado y destacado sobre elementos inhabilitados */
+.botonIconoRestaurar {
+  color: var(--color-primario-brillante);
+  border-color: var(--color-primario-brillante);
+  background-color: rgba(60, 194, 194, 0.1);
+}
+
+.botonIconoRestaurar:hover {
+  background-color: rgba(60, 194, 194, 0.2);
+  color: var(--color-primario-brillante);
+  border-color: var(--color-primario-brillante);
+}
+
+/* Editar: deshabilitado en elementos inhabilitados */
+.botonIconoDeshabilitado {
+  opacity: 0.35;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}
+
+.botonIconoDeshabilitado:hover {
+  background-color: transparent;
+  color: var(--color-texto-secundario);
+  border-color: var(--color-borde-principal);
 }
 
 .botonIconoAgregar {
@@ -260,6 +286,11 @@
 .ubicacionFilaInhabilitada {
   background-color: rgba(148, 158, 160, 0.07);
   border-color: rgba(148, 158, 160, 0.12);
+}
+
+/* Solo se atenúa el contenido; las acciones quedan legibles (Restaurar siempre activo) */
+.ubicacionFilaInhabilitada .ubicacionNombre,
+.ubicacionFilaInhabilitada .ubicacionCantidadEquipos {
   opacity: 0.55;
 }
 
@@ -267,8 +298,7 @@
   font-style: italic;
 }
 
-.ubicacionFilaInhabilitada .ubicacionIcono,
-.ubicacionFilaInhabilitada .ubicacionEquipos {
+.ubicacionFilaInhabilitada .ubicacionIcono {
   opacity: 0.7;
 }
 

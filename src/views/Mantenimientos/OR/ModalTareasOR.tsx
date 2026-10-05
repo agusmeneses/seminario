@@ -236,11 +236,14 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             </div>
           </div>
 
-          {/* Meta grid (4 columnas: ticket asociado, tipo de mantenimiento, fecha alta, fecha fin) */}
+          {/* Meta grid (4 columnas: ticket vinculado, tipo de mantenimiento, fecha alta, fecha fin) */}
           <div className={estilos.metaGrid}>
             <div>
-              <div className={estilos.metaLabel}>TICKET ASOCIADO</div>
-              <div className={`${estilos.metaValue} ${ticketAsociadoTexto !== "Ninguno" ? estilos.metaValueMono : ""}`}>
+              <div className={estilos.metaLabel}>TICKET VINCULADO</div>
+              <div
+                className={`${estilos.metaValue} ${ticketAsociadoTexto !== "Ninguno" ? estilos.metaValueMono : ""}`}
+                title={ticketAsociadoTexto !== "Ninguno" ? `Tickets vinculados: ${ticketAsociadoTexto}` : undefined}
+              >
                 {ticketAsociadoTexto}
               </div>
             </div>

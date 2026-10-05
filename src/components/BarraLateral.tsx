@@ -133,7 +133,7 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
     },
   ];
 
-  const elementosNavegacion = useMemo(() => {
+  const elementosNavegacion = useMemo<ElementoNav[]>(() => {
     if (usuario?.rol === 'Técnico') {
       return todosElementos.map(el => {
         if (el.tipo === 'grupo') {
@@ -143,7 +143,15 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       }).filter(el => el.tipo === 'simple' ? el.id === 'equipos_gestion' : el.items.length > 0);
     }
     if (usuario?.rol === 'Usuario autorizado') {
-      return [];
+      // Solo ve su sección de tickets (además del logo, para poder cerrar sesión)
+      return [
+        {
+          tipo: 'simple',
+          id: 'tickets',
+          etiqueta: 'Mis tickets',
+          Icono: Ticket,
+        },
+      ];
     }
     return todosElementos;
   }, [usuario]);

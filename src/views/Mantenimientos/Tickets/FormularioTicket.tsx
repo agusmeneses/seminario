@@ -33,11 +33,6 @@ export interface UbicacionOpcionTicket {
   oficina?: string;
 }
 
-export interface ReporteroOpcionTicket {
-  legajo: number;
-  nombre: string;
-}
-
 interface FotoPrevia {
   id: string;
   archivo: File;
@@ -53,9 +48,37 @@ interface PropiedadesFormularioTicket {
   edificios: EdificioOpcionTicket[];
   ubicaciones: UbicacionOpcionTicket[];
   equipoFijoId?: number | null;
-  mostrarSelectorReportero?: boolean;
-  reporteros?: ReporteroOpcionTicket[];
 }
+
+type SelectorAbierto = 'edificioId' | 'ubiId' | 'equipoId' | null;
+
+const nombreUbicacion = (u: UbicacionOpcionTicket) =>
+  u.oficina ? `Oficina ${u.oficina}` : u.descripcion;
+
+const textoEquipo = (eq: EquipoOpcionTicket) =>
+  `${eq.nombre}${eq.codigo ? ` · ${eq.codigo}` : ''}`;
+
+/** Agrupa las ubicaciones por piso, ordenando los pisos numéricamente. */
+const agruparPorPiso = (
+  ubicaciones: UbicacionOpcionTicket[]
+): [string, UbicacionOpcionTicket[]][] => {
+  const agrupadas = ubicaciones.reduce(
+    (acc, u) => {
+      const clave = u.piso !== undefined ? `Piso ${u.piso}` : 'General';
+      if (!acc[clave]) acc[clave] = [];
+      acc[clave].push(u);
+      return acc;
+    },
+    {} as Record<string, UbicacionOpcionTicket[]>
+  );
+
+  return Object.keys(agrupadas)
+    .sort(
+      (a, b) =>
+        (parseInt(a.replace('Piso ', ''), 10) || 0) - (parseInt(b.replace('Piso ', ''), 10) || 0)
+    )
+    .map((piso) => [piso, agrupadas[piso]]);
+};
 
 export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   estaAbierto,
@@ -75,7 +98,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     ubiId?: string;
     equipoId?: string;
   }>({});
-  const [menuAbierto, setMenuAbierto] = useState<'edificioId' | 'ubiId' | 'equipoId' | null>(null);
+  const [menuAbierto, setMenuAbierto] = useState<SelectorAbierto>(null);
 
   const [descripcion, setDescripcion] = useState<string>('');
   const [fotos, setFotos] = useState<FotoPrevia[]>([]);
@@ -103,8 +126,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       if (equipoFijoId) {
         const eqFijo = equipos.find((eq) => eq.id === equipoFijoId);
         if (eqFijo) {
-          const textoEq = `${eqFijo.nombre}${eqFijo.codigo ? ` · ${eqFijo.codigo}` : ''}`;
-          setBusquedas((prev) => ({ ...prev, equipoId: textoEq }));
+          setBusquedas({ equipoId: `${eqFijo.nombre}${eqFijo.codigo ? ` · ${eqFijo.codigo}` : ''}` });
           if (eqFijo.ubiId) {
             setUbiId(String(eqFijo.ubiId));
             const ubiObj = ubicaciones.find((u) => u.id === eqFijo.ubiId);
@@ -131,11 +153,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   useEffect(() => {
     const manejarClicFuera = (evento: MouseEvent) => {
       const objetivo = evento.target as Node;
-      const clicDentroEdificio = refSelectEdificio.current?.contains(objetivo);
-      const clicDentroUbi = refSelectUbi.current?.contains(objetivo);
-      const clicDentroEquipo = refSelectEquipo.current?.contains(objetivo);
+      const clicDentro =
+        refSelectEdificio.current?.contains(objetivo) ||
+        refSelectUbi.current?.contains(objetivo) ||
+        refSelectEquipo.current?.contains(objetivo);
 
-      if (!clicDentroEdificio && !clicDentroUbi && !clicDentroEquipo) {
+      if (!clicDentro) {
         setMenuAbierto(null);
       }
     };
@@ -160,12 +183,39 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     });
   }, [equipos, ubiId, edificioId, busquedas.equipoId]);
 
+  const edificiosFiltrados = useMemo(() => {
+    const texto = normalizarTexto(busquedas.edificioId || '');
+    return edificios.filter((ed) => normalizarTexto(ed.nombre).includes(texto));
+  }, [edificios, busquedas.edificioId]);
+
+  const ubicacionesFiltradas = useMemo(() => {
+    const texto = normalizarTexto(busquedas.ubiId || '');
+    return ubicaciones.filter((u) => {
+      if (String(u.edificioId) !== edificioId) return false;
+      const nombreBusqueda = u.oficina ? `Oficina ${u.oficina}` : u.descripcion;
+      return (
+        normalizarTexto(nombreBusqueda).includes(texto) ||
+        normalizarTexto(u.descripcion).includes(texto)
+      );
+    });
+  }, [ubicaciones, edificioId, busquedas.ubiId]);
+
   const manejarCambioDescripcion = (valor: string) => {
     setDescripcion(valor);
     if (errores.descripcion) {
       setErrores((prev) => {
         const copia = { ...prev };
         delete copia.descripcion;
+        return copia;
+      });
+    }
+  };
+
+  const limpiarError = (campo: string) => {
+    if (errores[campo]) {
+      setErrores((prev) => {
+        const copia = { ...prev };
+        delete copia[campo];
         return copia;
       });
     }
@@ -232,6 +282,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   };
 
   const equipoSeleccionado = equipos.find((eq) => String(eq.id) === equipoId);
+  const ubicacionSeleccionada = ubicaciones.find((u) => String(u.id) === ubiId);
+
+  const equipoBloqueado = estaGuardando || equipoFijoId !== null;
+  const hayValorEdificio = Boolean(busquedas.edificioId ?? edificioId);
+  const hayValorUbi = Boolean(busquedas.ubiId ?? ubiId);
+  const hayValorEquipo = Boolean(busquedas.equipoId ?? equipoId);
 
   return (
     <>
@@ -253,16 +309,18 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEdificio}>
               <div
                 className={`${estilos.input} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
-                onClick={() => !estaGuardando && setMenuAbierto((prev) => (prev === 'edificioId' ? null : 'edificioId'))}
+                onClick={() =>
+                  !estaGuardando &&
+                  setMenuAbierto((prev) => (prev === 'edificioId' ? null : 'edificioId'))
+                }
               >
                 <Building2
                   size={14}
-                  className={estilos.iconoInput}
-                  style={{ color: edificioId ? 'var(--color-secundario-claro, #4fa89f)' : undefined }}
+                  className={`${estilos.iconoInput} ${hayValorEdificio ? estilosTicket.iconoInputConValor : ''}`}
                 />
                 <input
                   type="text"
-                  className={estilos.inputElemento}
+                  className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
                   placeholder="Seleccionar edificio..."
                   value={busquedas.edificioId ?? (edificios.find((e) => String(e.id) === edificioId)?.nombre || '')}
                   onChange={(e) => {
@@ -277,36 +335,20 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   }}
                   onFocus={() => setMenuAbierto('edificioId')}
                   disabled={estaGuardando}
-                  style={{
-                    cursor: estaGuardando ? 'not-allowed' : 'text',
-                    paddingRight: 28,
-                  }}
                 />
                 <ChevronDown
                   size={14}
-                  className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === 'edificioId' ? estilos.dropdownIconRotado : ''}`}
-                  style={{
-                    position: 'absolute',
-                    right: '8px',
-                    cursor: estaGuardando ? 'not-allowed' : 'pointer',
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (!estaGuardando) {
-                      setMenuAbierto((prev) => (prev === 'edificioId' ? null : 'edificioId'));
-                    }
-                  }}
+                  className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
+                    menuAbierto === 'edificioId' ? estilos.dropdownIconRotado : ''
+                  }`}
                 />
               </div>
               {menuAbierto === 'edificioId' && (
-                <div className={estilos.listaOpcionesPersonalizada}>
-                  {(() => {
-                    const termino = normalizarTexto(busquedas.edificioId || '');
-                    const edFiltrados = edificios.filter((ed) => normalizarTexto(ed.nombre).includes(termino));
-                    if (edFiltrados.length === 0) {
-                      return <div className={estilos.opcionVacia}>No hay edificios disponibles</div>;
-                    }
-                    return edFiltrados.map((ed) => {
+                <div className={`${estilos.listaOpcionesPersonalizada} ${estilosTicket.listaOpcionesAlta}`}>
+                  {edificiosFiltrados.length === 0 ? (
+                    <div className={estilos.opcionVacia}>No hay edificios disponibles</div>
+                  ) : (
+                    edificiosFiltrados.map((ed) => {
                       const estaSeleccionado = String(ed.id) === edificioId;
                       return (
                         <button
@@ -329,8 +371,8 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                           {ed.nombre}
                         </button>
                       );
-                    });
-                  })()}
+                    })
+                  )}
                 </div>
               )}
             </div>
@@ -343,25 +385,19 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectUbi}>
               <div
                 className={`${estilos.input} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
-                onClick={() => !estaGuardando && setMenuAbierto((prev) => (prev === 'ubiId' ? null : 'ubiId'))}
+                onClick={() =>
+                  !estaGuardando && setMenuAbierto((prev) => (prev === 'ubiId' ? null : 'ubiId'))
+                }
               >
                 <MapPin
                   size={14}
-                  className={estilos.iconoInput}
-                  style={{ color: ubiId ? 'var(--color-secundario-claro, #4fa89f)' : undefined }}
+                  className={`${estilos.iconoInput} ${hayValorUbi ? estilosTicket.iconoInputConValor : ''}`}
                 />
                 <input
                   type="text"
-                  className={estilos.inputElemento}
+                  className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
                   placeholder="Seleccionar ubicación..."
-                  value={
-                    busquedas.ubiId ??
-                    (ubicaciones.find((u) => String(u.id) === ubiId)
-                      ? ubicaciones.find((u) => String(u.id) === ubiId)?.oficina
-                        ? `Oficina ${ubicaciones.find((u) => String(u.id) === ubiId)?.oficina}`
-                        : ubicaciones.find((u) => String(u.id) === ubiId)?.descripcion
-                      : '')
-                  }
+                  value={busquedas.ubiId ?? (ubicacionSeleccionada ? nombreUbicacion(ubicacionSeleccionada) : '')}
                   onChange={(e) => {
                     const valor = e.target.value;
                     setBusquedas((prev) => ({ ...prev, ubiId: valor }));
@@ -372,70 +408,26 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   }}
                   onFocus={() => setMenuAbierto('ubiId')}
                   disabled={estaGuardando}
-                  style={{
-                    cursor: estaGuardando ? 'not-allowed' : 'text',
-                    paddingRight: 28,
-                  }}
                 />
                 <ChevronDown
                   size={14}
-                  className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === 'ubiId' ? estilos.dropdownIconRotado : ''}`}
-                  style={{
-                    position: 'absolute',
-                    right: '8px',
-                    cursor: estaGuardando ? 'not-allowed' : 'pointer',
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (!estaGuardando) {
-                      setMenuAbierto((prev) => (prev === 'ubiId' ? null : 'ubiId'));
-                    }
-                  }}
+                  className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
+                    menuAbierto === 'ubiId' ? estilos.dropdownIconRotado : ''
+                  }`}
                 />
               </div>
               {menuAbierto === 'ubiId' && (
-                <div className={estilos.listaOpcionesPersonalizada} style={{ maxHeight: '180px' }}>
+                <div className={estilos.listaOpcionesPersonalizada}>
                   {!edificioId ? (
-                    <div className={estilos.opcionVacia}>
-                      Seleccionar edificio
-                    </div>
+                    <div className={estilos.opcionVacia}>Seleccionar edificio</div>
+                  ) : ubicacionesFiltradas.length === 0 ? (
+                    <div className={estilos.opcionVacia}>No hay ubicaciones disponibles</div>
                   ) : (
-                    (() => {
-                      const termino = normalizarTexto(busquedas.ubiId || '');
-                      const ubiFiltradas = ubicaciones.filter((u) => {
-                        if (String(u.edificioId) !== edificioId) return false;
-                      const nombreBusqueda = u.oficina ? `Oficina ${u.oficina}` : u.descripcion;
-                      return (
-                        normalizarTexto(nombreBusqueda).includes(termino) ||
-                        normalizarTexto(u.descripcion).includes(termino)
-                      );
-                    });
-
-                    if (ubiFiltradas.length === 0) {
-                      return <div className={estilos.opcionVacia}>No hay ubicaciones disponibles</div>;
-                    }
-
-                    const agrupadas = ubiFiltradas.reduce((acc, u) => {
-                      const pisoStr = u.piso !== undefined ? `Piso ${u.piso}` : 'General';
-                      if (!acc[pisoStr]) acc[pisoStr] = [];
-                      acc[pisoStr].push(u);
-                      return acc;
-                    }, {} as Record<string, UbicacionOpcionTicket[]>);
-
-                    const pisosOrdenados = Object.keys(agrupadas).sort((a, b) => {
-                      const pA = parseInt(a.replace('Piso ', '')) || 0;
-                      const pB = parseInt(b.replace('Piso ', '')) || 0;
-                      return pA - pB;
-                    });
-
-                    return pisosOrdenados.map((piso) => (
+                    agruparPorPiso(ubicacionesFiltradas).map(([piso, offices]) => (
                       <React.Fragment key={`grupo-${piso}`}>
-                        <div className={estilos.separadorEdificio}>
-                          {piso}
-                        </div>
-                        {agrupadas[piso].map((u) => {
+                        <div className={estilos.separadorEdificio}>{piso}</div>
+                        {offices.map((u) => {
                           const estaSeleccionado = String(u.id) === ubiId;
-                          const nombreVisual = u.oficina ? `Oficina ${u.oficina}` : u.descripcion;
                           return (
                             <button
                               key={u.id}
@@ -443,17 +435,17 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                               className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''}`}
                               onClick={() => {
                                 setUbiId(String(u.id));
-                                setBusquedas((prev) => ({ ...prev, ubiId: nombreVisual }));
+                                setBusquedas((prev) => ({ ...prev, ubiId: nombreUbicacion(u) }));
                                 setMenuAbierto(null);
                               }}
                             >
-                              {nombreVisual}
+                              {nombreUbicacion(u)}
                             </button>
                           );
                         })}
                       </React.Fragment>
-                    ));
-                  })())}
+                    ))
+                  )}
                 </div>
               )}
             </div>
@@ -468,24 +460,22 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
           </p>
           <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEquipo}>
             <div
-              className={`${estilos.input} ${errores.equipo ? estilos.inputConError : ''} ${estaGuardando || equipoFijoId !== null ? estilos.inputDeshabilitado : ''}`}
-              onClick={() => !estaGuardando && equipoFijoId === null && setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'))}
+              className={`${estilos.input} ${errores.equipo ? estilos.inputConError : ''} ${
+                equipoBloqueado ? estilos.inputDeshabilitado : ''
+              }`}
+              onClick={() =>
+                !equipoBloqueado && setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'))
+              }
             >
               <Monitor
                 size={14}
-                className={estilos.iconoInput}
-                style={{ color: equipoId ? 'var(--color-secundario-claro, #4fa89f)' : undefined }}
+                className={`${estilos.iconoInput} ${hayValorEquipo ? estilosTicket.iconoInputConValor : ''}`}
               />
               <input
                 type="text"
-                className={estilos.inputElemento}
+                className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
                 placeholder="Seleccionar equipo..."
-                value={
-                  busquedas.equipoId ??
-                  (equipoSeleccionado
-                    ? `${equipoSeleccionado.nombre}${equipoSeleccionado.codigo ? ` · ${equipoSeleccionado.codigo}` : ''}`
-                    : '')
-                }
+                value={busquedas.equipoId ?? (equipoSeleccionado ? textoEquipo(equipoSeleccionado) : '')}
                 onChange={(e) => {
                   const valor = e.target.value;
                   setBusquedas((prev) => ({ ...prev, equipoId: valor }));
@@ -495,58 +485,45 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   }
                 }}
                 onFocus={() => {
-                  if (equipoFijoId === null) {
+                  if (!equipoBloqueado) {
                     setMenuAbierto('equipoId');
                   }
                 }}
-                disabled={estaGuardando || equipoFijoId !== null}
-                style={{
-                  cursor: estaGuardando || equipoFijoId !== null ? 'not-allowed' : 'text',
-                  paddingRight: 28,
-                }}
+                disabled={equipoBloqueado}
               />
               <ChevronDown
                 size={14}
-                className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''}`}
-                style={{
-                  position: 'absolute',
-                  right: '8px',
-                  cursor: estaGuardando || equipoFijoId !== null ? 'not-allowed' : 'pointer',
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!estaGuardando && equipoFijoId === null) {
-                    setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'));
-                  }
-                }}
+                className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
+                  menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''
+                }`}
               />
             </div>
             {menuAbierto === 'equipoId' && (
-              <div className={estilos.listaOpcionesPersonalizada} style={{ maxHeight: '200px' }}>
+              <div className={`${estilos.listaOpcionesPersonalizada} ${estilosTicket.listaOpcionesAlta}`}>
                 {equiposFiltrados.length === 0 ? (
                   <div className={estilos.opcionVacia}>No se encontraron equipos</div>
                 ) : (
                   equiposFiltrados.map((eq) => {
                     const estaSeleccionado = String(eq.id) === equipoId;
-                    const textoEquipo = `${eq.nombre}${eq.codigo ? ` · ${eq.codigo}` : ''}`;
                     return (
                       <button
                         key={eq.id}
                         type="button"
-                        className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''}`}
+                        className={`${estilos.opcionPersonalizada} ${estilosTicket.opcionEquipo} ${
+                          estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''
+                        }`}
                         onClick={() => {
                           setEquipoId(String(eq.id));
-                          setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo }));
+                          setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo(eq) }));
                           if (eq.ubiId && !ubiId) {
                             setUbiId(String(eq.ubiId));
                             const ubiObj = ubicaciones.find((u) => u.id === eq.ubiId);
                             if (ubiObj) {
-                              const textoUbi = ubiObj.oficina ? `Oficina ${ubiObj.oficina}` : ubiObj.descripcion;
                               const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
                               setBusquedas((prev) => ({
                                 ...prev,
-                                equipoId: textoEquipo,
-                                ubiId: textoUbi,
+                                equipoId: textoEquipo(eq),
+                                ubiId: nombreUbicacion(ubiObj),
                                 edificioId: edObj ? edObj.nombre : (prev.edificioId || ''),
                               }));
                               if (ubiObj.edificioId) {
@@ -555,16 +532,13 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                             }
                           }
                           setMenuAbierto(null);
-                          if (errores.equipo) {
-                            setErrores((prev) => {
-                              const copia = { ...prev };
-                              delete copia.equipo;
-                              return copia;
-                            });
-                          }
+                          limpiarError('equipo');
                         }}
                       >
-                        {textoEquipo}
+                        <span className={estilosTicket.opcionEquipoNombre}>{textoEquipo(eq)}</span>
+                        <span className={estilosTicket.opcionEquipoMeta}>
+                          {eq.edificioNombre} · {eq.ubiDescripcion}
+                        </span>
                       </button>
                     );
                   })
@@ -573,6 +547,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             )}
           </div>
           {errores.equipo && <span className={estilos.etiquetaErrorFormato}>{errores.equipo}</span>}
+          {equipoSeleccionado && (
+            <span className={estilosTicket.infoEquipo}>
+              <MapPin size={12} /> {equipoSeleccionado.edificioNombre} · {equipoSeleccionado.ubiDescripcion}
+              {equipoSeleccionado.codigo ? ` · ${equipoSeleccionado.codigo}` : ''}
+            </span>
+          )}
         </div>
 
         {/* Renglón 3: Descripción de la falla */}
@@ -636,7 +616,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
               {fotos.length < MAX_FOTOS_POR_TICKET && (
                 <div
-                  className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.disabled : ''}`}
+                  className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
                   onClick={() => !estaGuardando && refInputFotos.current?.click()}
                 >
                   <Camera size={18} strokeWidth={1.5} />

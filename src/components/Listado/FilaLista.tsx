@@ -8,6 +8,8 @@ export interface AccionFila {
   onClick: () => void;
   titulo?: string;
   texto?: string;
+  deshabilitado?: boolean;
+  variante?: 'normal' | 'restaurar';
 }
 
 export interface FilaListaProps {
@@ -106,15 +108,25 @@ export const FilaLista: React.FC<FilaListaProps> = ({
           <div className={estilos.accionesFila}>
             {acciones.map((accion, index) => {
               const Icon = accion.icono;
+              const esRestaurar = accion.variante === 'restaurar';
+              const clases = [
+                estilos.botonAccion,
+                esRestaurar ? estilos.botonAccionRestaurar : '',
+                accion.deshabilitado ? estilos.botonAccionDeshabilitado : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
               return (
                 <button
                   key={index}
-                  className={estilos.botonAccion}
+                  className={clases}
                   onClick={(e) => {
                     e.stopPropagation();
-                    accion.onClick();
+                    if (!accion.deshabilitado) accion.onClick();
                   }}
+                  disabled={accion.deshabilitado}
                   title={accion.titulo}
+                  aria-label={accion.titulo}
                   style={accion.texto ? { width: 'auto', padding: '0 8px', gap: '6px' } : undefined}
                 >
                   {accion.texto && <span style={{ fontSize: '13px', fontWeight: 500 }}>{accion.texto}</span>}

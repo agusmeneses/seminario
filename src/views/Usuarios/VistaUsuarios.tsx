@@ -4,9 +4,9 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioUsuario } from "./FormularioUsuario";
 import { ListaGenerica, TablaDatos } from "../../components/Listado";
+import { BotonIconoFila, AccionCelda } from "../../components/Listado/BotonIconoFila";
 import { Avatar, obtenerIniciales } from "../../components/Avatar";
 import { TabEspecialidades } from "../Catalogos/TabEspecialidades";
-import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { ModalFichaLaboral } from "../../components/ModalFichaLaboral";
 import { useNotificacion } from "../../context/ContextoNotificacion";
@@ -787,8 +787,10 @@ export const VistaUsuarios: React.FC<{
                       cabecera: '',
                       ordenable: false,
                       alineacion: 'right',
+                      esColumnaAcciones: true,
                       renderCelda: (u: Usuario) => {
-                        const acciones = [];
+                        const estaInhabilitado = u.activo === false;
+                        const acciones: AccionCelda[] = [];
                         if (u.tipo === 'Técnico' || u.tipo === 'Usuario autorizado') {
                           acciones.push({
                             icono: BookOpenText,
@@ -796,12 +798,28 @@ export const VistaUsuarios: React.FC<{
                             titulo: u.tipo === 'Técnico' ? "Ficha laboral" : "Ficha de usuario",
                           });
                         }
-                        acciones.push({ icono: Pencil, onClick: () => abrirModalEditar(u), titulo: "Editar" });
+                        acciones.push({
+                          icono: Pencil,
+                          onClick: () => abrirModalEditar(u),
+                          titulo: estaInhabilitado
+                            ? "No se puede editar un usuario inhabilitado"
+                            : "Editar",
+                          deshabilitado: estaInhabilitado,
+                        });
                         if (u.correo !== usuario?.email) {
-                          if (u.activo === false) {
-                            acciones.push({ icono: RotateCcw, onClick: () => restaurarUsuario(u), titulo: "Restaurar" });
+                          if (estaInhabilitado) {
+                            acciones.push({
+                              icono: RotateCcw,
+                              onClick: () => restaurarUsuario(u),
+                              titulo: "Restaurar",
+                              variante: 'restaurar',
+                            });
                           } else {
-                            acciones.push({ icono: Trash2, onClick: () => abrirModalEliminar(u), titulo: "Eliminar" });
+                            acciones.push({
+                              icono: Trash2,
+                              onClick: () => abrirModalEliminar(u),
+                              titulo: "Eliminar",
+                            });
                           }
                         }
                         return (
@@ -809,9 +827,9 @@ export const VistaUsuarios: React.FC<{
                             {acciones.map((acc, idx) => {
                               const Icono = acc.icono;
                               return (
-                                <button key={idx} onClick={(e) => { e.stopPropagation(); acc.onClick(); }} title={acc.titulo} className={estilosLocales.botonAccion}>
+                                <BotonIconoFila key={idx} accion={acc}>
                                   <Icono size={14} />
-                                </button>
+                                </BotonIconoFila>
                               );
                             })}
                           </div>

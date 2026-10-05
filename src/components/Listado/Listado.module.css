@@ -308,6 +308,12 @@
   align-self: center;
 }
 
+.accionesCelda {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
 .botonAccion {
   width: 28px;
   height: 28px;
@@ -322,8 +328,31 @@
   transition: background 0.15s ease;
 }
 
-.botonAccion:hover {
+.botonAccion:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.06);
+}
+
+/* Restaurar: siempre habilitado y destacado sobre filas inhabilitadas */
+.botonAccionRestaurar {
+  color: var(--color-primario-brillante, #3cc2c2);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  background: rgba(60, 194, 194, 0.1);
+}
+
+.botonAccionRestaurar:hover:not(:disabled) {
+  background: rgba(60, 194, 194, 0.2);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+}
+
+/* Editar: deshabilitado en elementos inhabilitados */
+.botonAccionDeshabilitado {
+  opacity: 0.35;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}
+
+.botonAccionDeshabilitado:hover {
+  background: transparent;
 }
 
 /* Status Badges */

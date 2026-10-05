@@ -98,9 +98,19 @@ const FilaEquipo: React.FC<FilaEquipoProps> = ({
       ]}
       onClick={() => alVerDetalles(equipo)}
       acciones={[
-        { icono: Pencil, onClick: () => alEditar(equipo), titulo: "Editar" },
+        {
+          icono: Pencil,
+          onClick: () => alEditar(equipo),
+          titulo: estaInhabilitado ? "No se puede editar un equipo inhabilitado" : "Editar",
+          deshabilitado: estaInhabilitado,
+        },
         ...(estaInhabilitado
-          ? [{ icono: RotateCcw, onClick: () => alRestaurar(equipo), titulo: "Restaurar" }]
+          ? [{
+              icono: RotateCcw,
+              onClick: () => alRestaurar(equipo),
+              titulo: "Restaurar",
+              variante: 'restaurar' as const,
+            }]
           : [{ icono: Trash2, onClick: () => alEliminar(equipo), titulo: "Inhabilitar" }])
       ]}
     />

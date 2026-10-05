@@ -120,9 +120,21 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
         </span>,
       ]}
       acciones={[
-        { icono: Pencil, onClick: () => alEditarEdificio(edificio), titulo: "Editar edificio" },
+        {
+          icono: Pencil,
+          onClick: () => alEditarEdificio(edificio),
+          titulo: edificio.activo === false
+            ? "No se puede editar un edificio inhabilitado"
+            : "Editar edificio",
+          deshabilitado: edificio.activo === false,
+        },
         ...(edificio.activo === false
-          ? [{ icono: RotateCcw, onClick: () => alRestaurarEdificio(edificio), titulo: "Restaurar edificio" }]
+          ? [{
+              icono: RotateCcw,
+              onClick: () => alRestaurarEdificio(edificio),
+              titulo: "Restaurar edificio",
+              variante: 'restaurar' as const,
+            }]
           : [{ icono: Trash2, onClick: () => alEliminarEdificio(edificio), titulo: "Inhabilitar edificio" }]),
         { icono: Plus, onClick: () => alAgregarUbicacion(edificio.id), titulo: "Agregar ubicación en este edificio" },
       ]}
@@ -169,9 +181,16 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
                   <div className={estilos.ubicacionAcciones}>
                     <button
                       type="button"
-                      className={estilos.botonIcono}
-                      title="Editar ubicación"
+                      className={`${estilos.botonIcono} ${
+                        ubicacion.activo === false ? estilos.botonIconoDeshabilitado : ""
+                      }`}
+                      title={
+                        ubicacion.activo === false
+                          ? "No se puede editar una ubicación inhabilitada"
+                          : "Editar ubicación"
+                      }
                       aria-label="Editar ubicación"
+                      disabled={ubicacion.activo === false}
                       onClick={() => alEditarUbicacion(ubicacion)}
                     >
                       <Pencil size={12} />
@@ -179,7 +198,7 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
                     {ubicacion.activo === false ? (
                       <button
                         type="button"
-                        className={estilos.botonIcono}
+                        className={`${estilos.botonIcono} ${estilos.botonIconoRestaurar}`}
                         title="Restaurar ubicación"
                         aria-label="Restaurar ubicación"
                         onClick={() => alRestaurarUbicacion(ubicacion)}

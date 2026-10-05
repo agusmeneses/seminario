@@ -64,9 +64,21 @@ const FilaTarea = ({
         </div>
       ] : []}
       acciones={[
-        { icono: Pencil, onClick: () => alEditar(tarea), titulo: "Editar" },
+        {
+          icono: Pencil,
+          onClick: () => alEditar(tarea),
+          titulo: tarea.activo === false
+            ? "No se puede editar una tarea genérica inhabilitada"
+            : "Editar",
+          deshabilitado: tarea.activo === false,
+        },
         ...(tarea.activo === false
-          ? [{ icono: RotateCcw, onClick: () => alRestaurar(tarea), titulo: "Restaurar" }]
+          ? [{
+              icono: RotateCcw,
+              onClick: () => alRestaurar(tarea),
+              titulo: "Restaurar",
+              variante: 'restaurar' as const,
+            }]
           : [{ icono: Trash2, onClick: () => alEliminar(tarea), titulo: "Eliminar" }])
       ]}
     />

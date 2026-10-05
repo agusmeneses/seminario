@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Wrench, ListChecks, Camera, X, Monitor, FileText } from 'lucide-react';
+import { Ticket as IconoTicket, RotateCcw, Wrench, Camera, X, Monitor, FileText, Plus } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
 import estilosOR from '../OR/ModalTareasOR.module.css';
@@ -42,7 +42,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [listaEquipos, setListaEquipos] = useState<EquipoOpcionTicket[]>([]);
   const [listaEdificios, setListaEdificios] = useState<{ id: number; nombre: string }[]>([]);
   const [listaUbicaciones, setListaUbicaciones] = useState<UbicacionOpcionTicket[]>([]);
-  const [listaReporteros, setListaReporteros] = useState<{ legajo: number; nombre: string }[]>([]);
   const [mapaCuitReporteros, setMapaCuitReporteros] = useState<Map<number, number>>(new Map());
   const [fotoAmpliada, setFotoAmpliada] = useState<string | null>(null);
   const [estaAgregandoFotos, setEstaAgregandoFotos] = useState<boolean>(false);
@@ -171,12 +170,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         mapaCuitUsuarios.set(u.USRAUT_LEG, u.EMP_CUIT);
       });
       setMapaCuitReporteros(mapaCuitUsuarios);
-      setListaReporteros(
-        ((resUsuarios.data as { USRAUT_LEG: number; USRAUT_nya: string }[]) || []).map((u) => ({
-          legajo: u.USRAUT_LEG,
-          nombre: u.USRAUT_nya,
-        }))
-      );
 
       const mapaEvidencias = new Map<number, { id: number; tckId: number; url: string }[]>();
       ((resEvidencias.data as EvidenciaTicketTabla[]) || []).forEach((ev) => {
@@ -240,10 +233,17 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   const ticketsFiltrados = useMemo(() => {
     return listaTickets.filter((t) => {
-      // Filtrar por estado (incluye 3: Anulado)
-      const pEstado = valoresFiltros.estado;
-      if (pEstado && pEstado.length > 0) {
-        if (!pEstado.includes(String(t.estado))) return false;
+      // En modo selección para nueva OR, SOLO mostrar tickets Abiertos (estado 0)
+      if (modoSeleccion && t.estado !== 0) {
+        return false;
+      }
+
+      // Filtrar por estado si no está en modo selección
+      if (!modoSeleccion) {
+        const pEstado = valoresFiltros.estado;
+        if (pEstado && pEstado.length > 0) {
+          if (!pEstado.includes(String(t.estado))) return false;
+        }
       }
 
       // Filtrar por rango de fecha / período
@@ -251,17 +251,12 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         return false;
       }
 
-      return coincideBusqueda(
-        [t.id, t.orId ?? '', t.eqpNombre, t.eqpCodigo || ''],
-        terminoBusqueda
-      );
+      return coincideBusqueda([t.id, t.eqpNombre], terminoBusqueda);
     });
-  }, [listaTickets, valoresFiltros, terminoBusqueda]);
+  }, [listaTickets, valoresFiltros, terminoBusqueda, modoSeleccion]);
 
-  // HU-42: crean tickets el Usuario autorizado (con su legajo) y el Admin
-  // (eligiendo el usuario autorizado por el que reporta, porque USRAUT_LEG es FK
-  // a Usuario_Autorizado y el legajo de Admin no existe ahí: devolvía 409).
-  const puedeCrearTicket = usuario?.rol === 'Administrador' || usuario?.rol === 'Usuario autorizado';
+  // HU-42: solo el Usuario autorizado registra tickets
+  const esUsuarioAutorizado = usuario?.rol === 'Usuario autorizado';
 
   // HU-42: registrar ticket con líneas
   const manejarGuardarTicket = async (datos: FormularioNuevoTicket) => {
@@ -377,15 +372,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     }
   };
 
-  const alternarSeleccion = (id: number) => {
-    setIdsSeleccionados((prev) => {
-      const copia = new Set(prev);
-      if (copia.has(id)) copia.delete(id);
-      else copia.add(id);
-      return copia;
-    });
-  };
-
   // Agrega capturas a un ticket ya creado (respeta el tope por ticket)
   const manejarAgregarFotosDetalle = async (ticket: Ticket, archivos: File[]) => {
     const lugar = MAX_FOTOS_POR_TICKET - ticket.evidencias.length;
@@ -449,6 +435,36 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     () => listaTickets.filter((t) => idsSeleccionados.has(t.id)),
     [listaTickets, idsSeleccionados]
   );
+
+  const equipoSeleccionadoId = useMemo(
+    () => (ticketsSeleccionados.length > 0 ? ticketsSeleccionados[0].eqpId : null),
+    [ticketsSeleccionados]
+  );
+
+  const alternarSeleccion = (id: number) => {
+    const tck = listaTickets.find((t) => t.id === id);
+    if (!tck || tck.estado !== 0) return;
+
+    if (idsSeleccionados.has(id)) {
+      setIdsSeleccionados((prev) => {
+        const copia = new Set(prev);
+        copia.delete(id);
+        return copia;
+      });
+      return;
+    }
+
+    if (equipoSeleccionadoId !== null && tck.eqpId !== equipoSeleccionadoId) {
+      mostrarNotificacion('Solo podés seleccionar tickets del mismo equipo.', 'error');
+      return;
+    }
+
+    setIdsSeleccionados((prev) => {
+      const copia = new Set(prev);
+      copia.add(id);
+      return copia;
+    });
+  };
 
   const validarTicketsParaOR = (lista: Ticket[]): { ok: boolean; motivo: string } => {
     if (lista.length === 0) return { ok: false, motivo: 'Selecciona al menos un ticket.' };
@@ -583,34 +599,68 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const descripcionInicialOR = useMemo(() => {
     if (ticketsParaOR.length === 0) return '';
     return ticketsParaOR
-      .map((t) => `Ticket #${t.id}: ${t.lineas.map((l) => l.descripcion).join(' / ')}`)
-      .join('; ')
+      .map((t) => {
+        const descripciones = t.lineas
+          .map((l) => l.descripcion.trim())
+          .filter(Boolean);
+        if (descripciones.length <= 1) {
+          return `Ticket #${t.id}: ${descripciones[0] || 'Sin descripción'}`;
+        }
+        return `Ticket #${t.id}:\n${descripciones.map((d) => `- ${d}`).join('\n')}`;
+      })
+      .join('\n\n')
       .slice(0, 1000);
   }, [ticketsParaOR]);
 
 
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+      <div className={estilosVista.contenedorVista}>
       <BarraFiltros
         terminoBusqueda={terminoBusqueda}
         alCambiarBusqueda={setTerminoBusqueda}
-        placeholderBusqueda="Buscar por equipo o número de ticket/OR..."
+        placeholderBusqueda="Buscar por nombre de equipo o número de ticket..."
         tooltipAgregar="Nuevo ticket"
-        alHacerClicAgregar={puedeCrearTicket ? () => setModalCrearAbierto(true) : undefined}
+        alHacerClicAgregar={esUsuarioAutorizado ? () => setModalCrearAbierto(true) : undefined}
         alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
         tooltipFiltrar="Filtrar tickets"
         cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
         estaFiltrosAbierto={modalFiltrosAbierto}
-        accionesIzquierda={
-          esAdmin && !modoSeleccion && (
-            <BotonAccion
-              variante="cancelar"
-              icono={<ListChecks size={14} />}
-              texto="Seleccionar para OR"
-              onClick={() => setModoSeleccion(true)}
-              title="Mostrar casillas para elegir tickets del mismo equipo"
-            />
+        accionesDerecha={
+          esAdmin && (
+            !modoSeleccion ? (
+              <BotonAccion
+                variante="confirmar"
+                icono={<Plus size={14} />}
+                posicionIcono="derecha"
+                texto="Nueva Orden de Reparación"
+                onClick={() => setModoSeleccion(true)}
+                title="Seleccionar tickets abiertos del mismo equipo para crear una nueva Orden de Reparación"
+              />
+            ) : (
+              <div className={estilosVista.grupoAccionesSeleccion}>
+                <span className={estilosVista.contadorSeleccion}>
+                  {ticketsSeleccionados.length} seleccionado{ticketsSeleccionados.length === 1 ? '' : 's'}
+                </span>
+                <BotonAccion
+                  variante="cancelar"
+                  texto="Cancelar"
+                  onClick={salirModoSeleccion}
+                  title="Cancelar la selección y volver"
+                />
+                <BotonAccion
+                  variante="confirmar"
+                  texto="Crear Orden de Reparación"
+                  onClick={() => abrirCrearOR()}
+                  disabled={!puedeCrearOR.ok}
+                  title={
+                    puedeCrearOR.ok
+                      ? 'Crear Orden de Reparación con los tickets seleccionados'
+                      : (puedeCrearOR.motivo || 'Selecciona al menos un ticket')
+                  }
+                />
+              </div>
+            )
           )
         }
       />
@@ -624,29 +674,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         alAplicar={setValoresFiltros}
       />
 
-      {esAdmin && modoSeleccion && (
-        <div className={estilosVista.barraSeleccion}>
-          <span className={estilosVista.contadorSeleccion}>{ticketsSeleccionados.length} seleccionado(s)</span>
-          <BotonAccion
-            variante="confirmar"
-            icono={<Wrench size={14} />}
-            texto="Crear OR"
-            onClick={() => abrirCrearOR()}
-            disabled={!puedeCrearOR.ok}
-            title={puedeCrearOR.motivo || 'Crear OR con los seleccionados'}
-          />
-          <BotonAccion
-            variante="cancelar"
-            texto="Cancelar"
-            onClick={salirModoSeleccion}
-            title="Salir del modo selección"
-          />
-          {!puedeCrearOR.ok && ticketsSeleccionados.length > 0 && (
-            <span className={estilosVista.mensajeValidacion}>{puedeCrearOR.motivo}</span>
-          )}
-        </div>
-      )}
-
       <ListaGenerica
         estaCargando={estaCargando}
         mensajeError={mensajeError}
@@ -656,7 +683,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         iconoVacio={<IconoTicket size={32} />}
         variante="transparente"
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
+        <div className={estilosVista.listaTickets}>
           {ticketsFiltrados.map((ticket) => (
             <TarjetaTicket
               key={ticket.id}
@@ -667,6 +694,12 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               alHacerClic={(t) => setTicketDetalle(t)}
               modoSeleccion={modoSeleccion && esAdmin}
               estaSeleccionado={idsSeleccionados.has(ticket.id)}
+              deshabilitadoSeleccion={
+                modoSeleccion &&
+                esAdmin &&
+                equipoSeleccionadoId !== null &&
+                ticket.eqpId !== equipoSeleccionadoId
+              }
               alAlternarSeleccion={alternarSeleccion}
               motivoDeshabilitarEliminar={undefined}
             />
@@ -682,8 +715,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         equipos={listaEquipos}
         edificios={listaEdificios}
         ubicaciones={listaUbicaciones}
-        mostrarSelectorReportero={esAdmin}
-        reporteros={listaReporteros}
       />
 
       <Modal
@@ -696,10 +727,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         {ticketDetalle && (
           <>
             {/* Header — mismo estilo que ModalTareasOR ticketHeader */}
-            <div
-              className={estilosOR.ticketHeader}
-              style={{ background: `linear-gradient(135deg, rgba(60,194,194,0.17) 0%, #081b1d 60%)` }}
-            >
+            <div className={`${estilosOR.ticketHeader} ${estilosVista.ticketHeaderDetalle}`}>
               <div className={estilosOR.ticketNumberBlock}>
                 <div className={estilosOR.ticketNumberLabel}>TICKET N.º</div>
                 <div className={estilosOR.ticketNumberValue}>{String(ticketDetalle.id).padStart(3, "0")}</div>
@@ -723,27 +751,17 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
               <div className={estilosOR.ticketStatusGroup}>
                 <div
-                  className={estilosOR.badgeStatus}
-                  style={{
-                    border: `1px solid ${ticketDetalle.estado === 3 ? 'var(--color-borde-sutil)' : ticketDetalle.estado === 2 ? '#256c66' : ticketDetalle.estado === 1 ? '#c9754f' : '#4fa89f'}`,
-                    color: ticketDetalle.estado === 3 ? 'rgba(255,255,255,0.46)' : ticketDetalle.estado === 2 ? '#fff' : ticketDetalle.estado === 1 ? '#c9754f' : '#4fa89f',
-                    background: ticketDetalle.estado === 2 ? 'linear-gradient(135deg, var(--color-primario), #14413d)' : ticketDetalle.estado === 3 ? 'transparent' : `${ticketDetalle.estado === 1 ? '#c9754f' : '#4fa89f'}18`,
-                  }}
+                  className={`${estilosOR.badgeStatus} ${estilosVista.badgeEstado}`}
+                  data-estado={ticketDetalle.estado}
                 >
                   {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
                 </div>
                 {ticketDetalle.orId ? (
-                  <div
-                    className={estilosOR.badgePriority}
-                    style={{ color: 'var(--color-primario-brillante)', border: '1px solid rgba(60,194,194,0.55)' }}
-                  >
+                  <div className={`${estilosOR.badgePriority} ${estilosVista.badgeOrVinculada}`}>
                     OR #{ticketDetalle.orId}
                   </div>
                 ) : (
-                  <div
-                    className={estilosOR.badgePriority}
-                    style={{ color: 'rgba(255,255,255,0.4)', border: '1px solid rgba(255,255,255,0.1)' }}
-                  >
+                  <div className={`${estilosOR.badgePriority} ${estilosVista.badgeOrSinVincular}`}>
                     Sin OR asociada
                   </div>
                 )}
@@ -790,11 +808,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
               {/* Capturas */}
               <div>
-                <div className={estilosOR.sectionHeader} style={{ marginBottom: '10px' }}>
+                <div className={`${estilosOR.sectionHeader} ${estilosVista.seccionCapturas}`}>
                   <Camera size={12} /> CAPTURAS ({ticketDetalle.evidencias.length})
                 </div>
-                
-                <div style={{ display: 'flex', width: '100%' }}>
+
+                <div className={estilosTicket.contenedorGaleria}>
                   <div className={estilosTicket.galeriaScrolleable}>
                     {ticketDetalle.evidencias.map((ev) => (
                       <div key={ev.id} className={estilosTicket.marcoFoto}>
@@ -830,7 +848,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                     />
                     {ticketDetalle.evidencias.length < MAX_FOTOS_POR_TICKET && (
                       <div
-                        className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaAgregandoFotos ? estilosTicket.disabled : ''}`}
+                        className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaAgregandoFotos ? estilosTicket.deshabilitado : ''}`}
                         onClick={() => !estaAgregandoFotos && refInputFotosDetalle.current?.click()}
                       >
                         <Camera size={18} strokeWidth={1.5} /> 
@@ -851,9 +869,9 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                     className={estilosModal.checkboxPersonalizado}
                     checked={idsSeleccionados.has(ticketDetalle.id)}
                     onChange={() => alternarSeleccion(ticketDetalle.id)}
-                    disabled={ticketDetalle.estado !== 0}
+                    disabled={ticketDetalle.estado !== 0 || (equipoSeleccionadoId !== null && ticketDetalle.eqpId !== equipoSeleccionadoId)}
                   />
-                  Seleccionar para OR
+                  Seleccionar para Orden de Reparación
                 </label>
               ) : <div />}
 
@@ -870,10 +888,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                     type="button"
                     className={estilosOR.botonCrearORFooter}
                     onClick={() => crearORdesdeDetalle(ticketDetalle)}
-                    title="Crear OR con este ticket"
+                    title="Crear Orden de Reparación con este ticket"
                   >
                     <Wrench size={14} />
-                    <span>Crear OR</span>
+                    <span>Crear Orden de Reparación</span>
                   </button>
                 )}
               </div>

@@ -10,6 +10,7 @@ import { ProveedorTabla, ProveedorInsercion } from "../../types/database";
 import { Proveedor, FormularioNuevoProveedor } from "../../types/proveedor";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import { ListaGenerica, TablaDatos } from "../../components/Listado";
+import { BotonIconoFila, AccionCelda } from "../../components/Listado/BotonIconoFila";
 import { Avatar } from "../../components/Avatar";
 import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalFiltros } from "../../components/ModalFiltros";
@@ -392,23 +393,41 @@ export const TabProveedores: React.FC = () => {
                 cabecera: '',
                 ordenable: false,
                 alineacion: 'right',
+                esColumnaAcciones: true,
                 renderCelda: (p) => {
-                  const acciones = [
-                    { icono: Pencil, onClick: () => abrirModalEditar(p), titulo: "Editar" }
+                  const estaInhabilitado = p.activo === false;
+                  const acciones: AccionCelda[] = [
+                    {
+                      icono: Pencil,
+                      onClick: () => abrirModalEditar(p),
+                      titulo: estaInhabilitado
+                        ? "No se puede editar un proveedor inhabilitado"
+                        : "Editar",
+                      deshabilitado: estaInhabilitado,
+                    }
                   ];
-                  if (p.activo === false) {
-                    acciones.push({ icono: RotateCcw, onClick: () => restaurarProveedor(p), titulo: "Restaurar" });
+                  if (estaInhabilitado) {
+                    acciones.push({
+                      icono: RotateCcw,
+                      onClick: () => restaurarProveedor(p),
+                      titulo: "Restaurar",
+                      variante: 'restaurar',
+                    });
                   } else {
-                    acciones.push({ icono: Trash2, onClick: () => setProveedorAEliminar(p), titulo: "Inhabilitar" });
+                    acciones.push({
+                      icono: Trash2,
+                      onClick: () => setProveedorAEliminar(p),
+                      titulo: "Inhabilitar",
+                    });
                   }
                   return (
-                    <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                    <div className={estilosLocales.accionesCelda}>
                       {acciones.map((acc, idx) => {
                         const Icono = acc.icono;
                         return (
-                          <button key={idx} onClick={(e) => { e.stopPropagation(); acc.onClick(); }} title={acc.titulo} className={estilosLocales.botonAccion}>
+                          <BotonIconoFila key={idx} accion={acc}>
                             <Icono size={14} />
-                          </button>
+                          </BotonIconoFila>
                         );
                       })}
                     </div>
@@ -418,7 +437,7 @@ export const TabProveedores: React.FC = () => {
             ]}
             datos={proveedoresFiltrados}
             claveFila={(p) => String(p.cuit)}
-            claseFilaEspecial={(p) => p.activo === false ? "filaInactiva" : ""}
+            inhabilitado={(p) => p.activo === false}
           />
         </ListaGenerica>
       </div>

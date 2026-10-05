@@ -252,13 +252,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   }, [idORInicial, estaCargando, listaOR, alLimpiarORInicial]);
 
-  // Mapa de código de equipo para búsqueda (sin cambiar las tarjetas)
-  const mapaCodigoEquipo = useMemo(() => {
-    const mapa = new Map<string, string>();
-    listaEquipos.forEach((eq) => mapa.set(String(eq.id), eq.codigo || ''));
-    return mapa;
-  }, [listaEquipos]);
-
   // Filtrado de órdenes según búsqueda
   const gruposFiltros = useMemo<GrupoFiltro[]>(
     () => [
@@ -323,17 +316,10 @@ export const VistaOR: React.FC<VistaORProps> = ({
         ) &&
         coincideMultiseleccion(valoresFiltros["equipo"], orden.eqp_id) &&
         coincideRangoFecha(orden.fecha_alta, valoresFiltros["periodo"]) &&
-        coincideBusqueda(
-          [
-            orden.or_id,
-            orden.eqp_nombre,
-            mapaCodigoEquipo.get(String(orden.eqp_id)) || '',
-          ],
-          terminoBusqueda,
-        )
+        coincideBusqueda([orden.or_id, orden.eqp_nombre], terminoBusqueda)
       );
     });
-  }, [listaOR, mapaCodigoEquipo, terminoBusqueda, valoresFiltros]);
+  }, [listaOR, terminoBusqueda, valoresFiltros]);
 
   // Registrar nueva orden de reparación en Supabase
   const manejarGuardarOR = async (datos: TipoFormularioOR) => {
@@ -554,7 +540,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
             tooltipAgregar="Nueva orden de reparación"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
-            placeholderBusqueda="Buscar por equipo o número de OR..."
+            placeholderBusqueda="Buscar por nombre de equipo o número de OR..."
             alHacerClicAgregar={() => setModalCrearAbierto(true)}
             alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
             tooltipFiltrar="Filtrar órdenes de reparación"

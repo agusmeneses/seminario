@@ -23,70 +23,88 @@
   margin: 0 auto;
 }
 
-/* Barra de selección admin para crear OR */
-.barraSeleccion {
+.contenidoLista {
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Layout de la vista */
+.contenedorVista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg, 16px);
+  height: 100%;
+}
+
+.listaTickets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+/* Acciones de selección admin para crear OR */
+.grupoAccionesSeleccion {
+  display: flex;
   align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .contadorSeleccion {
-  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.6);
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
+  font-size: 11.5px;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.7));
+  margin-right: 4px;
+  white-space: nowrap;
 }
 
-.mensajeValidacion {
-  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
-  font-size: 11px;
-  color: #bb5f5f;
+.ticketHeaderDetalle {
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.17) 0%, #081b1d 60%);
+}
+
+/* Colores del badge de estado según el estado del ticket (0 nuevo, 1 en curso, 2 resuelto, 3 anulado) */
+.badgeEstado[data-estado="0"] {
+  border: 1px solid #4fa89f;
+  color: #4fa89f;
+  background: #4fa89f18;
+}
+
+.badgeEstado[data-estado="1"] {
+  border: 1px solid #c9754f;
+  color: #c9754f;
+  background: #c9754f18;
+}
+
+.badgeEstado[data-estado="2"] {
+  border: 1px solid #256c66;
+  color: #fff;
+  background: linear-gradient(135deg, var(--color-primario), #14413d);
+}
+
+.badgeEstado[data-estado="3"] {
+  border: 1px solid var(--color-borde-sutil);
+  color: rgba(255, 255, 255, 0.46);
+  background: transparent;
+}
+
+.badgeOrVinculada {
+  color: var(--color-primario-brillante);
+  border: 1px solid rgba(60, 194, 194, 0.55);
+}
+
+.badgeOrSinVincular {
+  color: rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.seccionCapturas {
+  margin-bottom: 10px;
 }
 
 /* Detalle del ticket dentro del Modal */
-.detalleTicket {
-  display: flex;
-  flex-direction: column;
-}
-
-.tituloDetalle {
-  margin: 0;
-  color: #ffffff;
-  font-family: "Chillax-Medium", "Chillax", "Poppins", Helvetica, sans-serif;
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.metaDetalle {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.72);
-  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
-  font-size: 11px;
-  font-weight: 300;
-}
-
-.listaLineas {
-  margin: 0;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: #ffffff;
-  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
-  font-size: 11px;
-  font-weight: 300;
-}
-
-.opcionSeleccionDetalle {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-top: 8px;
-  color: rgba(255, 255, 255, 0.72);
-  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
-  font-size: 11px;
-}
-
 .opcionSeleccionDetalleFooter {
   display: flex;
   gap: 8px;
@@ -95,41 +113,4 @@
   color: rgba(255, 255, 255, 0.72);
   font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
   font-size: 11px;
-}
-
-/* Bloque de ubicación y evidencias dentro del detalle */
-.bloqueUbicacion {
-  border: 1px solid var(--color-borde-sutil, #124549);
-  border-radius: 5px;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.tituloUbicacion {
-  margin: 0;
-  color: #65b6b0;
-  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
-  font-size: 10px;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.bloqueEvidencias {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* Pie del detalle con acciones (igual que los footers de ModalFormulario) */
-.pieDetalle {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-  border-top: 1px solid var(--color-secundario, #226d70);
-  padding-top: 12px;
-  margin-top: 4px;
 }

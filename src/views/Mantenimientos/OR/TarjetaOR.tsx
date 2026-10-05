@@ -92,26 +92,37 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     return { ...asig, initials };
   });
 
-  // Al estar Cerrada (1) o ya Cancelada (3), la OR no se puede cancelar
+// Al estar Cerrada (1) o ya Cancelada (3), la OR no se puede cancelar
   const puedeCancelar = orden.estado !== 1 && orden.estado !== 3;
-  let tituloInhabilitar = "Cancela OR";
+  let motivoInhabilitar = "Cancela OR";
   if (orden.estado === 1) {
-    tituloInhabilitar = "No se puede cancelar una orden cerrada";
+    motivoInhabilitar = "No se puede cancelar una orden cerrada";
   } else if (orden.estado === 3) {
-    tituloInhabilitar = "La orden ya está cancelada";
+    motivoInhabilitar = "La orden ya está cancelada";
   }
 
   // Todas las ORs que no estén cerradas (1) o canceladas (3), se pueden editar
   const puedeEditar = orden.estado !== 1 && orden.estado !== 3;
-  let tituloEditar = "Edita OR";
+  let motivoEditar = "Edita OR";
   if (orden.estado === 1) {
-    tituloEditar = "No se puede editar una orden cerrada";
+    motivoEditar = "No se puede editar una orden cerrada";
   } else if (orden.estado === 3) {
-    tituloEditar = "No se puede editar una orden cancelada";
+    motivoEditar = "No se puede editar una orden cancelada";
   }
 
-  // Funcionalidad futura (sprint posterior): temporalmente deshabilitados
-  const ACCIONES_OR_HABILITADAS = false;
+  // Funcionalidades futuras (sprint posterior): edición e inhabilitación deshabilitadas por ahora
+  const EDICION_OR_HABILITADA = false;
+  const INHABILITACION_OR_HABILITADA = false;
+
+  const editarDisponible = EDICION_OR_HABILITADA && puedeEditar && Boolean(alEditar);
+  const inhabilitarDisponible = INHABILITACION_OR_HABILITADA && puedeCancelar;
+
+  const tituloEditar = editarDisponible
+    ? motivoEditar
+    : "La edición de órdenes no está disponible por ahora";
+  const tituloInhabilitar = inhabilitarDisponible
+    ? motivoInhabilitar
+    : "La cancelación de órdenes no está disponible por ahora";
 
   return (
     <div
@@ -195,12 +206,12 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
               className={`${estilos.botonAccion} ${estilos.botonEditar}`}
               onClick={(e) => {
                 e.stopPropagation();
-                if (ACCIONES_OR_HABILITADAS && puedeEditar && alEditar) {
+                if (editarDisponible && alEditar) {
                   alEditar(orden);
                 }
               }}
               title={tituloEditar}
-              disabled={!ACCIONES_OR_HABILITADAS || !puedeEditar || !alEditar}
+              disabled={!editarDisponible}
             >
               <Edit2 size={14} />
             </button>
@@ -209,12 +220,12 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
               className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
               onClick={(e) => {
                 e.stopPropagation();
-                if (ACCIONES_OR_HABILITADAS && puedeCancelar) {
+                if (inhabilitarDisponible) {
                   alEliminar(orden);
                 }
               }}
               title={tituloInhabilitar}
-              disabled={!ACCIONES_OR_HABILITADAS || !puedeCancelar}
+              disabled={!inhabilitarDisponible}
             >
               <Trash2 size={14} />
             </button>

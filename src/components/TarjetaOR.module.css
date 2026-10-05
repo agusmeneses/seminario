@@ -302,12 +302,53 @@
   margin-left: 0;
 }
 
-.checkboxSeleccion {
+.casillaCheckbox {
+  align-items: center;
+  background-color: var(--color-fondo-panel, #081b1d);
+  border: 1.5px solid var(--color-borde-principal, #184e52);
+  border-radius: 4px;
   cursor: pointer;
+  display: flex;
+  height: 22px;
+  justify-content: center;
+  padding: 0;
+  transition: all var(--transicion-rapida, 0.15s ease-in-out);
+  width: 22px;
+  flex-shrink: 0;
 }
 
-.checkboxSeleccion:disabled {
+.casillaCheckbox:hover:not(:disabled) {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  background-color: rgba(60, 194, 194, 0.12);
+}
+
+.casillaCheckboxMarcada {
+  background-color: var(--color-primario-brillante, #3cc2c2);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  color: #06191b;
+}
+
+.casillaCheckboxMarcada:hover:not(:disabled) {
+  background-color: var(--color-primario-brillante, #3cc2c2);
+  filter: brightness(1.1);
+}
+
+.casillaCheckboxDeshabilitada,
+.casillaCheckbox:disabled {
+  opacity: 0.25;
   cursor: not-allowed;
+  border-color: rgba(255, 255, 255, 0.15);
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.tarjetaDeshabilitadaSeleccion {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.tarjetaDeshabilitadaSeleccion:hover {
+  transform: none;
+  border-color: var(--color-borde-principal, #124549);
 }
 
 .tarjetaInactiva {

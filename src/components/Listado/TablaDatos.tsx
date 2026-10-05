@@ -12,6 +12,7 @@ export interface ColumnaTabla<T> {
   alineacion?: 'left' | 'center' | 'right';
   ordenable?: boolean;
   direccionInicial?: DireccionOrden;
+  esColumnaAcciones?: boolean;
   obtenerValorOrden?: (item: T) => string | number | null | undefined;
   comparador?: (a: T, b: T, direccion: DireccionOrden) => number;
 }
@@ -218,6 +219,7 @@ export function TablaDatos<T>({
                 {columnas.map((col) => (
                   <td
                     key={col.id}
+                    className={col.esColumnaAcciones ? estilos.celdaAcciones : undefined}
                     style={{ textAlign: col.alineacion || 'left' }}
                   >
                     {col.renderCelda(item)}
