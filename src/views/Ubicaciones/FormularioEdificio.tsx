@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Building, MapPin } from 'lucide-react';
 import { FormularioNuevoEdificio, Edificio } from '../../types/edificio';
 import { ModalFormulario } from '../../components/ModalFormulario';
+import { sonTextosIguales } from '../../lib/utilsBusqueda';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioEdificio {
@@ -67,8 +68,7 @@ export const FormularioEdificio: React.FC<PropiedadesFormularioEdificio> = ({
       edificiosExistentes.some(
         (edificio) =>
           edificio.id !== edificioEditando?.id &&
-          edificio.nombre.trim().toLowerCase() ===
-            datosFormulario.nombre.trim().toLowerCase(),
+          sonTextosIguales(edificio.nombre, datosFormulario.nombre),
       )
     )
       nuevosErrores.nombre = 'Ya existe ese nombre.';

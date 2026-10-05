@@ -51,6 +51,13 @@ export interface OR {
   fecha_alta: string;
   fecha_fin: string | null;
   activo: boolean;
+  adm_leg?: number | null;
+  admin_nya?: string | null;
+  emp_cuit?: number | null;
+  Admin?: {
+    ADM_LEG: number;
+    ADM_nya: string;
+  } | null;
   Linea_Tarea?: { 
     LINTAR_estado: EstadoLineaTarea; 
     LINTAR_activo: boolean;

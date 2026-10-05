@@ -28,8 +28,8 @@ import estilos from "./VistaEmpresasExternas.module.css";
 
 const formatearNombreEmpresa = (nombre: string): string => {
   const nombreLimpio = nombre.trim();
-  if (nombreLimpio.length > 10) {
-    return `${nombreLimpio.slice(0, 10).trimEnd()}...`;
+  if (nombreLimpio.length > 20) {
+    return `${nombreLimpio.slice(0, 20).trimEnd()}...`;
   }
   return nombreLimpio;
 };

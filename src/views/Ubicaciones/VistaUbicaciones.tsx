@@ -38,12 +38,12 @@ const CUIT_AGUS_EMPRESA = 20429945284;
 
 const formatearNombreEdificio = (edificio: Edificio): string => {
   const nombre = edificio.nombre.trim();
-  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+  return nombre.length > 20 ? `${nombre.slice(0, 20).trimEnd()}...` : nombre;
 };
 
 const formatearNombreUbicacion = (ubicacion: Ubicacion): string => {
   const nombre = `Piso ${ubicacion.piso} - Oficina ${ubicacion.oficina}`.trim();
-  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+  return nombre.length > 20 ? `${nombre.slice(0, 20).trimEnd()}...` : nombre;
 };
 
 /** Agrupa ubicaciones de un edificio por piso, ordenando numéricamente. */
@@ -485,7 +485,7 @@ export const VistaUbicaciones: React.FC = () => {
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
         throw new Error(
-          "No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.",
+          "existen registros activos asociados.",
         );
       }
 
@@ -596,7 +596,7 @@ export const VistaUbicaciones: React.FC = () => {
     if (error) throw new Error(error.message);
     if (count && count > 0) {
       throw new Error(
-        "No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.",
+        "existen registros activos asociados.",
       );
     }
   };

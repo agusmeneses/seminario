@@ -12,6 +12,7 @@ import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, Empresa
 import { ModalTareasOR } from "./ModalTareasOR";
 import { TarjetaOR } from "./TarjetaOR";
 import { useNotificacion } from "../../../context/ContextoNotificacion";
+import { useAutenticacion } from "../../../context/ContextoAutenticacion";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
 import { ModalFiltros } from "../../../components/ModalFiltros";
 import {
@@ -37,10 +38,22 @@ import {
 } from "../../../types/or";
 import {
   EquipoTabla,
+  ORTabla,
 } from "../../../types/database";
 import { coincideBusqueda } from "../../../lib/utilsBusqueda";
 import { propagarEstadoTicketsDeOR } from "../../../lib/propagacionTickets";
 
+interface RegistroORConRelaciones extends ORTabla {
+  Admin?: { ADM_LEG: number; ADM_nya: string } | { ADM_LEG: number; ADM_nya: string }[] | null;
+  Linea_Tarea?: {
+    LINTAR_estado: EstadoLineaTarea;
+    LINTAR_activo: boolean;
+    TEC_LEG?: number | null;
+    EMPEX_CUIT?: number | null;
+    Tecnico?: { TEC_nya: string } | null;
+    Empresa_Externa?: { EMPEX_nombre: string } | null;
+  }[];
+}
 
 export interface VistaORProps {
   idORInicial?: string | null;
@@ -52,6 +65,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
   alLimpiarORInicial,
 }) => {
   const { mostrarNotificacion } = useNotificacion();
+  const { usuario } = useAutenticacion();
 
   // Estados de datos principales
   const [listaOR, setListaOR] = useState<OR[]>([]);
@@ -89,7 +103,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo] = await Promise.all([
         supabaseCliente
           .from("OR")
-          .select("*, Linea_Tarea(LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
           .order("OR_ID", { ascending: false }),
         supabaseCliente
           .from("Equipo")
@@ -183,22 +197,28 @@ export const VistaOR: React.FC<VistaORProps> = ({
       setListaEmpresas(empresasMapeadas);
 
       // Mapear órdenes de reparación al tipo frontend OR
-      const ordenesMapeadas: OR[] = (
-        (resOR.data as any[]) || []
-      ).map((registro) => ({
-        or_id: String(registro.OR_ID),
-        plmn_id: registro.PLMNTPR_ID ? String(registro.PLMNTPR_ID) : "",
-        eqp_id: String(registro.EQUIPO_ID),
-        eqp_nombre: mapaEquipos.get(registro.EQUIPO_ID) || `Equipo #${registro.EQUIPO_ID}`,
-        eqp_tipo_nombre: mapaEquipoTipo.get(registro.EQUIPO_ID) || "Equipo",
-        descripcion: registro.OR_descripcion || "",
-        estado: (registro.OR_estado ?? 0) as EstadoOR,
-        prioridad: (registro.OR_prioridad ?? 1) as PrioridadOR,
-        fecha_alta: registro.OR_fecha_alta || "",
-        fecha_fin: registro.OR_fecha_fin || null,
-        activo: registro.OR_activo ?? true,
-        Linea_Tarea: registro.Linea_Tarea || [],
-      }));
+      const datosOR = (resOR.data as unknown as RegistroORConRelaciones[]) || [];
+      const ordenesMapeadas: OR[] = datosOR.map((registro) => {
+        const adminObj = Array.isArray(registro.Admin) ? registro.Admin[0] : registro.Admin;
+        return {
+          or_id: String(registro.OR_ID),
+          plmn_id: registro.PLMNTPR_ID ? String(registro.PLMNTPR_ID) : "",
+          eqp_id: String(registro.EQUIPO_ID),
+          eqp_nombre: mapaEquipos.get(registro.EQUIPO_ID) || `Equipo #${registro.EQUIPO_ID}`,
+          eqp_tipo_nombre: mapaEquipoTipo.get(registro.EQUIPO_ID) || "Equipo",
+          descripcion: registro.OR_descripcion || "",
+          estado: (registro.OR_estado ?? 0) as EstadoOR,
+          prioridad: (registro.OR_prioridad ?? 1) as PrioridadOR,
+          fecha_alta: registro.OR_fecha_alta || "",
+          fecha_fin: registro.OR_fecha_fin || null,
+          activo: registro.OR_activo ?? true,
+          adm_leg: registro.ADM_LEG ? Number(registro.ADM_LEG) : null,
+          admin_nya: adminObj?.ADM_nya || null,
+          emp_cuit: registro.EMP_CUIT ? Number(registro.EMP_CUIT) : null,
+          Admin: adminObj || null,
+          Linea_Tarea: registro.Linea_Tarea || [],
+        };
+      });
 
       setListaOR(ordenesMapeadas);
     } catch (err: unknown) {
@@ -318,6 +338,9 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const manejarGuardarOR = async (datos: TipoFormularioOR) => {
     setEstaGuardando(true);
     try {
+      const legajoAdmin = usuario?.rol === "Administrador" && usuario.legajo ? Number(usuario.legajo) : null;
+      const cuitEmpresa = usuario?.cuitEmpresa ? Number(usuario.cuitEmpresa) : null;
+
       const nuevaOR = {
         EQUIPO_ID: Number(datos.eqp_id),
         OR_descripcion: datos.descripcion.trim(),
@@ -327,6 +350,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
         OR_fecha_fin: null,
         OR_activo: true,
         PLMNTPR_ID: null,
+        ADM_LEG: legajoAdmin,
+        EMP_CUIT: cuitEmpresa,
       };
 
       const { data: ordenCreada, error: errorInsercion } = await supabaseCliente

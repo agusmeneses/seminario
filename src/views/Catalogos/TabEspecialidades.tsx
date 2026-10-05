@@ -25,7 +25,7 @@ import estilos from "./TabEspecialidades.module.css";
 
 const formatearNombreEspecialidad = (especialidad: Especialidad): string => {
   const nombre = especialidad.nombre.trim();
-  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+  return nombre.length > 20 ? `${nombre.slice(0, 20).trimEnd()}...` : nombre;
 };
 
 const FilaEspecialidad = ({ 
@@ -257,7 +257,7 @@ export const TabEspecialidades: React.FC = () => {
 
       const totalRelaciones = (respTecnicos.count || 0) + (respEmpresas.count || 0);
       if (totalRelaciones > 0) {
-        throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("existen registros activos asociados.");
       }
 
       const { error } = await supabaseCliente

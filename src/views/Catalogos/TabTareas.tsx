@@ -32,7 +32,7 @@ interface RegistroTareaConEspecialidad extends TareaGenericaTabla {
 
 const formatearNombreTarea = (tarea: TareaGenerica): string => {
   const nombre = tarea.nombre.trim();
-  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+  return nombre.length > 20 ? `${nombre.slice(0, 20).trimEnd()}...` : nombre;
 };
 
 const FilaTarea = ({ 
@@ -300,10 +300,10 @@ export const TabTareas: React.FC = () => {
           .eq("TAR_ID", Number(tareaCopia.id));
 
         if (countTotal && countTotal > 0) {
-          throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
+          throw new Error("existen registros activos asociados.");
         }
       } else if (count && count > 0) {
-        throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("existen registros activos asociados.");
       }
 
       const { data, error } = await supabaseCliente

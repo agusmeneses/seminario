@@ -17,6 +17,7 @@ import {
 import type { FormularioOR as DatosFormularioOR, PrioridadOR } from "../../../types/or";
 import { Modal } from "../../../components/Modal";
 import { Avatar } from "../../../components/Avatar";
+import { normalizarTexto } from "../../../lib/utilsBusqueda";
 import estilos from "./FormularioOR.module.css";
 import estilosModal from "../../../components/ModalFormulario.module.css";
 
@@ -156,24 +157,26 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
 
   // --- Filtrado de Opciones ---
   const equiposFiltrados = useMemo(() => {
-    const texto = equipoBuscado.toLowerCase();
+    const texto = normalizarTexto(equipoBuscado);
     return equipos.filter(
       (e) =>
-        e.nombre.toLowerCase().includes(texto) ||
+        normalizarTexto(e.nombre).includes(texto) ||
         String(e.id).includes(texto) ||
-        (e.codigo || '').toLowerCase().includes(texto)
+        normalizarTexto(e.codigo).includes(texto)
     );
   }, [equipos, equipoBuscado]);
 
   const tareasFiltradas = useMemo(() => {
+    const texto = normalizarTexto(tareaBuscada);
     return tareasGenericas.filter((t) =>
-      t.nombre.toLowerCase().includes(tareaBuscada.toLowerCase())
+      normalizarTexto(t.nombre).includes(texto)
     );
   }, [tareasGenericas, tareaBuscada]);
 
   const tecnicosFiltrados = useMemo(() => {
+    const texto = normalizarTexto(asignadoBuscado);
     let result = tecnicos.filter((t) =>
-      t.nombre.toLowerCase().includes(asignadoBuscado.toLowerCase())
+      normalizarTexto(t.nombre).includes(texto)
     );
     if (tareaSeleccionadaId) {
       const tarea = tareasGenericas.find((t) => t.id === tareaSeleccionadaId);
@@ -185,8 +188,9 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   }, [tecnicos, asignadoBuscado, tareaSeleccionadaId, tareasGenericas]);
 
   const empresasFiltradas = useMemo(() => {
+    const texto = normalizarTexto(asignadoBuscado);
     let result = empresasExternas.filter((e) =>
-      e.nombre.toLowerCase().includes(asignadoBuscado.toLowerCase())
+      normalizarTexto(e.nombre).includes(texto)
     );
     if (tareaSeleccionadaId) {
       const tarea = tareasGenericas.find((t) => t.id === tareaSeleccionadaId);

@@ -93,9 +93,6 @@
 .filaContenedorWrapper:last-child {
   border-bottom: none;
 }
-.filaContenedorWrapper:hover {
-  background-color: rgba(255, 255, 255, 0.02);
-}
 
 .filaContenedor {
   display: flex;

@@ -1,3 +1,5 @@
+import { normalizarTexto } from "./utilsBusqueda";
+
 // Utilidades compartidas para los filtros del modal de filtrado de tablas.
 
 export type TipoGrupoFiltro = "chips" | "select" | "texto";
@@ -59,9 +61,9 @@ export const coincideTexto = (
   seleccion: string[],
   texto: string | null | undefined,
 ): boolean => {
-  const filtro = (seleccion?.[0] || "").trim().toLowerCase();
+  const filtro = normalizarTexto(seleccion?.[0] || "");
   if (!filtro) return true;
-  return String(texto ?? "").toLowerCase().includes(filtro);
+  return normalizarTexto(texto).includes(filtro);
 };
 
 /** Cantidad de filtros aplicados distintos de su valor por defecto. */

@@ -144,6 +144,8 @@ export interface ORTabla {
   OR_ID: number;
   PLMNTPR_ID?: number | null;
   EQUIPO_ID: number;
+  ADM_LEG?: number | null;
+  EMP_CUIT?: number | null;
   OR_descripcion: string;
   OR_estado: EstadoOR;
   OR_prioridad: PrioridadOR;
@@ -155,6 +157,8 @@ export interface ORTabla {
 export interface ORInsercion {
   PLMNTPR_ID?: number | null;
   EQUIPO_ID: number;
+  ADM_LEG?: number | null;
+  EMP_CUIT?: number | null;
   OR_descripcion: string;
   OR_estado?: EstadoOR; // 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada
   OR_prioridad: PrioridadOR; // 0: Baja, 1: Media, 2: Alta

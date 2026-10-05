@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { User, Moon, LogOut } from "lucide-react";
 import { useAutenticacion } from "../context/ContextoAutenticacion";
 import { useNotificacion } from "../context/ContextoNotificacion";
+import { obtenerIniciales } from "./Avatar";
 import estilos from "./SeccionCabecera.module.css";
 
 interface PropiedadesSeccionCabecera {
@@ -9,13 +10,6 @@ interface PropiedadesSeccionCabecera {
   nombreUsuario?: string;
   rolUsuario?: string;
   inicialesUsuario?: string;
-}
-
-function obtenerIniciales(nombre: string): string {
-  if (!nombre) return "PR";
-  const partes = nombre.trim().split(/\s+/);
-  if (partes.length === 1) return partes[0].substring(0, 2).toUpperCase();
-  return (partes[0][0] + partes[1][0]).toUpperCase();
 }
 
 export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
@@ -33,7 +27,7 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
   const nombreMostrar = usuario?.nombre || nombreProp || "Usuario de PRISMA";
   const rolMostrar = usuario?.rol || rolProp || "Administrador";
   const inicialesMostrar =
-    inicialesProp || obtenerIniciales(nombreMostrar);
+    inicialesProp || obtenerIniciales(nombreMostrar, "PR");
 
   useEffect(() => {
     const manejarClicFuera = (e: MouseEvent) => {

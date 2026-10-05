@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, Layers, Monitor, Pencil, Trash2, Laptop, Server, Printer, Smartphone, HardDrive, Cpu, Database, Shield, Wifi, Router, Radio, Mouse, Keyboard, Tablet } from "lucide-react";
+import { RotateCcw, Layers, Monitor, Pencil, Trash2, Laptop, Server, Printer, Smartphone, HardDrive, Cpu, Database, Shield, Wifi, Router, Radio, Mouse, Keyboard, Tablet, LucideIcon } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTipoEquipo } from "./FormularioTipoEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
@@ -25,13 +25,13 @@ export const ICONOS_DISPONIBLES = [
   "Monitor", "Laptop", "Server", "Printer", "Smartphone", "Tablet", "HardDrive", "Cpu", "Database", "Shield", "Wifi", "Router", "Radio", "Mouse", "Keyboard"
 ];
 
-export const MAPA_ICONOS: Record<string, React.FC<any>> = {
+export const MAPA_ICONOS: Record<string, LucideIcon> = {
   Layers, Monitor, Laptop, Server, Printer, Smartphone, Tablet, HardDrive, Cpu, Database, Shield, Wifi, Router, Radio, Mouse, Keyboard
 };
 
 const formatearNombreTipoEquipo = (tipoEquipo: TipoEquipo): string => {
   const nombre = tipoEquipo.nombre.trim();
-  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+  return nombre.length > 20 ? `${nombre.slice(0, 20).trimEnd()}...` : nombre;
 };
 
 const FilaTipoEquipo = ({ 
@@ -49,7 +49,7 @@ const FilaTipoEquipo = ({
 
   return (
     <FilaLista
-      iconoLucide={IconoComponente as any}
+      iconoLucide={IconoComponente}
       titulo={tipo.nombre}
       subtitulo={tipo.descripcion}
       inhabilitado={tipo.activo === false}
@@ -289,7 +289,7 @@ export const TabTipos: React.FC = () => {
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
-        throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("existen registros activos asociados.");
       }
 
       const { data, error } = await supabaseCliente

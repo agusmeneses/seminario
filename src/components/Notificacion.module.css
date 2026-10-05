@@ -22,7 +22,7 @@
   overflow: hidden; /* Cortamos lo que sobra del haz de luz giratorio */
   pointer-events: auto;
   box-sizing: border-box;
-  width: 480px; /* Tamaño adaptado para evitar salto de línea con botón deshacer */
+  width: 576px; /* Tamaño ampliado un 20% (480px * 1.20) para visualizar mejor el contenido */
   max-width: calc(100vw - 60px);
 
   /* Animación de entrada */

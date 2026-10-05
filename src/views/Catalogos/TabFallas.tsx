@@ -23,7 +23,7 @@ import {
 
 const formatearNombreFalla = (falla: Falla): string => {
   const nombre = falla.nombre.trim();
-  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+  return nombre.length > 20 ? `${nombre.slice(0, 20).trimEnd()}...` : nombre;
 };
 
 const FilaFalla = ({ 
@@ -211,7 +211,7 @@ export const TabFallas: React.FC = () => {
 
       if (errorVerificacion) throw new Error(errorVerificacion.message);
       if (count && count > 0) {
-        throw new Error("No se puede inhabilitar porque el elemento está relacionado a otros elementos activos.");
+        throw new Error("existen registros activos asociados.");
       }
 
       const { data, error } = await supabaseCliente

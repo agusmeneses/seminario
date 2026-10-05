@@ -4,7 +4,7 @@ import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioUsuario } from "./FormularioUsuario";
 import { ListaGenerica, TablaDatos } from "../../components/Listado";
-import { Avatar } from "../../components/Avatar";
+import { Avatar, obtenerIniciales } from "../../components/Avatar";
 import { TabEspecialidades } from "../Catalogos/TabEspecialidades";
 import estilosLocales from "../../components/Listado/Listado.module.css";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
@@ -44,7 +44,7 @@ const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
 
 const formatearNombreUsuario = (usuario: Usuario): string => {
   const nombre = usuario.nombre.trim();
-  return nombre.length > 10 ? `${nombre.slice(0, 10).trimEnd()}...` : nombre;
+  return nombre.length > 20 ? `${nombre.slice(0, 20).trimEnd()}...` : nombre;
 };
 
 export const VistaUsuarios: React.FC<{
@@ -582,6 +582,21 @@ export const VistaUsuarios: React.FC<{
     setEstaEliminando(true);
     try {
       const legajoNumerico = Number(usuarioCopia.legajo);
+
+      // Si es técnico, verificar que no tenga tareas activas asignadas en Linea_Tarea
+      if (usuarioCopia.tipo === "Técnico") {
+        const { count, error: errorVerificacion } = await supabaseCliente
+          .from("Linea_Tarea")
+          .select("LINTAR_NRO", { count: "exact", head: true })
+          .eq("TEC_LEG", legajoNumerico)
+          .eq("LINTAR_activo", true);
+
+        if (errorVerificacion) throw new Error(errorVerificacion.message);
+        if (count && count > 0) {
+          throw new Error("el técnico tiene tareas activas.");
+        }
+      }
+
       const resp =
         usuarioCopia.tipo === "Administrador"
           ? await supabaseCliente
@@ -719,18 +734,18 @@ export const VistaUsuarios: React.FC<{
                         const num = Number(u.legajo);
                         return isNaN(num) ? u.legajo : num;
                       },
-                      renderCelda: (u: any) => u.legajo,
+                      renderCelda: (u: Usuario) => u.legajo,
                     },
                     {
                       id: 'usuario',
                       cabecera: 'Nombre y Apellido',
                       direccionInicial: 'asc',
                       obtenerValorOrden: (u: Usuario) => u.nombre,
-                      renderCelda: (u: any) => {
+                      renderCelda: (u: Usuario) => {
                         const tipoAvatar = u.tipo === "Administrador" ? "administrador" : u.tipo === "Técnico" ? "tecnico" : "autorizado";
                         return (
                           <div className={estilos.celdaUsuario}>
-                            <Avatar initials={u.nombre.substring(0, 2).toUpperCase()} title={u.nombre} size={28} tipo={tipoAvatar} />
+                            <Avatar initials={obtenerIniciales(u.nombre)} title={u.nombre} size={28} tipo={tipoAvatar} />
                             <span className={estilos.nombreUsuario}>
                               {u.nombre}
                               {u.tipo === "Técnico" && u.estaDisponible === false && (
@@ -748,7 +763,7 @@ export const VistaUsuarios: React.FC<{
                       cabecera: 'Correo electrónico',
                       direccionInicial: 'asc',
                       obtenerValorOrden: (u: Usuario) => u.correo,
-                      renderCelda: (u: any) => (
+                      renderCelda: (u: Usuario) => (
                         <div className={estilos.celdaConIcono}>
                           <Mail size={14} className={estilos.iconoCelda} />
                           <span>{u.correo}</span>
@@ -760,7 +775,7 @@ export const VistaUsuarios: React.FC<{
                       cabecera: 'Teléfono',
                       direccionInicial: 'asc',
                       obtenerValorOrden: (u: Usuario) => u.telefono,
-                      renderCelda: (u: any) => (
+                      renderCelda: (u: Usuario) => (
                         <div className={estilos.celdaConIcono}>
                           <Phone size={14} className={estilos.iconoCelda} />
                           <span>{u.telefono || '-'}</span>
@@ -772,7 +787,7 @@ export const VistaUsuarios: React.FC<{
                       cabecera: '',
                       ordenable: false,
                       alineacion: 'right',
-                      renderCelda: (u: any) => {
+                      renderCelda: (u: Usuario) => {
                         const acciones = [];
                         if (u.tipo === 'Técnico' || u.tipo === 'Usuario autorizado') {
                           acciones.push({
