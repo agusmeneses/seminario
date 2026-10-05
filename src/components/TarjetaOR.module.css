@@ -267,20 +267,46 @@
   transition: all var(--transicion-rapida);
 }
 
-.botonEditar:hover:not(:disabled) {
-  color: var(--color-primario-brillante);
-  border-color: rgba(60, 194, 194, 0.5);
-  background: rgba(60, 194, 194, 0.1);
-}
-
-.botonEliminar:hover {
-  color: var(--color-texto-error);
-  border-color: rgba(239, 68, 68, 0.5);
-  background: rgba(239, 68, 68, 0.1);
+.botonAccion:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-texto-principal);
 }
 
 .botonAccion:disabled {
-  opacity: 0.5;
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.tarjeta.tarjetaSeleccionada {
+  border-color: var(--color-primario-brillante);
+  box-shadow: 0 0 0 1px var(--color-primario-brillante);
+}
+
+.valorDetalleSinOr {
+  font-style: italic;
+  color: var(--color-texto-atenuado);
+}
+
+.valorDetalleConOr {
+  color: var(--color-primario-brillante);
+}
+
+.grupoReporteroAcciones {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.accionesTicket {
+  margin-left: 0;
+}
+
+.checkboxSeleccion {
+  cursor: pointer;
+}
+
+.checkboxSeleccion:disabled {
   cursor: not-allowed;
 }
 

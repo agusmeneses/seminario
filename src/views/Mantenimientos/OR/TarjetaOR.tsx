@@ -1,5 +1,5 @@
 import React from "react";
-import { Monitor, Trash2, Edit2, RotateCcw } from "lucide-react";
+import { Monitor, Trash2, Edit2 } from "lucide-react";
 import estilos from "../../../components/TarjetaOR.module.css";
 import { Avatar } from "../../../components/Avatar";
 import type { OR, PrioridadOR, EstadoOR } from "../../../types/or";
@@ -8,7 +8,7 @@ interface PropiedadesTarjetaOR {
   orden: OR;
   tarjetaInactiva?: boolean;
   alEliminar: (orden: OR) => void;
-  alRestaurar?: (orden: OR) => void;
+  alEditar?: (orden: OR) => void;
   alHacerClic: (orden: OR) => void;
 }
 
@@ -29,7 +29,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   orden,
   tarjetaInactiva = false,
   alEliminar,
-  alRestaurar,
+  alEditar,
   alHacerClic,
 }) => {
   // Configuración según datos
@@ -91,6 +91,27 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     const initials = asig.nombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
     return { ...asig, initials };
   });
+
+  // Al estar Cerrada (1) o ya Cancelada (3), la OR no se puede cancelar
+  const puedeCancelar = orden.estado !== 1 && orden.estado !== 3;
+  let tituloInhabilitar = "Cancela OR";
+  if (orden.estado === 1) {
+    tituloInhabilitar = "No se puede cancelar una orden cerrada";
+  } else if (orden.estado === 3) {
+    tituloInhabilitar = "La orden ya está cancelada";
+  }
+
+  // Todas las ORs que no estén cerradas (1) o canceladas (3), se pueden editar
+  const puedeEditar = orden.estado !== 1 && orden.estado !== 3;
+  let tituloEditar = "Edita OR";
+  if (orden.estado === 1) {
+    tituloEditar = "No se puede editar una orden cerrada";
+  } else if (orden.estado === 3) {
+    tituloEditar = "No se puede editar una orden cancelada";
+  }
+
+  // Funcionalidad futura (sprint posterior): temporalmente deshabilitados
+  const ACCIONES_OR_HABILITADAS = false;
 
   return (
     <div
@@ -170,39 +191,33 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
 
           <div className={estilos.acciones}>
             <button
+              type="button"
               className={`${estilos.botonAccion} ${estilos.botonEditar}`}
               onClick={(e) => {
                 e.stopPropagation();
-                // TODO: Implementar edición
+                if (ACCIONES_OR_HABILITADAS && puedeEditar && alEditar) {
+                  alEditar(orden);
+                }
               }}
-              title="Editar (Próximamente)"
-              disabled
+              title={tituloEditar}
+              disabled={!ACCIONES_OR_HABILITADAS || !puedeEditar || !alEditar}
             >
               <Edit2 size={14} />
             </button>
-            {tarjetaInactiva ? (
-              <button
-                className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  alRestaurar && alRestaurar(orden);
-                }}
-                title="Restaurar"
-              >
-                <RotateCcw size={14} />
-              </button>
-            ) : (
-              <button
-                className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
-                onClick={(e) => {
-                  e.stopPropagation();
+            <button
+              type="button"
+              className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (ACCIONES_OR_HABILITADAS && puedeCancelar) {
                   alEliminar(orden);
-                }}
-                title="Inhabilitar"
-              >
-                <Trash2 size={14} />
-              </button>
-            )}
+                }
+              }}
+              title={tituloInhabilitar}
+              disabled={!ACCIONES_OR_HABILITADAS || !puedeCancelar}
+            >
+              <Trash2 size={14} />
+            </button>
           </div>
         </div>
       </div>

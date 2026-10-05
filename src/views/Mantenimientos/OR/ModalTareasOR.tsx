@@ -63,7 +63,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   const [listaTareas, setListaTareas] = useState<LineaTareaTabla[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const [nombreAdmin, setNombreAdmin] = useState<string>("");
-  const [nombreUsuarioAutorizado, setNombreUsuarioAutorizado] = useState<string>("");
+  const [ticketAsociadoTexto, setTicketAsociadoTexto] = useState<string>("Ninguno");
 
   // Cargar información de autores (administrador que levantó la OR y usuario autorizado que reportó el ticket)
   useEffect(() => {
@@ -91,55 +91,27 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
       setNombreAdmin("Administrador");
     }
 
-    // 2. Usuario autorizado que reportó el ticket vinculado a esta OR
-    const cargarUsuarioReporto = async () => {
+    // 2. Ticket asociado vinculado a esta OR
+    const cargarTicketAsociado = async () => {
       try {
-        interface TicketConUsuario {
-          TCK_ID: number;
-          USRAUT_LEG: number;
-          Usuario_Autorizado?: { USRAUT_nya: string } | { USRAUT_nya: string }[] | null;
-        }
-
-        const { data: ticketPorOR } = await supabaseCliente
+        const { data: ticketsPorOR } = await supabaseCliente
           .from("Ticket")
-          .select("TCK_ID, USRAUT_LEG, Usuario_Autorizado(USRAUT_nya)")
+          .select("TCK_ID")
           .eq("OR_ID", Number(orden.or_id))
-          .limit(1)
-          .maybeSingle();
+          .order("TCK_ID", { ascending: true });
 
-        const ticketORCast = ticketPorOR as unknown as TicketConUsuario | null;
-        const usuarioAutorizadoOR = Array.isArray(ticketORCast?.Usuario_Autorizado)
-          ? ticketORCast.Usuario_Autorizado[0]
-          : ticketORCast?.Usuario_Autorizado;
-        let nombre = usuarioAutorizadoOR?.USRAUT_nya;
-
-        if (!nombre && orden.eqp_id) {
-          const { data: ticketPorEquipo } = await supabaseCliente
-            .from("Ticket")
-            .select("TCK_ID, USRAUT_LEG, Usuario_Autorizado(USRAUT_nya)")
-            .eq("EQP_ID", Number(orden.eqp_id))
-            .order("TCK_ID", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          const ticketEquipoCast = ticketPorEquipo as unknown as TicketConUsuario | null;
-          const usuarioAutorizadoEquipo = Array.isArray(ticketEquipoCast?.Usuario_Autorizado)
-            ? ticketEquipoCast.Usuario_Autorizado[0]
-            : ticketEquipoCast?.Usuario_Autorizado;
-          nombre = usuarioAutorizadoEquipo?.USRAUT_nya;
-        }
-
-        if (!cancelado) {
-          setNombreUsuarioAutorizado(nombre || "Usuario autorizado");
+        if (ticketsPorOR && ticketsPorOR.length > 0) {
+          const ids = ticketsPorOR.map((t: { TCK_ID: number }) => `#${t.TCK_ID}`).join(", ");
+          if (!cancelado) setTicketAsociadoTexto(ids);
+        } else {
+          if (!cancelado) setTicketAsociadoTexto("Ninguno");
         }
       } catch {
-        if (!cancelado) {
-          setNombreUsuarioAutorizado("Usuario autorizado");
-        }
+        if (!cancelado) setTicketAsociadoTexto("Ninguno");
       }
     };
 
-    cargarUsuarioReporto();
+    cargarTicketAsociado();
 
     return () => {
       cancelado = true;
@@ -212,12 +184,11 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             <h2 className={estilos.ticketTitle} id="tituloModalDetalle" title={orden.eqp_nombre}>
               {orden.eqp_nombre}
             </h2>
-          </div>
-
-          <div className={estilos.bloqueAutorHeader}>
-            <div className={estilos.etiquetaAutor}>LEVANTADA POR</div>
-            <div className={estilos.valorAutor} title={nombreAdmin || "Administrador"}>
-              {nombreAdmin || "Administrador"}
+            <div className={estilos.filaAutorHeader}>
+              <span className={estilos.etiquetaAutorInline}>LEVANTADA POR:</span>
+              <span className={estilos.valorAutorInline} title={nombreAdmin || "Administrador"}>
+                {nombreAdmin || "Administrador"}
+              </span>
             </div>
           </div>
 
@@ -253,7 +224,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         </div>
 
         <div className={estilos.modalBody}>
-          {/* Descripción y Autor de Ticket */}
+          {/* Descripción */}
           <div className={estilos.seccionDescripcionFila}>
             <div className={estilos.columnaDescripcion}>
               <div className={estilos.sectionHeader}>
@@ -263,33 +234,35 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 {orden.descripcion || "Sin descripción proporcionada."}
               </p>
             </div>
-
-            <div className={estilos.bloqueAutorTicket}>
-              <div className={estilos.etiquetaAutor}>REPORTADO POR</div>
-              <div className={estilos.valorAutor} title={nombreUsuarioAutorizado || "Usuario autorizado"}>
-                {nombreUsuarioAutorizado || "Usuario autorizado"}
-              </div>
-            </div>
-
-            {/* Espaciador para alinear horizontalmente con ticketStatusGroup del header */}
-            <div className={estilos.espaciadorStatusHeader} />
           </div>
 
-          {/* Meta grid */}
+          {/* Meta grid (4 columnas: ticket asociado, tipo de mantenimiento, fecha alta, fecha fin) */}
           <div className={estilos.metaGrid}>
             <div>
+              <div className={estilos.metaLabel}>TICKET ASOCIADO</div>
+              <div className={`${estilos.metaValue} ${ticketAsociadoTexto !== "Ninguno" ? estilos.metaValueMono : ""}`}>
+                {ticketAsociadoTexto}
+              </div>
+            </div>
+            <div>
               <div className={estilos.metaLabel}>TIPO DE MANTENIMIENTO</div>
-              <div className={estilos.metaValue}>Correctivo</div>
+              <div className={estilos.metaValue}>
+                {orden.plmn_id ? `Plan #${orden.plmn_id} (Preventivo)` : "Correctivo"}
+              </div>
             </div>
             <div>
               <div className={estilos.metaLabel}>FECHA ALTA</div>
               <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
-                {new Date(orden.fecha_alta).toLocaleDateString("es-AR")}
+                {orden.fecha_alta ? new Date(orden.fecha_alta).toLocaleDateString("es-AR") : "-"}
               </div>
             </div>
             <div>
               <div className={estilos.metaLabel}>FECHA FIN</div>
-              <div className={`${estilos.metaValue} ${estilos.metaValueFaint}`}>En curso</div>
+              <div className={`${estilos.metaValue} ${orden.fecha_fin ? estilos.metaValueMono : estilos.metaValueFaint}`}>
+                {orden.fecha_fin
+                  ? new Date(orden.fecha_fin).toLocaleDateString("es-AR")
+                  : (orden.estado === 3 ? "Cancelada" : orden.estado === 1 ? "Cerrada" : "En curso")}
+              </div>
             </div>
           </div>
 

@@ -179,8 +179,6 @@
   border-color: var(--color-borde-activo);
 }
 
-
-
 .botonIconoAgregar {
   color: var(--color-primario-brillante);
   border-color: rgba(60, 194, 194, 0.3);
@@ -293,6 +291,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ubicacionCantidadEquipos {
+  font-size: 11.5px;
+  color: var(--color-texto-atenuado);
+  font-weight: 400;
+  margin-left: 5px;
 }
 
 .ubicacionEquipos {

@@ -16,7 +16,7 @@ export function mapearEstadoORaTicket(estadoOR: EstadoOR): EstadoTicket {
     case 2:
       return 1;
     case 3:
-      return 2;
+      return 3; // Al cancelar la OR, sus tickets asociados en curso pasan a Anulado
     default:
       return 1;
   }
@@ -51,12 +51,18 @@ export async function propagarEstadoTicketsDeOR(
   const usaOR = await soportaUnionTicketOR();
 
   if (usaOR) {
-    const { data, error } = await supabaseCliente
+    let query = supabaseCliente
       .from('Ticket')
       .update({ TCK_estado: nuevoEstadoTicket })
       .eq('OR_ID', orId)
-      .eq('TCK_activo', true)
-      .select('TCK_ID');
+      .eq('TCK_activo', true);
+
+    // Al cancelar la OR, solo los tickets en estado "En curso" (1) pasan a Anulado (3)
+    if (nuevoEstadoOR === 3) {
+      query = query.eq('TCK_estado', 1);
+    }
+
+    const { data, error } = await query.select('TCK_ID');
     if (error) {
       throw new Error(`No se pudo actualizar los tickets de la OR: ${error.message}`);
     }
@@ -64,10 +70,11 @@ export async function propagarEstadoTicketsDeOR(
   }
 
   // Alternativa transitoria por equipo (sin migración): mueve los tickets del mismo equipo
-  // Solo mueve 0 Abierta -> 1 En curso y 1 En curso -> 2 Resuelto para no pisar historial
   let estadosOrigen: EstadoTicket[] = [0, 1];
   if (nuevoEstadoOR === 0) {
     estadosOrigen = [0];
+  } else if (nuevoEstadoOR === 3) {
+    estadosOrigen = [1];
   }
   const { data, error } = await supabaseCliente
     .from('Ticket')

@@ -157,12 +157,15 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
                     size={13}
                     className={estilos.ubicacionIcono}
                   />
-                  <span className={estilos.ubicacionNombre}>
-                    {ubicacion.oficina}
+                  <span
+                    className={estilos.ubicacionNombre}
+                    title={`${ubicacion.oficina} (${cantidadEquiposPorUbicacion[ubicacion.id] || 0} ${cantidadEquiposPorUbicacion[ubicacion.id] === 1 ? "equipo" : "equipos"})`}
+                  >
+                    {ubicacion.oficina}{" "}
+                    <span className={estilos.ubicacionCantidadEquipos}>
+                      ({cantidadEquiposPorUbicacion[ubicacion.id] || 0} {cantidadEquiposPorUbicacion[ubicacion.id] === 1 ? "equipo" : "equipos"})
+                    </span>
                   </span>
-                  <div className={estilos.ubicacionEquipos} title="Equipos en esta ubicación">
-                    <span>{cantidadEquiposPorUbicacion[ubicacion.id] || 0} Equipo{cantidadEquiposPorUbicacion[ubicacion.id] === 1 ? "" : "s"}</span>
-                  </div>
                   <div className={estilos.ubicacionAcciones}>
                     <button
                       type="button"

@@ -131,12 +131,12 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   useEffect(() => {
     if (estaAbierto) {
       if (valoresIniciales) {
-        setEquipoSeleccionadoId(Number(valoresIniciales.eqp_id));
-        const eq = equipos.find(e => String(e.id) === String(valoresIniciales.eqp_id));
-        setEquipoBuscado(eq ? eq.nombre : "");
+        const idEq = Number(valoresIniciales.eqp_id);
+        setEquipoSeleccionadoId(isNaN(idEq) ? null : idEq);
+        const eq = equipos.find((e) => String(e.id) === String(valoresIniciales.eqp_id));
+        setEquipoBuscado(eq ? eq.nombre : (valoresIniciales.eqp_nombre || ""));
         setPrioridad(valoresIniciales.prioridad);
         setDescripcion(valoresIniciales.descripcion || "");
-        // Nota: para editar habría que cargar también las líneas de tarea, pero según dijiste editar está deshabilitado por ahora.
       } else {
         setEquipoBuscado("");
         setEquipoSeleccionadoId(null);
@@ -146,8 +146,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
         cancelarInline();
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estaAbierto, valoresIniciales]);
+  }, [estaAbierto, valoresIniciales, equipos]);
 
   // Click Outside hooks
   useClickOutside(refDropdownEquipo, () => setDropdownEquipoAbierto(false));

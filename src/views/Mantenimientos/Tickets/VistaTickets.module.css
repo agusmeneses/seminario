@@ -45,10 +45,8 @@
 
 /* Detalle del ticket dentro del Modal */
 .detalleTicket {
-  padding: 15px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
 .tituloDetalle {
@@ -84,6 +82,16 @@
   gap: 8px;
   align-items: center;
   margin-top: 8px;
+  color: rgba(255, 255, 255, 0.72);
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+}
+
+.opcionSeleccionDetalleFooter {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
   color: rgba(255, 255, 255, 0.72);
   font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
   font-size: 11px;

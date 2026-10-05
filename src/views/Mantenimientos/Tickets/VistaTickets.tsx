@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Wrench, ListChecks, Camera, X } from 'lucide-react';
+import { Ticket as IconoTicket, RotateCcw, Wrench, ListChecks, Camera, X, Monitor, FileText } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
+import estilosOR from '../OR/ModalTareasOR.module.css';
 import { BarraFiltros } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Modal } from '../../../components/Modal';
@@ -14,11 +15,11 @@ import { useNotificacion } from '../../../context/ContextoNotificacion';
 import { useAutenticacion } from '../../../context/ContextoAutenticacion';
 import { supabaseCliente } from '../../../lib/supabaseCliente';
 import { coincideBusqueda } from '../../../lib/utilsBusqueda';
-import { FormularioTicket, EquipoOpcionTicket } from './FormularioTicket';
+import { FormularioTicket, EquipoOpcionTicket, UbicacionOpcionTicket } from './FormularioTicket';
 import { FormularioOR, EquipoOpcion, TecnicoOpcion, EmpresaExternaOpcion, TareaGenericaOpcion } from '../OR/FormularioOR';
 import type { FormularioNuevoTicket, Ticket, EstadoTicket } from '../../../types/ticket';
 import { MAPA_ESTADO_TICKET } from '../../../types/ticket';
-import type { TicketTabla, LineaTicketTabla, EquipoTabla, EvidenciaTicketTabla, UbicacionTabla, EdificioTabla } from '../../../types/database';
+import type { TicketTabla, LineaTicketTabla, EvidenciaTicketTabla, UbicacionTabla, EdificioTabla } from '../../../types/database';
 import type { FormularioOR as DatosFormularioOR, EstadoOR, PrioridadOR, EstadoLineaTarea } from '../../../types/or';
 import { vincularTicketsAOR } from '../../../lib/propagacionTickets';
 import { subirEvidencias, eliminarEvidencia, validarFoto, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
@@ -29,7 +30,9 @@ interface PropiedadesVistaTickets {
   modo: 'usuario' | 'admin';
 }
 
-const filtrosIniciales: ValoresFiltro = { estado: [] };
+const filtrosInicialesTickets: ValoresFiltro = {
+  estado: ['0', '1'], // Por defecto no muestra "Resueltos" ('2') ni "Anulados" ('3')
+};
 
 export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const { mostrarNotificacion } = useNotificacion();
@@ -38,7 +41,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [listaTickets, setListaTickets] = useState<Ticket[]>([]);
   const [listaEquipos, setListaEquipos] = useState<EquipoOpcionTicket[]>([]);
   const [listaEdificios, setListaEdificios] = useState<{ id: number; nombre: string }[]>([]);
-  const [listaUbicaciones, setListaUbicaciones] = useState<{ id: number; descripcion: string; edificioId: number }[]>([]);
+  const [listaUbicaciones, setListaUbicaciones] = useState<UbicacionOpcionTicket[]>([]);
   const [listaReporteros, setListaReporteros] = useState<{ legajo: number; nombre: string }[]>([]);
   const [mapaCuitReporteros, setMapaCuitReporteros] = useState<Map<number, number>>(new Map());
   const [fotoAmpliada, setFotoAmpliada] = useState<string | null>(null);
@@ -47,7 +50,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({ ...filtrosIniciales });
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({ ...filtrosInicialesTickets });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   const gruposFiltros = useMemo<GrupoFiltro[]>(
@@ -101,7 +104,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
       const [resTickets, resEquipos, resUsuarios, resUbis, resEdificios, resEvidencias] = await Promise.all([
         consulta,
-        supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, EQP_codigo, UBI_ID').eq('EQP_activo', true),
+        supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, EQP_codigo, UBI_ID, Tipo_Equipo(TEQ_nombre)').eq('EQP_activo', true),
         supabaseCliente.from('Usuario_Autorizado').select('USRAUT_LEG, USRAUT_nya, EMP_CUIT'),
         supabaseCliente.from('Ubicacion').select('UBI_ID, UBI_piso, UBI_oficina, ED_ID').eq('UBI_activo', true),
         supabaseCliente.from('Edificio').select('ED_ID, ED_nombre, ED_direccion').eq('ED_activo', true),
@@ -128,18 +131,21 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
           id: u.UBI_ID,
           descripcion: `Piso ${u.UBI_piso} - Of ${u.UBI_oficina}`,
           edificioId: u.ED_ID,
+          piso: u.UBI_piso,
+          oficina: u.UBI_oficina,
         }))
       );
 
-      const mapaEquipos = new Map<number, EquipoTabla>();
-      ((resEquipos.data as EquipoTabla[]) || []).forEach((eq) => mapaEquipos.set(eq.EQP_ID, eq));
+      const mapaEquipos = new Map<number, any>();
+      ((resEquipos.data as any[]) || []).forEach((eq) => mapaEquipos.set(eq.EQP_ID, eq));
       setListaEquipos(
-        ((resEquipos.data as EquipoTabla[]) || []).map((eq) => {
+        ((resEquipos.data as any[]) || []).map((eq) => {
           const ubi = mapaUbis.get(eq.UBI_ID);
           const ed = ubi ? mapaEdificios.get(ubi.edificioId) : undefined;
           return {
             id: eq.EQP_ID,
             nombre: eq.EQP_nombre,
+            tipoNombre: Array.isArray((eq as any).Tipo_Equipo) ? (eq as any).Tipo_Equipo[0]?.TEQ_nombre : (eq as any).Tipo_Equipo?.TEQ_nombre || 'Equipo',
             codigo: eq.EQP_codigo || null,
             ubiId: eq.UBI_ID,
             ubiDescripcion: ubi?.descripcion || `Ubicación #${eq.UBI_ID}`,
@@ -180,6 +186,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             id: reg.TCK_ID,
             eqpId: reg.EQP_ID,
             eqpNombre: eq?.EQP_nombre || `Equipo #${reg.EQP_ID}`,
+            eqpTipoNombre: eq ? (Array.isArray((eq as any).Tipo_Equipo) ? (eq as any).Tipo_Equipo[0]?.TEQ_nombre : (eq as any).Tipo_Equipo?.TEQ_nombre || 'Equipo') : 'Equipo',
             eqpCodigo: eq?.EQP_codigo || null,
             ubiDescripcion: ubi?.descripcion || '—',
             edificioNombre: ed?.nombre || '—',
@@ -324,9 +331,9 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   const confirmarAnular = async () => {
     if (!ticketAAnular) return;
-    // Diagrama: solo se anula desde Abierta (no se detectan fallas). En curso ya tiene OR.
+    // Solo se pueden anular manualmente tickets que están en "Abierto" (0)
     if (ticketAAnular.estado !== 0) {
-      mostrarNotificacion('Solo se puede anular un ticket en Abierta sin OR.', 'error');
+      mostrarNotificacion('Solo se pueden anular manualmente tickets que están en Abierto.', 'error');
       setTicketAAnular(null);
       return;
     }
@@ -599,6 +606,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         estaAbierto={modalFiltrosAbierto}
         grupos={gruposFiltros}
         valores={valoresFiltros}
+        valoresIniciales={filtrosInicialesTickets}
         alCerrar={() => setModalFiltrosAbierto(false)}
         alAplicar={setValoresFiltros}
       />
@@ -633,6 +641,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         estaVacio={ticketsFiltrados.length === 0}
         mensajeVacio="No hay tickets"
         iconoVacio={<IconoTicket size={32} />}
+        variante="transparente"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
           {ticketsFiltrados.map((ticket) => (
@@ -641,6 +650,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               ticket={ticket}
               esAdmin={esAdmin}
               alEliminar={(t) => setTicketAAnular(t)}
+              alEditar={(t) => setTicketDetalle(t)}
               alHacerClic={(t) => setTicketDetalle(t)}
               modoSeleccion={modoSeleccion && esAdmin}
               estaSeleccionado={idsSeleccionados.has(ticket.id)}
@@ -667,114 +677,204 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         estaAbierto={ticketDetalle !== null}
         alCerrar={() => setTicketDetalle(null)}
         ariaLabelledby="tituloDetalleTicket"
-        anchoMaximo="560px"
+        anchoMaximo="620px"
+        className={estilosOR.contenedorModal}
       >
         {ticketDetalle && (
-          <div className={estilosVista.detalleTicket}>
-            <h3 id="tituloDetalleTicket" className={estilosVista.tituloDetalle}>
-              Ticket #{ticketDetalle.id} — {ticketDetalle.eqpNombre}
-              {ticketDetalle.eqpCodigo ? ` · ${ticketDetalle.eqpCodigo}` : ''}
-            </h3>
-            <p className={estilosVista.metaDetalle}>Estado: {MAPA_ESTADO_TICKET[ticketDetalle.estado]} | OR: {ticketDetalle.orId ? `#${ticketDetalle.orId}` : '—'}</p>
-            <p className={estilosVista.metaDetalle}>Reportó: {ticketDetalle.usrautNombre} | Fecha: {new Date(ticketDetalle.fechaCreado).toLocaleString('es-AR')}</p>
-            <div className={estilosVista.bloqueUbicacion}>
-              <p className={estilosVista.tituloUbicacion}>Ubicación del equipo</p>
-              <p className={estilosVista.metaDetalle}>
-                {ticketDetalle.edificioNombre}
-                {ticketDetalle.edificioDireccion ? ` · ${ticketDetalle.edificioDireccion}` : ''}
-              </p>
-              <p className={estilosVista.metaDetalle}>{ticketDetalle.ubiDescripcion}</p>
-            </div>
-            <ul className={estilosVista.listaLineas}>
-              {ticketDetalle.lineas.map((l) => (
-                <li key={l.nroLinea}>{l.descripcion}</li>
-              ))}
-            </ul>
-            <div className={estilosVista.bloqueEvidencias}>
-              <p className={estilosVista.tituloUbicacion}>Capturas ({ticketDetalle.evidencias.length})</p>
-              {ticketDetalle.evidencias.length > 0 && (
-                <div className={estilosTicket.galeria}>
-                  {ticketDetalle.evidencias.map((ev) => (
-                    <div key={ev.id} className={estilosTicket.marcoFoto}>
-                      <img
-                        src={ev.url}
-                        alt={`Captura del ticket #${ticketDetalle.id}`}
-                        className={estilosTicket.miniatura}
-                        onClick={() => setFotoAmpliada(ev.url)}
-                      />
-                      <button
-                        type="button"
-                        className={estilosTicket.botonQuitarFoto}
-                        onClick={() => manejarQuitarEvidencia(ticketDetalle, ev.id, ev.url)}
-                        title="Quitar captura"
-                        aria-label="Quitar captura"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  ))}
+          <>
+            {/* Header — mismo estilo que ModalTareasOR ticketHeader */}
+            <div
+              className={estilosOR.ticketHeader}
+              style={{ background: `linear-gradient(135deg, rgba(60,194,194,0.17) 0%, #081b1d 60%)` }}
+            >
+              <div className={estilosOR.ticketNumberBlock}>
+                <div className={estilosOR.ticketNumberLabel}>TICKET N.º</div>
+                <div className={estilosOR.ticketNumberValue}>{String(ticketDetalle.id).padStart(3, "0")}</div>
+              </div>
+              <div className={estilosOR.ticketDivider} />
+              <div className={estilosOR.ticketInfo}>
+                <div className={estilosOR.ticketType}>
+                  <Monitor size={12} strokeWidth={2} />
+                  {ticketDetalle.eqpTipoNombre.toUpperCase()}
                 </div>
-              )}
-              <input
-                ref={refInputFotosDetalle}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                multiple
-                hidden
-                onChange={(e) => {
-                  manejarAgregarFotosDetalle(ticketDetalle, Array.from(e.target.files || []));
-                  e.target.value = '';
-                }}
-                disabled={estaAgregandoFotos}
-              />
-              {ticketDetalle.evidencias.length < MAX_FOTOS_POR_TICKET && (
+                <h2 className={estilosOR.ticketTitle} id="tituloDetalleTicket">
+                  {ticketDetalle.eqpNombre}
+                </h2>
+                <div className={estilosOR.filaAutorHeader}>
+                  <span className={estilosOR.etiquetaAutorInline}>REPORTADO POR:</span>
+                  <span className={estilosOR.valorAutorInline} title={ticketDetalle.usrautNombre}>
+                    {ticketDetalle.usrautNombre}
+                  </span>
+                </div>
+              </div>
+
+              <div className={estilosOR.ticketStatusGroup}>
+                <div
+                  className={estilosOR.badgeStatus}
+                  style={{
+                    border: `1px solid ${ticketDetalle.estado === 3 ? 'var(--color-borde-sutil)' : ticketDetalle.estado === 2 ? '#256c66' : ticketDetalle.estado === 1 ? '#c9754f' : '#4fa89f'}`,
+                    color: ticketDetalle.estado === 3 ? 'rgba(255,255,255,0.46)' : ticketDetalle.estado === 2 ? '#fff' : ticketDetalle.estado === 1 ? '#c9754f' : '#4fa89f',
+                    background: ticketDetalle.estado === 2 ? 'linear-gradient(135deg, var(--color-primario), #14413d)' : ticketDetalle.estado === 3 ? 'transparent' : `${ticketDetalle.estado === 1 ? '#c9754f' : '#4fa89f'}18`,
+                  }}
+                >
+                  {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
+                </div>
+                {ticketDetalle.orId ? (
+                  <div
+                    className={estilosOR.badgePriority}
+                    style={{ color: 'var(--color-primario-brillante)', border: '1px solid rgba(60,194,194,0.55)' }}
+                  >
+                    OR #{ticketDetalle.orId}
+                  </div>
+                ) : (
+                  <div
+                    className={estilosOR.badgePriority}
+                    style={{ color: 'rgba(255,255,255,0.4)', border: '1px solid rgba(255,255,255,0.1)' }}
+                  >
+                    Sin OR asociada
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Body — mismo estilo que ModalTareasOR modalBody */}
+            <div className={estilosOR.modalBody}>
+              {/* Descripción y ubicación */}
+              <div className={estilosOR.seccionDescripcionFila}>
+                <div className={estilosOR.columnaDescripcion}>
+                  <div className={estilosOR.sectionHeader}>
+                    <FileText size={12} /> DESCRIPCIÓN DE LA FALLA
+                  </div>
+                  <div className={estilosOR.descriptionText}>
+                    {ticketDetalle.lineas.length > 0
+                      ? ticketDetalle.lineas.map((l) => l.descripcion).join(' / ')
+                      : 'Sin descripción proporcionada.'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Meta grid: Ubicación, Fecha alta, Estado/Fin */}
+              <div className={estilosOR.metaGrid}>
+                <div>
+                  <div className={estilosOR.metaLabel}>UBICACIÓN</div>
+                  <div className={estilosOR.metaValue}>
+                    {ticketDetalle.edificioNombre} — {ticketDetalle.ubiDescripcion}
+                  </div>
+                </div>
+                <div>
+                  <div className={estilosOR.metaLabel}>FECHA ALTA</div>
+                  <div className={`${estilosOR.metaValue} ${estilosOR.metaValueMono}`}>
+                    {new Date(ticketDetalle.fechaCreado).toLocaleDateString("es-AR")}
+                  </div>
+                </div>
+                <div>
+                  <div className={estilosOR.metaLabel}>FECHA FIN</div>
+                  <div className={`${estilosOR.metaValue} ${ticketDetalle.estado === 2 || ticketDetalle.estado === 3 ? '' : estilosOR.metaValueFaint}`}>
+                    {ticketDetalle.estado === 2 ? 'Resuelto' : ticketDetalle.estado === 3 ? 'Anulado' : 'En curso'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Capturas */}
+              <div>
+                <div className={estilosOR.sectionHeader} style={{ marginBottom: '10px' }}>
+                  <Camera size={12} /> CAPTURAS ({ticketDetalle.evidencias.length})
+                </div>
+                
+                <div style={{ display: 'flex', width: '100%' }}>
+                  <div className={estilosTicket.galeriaScrolleable}>
+                    {ticketDetalle.evidencias.map((ev) => (
+                      <div key={ev.id} className={estilosTicket.marcoFoto}>
+                        <img
+                          src={ev.url}
+                          alt={`Captura del ticket #${ticketDetalle.id}`}
+                          className={estilosTicket.miniatura}
+                          onClick={() => setFotoAmpliada(ev.url)}
+                        />
+                        <button
+                          type="button"
+                          className={estilosTicket.botonQuitarFoto}
+                          onClick={() => manejarQuitarEvidencia(ticketDetalle, ev.id, ev.url)}
+                          title="Quitar captura"
+                          aria-label="Quitar captura"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ))}
+                    
+                    <input
+                      ref={refInputFotosDetalle}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      multiple
+                      hidden
+                      onChange={(e) => {
+                        manejarAgregarFotosDetalle(ticketDetalle, Array.from(e.target.files || []));
+                        e.target.value = '';
+                      }}
+                      disabled={estaAgregandoFotos}
+                    />
+                    {ticketDetalle.evidencias.length < MAX_FOTOS_POR_TICKET && (
+                      <div
+                        className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaAgregandoFotos ? estilosTicket.disabled : ''}`}
+                        onClick={() => !estaAgregandoFotos && refInputFotosDetalle.current?.click()}
+                      >
+                        <Camera size={18} strokeWidth={1.5} /> 
+                        <span>{estaAgregandoFotos ? 'Subiendo...' : 'Agregar'}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer — mismo estilo que ModalTareasOR modalFooter */}
+            <div className={estilosOR.modalFooter}>
+              {esAdmin && modoSeleccion ? (
+                <label className={estilosVista.opcionSeleccionDetalleFooter}>
+                  <input
+                    type="checkbox"
+                    className={estilosModal.checkboxPersonalizado}
+                    checked={idsSeleccionados.has(ticketDetalle.id)}
+                    onChange={() => alternarSeleccion(ticketDetalle.id)}
+                    disabled={ticketDetalle.estado !== 0}
+                  />
+                  Seleccionar para OR
+                </label>
+              ) : <div />}
+
+              <div className={estilosOR.grupoAccionesFooter}>
                 <button
                   type="button"
-                  onClick={() => refInputFotosDetalle.current?.click()}
-                  disabled={estaAgregandoFotos}
-                  className={estilosTicket.botonAgregar}
+                  onClick={() => setTicketDetalle(null)}
+                  className={estilosOR.botonCerrar}
                 >
-                  <Camera size={14} /> {estaAgregandoFotos ? 'Subiendo...' : 'Agregar capturas'}
+                  Cerrar
                 </button>
-              )}
+                {esAdmin && ticketDetalle.estado === 0 && !modoSeleccion && (
+                  <button
+                    type="button"
+                    className={estilosOR.botonCrearORFooter}
+                    onClick={() => crearORdesdeDetalle(ticketDetalle)}
+                    title="Crear OR con este ticket"
+                  >
+                    <Wrench size={14} />
+                    <span>Crear OR</span>
+                  </button>
+                )}
+              </div>
             </div>
-            {esAdmin && modoSeleccion && (
-              <label className={estilosVista.opcionSeleccionDetalle}>
-                <input
-                  type="checkbox"
-                  className={estilosModal.checkboxPersonalizado}
-                  checked={idsSeleccionados.has(ticketDetalle.id)}
-                  onChange={() => alternarSeleccion(ticketDetalle.id)}
-                  disabled={ticketDetalle.estado !== 0}
-                />
-                Seleccionar para OR (solo en Abierta del mismo equipo)
-              </label>
-            )}
-            <div className={estilosVista.pieDetalle}>
-              <BotonAccion
-                variante="cancelar"
-                texto="Cancelar"
-                onClick={() => setTicketDetalle(null)}
-              />
-              {esAdmin && ticketDetalle.estado === 0 && (
-                <BotonAccion
-                  variante="confirmar"
-                  icono={<Wrench size={14} />}
-                  texto="Crear OR"
-                  onClick={() => crearORdesdeDetalle(ticketDetalle)}
-                  title="Crear OR con este ticket"
-                />
-              )}
-            </div>
-          </div>
+          </>
         )}
       </Modal>
 
       <ModalConfirmacion
         estaAbierto={ticketAAnular !== null}
         titulo="Anular ticket"
-        mensaje={`¿Anular el ticket #${ticketAAnular?.id}? Esto solo debería hacerse si se revisó el equipo y no se encontró ninguna falla.`}
+        mensaje="¿Estás seguro de anular este ticket?"
         textoConfirmar="Anular"
+        textoCancelar="Volver"
         alConfirmar={confirmarAnular}
         alCancelar={() => setTicketAAnular(null)}
         estaCargando={estaAnulando}
@@ -795,6 +895,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             ticketsParaOR.length > 0
               ? {
                   eqp_id: String(ticketsParaOR[0].eqpId),
+                  eqp_nombre: ticketsParaOR[0].eqpNombre,
                   descripcion: descripcionInicialOR,
                   prioridad: 1 as PrioridadOR,
                   tareas: [],

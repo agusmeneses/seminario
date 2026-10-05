@@ -11,6 +11,7 @@ interface ListaGenericaProps {
   mensajeVacio?: string;
   subtextoVacio?: string;
   iconoVacio?: React.ReactNode;
+  variante?: "default" | "transparente";
   children: React.ReactNode;
 }
 
@@ -22,6 +23,7 @@ export const ListaGenerica: React.FC<ListaGenericaProps> = ({
   mensajeVacio = "No hay elementos para mostrar",
   subtextoVacio,
   iconoVacio,
+  variante = "default",
   children,
 }) => {
   if (estaCargando) {
@@ -60,7 +62,7 @@ export const ListaGenerica: React.FC<ListaGenericaProps> = ({
   }
 
   return (
-    <div className={estilos.contenedorListado}>
+    <div className={variante === "transparente" ? estilos.contenedorListadoTransparente : estilos.contenedorListado}>
       {children}
     </div>
   );

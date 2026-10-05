@@ -15,6 +15,7 @@ interface PropiedadesModalFiltros {
   titulo?: string;
   grupos: GrupoFiltro[];
   valores: ValoresFiltro;
+  valoresIniciales?: ValoresFiltro;
   alCerrar: () => void;
   alAplicar: (valores: ValoresFiltro) => void;
 }
@@ -50,6 +51,7 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
   estaAbierto,
   grupos,
   valores,
+  valoresIniciales,
   alCerrar,
   alAplicar,
 }) => {
@@ -112,7 +114,7 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
   };
 
   const limpiar = () => {
-    setBorrador({ ...filtrosIniciales });
+    setBorrador({ ...(valoresIniciales || filtrosIniciales) });
   };
 
   return (
