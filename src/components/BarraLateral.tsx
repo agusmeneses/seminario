@@ -38,7 +38,8 @@ export type TipoSeccionBarraLateral =
   | 'edificios'
   | 'empresas_externas'
   | 'fallas_genericas'
-  | 'tareas_genericas';
+  | 'tareas_genericas'
+  | 'tareas_tecnico';
 
 interface PropiedadesBarraLateral {
   seccionActiva: TipoSeccionBarraLateral;
@@ -135,12 +136,20 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
 
   const elementosNavegacion = useMemo<ElementoNav[]>(() => {
     if (usuario?.rol === 'Técnico') {
-      return todosElementos.map(el => {
-        if (el.tipo === 'grupo') {
-          return { ...el, items: el.items.filter(i => i.id === 'equipos_gestion') };
-        }
-        return el;
-      }).filter(el => el.tipo === 'simple' ? el.id === 'equipos_gestion' : el.items.length > 0);
+      return [
+        {
+          tipo: 'simple',
+          id: 'tareas_tecnico',
+          etiqueta: 'Tareas',
+          Icono: ClipboardList,
+        },
+        {
+          tipo: 'simple',
+          id: 'equipos_gestion',
+          etiqueta: 'Equipos',
+          Icono: Monitor,
+        },
+      ];
     }
     if (usuario?.rol === 'Usuario autorizado') {
       // Solo ve su sección de tickets (además del logo, para poder cerrar sesión)
