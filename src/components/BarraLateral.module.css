@@ -52,12 +52,7 @@
   padding: 30px 10px 15px;
 }
 
-/* Al hacer hover sobre la barra contraída, se extiende ella misma */
-.barraContraida:hover {
-  width: 227px;
-  padding: 30px 20px 15px;
-  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.4);
-}
+/* La barra solo cambia con el botón chevron (sin expansión por hover) */
 
 /* ===== Botón chevron ===== */
 .botonContraer {
@@ -82,21 +77,7 @@
   background-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Ocultar chevron cuando la barra está contraída (aparece al hover) */
-.barraContraida .botonContraer {
-  opacity: 0;
-  pointer-events: none;
-  width: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-.barraContraida:hover .botonContraer {
-  opacity: 1;
-  pointer-events: auto;
-  width: 26px; /* 18px icon + 8px padding */
-  padding: 4px;
-}
+/* El chevron queda siempre visible para anclar o contraer */
 
 /* ===== Textos de navegación ===== */
 .etiquetaNav {
@@ -119,21 +100,11 @@
   width: 0;
 }
 
-.barraContraida:hover .etiquetaNav {
-  opacity: 1;
-  width: fit-content;
-}
-
 /* ===== Texto "prisma" del logo: oculto cuando contraída ===== */
 .barraContraida .cabeceraLogo span {
   opacity: 0;
   width: 0;
   overflow: hidden;
-}
-
-.barraContraida:hover .cabeceraLogo span {
-  opacity: 1;
-  width: auto;
 }
 
 /* ===== Cabecera del logo ===== */
@@ -157,15 +128,7 @@
   gap: 0;
 }
 
-/* Al hacer hover (expandirse), volver al layout original (espacio entre elementos) */
-.barraContraida:hover .cabeceraLogo {
-  justify-content: space-between;
-  gap: 5px;
-}
-
-.barraContraida:hover .cabeceraLogo > div {
-  gap: 5px;
-}
+/* Sin cambios por hover: la barra solo cambia con el botón chevron */
 
 /* ===== Navegación ===== */
 .navegacion {
@@ -227,12 +190,6 @@
   justify-content: center;
   padding: 8px 6px;
   gap: 0;
-}
-
-.barraContraida:hover .botonNavegacion {
-  justify-content: flex-start;
-  padding: 8px 10px;
-  gap: 10px;
 }
 
 .botonActivo {
@@ -306,11 +263,6 @@
   width: 0;
 }
 
-.barraContraida:hover .etiquetaNavGrupo {
-  opacity: 1;
-  width: fit-content;
-}
-
 .iconoGrupoChevron {
   margin-left: auto;
   transition: transform 0.15s ease;
@@ -330,11 +282,6 @@
   width: 0;
 }
 
-.barraContraida:hover .iconoGrupoChevron {
-  opacity: 1;
-  width: auto;
-}
-
 .listaSubItems {
   display: flex;
   flex-direction: column;
@@ -346,10 +293,6 @@
 
 .barraContraida .listaSubItems {
   display: none;
-}
-
-.barraContraida:hover .listaSubItems {
-  display: flex;
 }
 
 .subItemNavegacion {
@@ -381,12 +324,6 @@
   justify-content: center;
   padding: 8px 6px;
   gap: 0;
-}
-
-.barraContraida:hover .botonSubNavegacion {
-  justify-content: flex-start;
-  padding: 8px 10px 8px 24px;
-  gap: 10px;
 }
 
 .botonSubActivo {
@@ -422,4 +359,42 @@
 
 .botonSubActivo .etiquetaSubNav {
   color: rgba(255, 255, 255, 0.7);
+}
+
+/* ===== Pie: instalar app (PWA) ===== */
+.pieBarra {
+  width: 100%;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--color-secundario, #226d70);
+}
+
+.ayudaInstalar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px;
+  align-items: stretch;
+}
+
+.tituloAyuda {
+  margin: 0;
+  color: #ffffff;
+  font-family: "Chillax-Medium", "Chillax", "Poppins", Helvetica, sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.pasosAyuda {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 12px;
+}
+
+.pasosAyuda svg {
+  vertical-align: -2px;
 }

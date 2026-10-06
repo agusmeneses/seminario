@@ -1,0 +1,143 @@
+/* EscanerCodigo — sección de cámara con guía, captura y salida */
+
+.contenedorEscaner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 15px;
+  width: 100%;
+}
+
+/* Botón grande y gris para cerrar y volver al sistema */
+.botonCerrar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #ffffff;
+  background: #5b6e6f;
+  border: 1px solid #7b8e8f;
+  transition: filter 0.15s ease;
+  z-index: 1;
+}
+
+.botonCerrar:hover {
+  filter: brightness(1.15);
+}
+
+.titulo {
+  color: #ffffff;
+  font-family: "Chillax-Medium", "Chillax", "Poppins", Helvetica, sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0;
+  padding-right: 44px;
+  align-self: flex-start;
+}
+
+.guia {
+  margin: 0;
+  color: #8ba3a6;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 300;
+  text-align: center;
+}
+
+.marcoVideo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 46vh;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--color-secundario, #226d70);
+  background-color: #0c181a;
+}
+
+.video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Recuadro de guía sobre el video */
+.marcoGuia {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 30%;
+  bottom: 30%;
+  border: 2px dashed rgba(101, 182, 176, 0.8);
+  border-radius: 7px;
+  pointer-events: none;
+}
+
+.veloCarga,
+.veloAviso {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  background: rgba(12, 24, 26, 0.85);
+  color: #ffffff;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 12px;
+}
+
+.mensajeInfo {
+  margin: 0;
+  color: #bb5f5f;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Botón captura redondo como la foto del celular */
+.botonCaptura {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #0c181a;
+  background: #ffffff;
+  border: 4px solid #65b6b0;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.botonCaptura:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.botonCaptura:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.botonCaptura:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Captura + subir imagen en la misma fila */
+.filaAcciones {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}

@@ -4,15 +4,12 @@ import {
   ListChecks,
   Monitor,
   Check,
-  ChevronDown,
-  Loader2,
 } from "lucide-react";
 import { Modal } from "../../../components/Modal";
 import {
   OR,
   MAPA_PRIORIDAD_OR,
   MAPA_ESTADO_OR,
-  EstadoOR,
 } from "../../../types/or";
 import { LineaTareaTabla } from "../../../types/database";
 import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
@@ -26,8 +23,6 @@ interface PropiedadesModalTareasOR {
   orden: OR | null;
   tecnicos: TecnicoOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
-  alCambiarEstado?: (orden: OR, nuevoEstado: EstadoOR) => Promise<void>;
-  estaCambiandoEstado?: boolean;
 }
 
 // Meta info de Prioridad
@@ -57,8 +52,6 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   orden,
   tecnicos,
   tareasGenericas,
-  alCambiarEstado,
-  estaCambiandoEstado = false,
 }) => {
   const [listaTareas, setListaTareas] = useState<LineaTareaTabla[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
@@ -332,38 +325,6 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         </div>
 
         <div className={estilos.modalFooter}>
-          {/* HU-44: avance de OR propaga a tickets */}
-          {alCambiarEstado && orden && (
-            <div className={estilos.seccionAvanzarEstado}>
-              <label htmlFor="selectAvanzarEstadoOR" className={estilos.labelAvanzarEstado}>
-                Avanzar OR a:
-              </label>
-              <div className={estilos.envoltorioSelect}>
-                <select
-                  id="selectAvanzarEstadoOR"
-                  name="selectAvanzarEstadoOR"
-                  value={String(orden.estado)}
-                  onChange={(e) => alCambiarEstado(orden, Number(e.target.value) as EstadoOR)}
-                  disabled={estaCambiandoEstado}
-                  className={estilos.selectEstado}
-                  aria-label="Avanzar estado de la orden de reparación"
-                >
-                  <option value="0">0 Abierta</option>
-                  <option value="1">1 Cerrada</option>
-                  <option value="2">2 Suspendida</option>
-                  <option value="3">3 Cancelada</option>
-                </select>
-                <ChevronDown size={14} className={estilos.iconoSelect} />
-              </div>
-              {estaCambiandoEstado && (
-                <span className={estilos.textoActualizando}>
-                  <Loader2 size={12} className={estilos.spinner} />
-                  Actualizando tickets...
-                </span>
-              )}
-            </div>
-          )}
-
           <button onClick={alCerrar} className={estilos.botonCerrar}>
             Cerrar
           </button>

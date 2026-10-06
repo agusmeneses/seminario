@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Monitor, FileText, ChevronDown, MapPin, Camera, X, Building2 } from 'lucide-react';
+import { Monitor, FileText, ChevronDown, MapPin, Camera, X, Building2, ScanBarcode } from 'lucide-react';
 import type { FormularioNuevoTicket } from '../../../types/ticket';
 import { ModalFormulario } from '../../../components/ModalFormulario';
+import { BotonAccion } from '../../../components/BotonAccion';
+import { EscanerCodigo } from '../../../components/EscanerCodigo';
 import { VisorImagen } from '../../../components/VisorImagen';
 import { validarFoto, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
 import { normalizarTexto } from '../../../lib/utilsBusqueda';
@@ -221,6 +223,42 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     }
   };
 
+  const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
+
+  // Código leído con el escáner: busca el equipo por código o ID y lo selecciona
+  const aplicarEquipoEscaneado = (codigo: string) => {
+    const texto = codigo.trim();
+    const encontrado = equipos.find(
+      (eq) =>
+        (eq.codigo || '').trim().toLowerCase() === texto.toLowerCase() ||
+        String(eq.id) === texto
+    );
+    setEscanerAbierto(false);
+    if (!encontrado) {
+      setErrores((prev) => ({ ...prev, equipo: `Código "${texto}" no registrado.` }));
+      return;
+    }
+    setEquipoId(String(encontrado.id));
+    setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo(encontrado) }));
+    if (encontrado.ubiId && !ubiId) {
+      setUbiId(String(encontrado.ubiId));
+      const ubiObj = ubicaciones.find((u) => u.id === encontrado.ubiId);
+      if (ubiObj) {
+        const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
+        setBusquedas((prev) => ({
+          ...prev,
+          equipoId: textoEquipo(encontrado),
+          ubiId: nombreUbicacion(ubiObj),
+          edificioId: edObj ? edObj.nombre : (prev.edificioId || ''),
+        }));
+        if (ubiObj.edificioId) {
+          setEdificioId(String(ubiObj.edificioId));
+        }
+      }
+    }
+    limpiarError('equipo');
+  };
+
   const manejarElegirFotos = (e: React.ChangeEvent<HTMLInputElement>) => {
     const elegidos = Array.from(e.target.files || []);
     e.target.value = '';
@@ -300,6 +338,17 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         textoBotonConfirmar="Crear"
         anchoMaximo="520px"
       >
+        {/* Escáner primero: si lee bien rellena edificio, ubicación y equipo solo */}
+        {equipoFijoId === null && (
+          <BotonAccion
+            variante="cancelar"
+            icono={<ScanBarcode size={14} />}
+            texto="Escanear equipo"
+            onClick={() => setEscanerAbierto(true)}
+            disabled={estaGuardando}
+            title="Escanear código de barras o número del equipo"
+          />
+        )}
         {/* Renglón 1: Edificio y Ubicación */}
         <div className={estilos.fieldRow}>
           <div className={estilos.halfField}>
@@ -309,10 +358,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEdificio}>
               <div
                 className={`${estilos.input} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
-                onClick={() =>
-                  !estaGuardando &&
-                  setMenuAbierto((prev) => (prev === 'edificioId' ? null : 'edificioId'))
-                }
+                onClick={() => {
+                  if (!estaGuardando && menuAbierto !== 'edificioId') setMenuAbierto('edificioId');
+                }}
               >
                 <Building2
                   size={14}
@@ -341,6 +389,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
                     menuAbierto === 'edificioId' ? estilos.dropdownIconRotado : ''
                   }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!estaGuardando) {
+                      setMenuAbierto((prev) => (prev === 'edificioId' ? null : 'edificioId'));
+                    }
+                  }}
                 />
               </div>
               {menuAbierto === 'edificioId' && (
@@ -385,9 +439,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectUbi}>
               <div
                 className={`${estilos.input} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
-                onClick={() =>
-                  !estaGuardando && setMenuAbierto((prev) => (prev === 'ubiId' ? null : 'ubiId'))
-                }
+                onClick={() => {
+                  if (!estaGuardando && menuAbierto !== 'ubiId') setMenuAbierto('ubiId');
+                }}
               >
                 <MapPin
                   size={14}
@@ -414,6 +468,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
                     menuAbierto === 'ubiId' ? estilos.dropdownIconRotado : ''
                   }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!estaGuardando) {
+                      setMenuAbierto((prev) => (prev === 'ubiId' ? null : 'ubiId'));
+                    }
+                  }}
                 />
               </div>
               {menuAbierto === 'ubiId' && (
@@ -463,9 +523,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
               className={`${estilos.input} ${errores.equipo ? estilos.inputConError : ''} ${
                 equipoBloqueado ? estilos.inputDeshabilitado : ''
               }`}
-              onClick={() =>
-                !equipoBloqueado && setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'))
-              }
+              onClick={() => {
+                if (!equipoBloqueado && menuAbierto !== 'equipoId') setMenuAbierto('equipoId');
+              }}
             >
               <Monitor
                 size={14}
@@ -496,6 +556,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                 className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
                   menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''
                 }`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!equipoBloqueado) {
+                    setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'));
+                  }
+                }}
               />
             </div>
             {menuAbierto === 'equipoId' && (
@@ -618,6 +684,16 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                 <div
                   className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
                   onClick={() => !estaGuardando && refInputFotos.current?.click()}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !estaGuardando) {
+                      e.preventDefault();
+                      refInputFotos.current?.click();
+                    }
+                  }}
+                  role="button"
+                  tabIndex={estaGuardando ? -1 : 0}
+                  title="Sacar foto o subir imágenes"
+                  aria-label="Agregar capturas con la cámara o desde archivos"
                 >
                   <Camera size={18} strokeWidth={1.5} />
                   <span>Agregar</span>
@@ -630,6 +706,13 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       </ModalFormulario>
 
       <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />
+
+      <EscanerCodigo
+        estaAbierto={escanerAbierto}
+        alCerrar={() => setEscanerAbierto(false)}
+        alDetectar={aplicarEquipoEscaneado}
+        alCargaManual={() => setEscanerAbierto(false)}
+      />
     </>
   );
 };

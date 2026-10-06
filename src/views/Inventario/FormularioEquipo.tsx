@@ -7,12 +7,15 @@ import {
   MapPin,
   ShieldCheck,
   ChevronDown,
+  ScanBarcode,
 } from "lucide-react";
 import { Equipo, FormularioNuevoEquipo } from "../../types/equipo";
 import { TipoEquipo } from "../../types/tipoEquipo";
 import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import { ModalFormulario } from "../../components/ModalFormulario";
+import { BotonAccion } from "../../components/BotonAccion";
+import { EscanerCodigo } from "../../components/EscanerCodigo";
 import { SelectorFecha } from "../../components/SelectorFecha";
 import { MAPA_ICONOS } from "./TabTipos";
 import { sonTextosIguales, normalizarTexto } from "../../lib/utilsBusqueda";
@@ -72,6 +75,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
   const [menuAbierto, setMenuAbierto] = useState<string | null>(null);
   const [busquedas, setBusquedas] = useState<Record<string, string>>({});
   const [edificioId, setEdificioId] = useState<string>("");
+  const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
 
   const refSelectTeqId = useRef<HTMLDivElement>(null);
   const refSelectProvCuit = useRef<HTMLDivElement>(null);
@@ -262,6 +266,19 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     const error = erroresValidacion[campo];
     if (!error) return null;
     return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
+  };
+
+  // Código leído con el escáner: llena el campo (sigue validándose al guardar)
+  const manejarCodigoEscaneado = (codigo: string) => {
+    const limpio = codigo.trim();
+    setDatosFormulario((prev) => ({ ...prev, codigo: limpio }));
+    setErroresValidacion((prev) => {
+      if (!prev.codigo) return prev;
+      const n = { ...prev };
+      delete n.codigo;
+      return n;
+    });
+    setEscanerAbierto(false);
   };
 
   const edificios = React.useMemo(() => {
@@ -812,6 +829,51 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           {renderizarErrorCampo("tipoGarantia")}
         </div>
       </div>
+
+      {/* Código de inventario (opcional) con escáner */}
+      <div className={estilos.fieldRow}>
+        <div className={estilos.halfField}>
+          <p className={estilos.halfLabel}>
+            <span className={estilos.labelText}>Código de inventario (opcional)</span>
+          </p>
+          <div
+            className={`${estilos.input} ${erroresValidacion.codigo ? estilos.inputConError : ""}`}
+          >
+            <Tag size={14} className={estilos.iconoInput} />
+            <input
+              name="codigo"
+              type="text"
+              maxLength={60}
+              className={estilos.inputElemento}
+              placeholder="Ej: EQ-PC-001"
+              value={datosFormulario.codigo || ""}
+              onChange={manejarCambio}
+              disabled={estaGuardando}
+            />
+          </div>
+          {renderizarErrorCampo("codigo")}
+        </div>
+        <div className={estilos.halfField}>
+          <p className={estilos.halfLabel}>
+            <span className={estilos.labelText}> </span>
+          </p>
+          <BotonAccion
+            variante="cancelar"
+            icono={<ScanBarcode size={14} />}
+            texto="Escanear"
+            onClick={() => setEscanerAbierto(true)}
+            disabled={estaGuardando}
+            title="Escanear código de barras o número"
+          />
+        </div>
+      </div>
+
+      <EscanerCodigo
+        estaAbierto={escanerAbierto}
+        alCerrar={() => setEscanerAbierto(false)}
+        alDetectar={manejarCodigoEscaneado}
+        alCargaManual={() => setEscanerAbierto(false)}
+      />
     </ModalFormulario>
   );
 };
