@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, X } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
 import { BarraFiltros } from '../../../components/BarraFiltros';
@@ -22,7 +22,7 @@ import type { TicketTabla, LineaTicketTabla, EvidenciaTicketTabla, UbicacionTabl
 import type { FormularioOR as DatosFormularioOR, EstadoOR, PrioridadOR, EstadoLineaTarea } from '../../../types/or';
 import { MAPA_ESTADO_OR } from '../../../types/or';
 import { vincularTicketsAOR } from '../../../lib/propagacionTickets';
-import { subirEvidencias } from '../../../lib/evidencias';
+import { subirEvidencias, eliminarEvidencia, validarFoto, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
 import { VisorImagen } from '../../../components/VisorImagen';
 
 interface PropiedadesVistaTickets {
@@ -49,6 +49,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({ ...filtrosInicialesTickets });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
+  // HU-43: el filtro de Equipo es solo para admin (en Mis tickets no aparece)
   const gruposFiltros = useMemo<GrupoFiltro[]>(
     () => [
       {
@@ -62,15 +63,19 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
           { valor: "3", etiqueta: "Anulado" },
         ],
       },
-      {
-        id: "equipo",
-        etiqueta: "Equipo",
-        tipo: "select",
-        opciones: listaEquipos.map((eq) => ({
-          valor: String(eq.id),
-          etiqueta: eq.codigo ? `${eq.nombre} · ${eq.codigo}` : eq.nombre,
-        })),
-      },
+      ...(modo === 'admin'
+        ? [
+            {
+              id: "equipo",
+              etiqueta: "Equipo",
+              tipo: "select" as const,
+              opciones: listaEquipos.map((eq) => ({
+                valor: String(eq.id),
+                etiqueta: eq.codigo ? `${eq.nombre} · ${eq.codigo}` : eq.nombre,
+              })),
+            },
+          ]
+        : []),
       {
         id: "periodo",
         etiqueta: "Período",
@@ -78,7 +83,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         placeholder: "Período",
       },
     ],
-    [listaEquipos]
+    [listaEquipos, modo]
   );
 
   const [modalCrearAbierto, setModalCrearAbierto] = useState<boolean>(false);
@@ -87,6 +92,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [estadoOrVinculada, setEstadoOrVinculada] = useState<string | null>(null);
   const [ticketAAnular, setTicketAAnular] = useState<Ticket | null>(null);
   const [estaAnulando, setEstaAnulando] = useState<boolean>(false);
+  const [estaAgregandoFotos, setEstaAgregandoFotos] = useState<boolean>(false);
+  const refInputFotosDetalle = useRef<HTMLInputElement>(null);
 
   // Selección múltiple solo en modo admin para crear OR (se activa con el botón especial)
   const [idsSeleccionados, setIdsSeleccionados] = useState<Set<number>>(new Set());
@@ -415,6 +422,62 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       setTicketAAnular(null);
     } finally {
       setEstaAnulando(false);
+    }
+  };
+
+  // Capturas en el detalle: agregar (cámara o archivos) y quitar
+  const refrescarEvidenciasDetalle = async (ticketId: number) => {
+    const { data } = await supabaseCliente
+      .from('Evidencia_Ticket')
+      .select('EVT_ID, TCK_ID, EVT_url')
+      .eq('TCK_ID', ticketId)
+      .eq('EVT_activo', true);
+    const lista = ((data as EvidenciaTicketTabla[]) || []).map((ev) => ({
+      id: ev.EVT_ID,
+      tckId: ev.TCK_ID,
+      url: ev.EVT_url,
+      activo: true,
+    }));
+    setListaTickets((prev) => prev.map((t) => (t.id === ticketId ? { ...t, evidencias: lista } : t)));
+    setTicketDetalle((prev) => (prev && prev.id === ticketId ? { ...prev, evidencias: lista } : prev));
+  };
+
+  const manejarFotosDetalle = async (ticket: Ticket, archivos: File[]) => {
+    const lugar = MAX_FOTOS_POR_TICKET - ticket.evidencias.length;
+    if (lugar <= 0 || archivos.length === 0) return;
+    setEstaAgregandoFotos(true);
+    try {
+      const validos: File[] = [];
+      for (const archivo of archivos.slice(0, lugar)) {
+        const motivo = validarFoto(archivo);
+        if (motivo) {
+          mostrarNotificacion(`${archivo.name}: ${motivo}`, 'error');
+          continue;
+        }
+        validos.push(archivo);
+      }
+      if (validos.length === 0) return;
+      const urls = await subirEvidencias(ticket.id, validos);
+      const filas = urls.map((url) => ({ TCK_ID: ticket.id, EVT_url: url, EVT_activo: true }));
+      const { error } = await supabaseCliente.from('Evidencia_Ticket').insert(filas);
+      if (error) throw new Error(error.message);
+      await refrescarEvidenciasDetalle(ticket.id);
+      mostrarNotificacion('Se agregaron las capturas con éxito', 'exito');
+    } catch (err: unknown) {
+      mostrarNotificacion(err instanceof Error ? err.message : 'Error al subir capturas.', 'error');
+    } finally {
+      setEstaAgregandoFotos(false);
+      if (refInputFotosDetalle.current) refInputFotosDetalle.current.value = '';
+    }
+  };
+
+  const manejarQuitarEvidencia = async (ticket: Ticket, evidenciaId: number, url: string) => {
+    try {
+      await eliminarEvidencia(evidenciaId, url);
+      await refrescarEvidenciasDetalle(ticket.id);
+      mostrarNotificacion('Se quitó la captura', 'exito');
+    } catch (err: unknown) {
+      mostrarNotificacion(err instanceof Error ? err.message : 'Error al quitar la captura.', 'error');
     }
   };
 
@@ -810,20 +873,52 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                 </div>
 
                 <div className={estilosVista.contenedorGaleriaCapturas}>
-                  {ticketDetalle.evidencias.length > 0 ? (
-                    <div className={estilosVista.galeriaFotos}>
-                      {ticketDetalle.evidencias.map((ev) => (
-                        <div key={ev.id} className={estilosVista.marcoFoto}>
-                          <img
-                            src={ev.url}
-                            alt={`Captura del ticket #${ticketDetalle.id}`}
-                            className={estilosVista.miniaturaFoto}
-                            onClick={() => setFotoAmpliada(ev.url)}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
+                  <div className={estilosVista.galeriaFotos}>
+                    {ticketDetalle.evidencias.map((ev) => (
+                      <div key={ev.id} className={estilosVista.marcoFoto}>
+                        <img
+                          src={ev.url}
+                          alt={`Captura del ticket #${ticketDetalle.id}`}
+                          className={estilosVista.miniaturaFoto}
+                          onClick={() => setFotoAmpliada(ev.url)}
+                        />
+                        <button
+                          type="button"
+                          className={estilosVista.botonQuitarFotoDetalle}
+                          onClick={() => manejarQuitarEvidencia(ticketDetalle, ev.id, ev.url)}
+                          title="Quitar captura"
+                          aria-label="Quitar captura"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ))}
+                    <input
+                      ref={refInputFotosDetalle}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      multiple
+                      hidden
+                      onChange={(e) => {
+                        manejarFotosDetalle(ticketDetalle, Array.from(e.target.files || []));
+                        e.target.value = '';
+                      }}
+                      disabled={estaAgregandoFotos}
+                    />
+                    {ticketDetalle.evidencias.length < MAX_FOTOS_POR_TICKET && (
+                      <button
+                        type="button"
+                        className={estilosVista.cuadroAgregarFoto}
+                        onClick={() => refInputFotosDetalle.current?.click()}
+                        disabled={estaAgregandoFotos}
+                        title="Sacar foto o subir imágenes"
+                      >
+                        <Camera size={18} strokeWidth={1.5} />
+                        <span>{estaAgregandoFotos ? 'Subiendo...' : 'Agregar'}</span>
+                      </button>
+                    )}
+                  </div>
+                  {ticketDetalle.evidencias.length === 0 && (
                     <div className={estilosVista.textoSinCapturas}>
                       No se adjuntaron capturas.
                     </div>

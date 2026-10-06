@@ -132,3 +132,12 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Captura + subir imagen en la misma fila */
+.filaAcciones {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}

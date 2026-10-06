@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Camera, Keyboard } from 'lucide-react';
+import { X, Camera, Keyboard, Upload } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { createWorker, PSM } from 'tesseract.js';
 import { Modal } from './Modal';
@@ -36,6 +36,7 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
   const [mensaje, setMensaje] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const refInputImagen = useRef<HTMLInputElement>(null);
   const lectorRef = useRef<BrowserMultiFormatReader | null>(null);
   const controlesRef = useRef<{ stop: () => void } | null>(null);
   const yaDetectoRef = useRef<boolean>(false);
@@ -123,7 +124,39 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estaAbierto]);
 
-  // Captura como foto del celular: congela el cuadro e intenta leer barras y después números
+  // Lee una imagen (captura o archivo): primero barras, después números escritos
+  const leerImagen = async (lienzo: HTMLCanvasElement): Promise<string | null> => {
+    try {
+      const lectorFoto = new BrowserMultiFormatReader();
+      const resultado = await lectorFoto.decodeFromCanvas(lienzo);
+      const texto = resultado?.getText()?.trim();
+      if (texto) return texto;
+    } catch {
+      // Sin barras en la imagen: se sigue con OCR de números
+    }
+
+    let trabajador: Awaited<ReturnType<typeof createWorker>> | null = null;
+    try {
+      trabajador = await createWorker('spa');
+      await trabajador.setParameters({
+        tessedit_pageseg_mode: PSM.SINGLE_LINE,
+        tessedit_char_whitelist: '0123456789-',
+      });
+      const { data } = await trabajador.recognize(lienzo);
+      const limpio = limpiarLecturaOCR(data.text);
+      return limpio || null;
+    } finally {
+      try {
+        await trabajador?.terminate();
+      } catch {
+        // Trabajador ya liberado
+      }
+    }
+  };
+
+  const MENSAJE_NO_LEIDO = 'No se pudo leer, acomoda el código y captura de nuevo.';
+
+  // Captura como foto del celular: congela el cuadro e intenta leerlo
   const manejarCaptura = async () => {
     const video = videoRef.current;
     const lienzo = canvasRef.current;
@@ -138,50 +171,69 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
     lienzo.height = video.videoHeight;
     lienzo.getContext('2d')?.drawImage(video, 0, 0, lienzo.width, lienzo.height);
 
-    // 1) Intento con códigos de barras sobre la captura
+    const texto = await leerImagen(lienzo);
+    if (texto) {
+      yaDetectoRef.current = true;
+      alDetectar(texto);
+      return;
+    }
+    // No se pudo leer: se vuelve a la cámara normal
+    if (montadoRef.current) {
+      setFase('activo');
+      setMensaje(MENSAJE_NO_LEIDO);
+    }
+  };
+
+  // Subir foto guardada (en PC es la única forma de usar el escáner)
+  const manejarSubirImagen = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    const lienzo = canvasRef.current;
+    if (!archivo || !lienzo) return;
+    if (!archivo.type.startsWith('image/')) {
+      setMensaje('El archivo debe ser una imagen.');
+      return;
+    }
+    setFase('leyendo');
+    setMensaje('');
     try {
-      const lectorFoto = new BrowserMultiFormatReader();
-      const resultado = await lectorFoto.decodeFromCanvas(lienzo);
-      const texto = resultado?.getText()?.trim();
+      if ('createImageBitmap' in window) {
+        const mapa = await createImageBitmap(archivo);
+        lienzo.width = mapa.width;
+        lienzo.height = mapa.height;
+        lienzo.getContext('2d')?.drawImage(mapa, 0, 0);
+        mapa.close();
+      } else {
+        // Alternativa para navegadores viejos: imagen + URL temporal
+        const url = URL.createObjectURL(archivo);
+        try {
+          const img = await new Promise<HTMLImageElement>((resolver, rechazar) => {
+            const el = new Image();
+            el.onload = () => resolver(el);
+            el.onerror = () => rechazar(new Error('imagen'));
+            el.src = url;
+          });
+          lienzo.width = img.naturalWidth;
+          lienzo.height = img.naturalHeight;
+          lienzo.getContext('2d')?.drawImage(img, 0, 0);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      const texto = await leerImagen(lienzo);
       if (texto) {
         yaDetectoRef.current = true;
         alDetectar(texto);
         return;
       }
-    } catch {
-      // Sin barras en la captura: se sigue con OCR de números
-    }
-
-    // 2) Intento con números escritos (OCR limitado a dígitos y guion)
-    let trabajador: Awaited<ReturnType<typeof createWorker>> | null = null;
-    try {
-      trabajador = await createWorker('spa');
-      await trabajador.setParameters({
-        tessedit_pageseg_mode: PSM.SINGLE_LINE,
-        tessedit_char_whitelist: '0123456789-',
-      });
-      const { data } = await trabajador.recognize(lienzo);
-      const limpio = limpiarLecturaOCR(data.text);
-      if (limpio) {
-        yaDetectoRef.current = true;
-        alDetectar(limpio);
-        return;
-      }
-      // No se pudo leer: se vuelve a la cámara normal
       if (montadoRef.current) {
         setFase('activo');
-        setMensaje('No se pudo leer, acomoda el código y captura de nuevo.');
+        setMensaje(MENSAJE_NO_LEIDO);
       }
     } catch {
       if (montadoRef.current) {
         setFase('activo');
-        setMensaje('No se pudo leer, acomoda el código y captura de nuevo.');
-      }
-    } finally {
-      try {
-        await trabajador?.terminate();
-      } catch {
-        // Trabajador ya liberado
+        setMensaje('No se pudo procesar esa imagen.');
       }
     }
   };
@@ -235,16 +287,33 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
 
         {mensaje && <p className={estilos.mensajeInfo}>{mensaje}</p>}
 
-        <button
-          type="button"
-          className={estilos.botonCaptura}
-          onClick={manejarCaptura}
-          disabled={fase !== 'activo'}
-          aria-label="Capturar para leer el código"
-          title="Capturar"
-        >
-          <Camera size={26} />
-        </button>
+        <input
+          ref={refInputImagen}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={manejarSubirImagen}
+        />
+
+        <div className={estilos.filaAcciones}>
+          <button
+            type="button"
+            className={estilos.botonCaptura}
+            onClick={manejarCaptura}
+            disabled={fase !== 'activo'}
+            aria-label="Capturar para leer el código"
+            title="Capturar"
+          >
+            <Camera size={26} />
+          </button>
+          <BotonAccion
+            variante="cancelar"
+            icono={<Upload size={14} />}
+            texto="Subir imagen"
+            onClick={() => refInputImagen.current?.click()}
+            title="Leer el código desde una foto guardada"
+          />
+        </div>
 
         <BotonAccion
           variante="cancelar"

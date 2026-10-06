@@ -21,6 +21,7 @@ import {
   Ticket,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
+import { BotonInstalarApp } from './BotonInstalarApp';
 import { useAutenticacion } from '../context/ContextoAutenticacion';
 import estilos from './BarraLateral.module.css';
 
@@ -270,6 +271,8 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
             })}
           </ul>
         </nav>
+
+        <BotonInstalarApp />
       </aside>
     </>
   );

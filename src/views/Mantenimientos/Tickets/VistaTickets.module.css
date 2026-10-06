@@ -335,9 +335,54 @@
   font-style: italic;
 }
 
-/* Galería de capturas (solo lectura en detalle) */
+/* Galería de capturas en detalle (ver, agregar y quitar) */
 .contenedorGaleriaCapturas {
   width: 100%;
+}
+
+.botonQuitarFotoDetalle {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #ffffff;
+  background: rgba(12, 24, 26, 0.85);
+  border: 1px solid var(--color-borde-sutil, #124549);
+  transition: background 0.15s ease;
+}
+
+.botonQuitarFotoDetalle:hover {
+  background: rgba(239, 68, 68, 0.7);
+}
+
+.cuadroAgregarFoto {
+  width: 72px;
+  height: 72px;
+  border-radius: 6px;
+  border: 1px dashed var(--color-secundario, #226d70);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  color: #65b6b0;
+  background: transparent;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 9px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.cuadroAgregarFoto:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #3cc2c2;
 }
 
 .galeriaFotos {

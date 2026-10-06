@@ -338,6 +338,17 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         textoBotonConfirmar="Crear"
         anchoMaximo="520px"
       >
+        {/* Escáner primero: si lee bien rellena edificio, ubicación y equipo solo */}
+        {equipoFijoId === null && (
+          <BotonAccion
+            variante="cancelar"
+            icono={<ScanBarcode size={14} />}
+            texto="Escanear equipo"
+            onClick={() => setEscanerAbierto(true)}
+            disabled={estaGuardando}
+            title="Escanear código de barras o número del equipo"
+          />
+        )}
         {/* Renglón 1: Edificio y Ubicación */}
         <div className={estilos.fieldRow}>
           <div className={estilos.halfField}>
@@ -347,10 +358,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEdificio}>
               <div
                 className={`${estilos.input} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
-                onClick={() =>
-                  !estaGuardando &&
-                  setMenuAbierto((prev) => (prev === 'edificioId' ? null : 'edificioId'))
-                }
+                onClick={() => {
+                  if (!estaGuardando && menuAbierto !== 'edificioId') setMenuAbierto('edificioId');
+                }}
               >
                 <Building2
                   size={14}
@@ -379,6 +389,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
                     menuAbierto === 'edificioId' ? estilos.dropdownIconRotado : ''
                   }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!estaGuardando) {
+                      setMenuAbierto((prev) => (prev === 'edificioId' ? null : 'edificioId'));
+                    }
+                  }}
                 />
               </div>
               {menuAbierto === 'edificioId' && (
@@ -423,9 +439,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectUbi}>
               <div
                 className={`${estilos.input} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
-                onClick={() =>
-                  !estaGuardando && setMenuAbierto((prev) => (prev === 'ubiId' ? null : 'ubiId'))
-                }
+                onClick={() => {
+                  if (!estaGuardando && menuAbierto !== 'ubiId') setMenuAbierto('ubiId');
+                }}
               >
                 <MapPin
                   size={14}
@@ -452,6 +468,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
                     menuAbierto === 'ubiId' ? estilos.dropdownIconRotado : ''
                   }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!estaGuardando) {
+                      setMenuAbierto((prev) => (prev === 'ubiId' ? null : 'ubiId'));
+                    }
+                  }}
                 />
               </div>
               {menuAbierto === 'ubiId' && (
@@ -496,24 +518,14 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             <span className={estilos.labelText}>Equipo</span>
             <span className={estilos.required}>*</span>
           </p>
-          {equipoFijoId === null && (
-            <BotonAccion
-              variante="cancelar"
-              icono={<ScanBarcode size={14} />}
-              texto="Escanear equipo"
-              onClick={() => setEscanerAbierto(true)}
-              disabled={estaGuardando}
-              title="Escanear código de barras o número del equipo"
-            />
-          )}
           <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEquipo}>
             <div
               className={`${estilos.input} ${errores.equipo ? estilos.inputConError : ''} ${
                 equipoBloqueado ? estilos.inputDeshabilitado : ''
               }`}
-              onClick={() =>
-                !equipoBloqueado && setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'))
-              }
+              onClick={() => {
+                if (!equipoBloqueado && menuAbierto !== 'equipoId') setMenuAbierto('equipoId');
+              }}
             >
               <Monitor
                 size={14}
@@ -544,6 +556,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                 className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
                   menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''
                 }`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!equipoBloqueado) {
+                    setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'));
+                  }
+                }}
               />
             </div>
             {menuAbierto === 'equipoId' && (
@@ -666,6 +684,16 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                 <div
                   className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
                   onClick={() => !estaGuardando && refInputFotos.current?.click()}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !estaGuardando) {
+                      e.preventDefault();
+                      refInputFotos.current?.click();
+                    }
+                  }}
+                  role="button"
+                  tabIndex={estaGuardando ? -1 : 0}
+                  title="Sacar foto o subir imágenes"
+                  aria-label="Agregar capturas con la cámara o desde archivos"
                 >
                   <Camera size={18} strokeWidth={1.5} />
                   <span>Agregar</span>
