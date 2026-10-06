@@ -341,6 +341,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         {/* Escáner primero: si lee bien rellena edificio, ubicación y equipo solo */}
         {equipoFijoId === null && (
           <BotonAccion
+            type="button"
             variante="cancelar"
             icono={<ScanBarcode size={14} />}
             texto="Escanear equipo"

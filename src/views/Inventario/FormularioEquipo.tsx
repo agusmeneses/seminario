@@ -268,7 +268,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
   };
 
-  // Código leído con el escáner: llena el campo (sigue validándose al guardar)
+  // Código leído con el escáner: solo carga el campo código, no valida ni envía
   const manejarCodigoEscaneado = (codigo: string) => {
     const limpio = codigo.trim();
     setDatosFormulario((prev) => ({ ...prev, codigo: limpio }));
@@ -292,6 +292,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
   }, [ubicaciones]);
 
   return (
+    <>
     <ModalFormulario
       estaAbierto={estaAbierto}
       alCerrar={alCerrar}
@@ -858,6 +859,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
             <span className={estilos.labelText}> </span>
           </p>
           <BotonAccion
+            type="button"
             variante="cancelar"
             icono={<ScanBarcode size={14} />}
             texto="Escanear"
@@ -868,13 +870,16 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         </div>
       </div>
 
+    </ModalFormulario>
+
+      {/* Escáner fuera del formulario: solo carga el campo código, no valida ni envía */}
       <EscanerCodigo
         estaAbierto={escanerAbierto}
         alCerrar={() => setEscanerAbierto(false)}
         alDetectar={manejarCodigoEscaneado}
         alCargaManual={() => setEscanerAbierto(false)}
       />
-    </ModalFormulario>
+    </>
   );
 };
 
