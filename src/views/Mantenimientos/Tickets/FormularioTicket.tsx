@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Monitor, FileText, ChevronDown, MapPin, Camera, X, Building2 } from 'lucide-react';
+import { Monitor, FileText, ChevronDown, MapPin, Camera, X, Building2, ScanBarcode } from 'lucide-react';
 import type { FormularioNuevoTicket } from '../../../types/ticket';
 import { ModalFormulario } from '../../../components/ModalFormulario';
+import { BotonAccion } from '../../../components/BotonAccion';
+import { EscanerCodigo } from '../../../components/EscanerCodigo';
 import { VisorImagen } from '../../../components/VisorImagen';
 import { validarFoto, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
 import { normalizarTexto } from '../../../lib/utilsBusqueda';
@@ -219,6 +221,42 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         return copia;
       });
     }
+  };
+
+  const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
+
+  // Código leído con el escáner: busca el equipo por código o ID y lo selecciona
+  const aplicarEquipoEscaneado = (codigo: string) => {
+    const texto = codigo.trim();
+    const encontrado = equipos.find(
+      (eq) =>
+        (eq.codigo || '').trim().toLowerCase() === texto.toLowerCase() ||
+        String(eq.id) === texto
+    );
+    setEscanerAbierto(false);
+    if (!encontrado) {
+      setErrores((prev) => ({ ...prev, equipo: `Código "${texto}" no registrado.` }));
+      return;
+    }
+    setEquipoId(String(encontrado.id));
+    setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo(encontrado) }));
+    if (encontrado.ubiId && !ubiId) {
+      setUbiId(String(encontrado.ubiId));
+      const ubiObj = ubicaciones.find((u) => u.id === encontrado.ubiId);
+      if (ubiObj) {
+        const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
+        setBusquedas((prev) => ({
+          ...prev,
+          equipoId: textoEquipo(encontrado),
+          ubiId: nombreUbicacion(ubiObj),
+          edificioId: edObj ? edObj.nombre : (prev.edificioId || ''),
+        }));
+        if (ubiObj.edificioId) {
+          setEdificioId(String(ubiObj.edificioId));
+        }
+      }
+    }
+    limpiarError('equipo');
   };
 
   const manejarElegirFotos = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -458,6 +496,16 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             <span className={estilos.labelText}>Equipo</span>
             <span className={estilos.required}>*</span>
           </p>
+          {equipoFijoId === null && (
+            <BotonAccion
+              variante="cancelar"
+              icono={<ScanBarcode size={14} />}
+              texto="Escanear equipo"
+              onClick={() => setEscanerAbierto(true)}
+              disabled={estaGuardando}
+              title="Escanear código de barras o número del equipo"
+            />
+          )}
           <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEquipo}>
             <div
               className={`${estilos.input} ${errores.equipo ? estilos.inputConError : ''} ${
@@ -630,6 +678,13 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       </ModalFormulario>
 
       <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />
+
+      <EscanerCodigo
+        estaAbierto={escanerAbierto}
+        alCerrar={() => setEscanerAbierto(false)}
+        alDetectar={aplicarEquipoEscaneado}
+        alCargaManual={() => setEscanerAbierto(false)}
+      />
     </>
   );
 };

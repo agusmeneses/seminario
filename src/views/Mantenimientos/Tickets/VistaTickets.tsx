@@ -20,6 +20,7 @@ import type { FormularioNuevoTicket, Ticket, EstadoTicket } from '../../../types
 import { MAPA_ESTADO_TICKET } from '../../../types/ticket';
 import type { TicketTabla, LineaTicketTabla, EvidenciaTicketTabla, UbicacionTabla, EdificioTabla } from '../../../types/database';
 import type { FormularioOR as DatosFormularioOR, EstadoOR, PrioridadOR, EstadoLineaTarea } from '../../../types/or';
+import { MAPA_ESTADO_OR } from '../../../types/or';
 import { vincularTicketsAOR } from '../../../lib/propagacionTickets';
 import { subirEvidencias } from '../../../lib/evidencias';
 import { VisorImagen } from '../../../components/VisorImagen';
@@ -62,18 +63,28 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         ],
       },
       {
+        id: "equipo",
+        etiqueta: "Equipo",
+        tipo: "select",
+        opciones: listaEquipos.map((eq) => ({
+          valor: String(eq.id),
+          etiqueta: eq.codigo ? `${eq.nombre} · ${eq.codigo}` : eq.nombre,
+        })),
+      },
+      {
         id: "periodo",
         etiqueta: "Período",
         tipo: "rangoFecha",
         placeholder: "Período",
       },
     ],
-    []
+    [listaEquipos]
   );
 
   const [modalCrearAbierto, setModalCrearAbierto] = useState<boolean>(false);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [ticketDetalle, setTicketDetalle] = useState<Ticket | null>(null);
+  const [estadoOrVinculada, setEstadoOrVinculada] = useState<string | null>(null);
   const [ticketAAnular, setTicketAAnular] = useState<Ticket | null>(null);
   const [estaAnulando, setEstaAnulando] = useState<boolean>(false);
 
@@ -227,6 +238,39 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     cargarTickets();
   }, [cargarTickets]);
 
+  // HU-45: al abrir el detalle, trae el estado actual de la OR vinculada (trazabilidad)
+  useEffect(() => {
+    let cancelado = false;
+    setEstadoOrVinculada(null);
+    if (!ticketDetalle?.orId) return;
+    supabaseCliente
+      .from('OR')
+      .select('OR_estado')
+      .eq('OR_ID', ticketDetalle.orId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelado) return;
+        const estado = (data as { OR_estado: EstadoOR } | null)?.OR_estado;
+        setEstadoOrVinculada(
+          estado === undefined || estado === null ? null : MAPA_ESTADO_OR[estado] || null
+        );
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [ticketDetalle?.id, ticketDetalle?.orId]);
+
+  // HU-45: conteos de bandeja admin (sin resolver vs finalizados)
+  const resumenBandeja = useMemo(() => {
+    let sinResolver = 0;
+    let finalizados = 0;
+    listaTickets.forEach((t) => {
+      if (t.estado === 0 || t.estado === 1) sinResolver += 1;
+      else finalizados += 1;
+    });
+    return { sinResolver, finalizados };
+  }, [listaTickets]);
+
   const ticketsFiltrados = useMemo(() => {
     return listaTickets.filter((t) => {
       // En modo selección para nueva OR, SOLO mostrar tickets Abiertos (estado 0)
@@ -240,6 +284,12 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         if (pEstado && pEstado.length > 0) {
           if (!pEstado.includes(String(t.estado))) return false;
         }
+      }
+
+      // HU-43: filtrar por equipo
+      const pEquipo = valoresFiltros.equipo;
+      if (pEquipo && pEquipo.length > 0) {
+        if (!pEquipo.includes(String(t.eqpId))) return false;
       }
 
       // Filtrar por rango de fecha / período
@@ -611,6 +661,13 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         alAplicar={setValoresFiltros}
       />
 
+      {esAdmin && (
+        <div className={estilosVista.resumenBandeja} aria-live="polite">
+          <span>Sin resolver: <strong>{resumenBandeja.sinResolver}</strong></span>
+          <span>Finalizados: <strong>{resumenBandeja.finalizados}</strong></span>
+        </div>
+      )}
+
       <ListaGenerica
         estaCargando={estaCargando}
         mensajeError={mensajeError}
@@ -693,15 +750,18 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                 >
                   {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
                 </div>
-                {ticketDetalle.orId ? (
-                  <div className={`${estilosVista.badgePriority} ${estilosVista.badgeOrVinculada}`}>
-                    OR #{ticketDetalle.orId}
+                {esAdmin && (ticketDetalle.orId ? (
+                  <div
+                    className={`${estilosVista.badgePriority} ${estilosVista.badgeOrVinculada}`}
+                    title={estadoOrVinculada ? `OR en estado: ${estadoOrVinculada}` : 'Buscando estado de la OR...'}
+                  >
+                    OR #{ticketDetalle.orId}{estadoOrVinculada ? ` · ${estadoOrVinculada}` : ''}
                   </div>
                 ) : (
                   <div className={`${estilosVista.badgePriority} ${estilosVista.badgeOrSinVincular}`}>
                     Sin OR asociada
                   </div>
-                )}
+                ))}
               </div>
             </div>
 
