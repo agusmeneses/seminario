@@ -245,6 +245,13 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     cargarTickets();
   }, [cargarTickets]);
 
+  // Pie móvil: el botón central abre el alta de ticket
+  useEffect(() => {
+    const abrirAlta = () => setModalCrearAbierto(true);
+    window.addEventListener('prisma:nuevo-ticket', abrirAlta);
+    return () => window.removeEventListener('prisma:nuevo-ticket', abrirAlta);
+  }, []);
+
   // HU-45: al abrir el detalle, trae el estado actual de la OR vinculada (trazabilidad)
   useEffect(() => {
     let cancelado = false;
