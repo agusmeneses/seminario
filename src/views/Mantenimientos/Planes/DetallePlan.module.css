@@ -1,0 +1,359 @@
+/* DetallePlan.module.css — Estilo exacto talón de detalle de ORs y Tickets */
+
+.contenedorModal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
+  border-radius: var(--radio-lg);
+  overflow: hidden;
+  border: 1px solid var(--color-borde-principal);
+  box-shadow: var(--sombra-modal);
+}
+
+/* Header estilo talón */
+.ticketHeader {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--color-borde-sutil);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--color-fondo-panel, #081b1d);
+  background-image: linear-gradient(135deg, rgba(37, 108, 102, 0.44) 0%, rgba(8, 27, 29, 0.95) 65%);
+}
+
+.ticketNumberBlock {
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.ticketNumberLabel {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+}
+
+.ticketNumberValue {
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--color-texto-principal);
+}
+
+.ticketDivider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-borde-sutil);
+  flex-shrink: 0;
+}
+
+.ticketInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.ticketType {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primario-brillante, #4fa89f);
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.ticketTitle {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--color-texto-principal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filaAutorHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.etiquetaAutorInline {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1.2px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.valorAutorInline {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-texto-principal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ticketStatusGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.badgeStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--radio-redondo, 9999px);
+  letter-spacing: 0.5px;
+}
+
+.badgeStatusActivo {
+  border: 1px solid var(--color-primario-brillante);
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-primario), #14413d);
+}
+
+.badgeStatusInactivo {
+  border: 1px solid var(--color-borde-sutil);
+  color: var(--color-texto-atenuado);
+  background: transparent;
+}
+
+.pulseDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-primario-brillante, #4fa89f);
+  box-shadow: 0 0 6px var(--color-primario-brillante);
+}
+
+.badgePeriodo {
+  font-size: 10.5px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--color-primario-brillante);
+  border: 1px solid rgba(79, 168, 159, 0.35);
+  background: rgba(37, 108, 102, 0.14);
+  padding: 3px 9px;
+  border-radius: var(--radio-redondo, 9999px);
+  letter-spacing: 0.5px;
+}
+
+/* Modal Body */
+.modalBody {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-height: calc(88vh - 160px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* Sección Descripción */
+.columnaDescripcion {
+  width: 100%;
+}
+
+.sectionHeader {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.descriptionText {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-texto-secundario);
+  line-height: 1.6;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Meta Grid (4 columnas exactas como en ORs / Tickets) */
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-borde-sutil);
+  border-bottom: 1px solid var(--color-borde-sutil);
+}
+
+.metaLabel {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+}
+
+.metaValue {
+  font-size: 12px;
+  color: var(--color-texto-secundario);
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.metaValueMono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Sección Tareas Asociadas */
+.tasksHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tasksLabel {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.tasksCount {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--color-primario-brillante);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.tasksList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.emptyTasks {
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-texto-atenuado);
+  font-style: italic;
+  padding: 12px 0;
+}
+
+.taskItemRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radio-sm);
+  background: var(--color-fondo-input, #0a2225);
+  border: 1px solid var(--color-borde-sutil);
+  box-sizing: border-box;
+}
+
+.taskLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.taskNumberBadge {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radio-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(37, 108, 102, 0.22);
+  color: var(--color-primario-brillante);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  flex-shrink: 0;
+}
+
+.taskMainInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.taskTitle {
+  font-size: 12px;
+  color: var(--color-texto-principal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.taskSubtitle {
+  font-size: 10.5px;
+  color: var(--color-texto-atenuado);
+  margin-top: 1px;
+}
+
+.taskRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.taskAssigneeName {
+  font-size: 11.5px;
+  color: var(--color-texto-secundario);
+}
+
+/* Pie del modal */
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--color-borde-sutil);
+  background: var(--color-fondo-panel, #081b1d);
+  border-bottom-left-radius: var(--radio-lg);
+  border-bottom-right-radius: var(--radio-lg);
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  .metaGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .ticketHeader {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .ticketStatusGroup {
+    align-items: flex-start;
+  }
+}

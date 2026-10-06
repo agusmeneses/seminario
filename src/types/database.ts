@@ -289,3 +289,43 @@ export interface EvidenciaTicketInsercion {
   EVT_activo?: boolean;
 }
 
+// Definición del modelo de datos de la tabla public."PlanMantPrev"
+export interface PlanMantPrevTabla {
+  PLMNTPR_ID: number;
+  TEQ_ID: number;
+  PLMNTPR_descripcion: string;
+  PLMNTPR_periodo: number; // Duración en meses
+  PLMNTPR_activo: boolean;
+  PLMNTPR_fecha_inicio?: string;
+  ADM_LEG?: number | null;
+  PLMNTPR_creado_el?: string;
+}
+
+export interface PlanMantPrevInsercion {
+  TEQ_ID: number;
+  PLMNTPR_descripcion: string;
+  PLMNTPR_periodo: number;
+  PLMNTPR_activo?: boolean;
+  PLMNTPR_fecha_inicio?: string;
+  ADM_LEG?: number | null;
+}
+
+// Definición del modelo de datos de la tabla public."Tareas_Generica_Plan"
+export interface TareaGenericaPlanTabla {
+  TARGENPLAN_ID: number;
+  PLNMNTPR_ID: number;
+  TAR_ID: number;
+  TARGENPLAN_nombre: string;
+  TARGENPLAN_activo: boolean;
+  TEC_LEG?: number | null;
+  EMPEX_CUIT?: number | null;
+}
+
+export interface TareaGenericaPlanInsercion {
+  PLNMNTPR_ID: number;
+  TAR_ID: number;
+  TARGENPLAN_nombre?: string;
+  TARGENPLAN_activo?: boolean;
+  TEC_LEG?: number | null;
+  EMPEX_CUIT?: number | null;
+}

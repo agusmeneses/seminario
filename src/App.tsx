@@ -23,7 +23,7 @@ import estilos from './App.module.css';
 const ContenidoPrincipal: React.FC = () => {
   const { usuario, sesion, estaCargando } = useAutenticacion();
   const [seccionActiva, setSeccionActiva] =
-    useState<TipoSeccionBarraLateral>('usuarios_administradores');
+    useState<TipoSeccionBarraLateral>('ordenes_reparacion');
   const [esInvitacion, setEsInvitacion] = useState<boolean>(false);
   const [idORInicial, setIdORInicial] = useState<string | null>(null);
 
@@ -129,6 +129,7 @@ const ContenidoPrincipal: React.FC = () => {
         );
       case 'ordenes_reparacion':
       case 'tickets':
+      case 'planes_preventivos':
         return (
           <VistaMantenimientos
             seccionActiva={seccionActual}

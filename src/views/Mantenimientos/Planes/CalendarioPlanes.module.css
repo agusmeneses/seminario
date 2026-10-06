@@ -1,0 +1,134 @@
+.contenedorCalendario {
+  border: 1px solid var(--color-borde-principal);
+  border-radius: var(--radio-lg);
+  background: var(--color-fondo-superficie);
+  overflow: hidden;
+  box-shadow: var(--sombra-card);
+}
+
+.cabeceraMes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px var(--espacio-xl);
+  border-bottom: 1px solid var(--color-borde-sutil);
+  background: var(--color-fondo-input);
+}
+
+.tituloMes {
+  font-family: var(--fuente-titular);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-texto-principal);
+}
+
+.botonNavegacion {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radio-md);
+  border: 1px solid var(--color-borde-sutil);
+  background: transparent;
+  color: var(--color-texto-secundario);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonNavegacion:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-texto-principal);
+  border-color: var(--color-borde-activo);
+}
+
+.gridSemana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1px solid var(--color-borde-sutil);
+  background: rgba(11, 23, 25, 0.4);
+}
+
+.diaSemana {
+  text-align: center;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+  color: var(--color-texto-atenuado);
+  padding: 10px 0;
+  font-weight: 600;
+}
+
+.gridDias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.celdaDia {
+  min-height: 90px;
+  padding: 8px;
+  border-bottom: 1px solid var(--color-borde-sutil);
+  border-right: 1px solid var(--color-borde-sutil);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background var(--transicion-rapida);
+}
+
+.celdaDia:nth-child(7n) {
+  border-right: none;
+}
+
+.celdaDiaVacia {
+  background: rgba(0, 0, 0, 0.2);
+  opacity: 0.35;
+}
+
+.numeroDia {
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-size: 12px;
+  color: var(--color-texto-secundario);
+  font-weight: 500;
+}
+
+.numeroDiaHoy {
+  color: var(--color-primario-brillante);
+  font-weight: 700;
+}
+
+.contenedorOcurrencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.badgeOcurrencia {
+  min-width: 36px;
+  height: 28px;
+  padding: 0 8px;
+  gap: 6px;
+  border-radius: var(--radio-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(45, 122, 122, 0.28);
+  border: 1px solid rgba(60, 194, 194, 0.45);
+  color: var(--color-primario-brillante);
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.badgeOcurrencia:hover {
+  background: var(--color-primario);
+  color: #ffffff;
+  transform: translateY(-1px);
+  border-color: var(--color-primario-brillante);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.badgeIdTexto {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
