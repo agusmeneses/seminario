@@ -368,6 +368,21 @@
   border-top: 1px solid var(--color-secundario, #226d70);
 }
 
+/* En móvil el botón queda fijo abajo aunque la lista scrollee */
+@media (max-width: 768px) {
+  .pieBarra {
+    position: sticky;
+    bottom: 0;
+    background: linear-gradient(
+      129deg,
+      rgba(6, 12, 13, 1) 18%,
+      rgba(8, 41, 43, 1) 75%
+    );
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 1;
+  }
+}
+
 .ayudaInstalar {
   display: flex;
   flex-direction: column;

@@ -2,47 +2,36 @@ import React, { useState, useEffect } from 'react';
 import { Download, Share } from 'lucide-react';
 import { Modal } from './Modal';
 import { BotonAccion } from './BotonAccion';
+import {
+  consumirPedidoInstalacion,
+  suscribirPedidoInstalacion,
+  esIOS,
+  appYaInstalada,
+} from '../lib/pwaInstalacion';
 import estilosBarra from './BarraLateral.module.css';
-
-// Evento del navegador para instalar la PWA (no existe en iOS)
-interface EventoInstalacion extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
-
-function esIOS(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  return /iphone|ipad|ipod/i.test(navigator.userAgent);
-}
-
-function yaInstalada(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(display-mode: standalone)').matches;
-}
 
 // Botón al pie del panel para instalar la app en cualquier celular
 export const BotonInstalarApp: React.FC = () => {
-  const [eventoInstalacion, setEventoInstalacion] = useState<EventoInstalacion | null>(null);
+  const [, setVersion] = useState<number>(0);
   const [mostrarAyuda, setMostrarAyuda] = useState<boolean>(false);
   const [instalada, setInstalada] = useState<boolean>(false);
 
   useEffect(() => {
-    setInstalada(yaInstalada());
-    const manejarPrompt = (e: Event) => {
-      e.preventDefault();
-      setEventoInstalacion(e as EventoInstalacion);
+    const actualizar = () => {
+      setInstalada(appYaInstalada());
+      setVersion((v) => v + 1);
     };
-    window.addEventListener('beforeinstallprompt', manejarPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', manejarPrompt);
+    actualizar();
+    return suscribirPedidoInstalacion(actualizar);
   }, []);
 
   if (instalada) return null;
 
   const instalar = async () => {
-    if (eventoInstalacion) {
-      await eventoInstalacion.prompt();
-      await eventoInstalacion.userChoice;
-      setEventoInstalacion(null);
+    const pedido = consumirPedidoInstalacion();
+    if (pedido) {
+      await pedido.prompt();
+      await pedido.userChoice;
       return;
     }
     // iOS o navegador sin prompt: instrucciones manuales

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Camera, Keyboard, Upload } from 'lucide-react';
-import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BrowserMultiFormatReader, BarcodeFormat } from '@zxing/browser';
+import { DecodeHintType } from '@zxing/library';
 import { createWorker, PSM } from 'tesseract.js';
 import { Modal } from './Modal';
 import { BotonAccion } from './BotonAccion';
@@ -26,6 +27,52 @@ function limpiarLecturaOCR(texto: string): string {
   return (texto || '').replace(/[^0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').trim();
 }
 
+// Formatos de etiqueta habituales (limita la búsqueda y baja lecturas falsas)
+function crearLector(): BrowserMultiFormatReader {
+  const pistas = new Map<DecodeHintType, BarcodeFormat[] | boolean>();
+  pistas.set(DecodeHintType.POSSIBLE_FORMATS, [
+    BarcodeFormat.QR_CODE,
+    BarcodeFormat.DATA_MATRIX,
+    BarcodeFormat.CODE_128,
+    BarcodeFormat.CODE_39,
+    BarcodeFormat.EAN_13,
+    BarcodeFormat.EAN_8,
+    BarcodeFormat.ITF,
+    BarcodeFormat.UPC_A,
+  ]);
+  pistas.set(DecodeHintType.TRY_HARDER, true);
+  return new BrowserMultiFormatReader(pistas);
+}
+
+// Normaliza un lienzo para lectura: achica si es gigante y sube contraste en grises
+function normalizarLienzo(lienzo: HTMLCanvasElement): void {
+  const MAX_LADO = 1280;
+  const ctx = lienzo.getContext('2d');
+  if (!ctx) return;
+  let { width, height } = lienzo;
+  if (Math.max(width, height) > MAX_LADO) {
+    const escala = MAX_LADO / Math.max(width, height);
+    const achicado = document.createElement('canvas');
+    achicado.width = Math.round(width * escala);
+    achicado.height = Math.round(height * escala);
+    achicado.getContext('2d')?.drawImage(lienzo, 0, 0, achicado.width, achicado.height);
+    lienzo.width = achicado.width;
+    lienzo.height = achicado.height;
+    ctx.drawImage(achicado, 0, 0);
+  }
+  const datos = ctx.getImageData(0, 0, lienzo.width, lienzo.height);
+  const px = datos.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const gris = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    // Estira contraste alrededor del punto medio
+    const ajustado = Math.max(0, Math.min(255, (gris - 128) * 1.6 + 128));
+    px[i] = ajustado;
+    px[i + 1] = ajustado;
+    px[i + 2] = ajustado;
+  }
+  ctx.putImageData(datos, 0, 0);
+}
+
 export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
   estaAbierto,
   alCerrar,
@@ -40,6 +87,8 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
   const lectorRef = useRef<BrowserMultiFormatReader | null>(null);
   const controlesRef = useRef<{ stop: () => void } | null>(null);
   const yaDetectoRef = useRef<boolean>(false);
+  const ultimoTextoRef = useRef<string>('');
+  const conteoTextoRef = useRef<number>(0);
   const montadoRef = useRef<boolean>(false);
 
   const detenerCamara = useCallback(() => {
@@ -69,8 +118,10 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
     setFase('iniciando');
     setMensaje('');
     yaDetectoRef.current = false;
+    ultimoTextoRef.current = '';
+    conteoTextoRef.current = 0;
 
-    const lector = new BrowserMultiFormatReader();
+    const lector = crearLector();
     lectorRef.current = lector;
 
     // Si el video no arranca en 20 segundos, se ofrece la carga manual
@@ -91,13 +142,20 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
 
     try {
       const controles = await lector.decodeFromVideoDevice(undefined, video, (resultado) => {
-        if (resultado && !yaDetectoRef.current) {
-          const texto = resultado.getText().trim();
-          if (texto) {
-            yaDetectoRef.current = true;
-            window.clearTimeout(temporizador);
-            alDetectar(texto);
-          }
+        if (!resultado || yaDetectoRef.current) return;
+        const texto = resultado.getText().trim();
+        if (!texto) return;
+        // Acepta solo si se lee lo mismo dos veces seguidas (evita lecturas falsas)
+        if (texto === ultimoTextoRef.current) {
+          conteoTextoRef.current += 1;
+        } else {
+          ultimoTextoRef.current = texto;
+          conteoTextoRef.current = 1;
+        }
+        if (conteoTextoRef.current >= 2) {
+          yaDetectoRef.current = true;
+          window.clearTimeout(temporizador);
+          alDetectar(texto);
         }
       });
       controlesRef.current = controles;
@@ -127,17 +185,20 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
   // Lee una imagen (captura o archivo): primero barras, después números escritos
   const leerImagen = async (lienzo: HTMLCanvasElement): Promise<string | null> => {
     try {
-      const lectorFoto = new BrowserMultiFormatReader();
-      const resultado = await lectorFoto.decodeFromCanvas(lienzo);
+      const resultado = await crearLector().decodeFromCanvas(lienzo);
       const texto = resultado?.getText()?.trim();
       if (texto) return texto;
     } catch {
       // Sin barras en la imagen: se sigue con OCR de números
     }
 
+    // Normaliza (achica + contraste) para que el OCR rinda mejor
+    normalizarLienzo(lienzo);
+
     let trabajador: Awaited<ReturnType<typeof createWorker>> | null = null;
     try {
-      trabajador = await createWorker('spa');
+      // 'eng' alcanza para dígitos y carga más rápido que otros idiomas
+      trabajador = await createWorker('eng');
       await trabajador.setParameters({
         tessedit_pageseg_mode: PSM.SINGLE_LINE,
         tessedit_char_whitelist: '0123456789-',

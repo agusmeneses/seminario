@@ -18,11 +18,15 @@ import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExt
 import { VistaCatalogos } from './views/Catalogos/VistaCatalogos';
 import { VistaMisTickets } from './views/Mantenimientos/Tickets/VistaMisTickets';
 import { VistaTareasTecnico } from './views/TareasTecnico/VistaTareasTecnico';
+import { BarraSuperiorMovil, PieMovilUsuario } from './components/BarraMovilUsuario';
+import { useEsMovil } from './hooks/useEsMovil';
 import { TipoFiltroRol } from './types/usuario';
 import estilos from './App.module.css';
+import estilosMovil from './components/BarraMovilUsuario.module.css';
 
 const ContenidoPrincipal: React.FC = () => {
   const { usuario, sesion, estaCargando } = useAutenticacion();
+  const esMovil = useEsMovil();
   const [seccionActiva, setSeccionActiva] =
     useState<TipoSeccionBarraLateral>('usuarios_administradores');
   const [esInvitacion, setEsInvitacion] = useState<boolean>(false);
@@ -70,6 +74,18 @@ const ContenidoPrincipal: React.FC = () => {
 
   // Vista para Usuario Autorizado (HU-42: registra y sigue sus tickets)
   if (usuario.rol === 'Usuario autorizado') {
+    // HU-43: en celular se usa barra superior + pie (sin panel lateral)
+    if (esMovil) {
+      return (
+        <div className={estilosMovil.contenedorMovil}>
+          <BarraSuperiorMovil />
+          <div className={estilosMovil.contenidoMovil}>
+            <VistaMisTickets />
+          </div>
+          <PieMovilUsuario />
+        </div>
+      );
+    }
     return (
       <div className={estilos.layoutPrincipal}>
         <BarraLateral
