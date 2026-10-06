@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { BookOpenText, X, Wrench } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { BotonAccion } from '../../components/BotonAccion';
@@ -20,8 +20,6 @@ import {
   TecnicoOpcion,
   TareaGenericaOpcion,
 } from '../Mantenimientos/OR/FormularioOR';
-import { propagarEstadoTicketsDeOR } from '../../lib/propagacionTickets';
-import { useNotificacion } from '../../context/ContextoNotificacion';
 import estilos from './ModalDetallesEquipo.module.css';
 
 interface PropiedadesModalDetallesEquipo {
@@ -120,7 +118,6 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   ubicaciones,
   alCerrar,
 }) => {
-  const { mostrarNotificacion } = useNotificacion();
   const [listaOR, setListaOR] = useState<OR[]>([]);
   const [estaCargandoOR, setEstaCargandoOR] = useState<boolean>(false);
   const [errorOR, setErrorOR] = useState<string | null>(null);
@@ -129,7 +126,6 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   const [ordenDetalleSeleccionada, setOrdenDetalleSeleccionada] = useState<OR | null>(null);
   const [listaTecnicos, setListaTecnicos] = useState<TecnicoOpcion[]>([]);
   const [listaTareasGenericas, setListaTareasGenericas] = useState<TareaGenericaOpcion[]>([]);
-  const [estaCambiandoEstado, setEstaCambiandoEstado] = useState<boolean>(false);
 
   const tipoEncontrado = useMemo(
     () => tiposEquipo.find((t) => t.id === equipo?.teqId),
@@ -296,66 +292,6 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
       document.body.classList.add('modal-abierto');
     }
   }, [estaAbierto, ordenDetalleSeleccionada]);
-
-  // Permitir avanzar/cambiar el estado de la OR desde el modal de detalles
-  const cambiarEstadoOR = useCallback(
-    async (orden: OR, nuevoEstado: EstadoOR) => {
-      if (orden.estado === nuevoEstado) return;
-      setEstaCambiandoEstado(true);
-      try {
-        const actualizacion: {
-          OR_estado: EstadoOR;
-          OR_fecha_fin?: string | null;
-        } = {
-          OR_estado: nuevoEstado,
-        };
-        if (nuevoEstado === 1) {
-          actualizacion.OR_fecha_fin = new Date().toISOString();
-        }
-        if (nuevoEstado === 0) {
-          actualizacion.OR_fecha_fin = null;
-        }
-        const { error } = await supabaseCliente
-          .from('OR')
-          .update(actualizacion)
-          .eq('OR_ID', Number(orden.or_id));
-
-        if (error) throw new Error(error.message);
-
-        try {
-          await propagarEstadoTicketsDeOR(
-            Number(orden.or_id),
-            Number(orden.eqp_id),
-            nuevoEstado
-          );
-        } catch (errProp: unknown) {
-          console.warn('Error propagando tickets:', errProp);
-        }
-
-        setListaOR((prev) =>
-          prev.map((o) =>
-            o.or_id === orden.or_id ? { ...o, estado: nuevoEstado } : o
-          )
-        );
-        setOrdenDetalleSeleccionada((prev) =>
-          prev && prev.or_id === orden.or_id
-            ? { ...prev, estado: nuevoEstado }
-            : prev
-        );
-        mostrarNotificacion(
-          `Estado de OR #${orden.or_id} actualizado a ${MAPA_ESTADO_OR[nuevoEstado]}.`,
-          'exito'
-        );
-      } catch (err: unknown) {
-        const msg =
-          err instanceof Error ? err.message : 'Error al cambiar estado de la orden.';
-        mostrarNotificacion(msg, 'error');
-      } finally {
-        setEstaCambiandoEstado(false);
-      }
-    },
-    [mostrarNotificacion]
-  );
 
   return (
     <>
@@ -540,15 +476,13 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
         </div>
       </Modal>
 
-      {/* Modal de detalle de orden de reparación: permanece dentro de ModalDetallesEquipo */}
+      {/* Modal de detalle de orden de reparación: solo vista (HU-49: el avance va por el lápiz en OR) */}
       <ModalTareasOR
         estaAbierto={ordenDetalleSeleccionada !== null}
         alCerrar={() => setOrdenDetalleSeleccionada(null)}
         orden={ordenDetalleSeleccionada}
         tecnicos={listaTecnicos}
         tareasGenericas={listaTareasGenericas}
-        alCambiarEstado={cambiarEstadoOR}
-        estaCambiandoEstado={estaCambiandoEstado}
       />
     </>
   );
