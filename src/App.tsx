@@ -17,6 +17,7 @@ import { VistaMantenimientos } from './views/Mantenimientos/VistaMantenimientos'
 import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExternas';
 import { VistaCatalogos } from './views/Catalogos/VistaCatalogos';
 import { VistaMisTickets } from './views/Mantenimientos/Tickets/VistaMisTickets';
+import { VistaTareasTecnico } from './views/TareasTecnico/VistaTareasTecnico';
 import { TipoFiltroRol } from './types/usuario';
 import estilos from './App.module.css';
 
@@ -82,11 +83,13 @@ const ContenidoPrincipal: React.FC = () => {
     );
   }
 
-  // Vista para Técnico (acceso a Equipos y a Órdenes de reparación al hacer clic en flecha)
+  // Vista para Técnico (acceso prioritario a Tareas, y acceso a Equipos y a Órdenes de reparación)
   const seccionActual =
     usuario.rol === 'Técnico'
-      ? (seccionActiva === 'ordenes_reparacion' ? 'ordenes_reparacion' : 'equipos_gestion')
-      : seccionActiva;
+      ? (seccionActiva === 'equipos_gestion' || seccionActiva === 'ordenes_reparacion'
+          ? seccionActiva
+          : 'tareas_tecnico')
+      : (seccionActiva === 'tareas_tecnico' ? 'usuarios_administradores' : seccionActiva);
 
   const renderizarVista = () => {
     if (usuario.rol === 'Técnico') {
@@ -100,13 +103,16 @@ const ContenidoPrincipal: React.FC = () => {
           />
         );
       }
-      return (
-        <VistaInventario
-          seccionActiva="equipos_gestion"
-          alCambiarSeccion={setSeccionActiva}
-          alNavegarAOR={manejarNavegarAOR}
-        />
-      );
+      if (seccionActual === 'equipos_gestion') {
+        return (
+          <VistaInventario
+            seccionActiva="equipos_gestion"
+            alCambiarSeccion={setSeccionActiva}
+            alNavegarAOR={manejarNavegarAOR}
+          />
+        );
+      }
+      return <VistaTareasTecnico />;
     }
 
     const filtroRolInicial: Record<string, TipoFiltroRol> = {
