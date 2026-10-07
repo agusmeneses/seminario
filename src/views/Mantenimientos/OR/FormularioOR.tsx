@@ -84,9 +84,6 @@ interface PropiedadesFormularioOR {
   // Equipo fijo cuando la OR tiene tickets vinculados (no se puede cambiar)
   equipoBloqueado?: boolean;
   lineasIniciales?: LineaTareaInicial[];
-  // HU-49: cancelar la OR (solo Abierta o Suspendida, con popup en el padre)
-  alCancelarOR?: () => void;
-  mostrarCancelarOR?: boolean;
 }
 
 // Hook auxiliar para clics fuera
@@ -120,8 +117,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   esEdicion = false,
   equipoBloqueado = false,
   lineasIniciales = [],
-  alCancelarOR,
-  mostrarCancelarOR = false,
 }) => {
   // --- Estados de Formulario Base ---
   const [equipoBuscado, setEquipoBuscado] = useState("");
@@ -736,16 +731,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
           </div>
 
           <div className={estilos.modalFooter}>
-            {esEdicion && mostrarCancelarOR && alCancelarOR && (
-              <BotonAccion
-                variante="peligro"
-                type="button"
-                texto="Cancelar OR"
-                onClick={alCancelarOR}
-                disabled={estaGuardando}
-                title="Cancela la orden (sus tickets pasan a Resuelto)"
-              />
-            )}
             <BotonAccion
               variante="cancelar"
               type="button"

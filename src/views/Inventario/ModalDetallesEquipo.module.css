@@ -24,6 +24,18 @@
   border-top-right-radius: var(--radio-md, 8px);
 }
 
+.ticketHeaderMantenimiento {
+  background: linear-gradient(135deg, rgba(201, 176, 79, 0.24) 0%, #081b1d 60%);
+}
+
+.ticketHeaderRetirado {
+  background: linear-gradient(135deg, rgba(201, 117, 79, 0.26) 0%, #081b1d 60%);
+}
+
+.ticketHeaderFueraServicio {
+  background: linear-gradient(135deg, rgba(201, 117, 79, 0.26) 0%, #081b1d 60%);
+}
+
 .ticketNumberBlock {
   text-align: center;
   flex-shrink: 0;
@@ -78,12 +90,38 @@
   white-space: nowrap;
 }
 
+.columnaDerechaHeader {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  margin-top: 2px;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.botonCerrarHeader {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radio-sm, 6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transicion-rapida, 0.15s ease), background-color var(--transicion-rapida, 0.15s ease);
+}
+
+.botonCerrarHeader:hover {
+  color: var(--color-texto-principal, #ffffff);
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .ticketStatusGroup {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  align-self: flex-start;
-  margin-top: 2px;
   flex-shrink: 0;
 }
 
@@ -104,9 +142,9 @@
 }
 
 .estadoEnMantenimiento {
-  color: #ffffff;
-  border: 1px solid rgba(60, 194, 194, 0.55);
-  background: linear-gradient(135deg, var(--color-primario, #2d7a7b), #14413d);
+  color: #c9b04f;
+  border: 1px solid rgba(201, 176, 79, 0.55);
+  background: rgba(201, 176, 79, 0.12);
 }
 
 .estadoFueraServicio {
@@ -116,9 +154,9 @@
 }
 
 .estadoRetirado {
-  color: rgba(255, 255, 255, 0.46);
-  border: 1px solid var(--color-borde-sutil, rgba(45, 122, 122, 0.25));
-  background: transparent;
+  color: #c9754f;
+  border: 1px solid rgba(201, 117, 79, 0.55);
+  background: rgba(201, 117, 79, 0.12);
 }
 
 /* Cuerpo del modal con scroll interno */
@@ -144,13 +182,25 @@
   border-radius: 4px;
 }
 
-/* Grilla de Metadatos (3 columnas: Marca, Modelo, Ubicación / Proveedor, Compra, Garantía) */
+/* Grilla de Metadatos (2 filas separadas por línea divisora) */
 .metaGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-borde-sutil, #124549);
+}
+
+.metaGridFila {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px 20px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--color-borde-sutil, #124549);
+}
+
+.lineaSeparadoraMeta {
+  height: 1px;
+  background: var(--color-borde-sutil, #124549);
+  width: 100%;
 }
 
 .itemMetadato {
@@ -554,6 +604,8 @@
 .pie {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
   padding: 16px 24px;
   border-top: 1px solid var(--color-borde-sutil, #124549);
 }
@@ -592,10 +644,9 @@
     align-self: flex-start;
   }
 
-  .metaGrid {
+  .metaGridFila {
     grid-template-columns: 1fr;
     gap: 12px;
-    padding-bottom: 14px;
   }
 
   .modalBody {

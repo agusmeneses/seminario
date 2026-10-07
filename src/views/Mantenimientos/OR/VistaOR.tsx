@@ -564,12 +564,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   };
 
-  // HU-49: desde el editor solo se puede cancelar (Abierta o Suspendida), con popup
-  const pedirCancelarORDesdeEdicion = () => {
-    if (!ordenAEditar) return;
-    setModalEditarAbierto(false);
-    setOrAInhabilitar(ordenAEditar);
-  };
 
   // Restaurar orden cancelada (deshacer cambios)
   const restaurarOR = async (ordenRecuperar: OR) => {
@@ -761,8 +755,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
         esEdicion
         equipoBloqueado={equipoBloqueadoEdicion}
         lineasIniciales={lineasAEditar}
-        alCancelarOR={pedirCancelarORDesdeEdicion}
-        mostrarCancelarOR={ordenAEditar !== null && (ordenAEditar.estado === 0 || ordenAEditar.estado === 2)}
         valoresIniciales={
           ordenAEditar
             ? {
@@ -783,6 +775,10 @@ export const VistaOR: React.FC<VistaORProps> = ({
         orden={ordenSeleccionada}
         tecnicos={listaTecnicos}
         tareasGenericas={listaTareasGenericas}
+        alCancelarOrden={(ord) => {
+          setOrdenSeleccionada(null);
+          setOrAInhabilitar(ord);
+        }}
       />
 
       {/* Modal de confirmación para cancelar OR */}

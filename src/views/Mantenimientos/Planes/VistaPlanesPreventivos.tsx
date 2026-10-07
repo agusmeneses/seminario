@@ -6,6 +6,7 @@ import {
   Layers,
   Inbox,
   Repeat,
+  ChevronDown,
 } from 'lucide-react';
 import { BarraFiltros } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
@@ -162,6 +163,21 @@ export const VistaPlanesPreventivos: React.FC = () => {
   const [planDetalle, setPlanDetalle] = useState<PlanPreventivo | null>(null);
   const [planAInhabilitar, setPlanAInhabilitar] = useState<PlanPreventivo | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
+
+  // Control de grupos colapsados por Tipo de Equipo
+  const [gruposColapsados, setGruposColapsados] = useState<Set<number>>(new Set());
+
+  const alternarColapsoGrupo = (teqId: number) => {
+    setGruposColapsados((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(teqId)) {
+        nuevo.delete(teqId);
+      } else {
+        nuevo.add(teqId);
+      }
+      return nuevo;
+    });
+  };
 
   // Carga de datos desde Supabase
   const cargarDatos = useCallback(async () => {
@@ -604,6 +620,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
       ) : (
         <div className={estilos.listaGrupos}>
           {gruposPorTipo.map((grupo) => {
+            const estaColapsado = gruposColapsados.has(grupo.teqId);
             const IconoTipo =
               grupo.teqIcono && MAPA_ICONOS[grupo.teqIcono]
                 ? MAPA_ICONOS[grupo.teqIcono]
@@ -611,7 +628,13 @@ export const VistaPlanesPreventivos: React.FC = () => {
 
             return (
               <div key={grupo.teqId} className={estilos.seccionGrupo}>
-                <div className={estilos.cabeceraGrupo}>
+                <button
+                  type="button"
+                  className={estilos.cabeceraGrupo}
+                  onClick={() => alternarColapsoGrupo(grupo.teqId)}
+                  aria-expanded={!estaColapsado}
+                  title={estaColapsado ? `Expandir ${grupo.teqNombre}` : `Colapsar ${grupo.teqNombre}`}
+                >
                   <div className={estilos.iconoGrupoWrapper}>
                     <IconoTipo size={13} strokeWidth={2} />
                   </div>
@@ -621,22 +644,30 @@ export const VistaPlanesPreventivos: React.FC = () => {
                     {grupo.planes.length !== 1 ? 'es' : ''}
                   </span>
                   <div className={estilos.lineaSeparadoraGrupo} />
-                </div>
+                  <ChevronDown
+                    size={16}
+                    className={`${estilos.chevronIcono} ${
+                      estaColapsado ? estilos.chevronColapsado : ''
+                    }`}
+                  />
+                </button>
 
-                <div className={estilos.filasGrupo}>
-                  {grupo.planes.map((plan) => (
-                    <TarjetaPlan
-                      key={plan.id}
-                      plan={plan}
-                      alVerDetalle={(p) => setPlanDetalle(p)}
-                      alEditar={(p) => {
-                        setPlanAEditar(p);
-                        setModalFormularioAbierto(true);
-                      }}
-                      alInhabilitar={(p) => setPlanAInhabilitar(p)}
-                    />
-                  ))}
-                </div>
+                {!estaColapsado && (
+                  <div className={estilos.filasGrupo}>
+                    {grupo.planes.map((plan) => (
+                      <TarjetaPlan
+                        key={plan.id}
+                        plan={plan}
+                        alVerDetalle={(p) => setPlanDetalle(p)}
+                        alEditar={(p) => {
+                          setPlanAEditar(p);
+                          setModalFormularioAbierto(true);
+                        }}
+                        alInhabilitar={(p) => setPlanAInhabilitar(p)}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -666,6 +697,10 @@ export const VistaPlanesPreventivos: React.FC = () => {
           setPlanDetalle(null);
           setPlanAEditar(p);
           setModalFormularioAbierto(true);
+        }}
+        alInhabilitar={(p) => {
+          setPlanDetalle(null);
+          setPlanAInhabilitar(p);
         }}
       />
 

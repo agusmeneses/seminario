@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info } from 'lucide-react';
+import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2 } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
 import { BarraFiltros } from '../../../components/BarraFiltros';
@@ -756,25 +756,24 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                 </div>
               </div>
 
-              <div className={estilosVista.ticketStatusGroup}>
-                <div
-                  className={`${estilosVista.badgeStatus} ${estilosVista.badgeEstado}`}
-                  data-estado={ticketDetalle.estado}
-                >
-                  {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
-                </div>
-                {esAdmin && (ticketDetalle.orId ? (
+              <div className={estilosVista.columnaDerechaHeader}>
+                <div className={estilosVista.ticketStatusGroup}>
                   <div
-                    className={`${estilosVista.badgePriority} ${estilosVista.badgeOrVinculada}`}
-                    title={estadoOrVinculada ? `OR en estado: ${estadoOrVinculada}` : 'Buscando estado de la OR...'}
+                    className={`${estilosVista.badgeStatus} ${estilosVista.badgeEstado}`}
+                    data-estado={ticketDetalle.estado}
                   >
-                    OR #{ticketDetalle.orId}{estadoOrVinculada ? ` · ${estadoOrVinculada}` : ''}
+                    {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
                   </div>
-                ) : (
-                  <div className={`${estilosVista.badgePriority} ${estilosVista.badgeOrSinVincular}`}>
-                    Sin OR asociada
-                  </div>
-                ))}
+                </div>
+                <button
+                  type="button"
+                  className={estilosVista.botonCerrarHeader}
+                  onClick={() => setTicketDetalle(null)}
+                  title="Cerrar"
+                  aria-label="Cerrar modal"
+                >
+                  <X size={16} />
+                </button>
               </div>
             </div>
 
@@ -794,8 +793,14 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                 </div>
               </div>
 
-              {/* Meta grid de 3 columnas balanceadas y centradas cubriendo el 100% del ancho */}
+              {/* Meta grid de 4 columnas (Orden vinculada, Ubicación, Fecha alta, Fecha fin) */}
               <div className={estilosVista.metaGridTicket}>
+                <div className={estilosVista.metaItem}>
+                  <div className={estilosVista.metaLabel}>ORDEN VINCULADA</div>
+                  <div className={`${estilosVista.metaValue} ${ticketDetalle.orId ? estilosVista.metaValueMono : ''}`}>
+                    {ticketDetalle.orId ? `#${ticketDetalle.orId}${estadoOrVinculada ? ` · ${estadoOrVinculada}` : ''}` : 'Ninguna'}
+                  </div>
+                </div>
                 <div className={estilosVista.metaItem}>
                   <div className={estilosVista.metaLabel}>UBICACIÓN</div>
                   <div className={estilosVista.metaValue}>
@@ -861,12 +866,19 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               ) : <div />}
 
               <div className={estilosVista.grupoAccionesFooter}>
-                <BotonAccion
-                  variante="cancelar"
-                  type="button"
-                  texto="Cerrar"
-                  onClick={() => setTicketDetalle(null)}
-                />
+                {(esAdmin
+                  ? ticketDetalle.estado !== 2 && ticketDetalle.estado !== 3
+                  : ticketDetalle.estado === 0 && (usuario?.legajo === ticketDetalle.usrautLeg || !ticketDetalle.usrautLeg)) && (
+                  <BotonAccion
+                    variante="peligro"
+                    type="button"
+                    texto="Anular Ticket"
+                    icono={<Trash2 size={14} />}
+                    posicionIcono="derecha"
+                    disabled
+                    title="La anulación de tickets se habilitará próximamente"
+                  />
+                )}
                 {esAdmin && ticketDetalle.estado === 0 && !modoSeleccion && (
                   <BotonAccion
                     variante="confirmar"

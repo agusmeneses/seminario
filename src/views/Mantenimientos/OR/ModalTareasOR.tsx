@@ -5,6 +5,8 @@ import {
   Monitor,
   Check,
   Pencil,
+  X,
+  Trash2,
 } from "lucide-react";
 import { Modal } from "../../../components/Modal";
 import { BotonAccion } from "../../../components/BotonAccion";
@@ -29,6 +31,7 @@ interface PropiedadesModalTareasOR {
   orden: OR | null;
   tecnicos: TecnicoOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
+  alCancelarOrden?: (orden: OR) => void;
 }
 
 // Meta info de Prioridad
@@ -58,6 +61,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   orden,
   tecnicos,
   tareasGenericas,
+  alCancelarOrden,
 }) => {
   const [listaTareas, setListaTareas] = useState<LineaTareaConEmpresa[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
@@ -191,36 +195,47 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             </div>
           </div>
 
-          <div className={estilos.ticketStatusGroup}>
-            {/* Estado Badge */}
-            <div
-              className={estilos.badgeStatus}
-              style={{
-                border: `1px solid ${estadoMeta.style === "muted" ? "var(--color-borde-sutil)" : estadoMeta.color}`,
-                color: estadoMeta.style === "muted" ? "rgba(255,255,255,0.46)" : (estadoMeta.style === "filled" ? "#ffffff" : estadoMeta.color),
-                background: estadoMeta.style === "filled"
-                  ? `linear-gradient(135deg, var(--color-primario), #14413d)`
-                  : (estadoMeta.style === "muted" ? "transparent" : `${estadoMeta.color}18`),
-              }}
-            >
-              {estadoMeta.style === "filled" && (
-                <span className={estilos.pulseDot} />
+          <div className={estilos.columnaDerechaHeader}>
+            <div className={estilos.ticketStatusGroup}>
+              {/* Prioridad Badge (al lado izquierdo del badge de estado; solo para órdenes correctivas) */}
+              {!orden.plmn_id && (
+                <div
+                  className={estilos.badgePriority}
+                  style={{
+                    color: pMeta.color,
+                    border: `1px solid ${pMeta.color}55`,
+                  }}
+                >
+                  PRIORIDAD {prioridadLabel.toUpperCase()}
+                </div>
               )}
-              {estadoMeta.label}
-            </div>
 
-            {/* Prioridad Badge (solo para órdenes correctivas; las preventivas se crean sin prioridad) */}
-            {!orden.plmn_id && (
+              {/* Estado Badge */}
               <div
-                className={estilos.badgePriority}
+                className={estilos.badgeStatus}
                 style={{
-                  color: pMeta.color,
-                  border: `1px solid ${pMeta.color}55`,
+                  border: `1px solid ${estadoMeta.style === "muted" ? "var(--color-borde-sutil)" : estadoMeta.color}`,
+                  color: estadoMeta.style === "muted" ? "rgba(255,255,255,0.46)" : (estadoMeta.style === "filled" ? "#ffffff" : estadoMeta.color),
+                  background: estadoMeta.style === "filled"
+                    ? `linear-gradient(135deg, var(--color-primario), #14413d)`
+                    : (estadoMeta.style === "muted" ? "transparent" : `${estadoMeta.color}18`),
                 }}
               >
-                PRIORIDAD {prioridadLabel.toUpperCase()}
+                {estadoMeta.style === "filled" && (
+                  <span className={estilos.pulseDot} />
+                )}
+                {estadoMeta.label}
               </div>
-            )}
+            </div>
+            <button
+              type="button"
+              className={estilos.botonCerrarHeader}
+              onClick={alCerrar}
+              title="Cerrar"
+              aria-label="Cerrar modal"
+            >
+              <X size={16} />
+            </button>
           </div>
         </div>
 
@@ -356,14 +371,21 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
         <div className={estilos.modalFooter}>
           <BotonAccion
-            variante="cancelar"
-            texto="Cerrar"
-            onClick={alCerrar}
+            variante="peligro"
+            texto="Cancelar Orden"
+            icono={<Trash2 size={14} />}
+            posicionIcono="derecha"
+            disabled
+            onClick={() => {
+              if (orden && alCancelarOrden) alCancelarOrden(orden);
+            }}
+            title="La cancelación de órdenes de reparación se habilitará próximamente"
           />
           <BotonAccion
             variante="confirmar"
             texto="Editar Orden"
             icono={<Pencil size={14} />}
+            posicionIcono="derecha"
             disabled
             title="La edición de órdenes de reparación se habilitará próximamente"
           />

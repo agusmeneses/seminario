@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pencil, Repeat, ListChecks, FileText } from 'lucide-react';
+import { Pencil, Repeat, ListChecks, FileText, X, Trash2 } from 'lucide-react';
 import { Modal } from '../../../components/Modal';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Avatar, obtenerIniciales } from '../../../components/Avatar';
@@ -12,6 +12,7 @@ interface DetallePlanProps {
   plan: PlanPreventivo | null;
   alCerrar: () => void;
   alEditar: (plan: PlanPreventivo) => void;
+  alInhabilitar?: (plan: PlanPreventivo) => void;
 }
 
 const formatearPeriodo = (meses: number): string => {
@@ -35,6 +36,7 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
   plan,
   alCerrar,
   alEditar,
+  alInhabilitar,
 }) => {
   if (!plan) return null;
 
@@ -86,10 +88,21 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
           </div>
         </div>
 
-        <div className={estilos.ticketStatusGroup}>
-          <div className={estilos.badgePeriodo}>
-            {formatearPeriodo(plan.periodoMeses).toUpperCase()}
+        <div className={estilos.columnaDerechaHeader}>
+          <div className={estilos.ticketStatusGroup}>
+            <div className={estilos.badgePeriodo}>
+              {formatearPeriodo(plan.periodoMeses).toUpperCase()}
+            </div>
           </div>
+          <button
+            type="button"
+            className={estilos.botonCerrarHeader}
+            onClick={alCerrar}
+            title="Cerrar"
+            aria-label="Cerrar modal"
+          >
+            <X size={16} />
+          </button>
         </div>
       </div>
 
@@ -124,7 +137,7 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
             </div>
           </div>
           <div>
-            <div className={estilos.metaLabel}>PRÓXIMO DÍA</div>
+            <div className={estilos.metaLabel}>PRÓXIMA FECHA</div>
             <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
               {calcularProximaFechaPlan(plan.fechaInicio, plan.periodoMeses)}
             </div>
@@ -194,14 +207,21 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
       {/* Pie del modal con acciones */}
       <div className={estilos.modalFooter}>
         <BotonAccion
-          variante="cancelar"
-          texto="Cerrar"
-          onClick={alCerrar}
+          variante="peligro"
+          texto="Inhabilitar Plan"
+          icono={<Trash2 size={14} />}
+          posicionIcono="derecha"
+          disabled={!plan.activo}
+          onClick={() => {
+            if (alInhabilitar) alInhabilitar(plan);
+          }}
+          title={!plan.activo ? "El plan ya está inhabilitado" : "Inhabilitar plan"}
         />
         <BotonAccion
           variante="confirmar"
           texto="Editar plan"
           icono={<Pencil size={14} />}
+          posicionIcono="derecha"
           onClick={() => alEditar(plan)}
         />
       </div>

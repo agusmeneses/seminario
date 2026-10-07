@@ -9,8 +9,12 @@ import {
   Monitor,
   Tag,
   Package,
+  X,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { Modal } from '../../components/Modal';
+import { BotonAccion } from '../../components/BotonAccion';
 import { Equipo } from '../../types/equipo';
 import { TipoEquipo } from '../../types/tipoEquipo';
 import { Proveedor } from '../../types/proveedor';
@@ -40,6 +44,8 @@ interface PropiedadesModalDetallesEquipo {
   ubicaciones: Ubicacion[];
   alNavegarAOR?: (orId: string) => void;
   alCerrar: () => void;
+  alEditar?: (equipo: Equipo) => void;
+  alInhabilitar?: (equipo: Equipo) => void;
 }
 
 interface AdminRelacion {
@@ -134,6 +140,8 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   proveedores,
   ubicaciones,
   alCerrar,
+  alEditar,
+  alInhabilitar,
 }) => {
   const [listaOR, setListaOR] = useState<OR[]>([]);
   const [estaCargandoOR, setEstaCargandoOR] = useState<boolean>(false);
@@ -336,6 +344,15 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
     };
   }, [estaAbierto, equipo, nombreTipo]);
 
+  const claseHeaderEstado =
+    equipo?.estado === 1
+      ? estilos.ticketHeaderMantenimiento
+      : equipo?.estado === 3
+      ? estilos.ticketHeaderRetirado
+      : equipo?.estado === 2
+      ? estilos.ticketHeaderFueraServicio
+      : '';
+
   return (
     <>
       <Modal
@@ -347,7 +364,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
         className={estilos.contenedorModal}
       >
         {/* Cabecera estilo talón con ID de equipo, tipo de equipo y estado */}
-        <div className={estilos.ticketHeader}>
+        <div className={`${estilos.ticketHeader} ${claseHeaderEstado}`}>
           <div className={estilos.ticketNumberBlock}>
             <div className={estilos.ticketNumberLabel}>EQUIPO N.º</div>
             <div className={estilos.ticketNumberValue}>
@@ -367,84 +384,101 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             </h2>
           </div>
 
-          <div className={estilos.ticketStatusGroup}>
-            {estadoEquipoMeta && (
-              <div className={`${estilos.badgeEstadoEquipo} ${estadoEquipoMeta.clase}`}>
-                {estadoEquipoMeta.etiqueta}
-              </div>
-            )}
+          <div className={estilos.columnaDerechaHeader}>
+            <div className={estilos.ticketStatusGroup}>
+              {estadoEquipoMeta && (
+                <div className={`${estilos.badgeEstadoEquipo} ${estadoEquipoMeta.clase}`}>
+                  {estadoEquipoMeta.etiqueta}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              className={estilos.botonCerrarHeader}
+              onClick={alCerrar}
+              title="Cerrar"
+              aria-label="Cerrar modal"
+            >
+              <X size={16} />
+            </button>
           </div>
         </div>
 
         {/* Cuerpo del modal con grilla de datos e historial */}
         <div className={estilos.modalBody}>
-          {/* Grilla de metadatos (Marca, Modelo, Ubicación, Proveedor, Fecha compra, Venc. garantía) */}
+          {/* Grilla de metadatos (Fila 1: Marca, Modelo, Ubicación / Divisor / Fila 2: Proveedor, Fecha compra, Venc. garantía) */}
           <div className={estilos.metaGrid}>
-            <div className={estilos.itemMetadato}>
-              <div className={estilos.etiquetaMetadato}>
-                <Tag size={11} strokeWidth={2} />
-                <span>MARCA</span>
+            <div className={estilos.metaGridFila}>
+              <div className={estilos.itemMetadato}>
+                <div className={estilos.etiquetaMetadato}>
+                  <Tag size={11} strokeWidth={2} />
+                  <span>MARCA</span>
+                </div>
+                <div className={estilos.valorMetadato} title={equipo?.marca?.trim() || '-'}>
+                  {equipo?.marca?.trim() || '-'}
+                </div>
               </div>
-              <div className={estilos.valorMetadato} title={equipo?.marca?.trim() || '-'}>
-                {equipo?.marca?.trim() || '-'}
+
+              <div className={estilos.itemMetadato}>
+                <div className={estilos.etiquetaMetadato}>
+                  <Package size={11} strokeWidth={2} />
+                  <span>MODELO</span>
+                </div>
+                <div className={estilos.valorMetadato} title={equipo?.modelo?.trim() || '-'}>
+                  {equipo?.modelo?.trim() || '-'}
+                </div>
+              </div>
+
+              <div className={estilos.itemMetadato}>
+                <div className={estilos.etiquetaMetadato}>
+                  <MapPin size={11} strokeWidth={2} />
+                  <span>UBICACIÓN</span>
+                </div>
+                <div className={estilos.valorMetadato} title={nombreUbicacion}>
+                  {nombreUbicacion}
+                </div>
               </div>
             </div>
 
-            <div className={estilos.itemMetadato}>
-              <div className={estilos.etiquetaMetadato}>
-                <Package size={11} strokeWidth={2} />
-                <span>MODELO</span>
-              </div>
-              <div className={estilos.valorMetadato} title={equipo?.modelo?.trim() || '-'}>
-                {equipo?.modelo?.trim() || '-'}
-              </div>
-            </div>
+            <div className={estilos.lineaSeparadoraMeta} />
 
-            <div className={estilos.itemMetadato}>
-              <div className={estilos.etiquetaMetadato}>
-                <MapPin size={11} strokeWidth={2} />
-                <span>UBICACIÓN</span>
+            <div className={estilos.metaGridFila}>
+              <div className={estilos.itemMetadato}>
+                <div className={estilos.etiquetaMetadato}>
+                  <Building size={11} strokeWidth={2} />
+                  <span>PROVEEDOR</span>
+                </div>
+                <div className={estilos.valorMetadato} title={nombreProveedor}>
+                  {nombreProveedor}
+                </div>
               </div>
-              <div className={estilos.valorMetadato} title={nombreUbicacion}>
-                {nombreUbicacion}
-              </div>
-            </div>
 
-            <div className={estilos.itemMetadato}>
-              <div className={estilos.etiquetaMetadato}>
-                <Building size={11} strokeWidth={2} />
-                <span>PROVEEDOR</span>
+              <div className={estilos.itemMetadato}>
+                <div className={estilos.etiquetaMetadato}>
+                  <Calendar size={11} strokeWidth={2} />
+                  <span>FECHA DE COMPRA</span>
+                </div>
+                <div className={`${estilos.valorMetadato} ${estilos.valorMono}`}>
+                  {equipo?.fechaCompra ? formatoFecha(equipo.fechaCompra) : '-'}
+                </div>
               </div>
-              <div className={estilos.valorMetadato} title={nombreProveedor}>
-                {nombreProveedor}
-              </div>
-            </div>
 
-            <div className={estilos.itemMetadato}>
-              <div className={estilos.etiquetaMetadato}>
-                <Calendar size={11} strokeWidth={2} />
-                <span>FECHA DE COMPRA</span>
-              </div>
-              <div className={`${estilos.valorMetadato} ${estilos.valorMono}`}>
-                {equipo?.fechaCompra ? formatoFecha(equipo.fechaCompra) : '-'}
-              </div>
-            </div>
-
-            <div className={estilos.itemMetadato}>
-              <div className={estilos.etiquetaMetadato}>
-                <ShieldAlert size={11} strokeWidth={2} />
-                <span>VENC. GARANTÍA</span>
-              </div>
-              <div className={estilos.valorMetadato}>
-                <span className={estilos.valorMono}>{fechaGarantiaTexto}</span>
-                {estadoGarantiaLabel && (
-                  <>
-                    <span className={estilos.separadorPunto}>·</span>
-                    <span className={esVigente ? estilos.garantiaVigente : estilos.garantiaVencida}>
-                      {estadoGarantiaLabel}
-                    </span>
-                  </>
-                )}
+              <div className={estilos.itemMetadato}>
+                <div className={estilos.etiquetaMetadato}>
+                  <ShieldAlert size={11} strokeWidth={2} />
+                  <span>VENC. GARANTÍA</span>
+                </div>
+                <div className={estilos.valorMetadato}>
+                  <span className={estilos.valorMono}>{fechaGarantiaTexto}</span>
+                  {estadoGarantiaLabel && (
+                    <>
+                      <span className={estilos.separadorPunto}>·</span>
+                      <span className={esVigente ? estilos.garantiaVigente : estilos.garantiaVencida}>
+                        {estadoGarantiaLabel}
+                      </span>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -550,16 +584,37 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
           </div>
         </div>
 
-        {/* Pie con botón Cerrar */}
-        <div className={estilos.pie}>
-          <button
-            type="button"
-            className={estilos.botonCerrarFooter}
-            onClick={alCerrar}
-          >
-            Cerrar
-          </button>
-        </div>
+        {/* Pie con acciones (Inhabilitar primero, Editar segundo; sin botón Cerrar) */}
+        {(alInhabilitar || alEditar) && (
+          <div className={estilos.pie}>
+            {alInhabilitar && (
+              <BotonAccion
+                variante="peligro"
+                texto="Inhabilitar Equipo"
+                icono={<Trash2 size={14} />}
+                posicionIcono="derecha"
+                disabled={equipo?.activo === false}
+                onClick={() => {
+                  if (equipo && alInhabilitar) alInhabilitar(equipo);
+                }}
+                title={equipo?.activo === false ? "El equipo ya está inhabilitado" : "Inhabilitar equipo"}
+              />
+            )}
+            {alEditar && (
+              <BotonAccion
+                variante="confirmar"
+                texto="Editar Equipo"
+                icono={<Pencil size={14} />}
+                posicionIcono="derecha"
+                disabled={equipo?.activo === false}
+                onClick={() => {
+                  if (equipo && alEditar) alEditar(equipo);
+                }}
+                title={equipo?.activo === false ? "No se puede editar un equipo inhabilitado" : "Editar equipo"}
+              />
+            )}
+          </div>
+        )}
       </Modal>
 
       {/* Modal de detalle de orden de reparación: solo vista (HU-49: el avance va por el lápiz en OR) */}

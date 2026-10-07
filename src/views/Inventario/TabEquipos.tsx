@@ -834,6 +834,14 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         ubicaciones={ubicaciones}
         alNavegarAOR={alNavegarAOR}
         alCerrar={manejarCerrarModalDetalles}
+        alEditar={esTecnico ? undefined : (eq) => {
+          manejarCerrarModalDetalles();
+          manejarAbrirModalEditar(eq);
+        }}
+        alInhabilitar={esTecnico ? undefined : (eq) => {
+          manejarCerrarModalDetalles();
+          setEquipoAEliminar(eq);
+        }}
       />
     </>
   );

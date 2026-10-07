@@ -110,8 +110,8 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     motivoEditar = "No se puede editar una orden cancelada";
   }
 
-  // HU-49: edición habilitada (respetando puedeEditar); inhabilitación sigue en HU-50
-  const EDICION_OR_HABILITADA = true;
+  // HU-49 / HU-50: edición e inhabilitación deshabilitadas por el momento
+  const EDICION_OR_HABILITADA = false;
   const INHABILITACION_OR_HABILITADA = false;
 
   const editarDisponible = EDICION_OR_HABILITADA && puedeEditar && Boolean(alEditar);

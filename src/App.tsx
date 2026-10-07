@@ -54,6 +54,18 @@ const ContenidoPrincipal: React.FC = () => {
     return () => window.removeEventListener('prisma:passwordset', manejarContrasenaEstablecida);
   }, []);
 
+  // Sincronizar la sección inicial según el rol al ingresar al sistema
+  useEffect(() => {
+    if (!usuario) return;
+    if (usuario.rol === 'Administrador') {
+      setSeccionActiva('ordenes_reparacion');
+    } else if (usuario.rol === 'Técnico') {
+      setSeccionActiva('tareas_tecnico');
+    } else if (usuario.rol === 'Usuario autorizado') {
+      setSeccionActiva('tickets');
+    }
+  }, [usuario?.idAuth, usuario?.rol]);
+
   if (estaCargando) {
     return (
       <div className={estilos.contenedorCargando}>
@@ -98,18 +110,6 @@ const ContenidoPrincipal: React.FC = () => {
       </div>
     );
   }
-
-  // Sincronizar la sección inicial según el rol al ingresar al sistema
-  useEffect(() => {
-    if (!usuario) return;
-    if (usuario.rol === 'Administrador') {
-      setSeccionActiva('ordenes_reparacion');
-    } else if (usuario.rol === 'Técnico') {
-      setSeccionActiva('tareas_tecnico');
-    } else if (usuario.rol === 'Usuario autorizado') {
-      setSeccionActiva('tickets');
-    }
-  }, [usuario?.idAuth, usuario?.rol]);
 
   // Vista para Técnico (acceso prioritario a Tareas, y acceso a Equipos y a Órdenes de reparación)
   const seccionActual =

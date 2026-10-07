@@ -150,6 +150,13 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 2px;
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  user-select: none;
 }
 
 .iconoGrupoWrapper {
@@ -170,12 +177,18 @@
   font-weight: 500;
   font-size: 15px;
   color: var(--color-texto-principal);
+  transition: color var(--transicion-rapida, 0.15s ease);
+}
+
+.cabeceraGrupo:hover .tituloGrupo {
+  color: var(--color-primario-brillante);
 }
 
 .conteoGrupo {
   font-size: 11px;
   color: var(--color-texto-atenuado);
   font-family: 'JetBrains Mono', monospace, sans-serif;
+  white-space: nowrap;
 }
 
 .lineaSeparadoraGrupo {
@@ -183,6 +196,20 @@
   height: 1px;
   background: var(--color-borde-principal);
   margin-left: 6px;
+}
+
+.chevronIcono {
+  color: var(--color-texto-atenuado);
+  transition: transform var(--transicion-rapida, 0.15s ease), color var(--transicion-rapida, 0.15s ease);
+  flex-shrink: 0;
+}
+
+.chevronColapsado {
+  transform: rotate(-90deg);
+}
+
+.cabeceraGrupo:hover .chevronIcono {
+  color: var(--color-primario-brillante);
 }
 
 .filasGrupo {

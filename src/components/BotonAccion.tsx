@@ -4,7 +4,7 @@ import estilos from "./BotonAccion.module.css";
 interface PropiedadesBotonAccion extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icono?: React.ReactNode;
   texto?: string;
-  variante?: 'confirmar' | 'cancelar' | 'peligro';
+  variante?: 'confirmar' | 'cancelar' | 'peligro' | 'peligroOutline';
   posicionIcono?: 'izquierda' | 'derecha';
 }
 
