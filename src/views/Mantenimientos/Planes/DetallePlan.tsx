@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pencil, Repeat, FileText, ListChecks } from 'lucide-react';
+import { Pencil, Repeat, ListChecks, FileText } from 'lucide-react';
 import { Modal } from '../../../components/Modal';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Avatar, obtenerIniciales } from '../../../components/Avatar';
@@ -46,11 +46,12 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
     <Modal
       estaAbierto={Boolean(plan)}
       alCerrar={alCerrar}
-      anchoMaximo="700px"
+      anchoMaximo="720px"
       className={estilos.contenedorModal}
       ariaLabelledby="tituloDetallePlan"
+      cerrarAlClicFuera
     >
-      {/* Header estilo talón de ORs y Tickets */}
+      {/* Header estilo talón idéntico a ModalTareasOR */}
       <div className={estilos.ticketHeader}>
         <div className={estilos.ticketNumberBlock}>
           <div className={estilos.ticketNumberLabel}>PLAN N.º</div>
@@ -64,10 +65,14 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
         <div className={estilos.ticketInfo}>
           <div className={estilos.ticketType}>
             <IconoTipo size={12} strokeWidth={2} />
-            {plan.tipoEquipoNombre.toUpperCase()}
+            <span>{plan.tipoEquipoNombre.toUpperCase()}</span>
           </div>
-          <h2 id="tituloDetallePlan" className={estilos.ticketTitle} title={plan.descripcion}>
-            {plan.descripcion}
+          <h2
+            id="tituloDetallePlan"
+            className={estilos.ticketTitle}
+            title={plan.titulo || plan.descripcion}
+          >
+            {plan.titulo || plan.descripcion}
           </h2>
           <div className={estilos.filaAutorHeader}>
             <span className={estilos.etiquetaAutorInline}>CREADO POR:</span>
@@ -81,96 +86,101 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
         </div>
 
         <div className={estilos.ticketStatusGroup}>
-          <div
-            className={`${estilos.badgeStatus} ${
-              plan.activo ? estilos.badgeStatusActivo : estilos.badgeStatusInactivo
-            }`}
-          >
-            {plan.activo && <span className={estilos.pulseDot} />}
-            {plan.activo ? 'ACTIVO' : 'INHABILITADO'}
-          </div>
-
           <div className={estilos.badgePeriodo}>
             {formatearPeriodo(plan.periodoMeses).toUpperCase()}
           </div>
         </div>
       </div>
 
-      {/* Cuerpo del modal */}
+      {/* Cuerpo del modal con descripción, grilla y tareas */}
       <div className={estilos.modalBody}>
-        {/* Descripción del plan */}
-        <div className={estilos.columnaDescripcion}>
-          <div className={estilos.sectionHeader}>
-            <FileText size={12} /> DESCRIPCIÓN DEL PLAN
+        {/* Descripción */}
+        <div className={estilos.seccionDescripcionFila}>
+          <div className={estilos.columnaDescripcion}>
+            <div className={estilos.sectionHeader}>
+              <FileText size={12} />
+              <span>DESCRIPCIÓN DEL PLAN</span>
+            </div>
+            <p className={estilos.descriptionText}>
+              {plan.descripcion || 'Sin descripción detallada.'}
+            </p>
           </div>
-          <p className={estilos.descriptionText}>{plan.descripcion}</p>
         </div>
 
-        {/* Grilla de metadatos (4 columnas como en ORs / Tickets) */}
+        {/* Grilla de metadatos (3 columnas: período con fecha inicio integrada, equipos afectados, fecha creación) */}
         <div className={estilos.metaGrid}>
           <div>
             <div className={estilos.metaLabel}>PERÍODO</div>
-            <div className={estilos.metaValue}>{formatearPeriodo(plan.periodoMeses)}</div>
-          </div>
-          <div>
-            <div className={estilos.metaLabel}>FECHA DE INICIO</div>
-            <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
-              {formatearFechaCorta(plan.fechaInicio)}
+            <div className={estilos.metaValue}>
+              {formatearPeriodo(plan.periodoMeses)}, desde el {formatearFechaCorta(plan.fechaInicio)}
             </div>
           </div>
           <div>
             <div className={estilos.metaLabel}>EQUIPOS AFECTADOS</div>
             <div className={estilos.metaValue}>
-              {plan.equiposAfectadosCount ?? 0} {plan.tipoEquipoNombre}
+              {plan.equiposAfectadosCount ?? 0}{' '}
+              {plan.equiposAfectadosCount === 1 ? 'equipo' : 'equipos'}
             </div>
           </div>
           <div>
-            <div className={estilos.metaLabel}>FECHA CREACIÓN</div>
+            <div className={estilos.metaLabel}>CREADO EL</div>
             <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
               {formatearFechaCorta(plan.creadoEl)}
             </div>
           </div>
         </div>
 
-        {/* Lista de tareas asociadas */}
+        {/* Líneas de tarea asociadas */}
         <div>
           <div className={estilos.tasksHeader}>
-            <ListChecks size={12} color="rgba(255,255,255,0.3)" />
-            <span className={estilos.tasksLabel}>TAREAS ASOCIADAS AL PLAN</span>
+            <ListChecks size={12} />
+            <span className={estilos.tasksLabel}>TAREAS ASOCIADAS DEL PLAN</span>
             <span className={estilos.tasksCount}>
-              {plan.tareas.length} {plan.tareas.length === 1 ? 'tarea' : 'tareas'}
+              {plan.tareas.length}{' '}
+              {plan.tareas.length === 1 ? 'tarea' : 'tareas'}
             </span>
           </div>
 
           <div className={estilos.tasksList}>
             {plan.tareas.length === 0 ? (
               <div className={estilos.emptyTasks}>
-                No hay tareas configuradas para este plan preventivo.
+                No se han agregado tareas asociadas a este plan preventivo.
               </div>
             ) : (
-              plan.tareas.map((t, idx) => {
-                const iniciales = obtenerIniciales(t.asignadoNombre);
+              plan.tareas.map((tarea, index) => {
+                const esTecnico = tarea.tipo === 'Técnico';
+                const iniciales = obtenerIniciales(tarea.asignadoNombre);
                 return (
-                  <div key={t.targenplanId || idx} className={estilos.taskItemRow}>
-                    <div className={estilos.taskLeft}>
-                      <div className={estilos.taskNumberBadge}>{idx + 1}</div>
-                      <div className={estilos.taskMainInfo}>
-                        <div className={estilos.taskTitle}>{t.nombreTarea}</div>
-                        <div className={estilos.taskSubtitle}>
-                          {t.tipo}{' '}
-                          {t.espNombre ? `· Especialidad: ${t.espNombre}` : ''}
-                        </div>
+                  <div
+                    key={tarea.targenplanId || index}
+                    className={estilos.taskItem}
+                  >
+                    <div className={estilos.taskColumnaPrincipal}>
+                      <div className={estilos.taskInfo}>
+                        <div className={estilos.taskName}>{tarea.nombreTarea}</div>
+                        {tarea.espNombre && (
+                          <div className={estilos.taskMeta}>
+                            <span className={estilos.especialidadGris}>
+                              {tarea.espNombre}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    <div className={estilos.taskRight}>
+                    <div className={estilos.taskColumnaAsignado}>
                       <Avatar
                         initials={iniciales}
-                        size={22}
-                        tipo={t.tipo === 'Técnico' ? 'tecnico' : 'empresa'}
-                        title={t.asignadoNombre}
+                        size={20}
+                        tipo={esTecnico ? 'tecnico' : 'empresa'}
+                        title={tarea.asignadoNombre}
                       />
-                      <span className={estilos.taskAssigneeName}>{t.asignadoNombre}</span>
+                      <span
+                        className={estilos.asignadoTexto}
+                        title={tarea.asignadoNombre}
+                      >
+                        {tarea.asignadoNombre}
+                      </span>
                     </div>
                   </div>
                 );

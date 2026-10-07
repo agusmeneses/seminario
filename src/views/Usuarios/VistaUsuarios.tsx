@@ -12,6 +12,7 @@ import { ModalFichaLaboral } from "../../components/ModalFichaLaboral";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ModalFiltros } from "../../components/ModalFiltros";
+import { useFiltrosSesion } from "../../lib/cacheFiltrosSesion";
 import {
   GrupoFiltro,
   ValoresFiltro,
@@ -69,12 +70,12 @@ export const VistaUsuarios: React.FC<{
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+  const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>("filtro_usuarios_busqueda", "");
   const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>(
     filtroRolInicial || "Administrador",
   );
 
-  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_usuarios_valores", {
     ...filtrosIniciales,
   });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);

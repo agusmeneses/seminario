@@ -76,7 +76,25 @@ export const campoCoincideConTermino = (
     return true;
   }
 
-  // 3. Coincidencia de múltiples palabras dentro del MISMO campo individual
+  // 3. Soporte para IDs y códigos numéricos con ceros a la izquierda (ej: buscar "054" o "#054" para ID 54)
+  if (
+    terminoAlfanumerico &&
+    campoAlfanumerico &&
+    /^\d+$/.test(campoAlfanumerico) &&
+    /^\d+$/.test(terminoAlfanumerico)
+  ) {
+    const paddingMinimo = Math.max(3, terminoAlfanumerico.length);
+    const campoPadded = campoAlfanumerico.padStart(paddingMinimo, '0');
+    if (campoPadded.includes(terminoAlfanumerico)) {
+      return true;
+    }
+    const terminoSinCeros = terminoAlfanumerico.replace(/^0+/, '');
+    if (terminoSinCeros && campoAlfanumerico === terminoSinCeros) {
+      return true;
+    }
+  }
+
+  // 4. Coincidencia de múltiples palabras dentro del MISMO campo individual
   // Ejemplo: "María González" o "González María" en nombre: "María José González"
   const palabrasTermino = terminoNormalizado.split(/\s+/).filter(Boolean);
   if (palabrasTermino.length > 1) {

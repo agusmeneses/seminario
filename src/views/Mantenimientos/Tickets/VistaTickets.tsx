@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus } from 'lucide-react';
+import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
 import { BarraFiltros } from '../../../components/BarraFiltros';
@@ -8,6 +8,7 @@ import { Modal } from '../../../components/Modal';
 import { ModalConfirmacion } from '../../../components/ModalConfirmacion';
 import { ModalFiltros } from '../../../components/ModalFiltros';
 import { GrupoFiltro, ValoresFiltro, contarFiltros, coincideRangoFecha } from '../../../lib/utilsFiltros';
+import { useFiltrosSesion } from '../../../lib/cacheFiltrosSesion';
 import estilosVista from './VistaTickets.module.css';
 import estilosModal from '../../../components/ModalFormulario.module.css';
 import { useNotificacion } from '../../../context/ContextoNotificacion';
@@ -44,8 +45,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [fotoAmpliada, setFotoAmpliada] = useState<string | null>(null);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
-  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({ ...filtrosInicialesTickets });
+  const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>('filtro_tickets_busqueda', '');
+  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>('filtro_tickets_valores', { ...filtrosInicialesTickets });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   const gruposFiltros = useMemo<GrupoFiltro[]>(
@@ -247,7 +248,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         return false;
       }
 
-      return coincideBusqueda([t.id, t.eqpNombre], terminoBusqueda);
+      return coincideBusqueda([t.id, String(t.id).padStart(3, '0'), t.eqpNombre], terminoBusqueda);
     });
   }, [listaTickets, valoresFiltros, terminoBusqueda, modoSeleccion]);
 
@@ -434,29 +435,34 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     // Carga auxiliares para FormularioOR (mismo patrón que VistaOR)
     try {
       const [resTec, resTar, resEmp] = await Promise.all([
-        supabaseCliente.from('Tecnico').select('TEC_LEG, TEC_nya, EMP_CUIT, Especialidades_Tecnicos(ESP_ID)').eq('TEC_activo', true),
-        supabaseCliente.from('Tarea_Generica').select('TAR_ID, TAR_nombre, ESP_ID').eq('TAR_activo', true),
+        supabaseCliente.from('Tecnico').select('TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)').eq('TEC_activo', true),
+        supabaseCliente.from('Tarea_Generica').select('TAR_ID, TAR_nombre, ESP_ID, Especialidad(ESP_nombre)').eq('TAR_activo', true),
         supabaseCliente.from('Empresa_Externa').select('EMPEX_CUIT, EMPEX_nombre, Especialidades_EmpresaExterna(ESP_ID)').eq('EMPEX_activo', true),
       ]);
       setEquiposOR(
         listaEquipos.map((e) => ({ id: e.id, nombre: e.nombre }))
       );
       setTecnicosOR(
-        ((resTec.data as { TEC_LEG: number; TEC_nya: string; EMP_CUIT: number; Especialidades_Tecnicos?: { ESP_ID: number }[] }[]) || []).map(
+        ((resTec.data as { TEC_LEG: number; TEC_nya: string; EMP_CUIT: number; TEC_estaDisponible?: boolean | null; Especialidades_Tecnicos?: { ESP_ID: number }[] }[]) || []).map(
           (t) => ({
             legajo: t.TEC_LEG,
             nombre: t.TEC_nya,
             cuitEmpresa: t.EMP_CUIT,
             especialidades: (t.Especialidades_Tecnicos || []).map((x) => x.ESP_ID),
+            estaDisponible: t.TEC_estaDisponible ?? true,
           })
         )
       );
       setTareasOR(
-        ((resTar.data as { TAR_ID: number; TAR_nombre: string; ESP_ID: number }[]) || []).map((t) => ({
-          id: t.TAR_ID,
-          nombre: t.TAR_nombre,
-          especialidadId: t.ESP_ID,
-        }))
+        ((resTar.data as { TAR_ID: number; TAR_nombre: string; ESP_ID: number; Especialidad?: { ESP_nombre: string } | { ESP_nombre: string }[] }[]) || []).map((t) => {
+          const esp = Array.isArray(t.Especialidad) ? t.Especialidad[0] : t.Especialidad;
+          return {
+            id: t.TAR_ID,
+            nombre: t.TAR_nombre,
+            especialidadId: t.ESP_ID,
+            especialidadNombre: esp?.ESP_nombre,
+          };
+        })
       );
       setEmpresasOR(
         ((resEmp.data as { EMPEX_CUIT: number; EMPEX_nombre: string; Especialidades_EmpresaExterna?: { ESP_ID: number }[] }[]) || []).map(
@@ -545,7 +551,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         }
         return `Ticket #${t.id}:\n${descripciones.map((d) => `- ${d}`).join('\n')}`;
       })
-      .join('\n\n')
+      .join('\n')
       .slice(0, 1000);
   }, [ticketsParaOR]);
 
@@ -570,7 +576,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                 variante="confirmar"
                 icono={<Plus size={14} />}
                 posicionIcono="derecha"
-                texto="Seleccionar para nueva Orden de Reparación"
+                texto="Nueva Orden de Reparación"
                 onClick={() => setModoSeleccion(true)}
                 title="Seleccionar tickets abiertos del mismo equipo para crear una nueva Orden de Reparación"
               />
@@ -611,6 +617,15 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         alAplicar={setValoresFiltros}
       />
 
+      {modoSeleccion && esAdmin && (
+        <div className={estilosVista.avisoModoSeleccion}>
+          <Info size={16} className={estilosVista.avisoModoSeleccionIcono} />
+          <span>
+            Seleccione los tickets que desea asociar a la Orden. Solo se pueden seleccionar tickets levantados sobre el mismo equipo.
+          </span>
+        </div>
+      )}
+
       <ListaGenerica
         estaCargando={estaCargando}
         mensajeError={mensajeError}
@@ -627,7 +642,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               ticket={ticket}
               esAdmin={esAdmin}
               alEliminar={(t) => setTicketAAnular(t)}
-              alEditar={(t) => setTicketDetalle(t)}
+              alCrearOR={(t) => abrirCrearOR([t])}
               alHacerClic={(t) => setTicketDetalle(t)}
               modoSeleccion={modoSeleccion && esAdmin}
               estaSeleccionado={idsSeleccionados.has(ticket.id)}

@@ -18,6 +18,7 @@ import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import { ModalFiltros } from "../../components/ModalFiltros";
+import { useFiltrosSesion } from "../../lib/cacheFiltrosSesion";
 import {
   GrupoFiltro,
   ValoresFiltro,
@@ -136,9 +137,9 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+  const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>("filtro_equipos_busqueda", "");
 
-  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_equipos_valores", {
     ...filtrosIniciales,
   });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);

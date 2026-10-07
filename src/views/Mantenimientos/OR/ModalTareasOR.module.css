@@ -5,10 +5,17 @@
   flex-direction: column;
   width: 100%;
   max-width: 100%;
-  /* El Modal ya lo restringe a 720px */
   box-sizing: border-box;
-  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012)) !important;
-  border-radius: 8px !important;
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.modalBody {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .ticketHeader {
@@ -236,6 +243,7 @@
   line-height: 1.6;
   word-wrap: break-word;
   overflow-wrap: break-word;
+  white-space: pre-line;
 }
 
 /* Meta Grid */
@@ -342,6 +350,27 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.tasksList::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tasksList::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+
+.tasksList::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.tasksList::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #4fa89f);
 }
 
 .taskItem {
@@ -390,13 +419,35 @@
   color: #ffffff;
 }
 
-.taskMeta {
-  font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.46);
-  margin-top: 1px;
+.taskColumnaPrincipal {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.especialidadTextoGris {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  margin-top: 2px;
+}
+
+.taskColumnaAsignado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.asignadoTexto {
+  font-size: 11px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .emptyTasks {
@@ -410,9 +461,9 @@
 /* Pie de modal */
 .modalFooter {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 14px 24px;
   border-top: 1px solid var(--color-borde-sutil);
   position: sticky;

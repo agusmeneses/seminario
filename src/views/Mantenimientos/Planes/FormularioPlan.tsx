@@ -41,6 +41,7 @@ export interface TecnicoOpcion {
   legajo: number;
   nombre: string;
   especialidadesIds: number[];
+  estaDisponible?: boolean;
 }
 
 export interface EmpresaExternaOpcion {
@@ -74,6 +75,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
 
   // Estados del formulario principal
   const [teqId, setTeqId] = useState<number | ''>('');
+  const [titulo, setTitulo] = useState<string>('');
   const [descripcion, setDescripcion] = useState<string>('');
   const [fechaInicio, setFechaInicio] = useState<string>('');
   const [periodoMeses, setPeriodoMeses] = useState<number | ''>('');
@@ -124,7 +126,8 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
 
     if (planAEditar) {
       setTeqId(planAEditar.teqId);
-      setDescripcion(planAEditar.descripcion);
+      setTitulo(planAEditar.titulo || planAEditar.descripcion || '');
+      setDescripcion(planAEditar.descripcion || '');
       setFechaInicio(planAEditar.fechaInicio || new Date().toISOString().split('T')[0]);
       setPeriodoMeses(planAEditar.periodoMeses);
       setTareas(
@@ -141,6 +144,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       );
     } else {
       setTeqId('');
+      setTitulo('');
       setDescripcion('');
       setFechaInicio(new Date().toISOString().split('T')[0]);
       setPeriodoMeses(1);
@@ -293,7 +297,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
     const nuevosErrores: Record<string, string> = {};
 
     if (!teqId) nuevosErrores.teqId = 'Seleccioná un tipo de equipo.';
-    if (!descripcion.trim()) nuevosErrores.descripcion = 'La descripción es obligatoria.';
+    if (!titulo.trim()) nuevosErrores.titulo = 'El nombre del plan es obligatorio.';
     if (!fechaInicio) nuevosErrores.fechaInicio = 'La fecha de inicio es obligatoria.';
     if (!periodoMeses || Number(periodoMeses) <= 0) {
       nuevosErrores.periodoMeses = 'El período debe ser mayor a 0 meses.';
@@ -313,24 +317,42 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
     setEstaGuardando(true);
     try {
       const legajoAdmin = usuario?.legajo ? Number(usuario.legajo) : null;
+      const tituloLimpio = titulo.trim();
+      const descripcionLimpia = descripcion.trim();
+      const textoCombinado = descripcionLimpia
+        ? `${tituloLimpio}\n\n${descripcionLimpia}`
+        : tituloLimpio;
 
       if (planAEditar) {
         // Actualizar plan existente (HU-56)
-        const datosActualizar: Record<string, unknown> = {
+        const datosActualizarBase: Record<string, unknown> = {
           TEQ_ID: Number(teqId),
-          PLMNTPR_descripcion: descripcion.trim(),
+          PLMNTPR_descripcion: textoCombinado,
           PLMNTPR_periodo: Number(periodoMeses),
         };
         if (fechaInicio) {
-          datosActualizar.PLMNTPR_fecha_inicio = fechaInicio;
+          datosActualizarBase.PLMNTPR_fecha_inicio = fechaInicio;
         }
 
-        const { error: errorUpdate } = await supabaseCliente
+        // Intento 1: actualizar con columna PLMNTPR_titulo
+        const resUpdateConTitulo = await supabaseCliente
           .from('PlanMantPrev')
-          .update(datosActualizar)
+          .update({
+            ...datosActualizarBase,
+            PLMNTPR_titulo: tituloLimpio,
+            PLMNTPR_descripcion: descripcionLimpia || tituloLimpio,
+          })
           .eq('PLMNTPR_ID', planAEditar.id);
 
-        if (errorUpdate) throw new Error(errorUpdate.message);
+        if (resUpdateConTitulo.error) {
+          // Fallback en caso de que la columna no exista todavía en la BD
+          const { error: errorUpdateFallback } = await supabaseCliente
+            .from('PlanMantPrev')
+            .update(datosActualizarBase)
+            .eq('PLMNTPR_ID', planAEditar.id);
+
+          if (errorUpdateFallback) throw new Error(errorUpdateFallback.message);
+        }
 
         // Actualizar tareas asociadas
         const { error: errorBorrado } = await supabaseCliente
@@ -360,31 +382,54 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
         mostrarNotificacion('Plan preventivo actualizado correctamente.', 'exito');
       } else {
         // Crear nuevo plan (HU-52)
-        const datosInsercion: Record<string, unknown> = {
+        const datosInsercionBase: Record<string, unknown> = {
           TEQ_ID: Number(teqId),
-          PLMNTPR_descripcion: descripcion.trim(),
+          PLMNTPR_descripcion: textoCombinado,
           PLMNTPR_periodo: Number(periodoMeses),
           PLMNTPR_activo: true,
         };
         if (fechaInicio) {
-          datosInsercion.PLMNTPR_fecha_inicio = fechaInicio;
+          datosInsercionBase.PLMNTPR_fecha_inicio = fechaInicio;
         }
         if (legajoAdmin) {
-          datosInsercion.ADM_LEG = legajoAdmin;
+          datosInsercionBase.ADM_LEG = legajoAdmin;
         }
 
-        const { data: nuevoPlan, error: errorInsert } = await supabaseCliente
+        let nuevoPlanId: number | null = null;
+
+        // Intento 1: insertar con columna PLMNTPR_titulo
+        const resInsertConTitulo = await supabaseCliente
           .from('PlanMantPrev')
-          .insert(datosInsercion)
+          .insert({
+            ...datosInsercionBase,
+            PLMNTPR_titulo: tituloLimpio,
+            PLMNTPR_descripcion: descripcionLimpia || tituloLimpio,
+          })
           .select('PLMNTPR_ID')
           .single();
 
-        if (errorInsert || !nuevoPlan) {
-          throw new Error(errorInsert?.message || 'No se pudo crear el plan preventivo.');
+        if (resInsertConTitulo.error) {
+          // Fallback sin columna PLMNTPR_titulo
+          const { data: nuevoPlanFallback, error: errorInsertFallback } =
+            await supabaseCliente
+              .from('PlanMantPrev')
+              .insert(datosInsercionBase)
+              .select('PLMNTPR_ID')
+              .single();
+
+          if (errorInsertFallback || !nuevoPlanFallback) {
+            throw new Error(
+              errorInsertFallback?.message ||
+                'No se pudo crear el plan preventivo.'
+            );
+          }
+          nuevoPlanId = nuevoPlanFallback.PLMNTPR_ID;
+        } else {
+          nuevoPlanId = resInsertConTitulo.data.PLMNTPR_ID;
         }
 
         const filasInsertar = tareas.map((t) => ({
-          PLNMNTPR_ID: nuevoPlan.PLMNTPR_ID,
+          PLNMNTPR_ID: nuevoPlanId,
           TAR_ID: t.tarId,
           TARGENPLAN_nombre: t.nombreTarea,
           TARGENPLAN_activo: true,
@@ -421,121 +466,143 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       textoBotonConfirmar={planAEditar ? 'Guardar cambios' : 'Crear'}
       anchoMaximo="620px"
     >
-      {/* 1. Tipo de equipo — Selector personalizado con ModalFormulario.module.css */}
-      <div className={`${estilosModal.field} ${estilos.campoTipoEquipo}`}>
-        <p className={estilosModal.label}>
-          <span className={estilosModal.labelText}>Tipo de equipo </span>
-          <span className={estilosModal.required}>*</span>
-        </p>
-        <div
-          className={estilosModal.contenedorSelectPersonalizado}
-          ref={refDropdownTipoEquipo}
-        >
+      {/* 1. Nombre del plan (40%) y Tipo de equipo (60%) en el mismo renglón */}
+      <div className={estilos.filaNombreYTipo}>
+        {/* Nombre del plan (40%) */}
+        <div className={estilos.columnaNombrePlan}>
+          <p className={estilosModal.label}>
+            <span className={estilosModal.labelText}>Nombre del plan </span>
+            <span className={estilosModal.required}>*</span>
+          </p>
           <div
-            className={`${estilosModal.botonSelectPersonalizado} ${
-              errores.teqId ? estilosModal.inputConError : ''
+            className={`${estilosModal.input} ${
+              errores.titulo ? estilosModal.inputConError : ''
             }`}
-            onClick={() => setDropdownTipoEquipoAbierto((prev) => !prev)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setDropdownTipoEquipoAbierto((prev) => !prev);
-              }
-            }}
           >
-            {(() => {
-              const Icono =
-                tipoEquipoSeleccionado?.icono && MAPA_ICONOS[tipoEquipoSeleccionado.icono]
-                  ? MAPA_ICONOS[tipoEquipoSeleccionado.icono]
-                  : Layers;
-              return <Icono size={14} className={estilosModal.iconoInputPersonalizado} />;
-            })()}
-            <span
-              className={`${estilosModal.textoSelectPersonalizado} ${
-                !teqId ? estilosModal.textoPlaceholder : ''
-              }`}
-            >
-              {tipoEquipoSeleccionado
-                ? tipoEquipoSeleccionado.nombre
-                : 'Seleccionar tipo de equipo...'}
-            </span>
-            <ChevronDown
-              size={14}
-              className={`${estilosModal.dropdownIconPersonalizado} ${
-                dropdownTipoEquipoAbierto ? estilosModal.dropdownIconRotado : ''
-              }`}
+            <FileText size={14} className={estilosModal.iconoInput} />
+            <input
+              type="text"
+              value={titulo}
+              onChange={(e) => {
+                setTitulo(e.target.value);
+                if (errores.titulo) {
+                  setErrores((prev) => ({ ...prev, titulo: '' }));
+                }
+              }}
+              placeholder="Ej. Chequeo térmico"
+              className={estilosModal.inputElemento}
             />
           </div>
-
-          {dropdownTipoEquipoAbierto && (
-            <div className={estilosModal.listaOpcionesPersonalizada}>
-              {tiposEquipo.length === 0 ? (
-                <div className={estilosModal.opcionVacia}>
-                  No hay tipos de equipo disponibles
-                </div>
-              ) : (
-                tiposEquipo.map((t) => {
-                  const IconoOpcion =
-                    t.icono && MAPA_ICONOS[t.icono] ? MAPA_ICONOS[t.icono] : Layers;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className={`${estilosModal.opcionPersonalizada} ${estilos.opcionConIcono} ${
-                        teqId === t.id ? estilosModal.opcionPersonalizadaSeleccionada : ''
-                      }`}
-                      onClick={() => {
-                        setTeqId(t.id);
-                        setDropdownTipoEquipoAbierto(false);
-                        if (errores.teqId) {
-                          setErrores((prev) => ({ ...prev, teqId: '' }));
-                        }
-                      }}
-                    >
-                      <IconoOpcion size={14} className={estilos.iconoOpcionTipo} />
-                      <span className={estilos.textoOpcionTipo}>{t.nombre}</span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
+          {errores.titulo && (
+            <span className={estilosModal.etiquetaErrorFormato}>{errores.titulo}</span>
           )}
         </div>
-        {errores.teqId && (
-          <span className={estilosModal.etiquetaErrorFormato}>{errores.teqId}</span>
-        )}
+
+        {/* Tipo de equipo (60%) */}
+        <div className={estilos.columnaTipoEquipo}>
+          <p className={estilosModal.label}>
+            <span className={estilosModal.labelText}>Tipo de equipo </span>
+            <span className={estilosModal.required}>*</span>
+          </p>
+          <div
+            className={estilosModal.contenedorSelectPersonalizado}
+            ref={refDropdownTipoEquipo}
+          >
+            <div
+              className={`${estilosModal.botonSelectPersonalizado} ${
+                errores.teqId ? estilosModal.inputConError : ''
+              }`}
+              onClick={() => setDropdownTipoEquipoAbierto((prev) => !prev)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setDropdownTipoEquipoAbierto((prev) => !prev);
+                }
+              }}
+            >
+              {(() => {
+                const Icono =
+                  tipoEquipoSeleccionado?.icono && MAPA_ICONOS[tipoEquipoSeleccionado.icono]
+                    ? MAPA_ICONOS[tipoEquipoSeleccionado.icono]
+                    : Layers;
+                return <Icono size={14} className={estilosModal.iconoInputPersonalizado} />;
+              })()}
+              <span
+                className={`${estilosModal.textoSelectPersonalizado} ${
+                  !teqId ? estilos.placeholderBlanco : ''
+                }`}
+              >
+                {tipoEquipoSeleccionado
+                  ? tipoEquipoSeleccionado.nombre
+                  : 'Seleccionar tipo de equipo...'}
+              </span>
+              <ChevronDown
+                size={14}
+                className={`${estilosModal.dropdownIconPersonalizado} ${
+                  dropdownTipoEquipoAbierto ? estilosModal.dropdownIconRotado : ''
+                }`}
+              />
+            </div>
+
+            {dropdownTipoEquipoAbierto && (
+              <div className={estilosModal.listaOpcionesPersonalizada}>
+                {tiposEquipo.length === 0 ? (
+                  <div className={estilosModal.opcionVacia}>
+                    No hay tipos de equipo disponibles
+                  </div>
+                ) : (
+                  tiposEquipo.map((t) => {
+                    const IconoOpcion =
+                      t.icono && MAPA_ICONOS[t.icono] ? MAPA_ICONOS[t.icono] : Layers;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className={`${estilosModal.opcionPersonalizada} ${estilos.opcionConIcono} ${
+                          teqId === t.id ? estilosModal.opcionPersonalizadaSeleccionada : ''
+                        }`}
+                        onClick={() => {
+                          setTeqId(t.id);
+                          setDropdownTipoEquipoAbierto(false);
+                          if (errores.teqId) {
+                            setErrores((prev) => ({ ...prev, teqId: '' }));
+                          }
+                        }}
+                      >
+                        <IconoOpcion size={14} className={estilos.iconoOpcionTipo} />
+                        <span className={estilos.textoOpcionTipo}>{t.nombre}</span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+          {errores.teqId && (
+            <span className={estilosModal.etiquetaErrorFormato}>{errores.teqId}</span>
+          )}
+        </div>
       </div>
 
-      {/* 2. Descripción */}
+      {/* 3. Descripción */}
       <div className={estilosModal.field}>
         <p className={estilosModal.label}>
-          <span className={estilosModal.labelText}>Descripción </span>
-          <span className={estilosModal.required}>*</span>
+          <span className={estilosModal.labelText}>Descripción</span>
         </p>
         <div
-          className={`${estilosModal.textareaContenedor} ${
-            errores.descripcion ? estilosModal.inputConError : ''
-          }`}
+          className={estilosModal.textareaContenedor}
         >
           <FileText size={14} className={estilosModal.iconoInputTextarea} />
           <textarea
             value={descripcion}
-            onChange={(e) => {
-              setDescripcion(e.target.value);
-              if (errores.descripcion) {
-                setErrores((prev) => ({ ...prev, descripcion: '' }));
-              }
-            }}
+            onChange={(e) => setDescripcion(e.target.value)}
             placeholder="Detallá qué incluye este mantenimiento preventivo..."
             rows={3}
             className={estilosModal.textareaElemento}
           />
         </div>
-        {errores.descripcion && (
-          <span className={estilosModal.etiquetaErrorFormato}>{errores.descripcion}</span>
-        )}
       </div>
 
       {/* 3. Fila doble: Inicio del período y Duración */}
@@ -628,8 +695,9 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
         <div className={estilos.tareasSection}>
           {/* Fila Composer Inline */}
           <div className={estilos.inlineComposer}>
-            {/* Selector de tarea genérica */}
-            <div
+            <div className={estilos.inlineComposerInputs}>
+              {/* Selector de tarea genérica */}
+              <div
               className={`${estilos.composerColumna} ${estilos.composerColumnaTarea}`}
               ref={refDropdownTarea}
             >
@@ -669,30 +737,30 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
                 )}
               </div>
 
-              {dropdownTareaAbierto && (
-                <div
-                  className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}
-                >
-                  {tareasGenericasFiltradas.length > 0 ? (
-                    tareasGenericasFiltradas.map((tg) => (
-                      <div
-                        key={tg.id}
-                        className={estilosModal.opcionPersonalizada}
-                        onClick={() => seleccionarTarea(tg)}
-                      >
-                        <span>{tg.nombre}</span>
-                        {tg.espNombre && (
-                          <span className={estilos.tagEspecialidad}>{tg.espNombre}</span>
-                        )}
+                {dropdownTareaAbierto && (
+                  <div
+                    className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}
+                  >
+                    {tareasGenericasFiltradas.length > 0 ? (
+                      tareasGenericasFiltradas.map((tg) => (
+                        <div
+                          key={tg.id}
+                          className={`${estilosModal.opcionPersonalizada} ${estilos.opcionTareaDropdown}`}
+                          onClick={() => seleccionarTarea(tg)}
+                        >
+                          <span className={estilos.nombreTareaDropdown}>{tg.nombre}</span>
+                          {tg.espNombre && (
+                            <span className={estilos.especialidadTareaDropdown}>{tg.espNombre}</span>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <div className={estilosModal.opcionVacia}>
+                        No se encontraron tareas genéricas
                       </div>
-                    ))
-                  ) : (
-                    <div className={estilosModal.opcionVacia}>
-                      No se encontraron tareas genéricas
-                    </div>
-                  )}
-                </div>
-              )}
+                    )}
+                  </div>
+                )}
             </div>
 
             {/* Selector de asignado (Técnico o Empresa Externa) */}
@@ -749,21 +817,29 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
                 >
                   {tipoAsignacion === 'Técnico' ? (
                     tecnicosFiltrados.length > 0 ? (
-                      tecnicosFiltrados.map((tec) => (
-                        <div
-                          key={tec.legajo}
-                          className={`${estilosModal.opcionPersonalizada} ${estilos.opcionConAvatar}`}
-                          onClick={() => seleccionarTecnico(tec)}
-                        >
-                          <Avatar
-                            initials={obtenerIniciales(tec.nombre)}
-                            size={20}
-                            tipo="tecnico"
-                            title={tec.nombre}
-                          />
-                          <span>{tec.nombre}</span>
-                        </div>
-                      ))
+                      tecnicosFiltrados.map((tec) => {
+                        const noDisponible = tec.estaDisponible === false;
+                        return (
+                          <div
+                            key={tec.legajo}
+                            className={`${estilosModal.opcionPersonalizada} ${estilos.opcionConAvatar} ${
+                              noDisponible ? estilos.opcionInhabilitada : ''
+                            }`}
+                            onClick={() => !noDisponible && seleccionarTecnico(tec)}
+                          >
+                            <Avatar
+                              initials={obtenerIniciales(tec.nombre)}
+                              size={20}
+                              tipo="tecnico"
+                              title={tec.nombre}
+                            />
+                            <span className={noDisponible ? estilos.textoTecnicoInhabilitado : ''}>
+                              {tec.nombre}
+                              {noDisponible && ' (No disponible)'}
+                            </span>
+                          </div>
+                        );
+                      })
                     ) : (
                       <div className={estilosModal.opcionVacia}>
                         {tareaSeleccionadaId
@@ -796,33 +872,38 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
               )}
             </div>
 
-            {/* Botón agregar línea inline */}
-            <button
-              type="button"
-              className={estilos.btnSaveInline}
-              onClick={manejarAgregarLinea}
-              disabled={
-                !tareaSeleccionadaId ||
-                (tipoAsignacion === 'Técnico'
-                  ? !tecnicoSeleccionadoLeg
-                  : !empresaSeleccionadaCuit) ||
-                estaGuardando
-              }
-              title="Agregar línea de tarea"
-              aria-label="Agregar línea de tarea"
-            >
-              <Plus size={14} />
-            </button>
-          </div>
-
-          {/* Indicador de especialidad si corresponde */}
-          {tareaObj && tipoAsignacion === 'Técnico' && (
-            <div className={estilos.avisoEspecialidad}>
-              Especialidad requerida: <strong>{tareaObj.espNombre || 'General'}</strong>
-              {tecnicosFiltrados.length === 0 &&
-                ' (No hay técnicos con esta especialidad disponible)'}
+              {/* Botón agregar línea inline */}
+              <button
+                type="button"
+                className={estilos.btnSaveInline}
+                onClick={manejarAgregarLinea}
+                disabled={
+                  !tareaSeleccionadaId ||
+                  (tipoAsignacion === 'Técnico'
+                    ? !tecnicoSeleccionadoLeg
+                    : !empresaSeleccionadaCuit) ||
+                  estaGuardando
+                }
+                title="Agregar línea de tarea"
+                aria-label="Agregar línea de tarea"
+              >
+                <Plus size={14} />
+              </button>
             </div>
-          )}
+
+            {/* Especialidad requerida mostrada abajo de toda la fila de inputs */}
+            {tareaObj && (
+              <div className={estilos.avisoEspecialidadRow}>
+                <span className={estilos.etiquetaEspecialidad}>Especialidad requerida:</span>
+                <span className={estilos.valorEspecialidadGris}>
+                  {tareaObj.espNombre || 'General'}
+                </span>
+                {tipoAsignacion === 'Técnico' && tecnicosFiltrados.length === 0 && (
+                  <span className={estilos.alertaSinTecnicos}> (Sin técnicos disponibles)</span>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* Lista de tareas agregadas */}
           <div className={tareas.length ? estilos.tareasList : estilos.tareasListEmpty}>

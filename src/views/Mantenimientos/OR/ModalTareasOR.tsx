@@ -4,10 +4,10 @@ import {
   ListChecks,
   Monitor,
   Check,
-  ChevronDown,
-  Loader2,
+  Pencil,
 } from "lucide-react";
 import { Modal } from "../../../components/Modal";
+import { BotonAccion } from "../../../components/BotonAccion";
 import {
   OR,
   MAPA_PRIORIDAD_OR,
@@ -19,6 +19,10 @@ import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
 import { Avatar } from "../../../components/Avatar";
 import estilos from "./ModalTareasOR.module.css";
+
+interface LineaTareaConEmpresa extends LineaTareaTabla {
+  Empresa_Externa?: { EMPEX_nombre: string } | { EMPEX_nombre: string }[] | null;
+}
 
 interface PropiedadesModalTareasOR {
   estaAbierto: boolean;
@@ -57,10 +61,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   orden,
   tecnicos,
   tareasGenericas,
-  alCambiarEstado,
-  estaCambiandoEstado = false,
 }) => {
-  const [listaTareas, setListaTareas] = useState<LineaTareaTabla[]>([]);
+  const [listaTareas, setListaTareas] = useState<LineaTareaConEmpresa[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const [nombreAdmin, setNombreAdmin] = useState<string>("");
   const [ticketAsociadoTexto, setTicketAsociadoTexto] = useState<string>("Ninguno");
@@ -131,7 +133,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
       if (error) throw new Error(error.message);
 
-      setListaTareas((data as LineaTareaTabla[]) || []);
+      setListaTareas((data as LineaTareaConEmpresa[]) || []);
     } catch (err: unknown) {
       console.error(err instanceof Error ? err.message : "Error al cargar tareas.");
     } finally {
@@ -292,13 +294,15 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               )}
 
               {!estaCargando && listaTareas.map((l, i) => {
-                const nombreTarea = tareasGenericas.find((t) => t.id === l.TAR_ID)?.nombre || `Tarea #${l.TAR_ID}`;
+                const tg = tareasGenericas.find((t) => t.id === l.TAR_ID);
+                const nombreTarea = tg?.nombre || `Tarea #${l.TAR_ID}`;
+                const especialidadNombre = tg?.especialidadNombre;
                 const esCompletada = l.LINTAR_estado === 3;
-                let nombreAsignado = `Empresa #${l.EMPEX_CUIT || (l as any).EMP_CUIT}`;
+                let nombreAsignado = `Empresa #${l.EMPEX_CUIT ?? l.EMP_CUIT}`;
                 if (l.TEC_LEG) {
                   nombreAsignado = tecnicos.find((t) => t.legajo === l.TEC_LEG)?.nombre || `Técnico #${l.TEC_LEG}`;
                 } else {
-                  let empexObj = (l as any).Empresa_Externa;
+                  const empexObj = l.Empresa_Externa;
                   if (empexObj) {
                     const extracted = Array.isArray(empexObj) ? empexObj[0]?.EMPEX_nombre : empexObj.EMPEX_nombre;
                     if (extracted) nombreAsignado = extracted;
@@ -308,8 +312,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const tipoAsig = l.TEC_LEG ? "tecnico" : "empresa";
 
                 return (
-                  <div key={i} className={estilos.taskItem} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: 1 }}>
+                  <div key={i} className={estilos.taskItem}>
+                    <div className={estilos.taskColumnaPrincipal}>
                       <div className={`${estilos.taskCheckbox} ${esCompletada ? estilos.taskCheckboxDone : estilos.taskCheckboxPending}`}>
                         {esCompletada && <Check size={11} color="#ffffff" />}
                       </div>
@@ -318,11 +322,19 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                         <div className={esCompletada ? estilos.taskNameDone : estilos.taskNamePending}>
                           {nombreTarea}
                         </div>
+                        {especialidadNombre && (
+                          <div className={estilos.especialidadTextoGris}>
+                            {especialidadNombre}
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    <div style={{ marginLeft: "auto" }}>
-                      <Avatar initials={inicialesAsig} size={24} tipo={tipoAsig} title={nombreAsignado} />
+                    <div className={estilos.taskColumnaAsignado}>
+                      <Avatar initials={inicialesAsig} size={20} tipo={tipoAsig} title={nombreAsignado} />
+                      <span className={estilos.asignadoTexto} title={nombreAsignado}>
+                        {nombreAsignado}
+                      </span>
                     </div>
                   </div>
                 );
@@ -332,41 +344,18 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         </div>
 
         <div className={estilos.modalFooter}>
-          {/* HU-44: avance de OR propaga a tickets */}
-          {alCambiarEstado && orden && (
-            <div className={estilos.seccionAvanzarEstado}>
-              <label htmlFor="selectAvanzarEstadoOR" className={estilos.labelAvanzarEstado}>
-                Avanzar OR a:
-              </label>
-              <div className={estilos.envoltorioSelect}>
-                <select
-                  id="selectAvanzarEstadoOR"
-                  name="selectAvanzarEstadoOR"
-                  value={String(orden.estado)}
-                  onChange={(e) => alCambiarEstado(orden, Number(e.target.value) as EstadoOR)}
-                  disabled={estaCambiandoEstado}
-                  className={estilos.selectEstado}
-                  aria-label="Avanzar estado de la orden de reparación"
-                >
-                  <option value="0">0 Abierta</option>
-                  <option value="1">1 Cerrada</option>
-                  <option value="2">2 Suspendida</option>
-                  <option value="3">3 Cancelada</option>
-                </select>
-                <ChevronDown size={14} className={estilos.iconoSelect} />
-              </div>
-              {estaCambiandoEstado && (
-                <span className={estilos.textoActualizando}>
-                  <Loader2 size={12} className={estilos.spinner} />
-                  Actualizando tickets...
-                </span>
-              )}
-            </div>
-          )}
-
-          <button onClick={alCerrar} className={estilos.botonCerrar}>
-            Cerrar
-          </button>
+          <BotonAccion
+            variante="cancelar"
+            texto="Cerrar"
+            onClick={alCerrar}
+          />
+          <BotonAccion
+            variante="confirmar"
+            texto="Editar Orden"
+            icono={<Pencil size={14} />}
+            disabled
+            title="La edición de órdenes de reparación se habilitará próximamente"
+          />
         </div>
       </>
     </Modal>

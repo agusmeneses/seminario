@@ -229,10 +229,90 @@
   color: #ffffff;
 }
 
-.taskMeta {
+.taskColumnaPrincipal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.taskNumero {
+  color: var(--color-primario-brillante, #65b6b0);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.taskColumnaAsignado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.asignadoTexto {
+  font-size: 11px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtextoEspecialidad {
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.46);
-  margin-top: 1px;
+  color: var(--color-primario-brillante, #4fa89f);
+  margin-top: 4px;
+  padding: 0 4px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.3;
+}
+
+.subtextoEspecialidad strong {
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.alertaSinTecnicos {
+  color: var(--color-texto-alerta, #c9754f);
+  font-style: italic;
+}
+
+.tagEspecialidad {
+  font-size: 10px;
+  color: var(--color-primario-brillante, #4fa89f);
+  margin-left: 6px;
+  background: rgba(79, 168, 159, 0.15);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+
+.opcionInhabilitada {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: auto;
+}
+
+.opcionInhabilitada:hover {
+  background: transparent !important;
+}
+
+.textoTecnicoInhabilitado {
+  font-style: italic;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+}
+
+.opcionConAvatar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
 }
 
 .btnAction {
@@ -264,14 +344,84 @@
 /* Composer Inline */
 .inlineComposer {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
   padding: 10px;
   border-bottom: 1px dashed var(--color-borde-sutil, #124549);
-  align-items: center;
   position: relative;
   z-index: 30;
   border-top-left-radius: 5px;
   border-top-right-radius: 5px;
+}
+
+.inlineComposerInputs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+
+.avisoEspecialidadRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  padding: 4px 2px 0 2px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+}
+
+.etiquetaEspecialidad {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+}
+
+.valorEspecialidadGris {
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 500;
+}
+
+.composerColumna {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.composerColumnaTarea {
+  z-index: 35;
+}
+
+.composerColumnaAsignado {
+  z-index: 34;
+}
+
+.columnaElevada {
+  z-index: 40;
+}
+
+.inputElementoConClear {
+  padding-right: 28px;
+}
+
+.opcionTareaDropdown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.nombreTareaDropdown {
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.especialidadTareaDropdown {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  line-height: 1.2;
 }
 
 .inlineRow {
