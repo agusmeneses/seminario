@@ -14,12 +14,14 @@ export const BotonAccion: React.FC<PropiedadesBotonAccion> = ({
   variante = 'confirmar',
   posicionIcono = 'izquierda',
   className = "",
+  type = "button",
   ...props
 }) => {
   const claseVariante = estilos[variante] || estilos.confirmar;
 
   return (
     <button
+      type={type}
       className={`${estilos.botonAccion} ${claseVariante} ${className}`}
       {...props}
     >

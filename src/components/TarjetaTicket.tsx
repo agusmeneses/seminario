@@ -133,12 +133,14 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
         </div>
 
         <div className={estilos.detalles}>
-          <div className={estilos.bloqueDetalle}>
-            <div className={estilos.etiquetaDetalle}>OR VINCULADA</div>
-            <div className={`${estilos.valorDetalle} ${ticket.orId ? estilos.valorDetalleConOr : estilos.valorDetalleSinOr}`}>
-              {ticket.orId ? `#${ticket.orId}` : "Aun ninguna"}
+          {esAdmin && (
+            <div className={estilos.bloqueDetalle}>
+              <div className={estilos.etiquetaDetalle}>OR VINCULADA</div>
+              <div className={`${estilos.valorDetalle} ${ticket.orId ? estilos.valorDetalleConOr : estilos.valorDetalleSinOr}`}>
+                {ticket.orId ? `#${ticket.orId}` : "Aun ninguna"}
+              </div>
             </div>
-          </div>
+          )}
           <div className={estilos.bloqueDetalle}>
             <div className={estilos.etiquetaDetalle}>ALTA</div>
             <div className={estilos.valorMono}>{formatoFecha(ticket.fechaCreado) || "-"}</div>

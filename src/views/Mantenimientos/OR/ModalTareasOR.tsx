@@ -12,7 +12,6 @@ import {
   OR,
   MAPA_PRIORIDAD_OR,
   MAPA_ESTADO_OR,
-  EstadoOR,
 } from "../../../types/or";
 import { LineaTareaTabla } from "../../../types/database";
 import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
@@ -30,8 +29,6 @@ interface PropiedadesModalTareasOR {
   orden: OR | null;
   tecnicos: TecnicoOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
-  alCambiarEstado?: (orden: OR, nuevoEstado: EstadoOR) => Promise<void>;
-  estaCambiandoEstado?: boolean;
 }
 
 // Meta info de Prioridad
@@ -241,18 +238,30 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           {/* Meta grid (4 columnas: ticket vinculado, tipo de mantenimiento, fecha alta, fecha fin) */}
           <div className={estilos.metaGrid}>
             <div>
-              <div className={estilos.metaLabel}>TICKET VINCULADO</div>
+              <div className={estilos.metaLabel}>
+                {orden.plmn_id ? "PLAN VINCULADO" : "TICKET VINCULADO"}
+              </div>
               <div
-                className={`${estilos.metaValue} ${ticketAsociadoTexto !== "Ninguno" ? estilos.metaValueMono : ""}`}
-                title={ticketAsociadoTexto !== "Ninguno" ? `Tickets vinculados: ${ticketAsociadoTexto}` : undefined}
+                className={`${estilos.metaValue} ${
+                  orden.plmn_id || ticketAsociadoTexto !== "Ninguno"
+                    ? estilos.metaValueMono
+                    : ""
+                }`}
+                title={
+                  orden.plmn_id
+                    ? `Plan preventivo #${orden.plmn_id}`
+                    : ticketAsociadoTexto !== "Ninguno"
+                    ? `Tickets vinculados: ${ticketAsociadoTexto}`
+                    : undefined
+                }
               >
-                {ticketAsociadoTexto}
+                {orden.plmn_id ? `#${orden.plmn_id}` : ticketAsociadoTexto}
               </div>
             </div>
             <div>
               <div className={estilos.metaLabel}>TIPO DE MANTENIMIENTO</div>
               <div className={estilos.metaValue}>
-                {orden.plmn_id ? `Plan #${orden.plmn_id} (Preventivo)` : "Correctivo"}
+                {orden.plmn_id ? "Preventivo" : "Correctivo"}
               </div>
             </div>
             <div>

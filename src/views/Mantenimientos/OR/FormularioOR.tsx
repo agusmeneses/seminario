@@ -8,6 +8,7 @@ import {
   Wrench,
   Building,
   Plus,
+  Check,
   ChevronDown,
   Trash2,
   X,
@@ -56,6 +57,16 @@ interface LineaTareaConfirmada {
   tec_leg?: string;
   empex_cuit?: string;
   tipoAsignacion: "tecnico" | "empresa";
+  // HU-49: nro de línea existente (si falta, al guardar se inserta como nueva)
+  lintarNro?: string;
+}
+
+// HU-49: línea ya guardada en BD para precargar el editor
+export interface LineaTareaInicial {
+  lintarNro: string;
+  tar_id: string;
+  tec_leg?: string;
+  empex_cuit?: string;
 }
 
 interface PropiedadesFormularioOR {
@@ -68,6 +79,14 @@ interface PropiedadesFormularioOR {
   empresasExternas: EmpresaExternaOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
   valoresIniciales?: DatosFormularioOR | null;
+  // HU-49: modo edición
+  esEdicion?: boolean;
+  // Equipo fijo cuando la OR tiene tickets vinculados (no se puede cambiar)
+  equipoBloqueado?: boolean;
+  lineasIniciales?: LineaTareaInicial[];
+  // HU-49: cancelar la OR (solo Abierta o Suspendida, con popup en el padre)
+  alCancelarOR?: () => void;
+  mostrarCancelarOR?: boolean;
 }
 
 // Hook auxiliar para clics fuera
@@ -98,6 +117,11 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   empresasExternas,
   tareasGenericas,
   valoresIniciales,
+  esEdicion = false,
+  equipoBloqueado = false,
+  lineasIniciales = [],
+  alCancelarOR,
+  mostrarCancelarOR = false,
 }) => {
   // --- Estados de Formulario Base ---
   const [equipoBuscado, setEquipoBuscado] = useState("");
@@ -128,7 +152,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   const [dropdownAsignadoAbierto, setDropdownAsignadoAbierto] = useState(false);
   const refDropdownAsignado = useRef<HTMLDivElement>(null);
 
-  // Inicialización
+  // Inicialización (en edición precarga también las líneas guardadas)
   useEffect(() => {
     if (estaAbierto) {
       if (valoresIniciales) {
@@ -138,6 +162,29 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
         setEquipoBuscado(eq ? eq.nombre : (valoresIniciales.eqp_nombre || ""));
         setPrioridad(valoresIniciales.prioridad);
         setDescripcion(valoresIniciales.descripcion || "");
+        if (esEdicion) {
+          setLineasGuardadas(
+            lineasIniciales.map((l, i) => ({
+              uiId: `linea-${i}-${l.lintarNro}`,
+              tar_id: String(l.tar_id),
+              tec_leg: l.tec_leg ? String(l.tec_leg) : undefined,
+              empex_cuit: l.empex_cuit ? String(l.empex_cuit) : undefined,
+              tipoAsignacion: (l.tec_leg ? 'tecnico' : 'empresa') as 'tecnico' | 'empresa',
+              lintarNro: String(l.lintarNro),
+            }))
+          );
+        } else {
+          setLineasGuardadas(
+            (valoresIniciales.tareas || []).map((l, i) => ({
+              uiId: `nueva-${i}-${l.tar_id}`,
+              tar_id: String(l.tar_id),
+              tec_leg: l.tec_leg ? String(l.tec_leg) : undefined,
+              empex_cuit: l.empex_cuit ? String(l.empex_cuit) : undefined,
+              tipoAsignacion: (l.tec_leg ? 'tecnico' : 'empresa') as 'tecnico' | 'empresa',
+            }))
+          );
+        }
+        cancelarInline();
       } else {
         setEquipoBuscado("");
         setEquipoSeleccionadoId(null);
@@ -147,7 +194,8 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
         cancelarInline();
       }
     }
-  }, [estaAbierto, valoresIniciales, equipos]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estaAbierto, valoresIniciales, equipos, esEdicion, lineasIniciales]);
 
   // Click Outside hooks
   useClickOutside(refDropdownEquipo, () => setDropdownEquipoAbierto(false));
@@ -304,6 +352,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
         tar_id: l.tar_id,
         tec_leg: l.tec_leg,
         empex_cuit: l.empex_cuit,
+        ...(l.lintarNro ? { lintar_nro: l.lintarNro } : {}),
       }))
     };
 
@@ -318,7 +367,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
       <div className={estilos.contenedorModal}>
         <div className={estilos.modalHeader}>
           <div className={estilos.modalHeaderLeft}>
-            <h2 className={estilos.modalTitle} id="tituloModalOR">Nueva orden de reparación</h2>
+            <h2 className={estilos.modalTitle} id="tituloModalOR">{esEdicion ? 'Editar orden de reparación' : 'Nueva orden de reparación'}</h2>
           </div>
         </div>
 
@@ -345,9 +394,11 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                       setDropdownEquipoAbierto(true);
                       if (errores.equipo) setErrores({ ...errores, equipo: undefined });
                     }}
-                    onFocus={() => setDropdownEquipoAbierto(true)}
+                    onFocus={() => { if (!equipoBloqueado) setDropdownEquipoAbierto(true); }}
+                    disabled={equipoBloqueado}
+                    title={equipoBloqueado ? 'El equipo no se puede cambiar porque la OR tiene tickets vinculados' : undefined}
                   />
-                  {(equipoBuscado || equipoSeleccionadoId !== null) && (
+                  {(equipoBuscado || equipoSeleccionadoId !== null) && !equipoBloqueado && (
                     <button
                       type="button"
                       className={estilos.btnClearInput}
@@ -366,7 +417,12 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   )}
                 </div>
                 {errores.equipo && <span className={estilosModal.etiquetaErrorFormato}>{errores.equipo}</span>}
-                {dropdownEquipoAbierto && (
+                {equipoBloqueado && (
+                  <span className={estilos.notaEquipoBloqueado}>
+                    El equipo no se puede cambiar porque la OR tiene tickets vinculados.
+                  </span>
+                )}
+                {dropdownEquipoAbierto && !equipoBloqueado && (
                   <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
                     {equiposFiltrados.length > 0 ? (
                       equiposFiltrados.map((eq) => (
@@ -680,18 +736,28 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
           </div>
 
           <div className={estilos.modalFooter}>
+            {esEdicion && mostrarCancelarOR && alCancelarOR && (
+              <BotonAccion
+                variante="peligro"
+                type="button"
+                texto="Cancelar OR"
+                onClick={alCancelarOR}
+                disabled={estaGuardando}
+                title="Cancela la orden (sus tickets pasan a Resuelto)"
+              />
+            )}
             <BotonAccion
               variante="cancelar"
               type="button"
-              texto="Cancelar"
+              texto={esEdicion ? "Cerrar" : "Cancelar"}
               onClick={alCerrar}
               disabled={estaGuardando}
             />
             <BotonAccion
               variante="confirmar"
               type="submit"
-              texto={estaGuardando ? "Creando..." : "Crear"}
-              icono={<Plus size={14} />}
+              texto={estaGuardando ? (esEdicion ? "Guardando..." : "Creando...") : (esEdicion ? "Guardar cambios" : "Crear")}
+              icono={esEdicion ? <Check size={14} /> : <Plus size={14} />}
               posicionIcono="derecha"
               disabled={estaGuardando}
             />

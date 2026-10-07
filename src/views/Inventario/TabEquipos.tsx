@@ -56,6 +56,7 @@ const formatearNombreEquipo = (equipo: Equipo): string => {
 interface FilaEquipoProps {
   equipo: Equipo;
   iconoTipo?: string;
+  esTecnico?: boolean;
   alVerDetalles: (e: Equipo) => void;
   alEditar: (e: Equipo) => void;
   alEliminar: (e: Equipo) => void;
@@ -65,6 +66,7 @@ interface FilaEquipoProps {
 const FilaEquipo: React.FC<FilaEquipoProps> = ({ 
   equipo, 
   iconoTipo,
+  esTecnico = false,
   alVerDetalles,
   alEditar, 
   alEliminar,
@@ -98,22 +100,26 @@ const FilaEquipo: React.FC<FilaEquipoProps> = ({
         </div>
       ]}
       onClick={() => alVerDetalles(equipo)}
-      acciones={[
-        {
-          icono: Pencil,
-          onClick: () => alEditar(equipo),
-          titulo: estaInhabilitado ? "No se puede editar un equipo inhabilitado" : "Editar",
-          deshabilitado: estaInhabilitado,
-        },
-        ...(estaInhabilitado
-          ? [{
-              icono: RotateCcw,
-              onClick: () => alRestaurar(equipo),
-              titulo: "Restaurar",
-              variante: 'restaurar' as const,
-            }]
-          : [{ icono: Trash2, onClick: () => alEliminar(equipo), titulo: "Inhabilitar" }])
-      ]}
+      acciones={
+        esTecnico
+          ? []
+          : [
+              {
+                icono: Pencil,
+                onClick: () => alEditar(equipo),
+                titulo: estaInhabilitado ? "No se puede editar un equipo inhabilitado" : "Editar",
+                deshabilitado: estaInhabilitado,
+              },
+              ...(estaInhabilitado
+                ? [{
+                    icono: RotateCcw,
+                    onClick: () => alRestaurar(equipo),
+                    titulo: "Restaurar",
+                    variante: 'restaurar' as const,
+                  }]
+                : [{ icono: Trash2, onClick: () => alEliminar(equipo), titulo: "Inhabilitar" }])
+            ]
+      }
     />
   );
 };
@@ -603,7 +609,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           terminoBusqueda={terminoBusqueda}
           alCambiarBusqueda={setTerminoBusqueda}
           placeholderBusqueda="Buscar por equipo..."
-          alHacerClicAgregar={abrirModalCrear}
+          alHacerClicAgregar={esTecnico ? undefined : abrirModalCrear}
           alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
           tooltipFiltrar="Filtrar equipos"
           cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
@@ -642,6 +648,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
                 key={equipo.id}
                 equipo={equipo}
                 iconoTipo={tipo?.icono}
+                esTecnico={esTecnico}
                 alVerDetalles={manejarAbrirModalDetalles}
                 alEditar={abrirModalEditar}
                 alEliminar={(e) => setEquipoAEliminar(e)}

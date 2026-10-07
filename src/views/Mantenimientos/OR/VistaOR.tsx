@@ -8,7 +8,7 @@ import {
 import { BarraFiltros } from "../../../components/BarraFiltros";
 import { ModalConfirmacion } from "../../../components/ModalConfirmacion";
 import { CuboAnimado } from "../../../components/CuboAnimado";
-import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion } from "./FormularioOR";
+import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion, LineaTareaInicial } from "./FormularioOR";
 import { ModalTareasOR } from "./ModalTareasOR";
 import { TarjetaOR } from "./TarjetaOR";
 import { useNotificacion } from "../../../context/ContextoNotificacion";
@@ -93,7 +93,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [ordenSeleccionada, setOrdenSeleccionada] = useState<OR | null>(null);
   const [orAInhabilitar, setOrAInhabilitar] = useState<OR | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
-  const [estaCambiandoEstado, setEstaCambiandoEstado] = useState<boolean>(false);
+  // HU-49: edición de OR (el lápiz abre el formulario, el clic abre solo vista)
+  const [modalEditarAbierto, setModalEditarAbierto] = useState<boolean>(false);
+  const [ordenAEditar, setOrdenAEditar] = useState<OR | null>(null);
+  const [lineasAEditar, setLineasAEditar] = useState<LineaTareaInicial[]>([]);
+  const [equipoBloqueadoEdicion, setEquipoBloqueadoEdicion] = useState<boolean>(false);
+  const [estaGuardandoEdicion, setEstaGuardandoEdicion] = useState<boolean>(false);
 
   // Cargar órdenes de reparación y datos auxiliares desde Supabase
   const cargarDatos = useCallback(async () => {
@@ -412,43 +417,158 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   };
 
-  // HU-44: cambiar estado de OR y propagar automáticamente a tickets vinculados
-  const cambiarEstadoOR = async (orden: OR, nuevoEstado: EstadoOR) => {
-    if (orden.estado === nuevoEstado) return;
-    setEstaCambiandoEstado(true);
-    try {
-      const actualizacion: { OR_estado: EstadoOR; OR_fecha_fin?: string | null } = {
-        OR_estado: nuevoEstado,
-      };
-      if (nuevoEstado === 1) {
-        actualizacion.OR_fecha_fin = new Date().toISOString();
-      }
-      if (nuevoEstado === 0) {
-        actualizacion.OR_fecha_fin = null;
-      }
-      const { error } = await supabaseCliente
-        .from('OR')
-        .update(actualizacion)
-        .eq('OR_ID', Number(orden.or_id));
-      if (error) throw new Error(error.message);
-
-      // Propagación HU-44 (por OR_ID si existe migración, si no por equipo)
-      let detalleTickets = '';
-      try {
-        const res = await propagarEstadoTicketsDeOR(Number(orden.or_id), Number(orden.eqp_id), nuevoEstado);
-        detalleTickets = ` | ${res.actualizados} ticket(s) actualizados`;
-      } catch (errProp: unknown) {
-        detalleTickets = ` | tickets no actualizados: ${errProp instanceof Error ? errProp.message : 'error'}`;
-      }
-
-      setListaOR((prev) => prev.map((o) => (o.or_id === orden.or_id ? { ...o, estado: nuevoEstado } : o)));
-      setOrdenSeleccionada((prev) => (prev && prev.or_id === orden.or_id ? { ...prev, estado: nuevoEstado } : prev));
-      mostrarNotificacion(`OR #${orden.or_id} ahora ${nuevoEstado}${detalleTickets}`, 'exito');
-    } catch (err: unknown) {
-      mostrarNotificacion(err instanceof Error ? err.message : 'Error al cambiar estado.', 'error');
-    } finally {
-      setEstaCambiandoEstado(false);
+  // HU-49: abrir el editor (solo Abierta o Suspendida; cerrada/cancelada no se tocan)
+  const abrirEdicion = async (orden: OR) => {
+    if (orden.estado === 1 || orden.estado === 3) {
+      mostrarNotificacion('No se puede editar una orden cerrada o cancelada.', 'error');
+      return;
     }
+    try {
+      const [resLineas, resTickets] = await Promise.all([
+        supabaseCliente
+          .from('Linea_Tarea')
+          .select('LINTAR_NRO, TAR_ID, TEC_LEG, EMPEX_CUIT')
+          .eq('OR_ID', Number(orden.or_id))
+          .eq('LINTAR_activo', true),
+        supabaseCliente
+          .from('Ticket')
+          .select('TCK_ID', { count: 'exact', head: true })
+          .eq('OR_ID', Number(orden.or_id))
+          .eq('TCK_activo', true),
+      ]);
+      if (resLineas.error) throw new Error(resLineas.error.message);
+      if (resTickets.error) throw new Error(resTickets.error.message);
+      setLineasAEditar(
+        ((resLineas.data as { LINTAR_NRO: string; TAR_ID: number; TEC_LEG: number | null; EMPEX_CUIT: number | null }[]) || []).map((l) => ({
+          lintarNro: String(l.LINTAR_NRO),
+          tar_id: String(l.TAR_ID),
+          tec_leg: l.TEC_LEG !== null && l.TEC_LEG !== undefined ? String(l.TEC_LEG) : undefined,
+          empex_cuit: l.EMPEX_CUIT !== null && l.EMPEX_CUIT !== undefined ? String(l.EMPEX_CUIT) : undefined,
+        }))
+      );
+      setEquipoBloqueadoEdicion(((resTickets as unknown as { count: number | null }).count || 0) > 0);
+      setOrdenAEditar(orden);
+      setModalEditarAbierto(true);
+    } catch (err: unknown) {
+      mostrarNotificacion(err instanceof Error ? err.message : 'Error al abrir el editor.', 'error');
+    }
+  };
+
+  // HU-49: guardar edición (OR + altas/bajas lógicas de líneas + cierre automático + HU-44)
+  const manejarGuardarEdicion = async (datos: TipoFormularioOR) => {
+    if (!ordenAEditar) return;
+    if (ordenAEditar.estado === 1 || ordenAEditar.estado === 3) {
+      mostrarNotificacion('No se puede editar una orden cerrada o cancelada.', 'error');
+      return;
+    }
+    setEstaGuardandoEdicion(true);
+    try {
+      const idOR = Number(ordenAEditar.or_id);
+      const actualizacion: { OR_descripcion: string; OR_prioridad: PrioridadOR; EQUIPO_ID?: number } = {
+        OR_descripcion: datos.descripcion.trim(),
+        OR_prioridad: Number(datos.prioridad) as PrioridadOR,
+      };
+      // El equipo solo cambia si la OR no tiene tickets vinculados
+      if (!equipoBloqueadoEdicion && Number(datos.eqp_id) !== Number(ordenAEditar.eqp_id)) {
+        actualizacion.EQUIPO_ID = Number(datos.eqp_id);
+      }
+      const { error: errOR } = await supabaseCliente.from('OR').update(actualizacion).eq('OR_ID', idOR);
+      if (errOR) throw new Error(`Error al actualizar la orden: ${errOR.message}`);
+
+      const originales = new Map(lineasAEditar.map((l) => [l.lintarNro, l]));
+      const recibidas = new Map(
+        (datos.tareas || [])
+          .filter((t) => t.lintar_nro)
+          .map((t) => [String(t.lintar_nro), t])
+      );
+
+      // Actualiza las existentes que cambiaron de tarea o asignación
+      for (const [nro, t] of recibidas) {
+        const orig = originales.get(nro);
+        if (!orig) continue;
+        const nuevoTar = Number(t.tar_id);
+        const nuevoTec = t.tec_leg ? Number(t.tec_leg) : null;
+        const nuevoEmpex = t.empex_cuit ? Number(t.empex_cuit) : null;
+        if (
+          String(orig.tar_id) !== String(nuevoTar) ||
+          (orig.tec_leg || null) !== (nuevoTec === null ? undefined : String(nuevoTec)) ||
+          (orig.empex_cuit || null) !== (nuevoEmpex === null ? undefined : String(nuevoEmpex))
+        ) {
+          const { error } = await supabaseCliente
+            .from('Linea_Tarea')
+            .update({ TAR_ID: nuevoTar, TEC_LEG: nuevoTec, EMPEX_CUIT: nuevoEmpex })
+            .eq('OR_ID', idOR)
+            .eq('LINTAR_NRO', nro);
+          if (error) throw new Error(`Error al actualizar tareas: ${error.message}`);
+        }
+      }
+
+      // Inserta las líneas nuevas del editor
+      const nuevas = (datos.tareas || []).filter((t) => !t.lintar_nro);
+      if (nuevas.length > 0) {
+        const filas = nuevas.map((t, idx) => {
+          const tec = t.tec_leg ? listaTecnicos.find((x) => String(x.legajo) === String(t.tec_leg)) : null;
+          return {
+            OR_ID: idOR,
+            LINTAR_NRO: new Date(Date.now() + idx * 1000).toISOString(),
+            TAR_ID: Number(t.tar_id),
+            TEC_LEG: t.tec_leg ? Number(t.tec_leg) : null,
+            EMPEX_CUIT: t.empex_cuit ? Number(t.empex_cuit) : null,
+            EMP_CUIT: tec?.cuitEmpresa || 20429945284,
+            LINTAR_estado: 0,
+            LINTAR_activo: true,
+          };
+        });
+        const { error } = await supabaseCliente.from('Linea_Tarea').insert(filas);
+        if (error) throw new Error(`Error al agregar tareas: ${error.message}`);
+      }
+
+      // Da de baja lógica las líneas quitadas en el editor
+      const quitadas = [...originales.keys()].filter((nro) => !recibidas.has(nro));
+      if (quitadas.length > 0) {
+        const { error } = await supabaseCliente
+          .from('Linea_Tarea')
+          .update({ LINTAR_activo: false })
+          .eq('OR_ID', idOR)
+          .in('LINTAR_NRO', quitadas);
+        if (error) throw new Error(`Error al quitar tareas: ${error.message}`);
+      }
+
+      // Cierre automático del diagrama OR: sin tareas restantes se cierra sola (+ HU-44)
+      let avisoCierre = '';
+      const { data: restantes } = await supabaseCliente
+        .from('Linea_Tarea')
+        .select('LINTAR_estado')
+        .eq('OR_ID', idOR)
+        .eq('LINTAR_activo', true);
+      const listaRestantes = ((restantes as { LINTAR_estado: number }[]) || []);
+      if (listaRestantes.length > 0 && listaRestantes.every((l) => l.LINTAR_estado === 3) && ordenAEditar.estado === 0) {
+        const fechaFin = new Date().toISOString();
+        await supabaseCliente.from('OR').update({ OR_estado: 1, OR_fecha_fin: fechaFin }).eq('OR_ID', idOR);
+        try {
+          await propagarEstadoTicketsDeOR(idOR, Number(actualizacion.EQUIPO_ID ?? ordenAEditar.eqp_id), 1 as EstadoOR);
+        } catch (errProp: unknown) {
+          console.error(errProp instanceof Error ? errProp.message : 'No se pudo propagar a tickets.');
+        }
+        avisoCierre = ' La OR se cerró automáticamente (tareas completadas).';
+      }
+
+      await cargarDatos();
+      setModalEditarAbierto(false);
+      setOrdenAEditar(null);
+      mostrarNotificacion(`Se actualizó la OR #${ordenAEditar.or_id} con éxito.${avisoCierre}`, 'exito');
+    } catch (err: unknown) {
+      mostrarNotificacion(err instanceof Error ? err.message : 'Error al guardar cambios.', 'error');
+    } finally {
+      setEstaGuardandoEdicion(false);
+    }
+  };
+
+  // HU-49: desde el editor solo se puede cancelar (Abierta o Suspendida), con popup
+  const pedirCancelarORDesdeEdicion = () => {
+    if (!ordenAEditar) return;
+    setModalEditarAbierto(false);
+    setOrAInhabilitar(ordenAEditar);
   };
 
   // Restaurar orden cancelada (deshacer cambios)
@@ -505,7 +625,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         .update({ LINTAR_estado: 2 })
         .eq("OR_ID", Number(ordenCopia.or_id));
 
-      // Propagar a los tickets asociados: los que estén en estado "En curso" (1) pasarán a "Anulado" (3)
+      // Propagar a los tickets asociados (diagrama Ticket: Cerrada o Cancelada -> Resuelto)
       try {
         await propagarEstadoTicketsDeOR(Number(ordenCopia.or_id), Number(ordenCopia.eqp_id), 3 as EstadoOR);
       } catch (errProp: unknown) {
@@ -595,7 +715,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
                   orden={orden}
                   tarjetaInactiva={orden.activo === false}
                   alEliminar={(o) => setOrAInhabilitar(o)}
-                  alEditar={(o) => setOrdenSeleccionada(o)}
+                  alEditar={(o) => abrirEdicion(o)}
                   alHacerClic={(o) => setOrdenSeleccionada(o)}
                 />
               ))}
@@ -623,22 +743,53 @@ export const VistaOR: React.FC<VistaORProps> = ({
         tareasGenericas={listaTareasGenericas}
       />
 
-      {/* Modal / Pop-up para ver y agregar tareas de la orden seleccionada */}
+      {/* HU-49: editor de OR (lápiz). El detalle es solo vista. */}
+      <FormularioOR
+        estaAbierto={modalEditarAbierto}
+        alCerrar={() => {
+          if (!estaGuardandoEdicion) {
+            setModalEditarAbierto(false);
+            setOrdenAEditar(null);
+          }
+        }}
+        alGuardar={manejarGuardarEdicion}
+        estaGuardando={estaGuardandoEdicion}
+        equipos={listaEquipos}
+        tecnicos={listaTecnicos}
+        empresasExternas={listaEmpresas}
+        tareasGenericas={listaTareasGenericas}
+        esEdicion
+        equipoBloqueado={equipoBloqueadoEdicion}
+        lineasIniciales={lineasAEditar}
+        alCancelarOR={pedirCancelarORDesdeEdicion}
+        mostrarCancelarOR={ordenAEditar !== null && (ordenAEditar.estado === 0 || ordenAEditar.estado === 2)}
+        valoresIniciales={
+          ordenAEditar
+            ? {
+                eqp_id: String(ordenAEditar.eqp_id),
+                eqp_nombre: ordenAEditar.eqp_nombre,
+                descripcion: ordenAEditar.descripcion,
+                prioridad: ordenAEditar.prioridad,
+                tareas: [],
+              }
+            : null
+        }
+      />
+
+      {/* Modal / Pop-up para ver el detalle de la orden seleccionada (solo vista) */}
       <ModalTareasOR
         estaAbierto={ordenSeleccionada !== null}
         alCerrar={() => setOrdenSeleccionada(null)}
         orden={ordenSeleccionada}
         tecnicos={listaTecnicos}
         tareasGenericas={listaTareasGenericas}
-        alCambiarEstado={cambiarEstadoOR}
-        estaCambiandoEstado={estaCambiandoEstado}
       />
 
       {/* Modal de confirmación para cancelar OR */}
       <ModalConfirmacion
         estaAbierto={orAInhabilitar !== null}
         titulo="Cancelar orden de reparación"
-        mensaje="¿Estás seguro de cancelar esta OR? Sus tickets asociados pasarán al estado anulado."
+        mensaje="¿Estás seguro de cancelar esta OR? Sus tickets asociados pasarán a Resuelto y no se podrá volver a editar."
         textoConfirmar="Cancelar OR"
         textoCancelar="Volver"
         alConfirmar={confirmarInhabilitarOR}

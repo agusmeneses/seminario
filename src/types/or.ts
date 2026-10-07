@@ -94,6 +94,8 @@ export interface FormularioOR {
     tec_leg?: string;
     empex_cuit?: string;
     estado?: EstadoLineaTarea;
+    // HU-49: nro de la línea existente para actualizarla en edición (sin esto se inserta nueva)
+    lintar_nro?: string;
   }[];
 }
 

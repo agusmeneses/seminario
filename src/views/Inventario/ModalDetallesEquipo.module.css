@@ -36,68 +36,80 @@
   background-color: var(--color-fondo-superficie-hover, rgba(255, 255, 255, 0.08));
 }
 
-/* Sección superior con hileras de datos */
-.contenedorSuperior {
+/* Sección superior: Detalles del equipo sin fichas ni contenedores */
+.seccionDetalles {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--espacio-md, 12px);
   padding: 16px 20px;
   border-bottom: 1px solid var(--color-borde-principal, #1b383c);
-  background-color: rgba(7, 14, 16, 0.35);
 }
 
-.hileraTres {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+.grupoEntidad {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
 }
 
-.hileraDos {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+.grupoFechas {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
 }
 
-.tarjetaDato {
+.itemDetalle {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 9px 12px;
-  background-color: var(--color-fondo-superficie, #0b1719);
-  border: 1px solid var(--color-borde-sutil, rgba(45, 122, 122, 0.25));
-  border-radius: var(--radio-md, 8px);
-  min-width: 0;
+  gap: 4px;
+}
+
+.separadorVertical {
+  width: 1px;
+  background-color: var(--color-borde-sutil, rgba(45, 122, 122, 0.25));
+  align-self: stretch;
+  flex-shrink: 0;
+}
+
+.separadorHorizontal {
+  height: 1px;
+  width: 100%;
+  background-color: var(--color-borde-sutil, rgba(45, 122, 122, 0.25));
+  flex-shrink: 0;
 }
 
 .etiquetaDato {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.5px;
   color: var(--color-primario-brillante, #3cc2c2);
+  line-height: 1.2;
 }
 
 .valorDato {
   font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
-  font-size: 13px;
+  font-size: 13.5px;
+  font-weight: 400;
   color: var(--color-texto-principal, #ffffff);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.4;
 }
 
 .valorDatoMono {
   font-family: monospace, var(--fuente-cuerpo);
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--color-texto-principal, #ffffff);
+  line-height: 1.4;
 }
 
-.textoVencido {
-  color: var(--color-texto-error, #ef4444) !important;
+.valorDatoMono.textoVencido {
+  color: var(--color-texto-error, #ef4444);
   font-weight: 500;
 }
 
@@ -351,7 +363,7 @@
   font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
 }
 
-/* Botón flecha en el extremo derecho */
+/* Botón BookOpenText para ver detalle de OR sin salir del modal */
 .accionOR {
   display: flex;
   align-items: center;
@@ -360,7 +372,7 @@
   flex-shrink: 0;
 }
 
-.botonIrOR {
+.botonDetalleOR {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -373,11 +385,11 @@
   transition: all 0.15s ease;
 }
 
-.botonIrOR:hover {
+.botonDetalleOR:hover {
   background: var(--color-primario, #2d7a7b);
   border-color: var(--color-primario-brillante, #3cc2c2);
   color: #ffffff;
-  transform: translateX(3px);
+  transform: scale(1.05);
   box-shadow: 0 0 12px rgba(60, 194, 194, 0.4);
 }
 
@@ -415,12 +427,14 @@
 }
 
 @media (max-width: 600px) {
-  .hileraTres {
-    grid-template-columns: 1fr;
+  .grupoEntidad,
+  .grupoFechas {
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .hileraDos {
-    grid-template-columns: 1fr;
+  .separadorVertical {
+    display: none;
   }
 
   .stubOR {
