@@ -236,7 +236,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             </div>
           </div>
 
-          {/* Meta grid (4 columnas: ticket vinculado, tipo de mantenimiento, fecha alta, fecha fin) */}
+          {/* Meta grid: agrega la fecha programada cuando la OR proviene de un plan. */}
           <div className={estilos.metaGrid}>
             <div>
               <div className={estilos.metaLabel}>TICKET VINCULADO</div>
@@ -259,6 +259,14 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 {orden.fecha_alta ? new Date(orden.fecha_alta).toLocaleDateString("es-AR") : "-"}
               </div>
             </div>
+            {orden.fecha_programada && (
+              <div>
+                <div className={estilos.metaLabel}>FECHA PROGRAMADA</div>
+                <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
+                  {new Date(`${orden.fecha_programada}T12:00:00`).toLocaleDateString("es-AR")}
+                </div>
+              </div>
+            )}
             <div>
               <div className={estilos.metaLabel}>FECHA FIN</div>
               <div className={`${estilos.metaValue} ${orden.fecha_fin ? estilos.metaValueMono : estilos.metaValueFaint}`}>

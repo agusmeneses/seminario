@@ -49,6 +49,7 @@ export interface OR {
   estado: EstadoOR;
   prioridad: PrioridadOR;
   fecha_alta: string;
+  fecha_programada?: string | null;
   fecha_fin: string | null;
   activo: boolean;
   adm_leg?: number | null;

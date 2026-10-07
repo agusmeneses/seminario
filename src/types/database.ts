@@ -150,6 +150,7 @@ export interface ORTabla {
   OR_estado: EstadoOR;
   OR_prioridad: PrioridadOR;
   OR_fecha_alta: string;
+  OR_fecha_programada?: string | null;
   OR_fecha_fin?: string | null;
   OR_activo: boolean;
 }
@@ -163,6 +164,7 @@ export interface ORInsercion {
   OR_estado?: EstadoOR; // 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada
   OR_prioridad: PrioridadOR; // 0: Baja, 1: Media, 2: Alta
   OR_fecha_alta?: string;
+  OR_fecha_programada?: string | null;
   OR_fecha_fin?: string | null;
   OR_activo?: boolean;
 }

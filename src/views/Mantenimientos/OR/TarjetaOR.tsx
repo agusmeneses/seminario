@@ -45,7 +45,8 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   // Formateo de fechas
   const formatoFecha = (f?: string | null) => {
     if (!f) return null;
-    return new Date(f).toLocaleDateString("es-AR", {
+    const fecha = new Date(f.includes("T") ? f : `${f}T12:00:00`);
+    return fecha.toLocaleDateString("es-AR", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -169,6 +170,12 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             <div className={estilos.etiquetaDetalle}>ALTA</div>
             <div className={estilos.valorMono}>{formatoFecha(orden.fecha_alta) || "-"}</div>
           </div>
+          {orden.fecha_programada && (
+            <div className={estilos.bloqueDetalle}>
+              <div className={estilos.etiquetaDetalle}>PROGRAMADA</div>
+              <div className={estilos.valorMono}>{formatoFecha(orden.fecha_programada)}</div>
+            </div>
+          )}
           <div className={estilos.bloqueDetalle}>
             <div className={estilos.etiquetaDetalle}>FIN</div>
             <div className={`${orden.fecha_fin ? estilos.valorMono : estilos.valorIncompleto}`}>

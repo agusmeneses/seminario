@@ -210,6 +210,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
           estado: (registro.OR_estado ?? 0) as EstadoOR,
           prioridad: (registro.OR_prioridad ?? 1) as PrioridadOR,
           fecha_alta: registro.OR_fecha_alta || "",
+          fecha_programada: registro.OR_fecha_programada || null,
           fecha_fin: registro.OR_fecha_fin || null,
           activo: registro.OR_activo ?? true,
           adm_leg: registro.ADM_LEG ? Number(registro.ADM_LEG) : null,

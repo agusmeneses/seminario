@@ -241,7 +241,7 @@
 /* Meta Grid */
 .metaGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
   padding: 16px 0;
   border-top: 1px solid var(--color-borde-sutil);
@@ -607,6 +607,10 @@
 }
 
 @media (max-width: 640px) {
+  .metaGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .ticketHeader {
     flex-wrap: wrap;
     gap: 14px;
