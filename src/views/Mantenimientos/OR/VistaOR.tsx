@@ -18,6 +18,7 @@ import { useNotificacion } from "../../../context/ContextoNotificacion";
 import { useAutenticacion } from "../../../context/ContextoAutenticacion";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
 import { ModalFiltros } from "../../../components/ModalFiltros";
+import { Avatar, obtenerIniciales } from "../../../components/Avatar";
 import {
   GrupoFiltro,
   ValoresFiltro,
@@ -673,6 +674,21 @@ export const VistaOR: React.FC<VistaORProps> = ({
                   const progresoOrdenes = elemento.totalOrdenes > 0
                     ? Math.round((elemento.ordenesCompletadas / elemento.totalOrdenes) * 100)
                     : 0;
+                  const tecnicosDelPlan = new Map<number, string>();
+
+                  elemento.ordenesCompletas.forEach((orden) => {
+                    orden.Linea_Tarea?.filter((linea) => linea.LINTAR_activo && linea.TEC_LEG)
+                      .forEach((linea) => {
+                        const idTecnico = Number(linea.TEC_LEG);
+                        if (!tecnicosDelPlan.has(idTecnico)) {
+                          tecnicosDelPlan.set(
+                            idTecnico,
+                            linea.Tecnico?.TEC_nya || `Técnico #${idTecnico}`,
+                          );
+                        }
+                      });
+                  });
+                  const tecnicosUnicos = Array.from(tecnicosDelPlan.entries());
 
                   return (
                     <section className={estilos.grupoPreventivo} key={elemento.clave}>
@@ -725,17 +741,36 @@ export const VistaOR: React.FC<VistaORProps> = ({
                                 {elemento.fechaFin ? formatoFechaGrupo(elemento.fechaFin) : "En curso"}
                               </span>
                             </span>
-                            <span className={estilos.progresoOrdenesGrupo}>
-                              <span className={estilos.cabeceraProgresoGrupo}>
-                                <span>ÓRDENES COMPLETADAS</span>
-                                <span>{elemento.ordenesCompletadas}/{elemento.totalOrdenes}</span>
+                            <span className={estilos.progresoYTecnicosGrupo}>
+                              <span className={estilos.progresoOrdenesGrupo}>
+                                <span className={estilos.cabeceraProgresoGrupo}>
+                                  <span>ÓRDENES COMPLETADAS</span>
+                                  <span>{elemento.ordenesCompletadas}/{elemento.totalOrdenes}</span>
+                                </span>
+                                <progress
+                                  className={estilos.progresoNativoGrupo}
+                                  value={progresoOrdenes}
+                                  max={100}
+                                  aria-label={`Progreso de órdenes completadas: ${elemento.ordenesCompletadas} de ${elemento.totalOrdenes}`}
+                                />
                               </span>
-                              <progress
-                                className={estilos.progresoNativoGrupo}
-                                value={progresoOrdenes}
-                                max={100}
-                                aria-label={`Progreso de órdenes completadas: ${elemento.ordenesCompletadas} de ${elemento.totalOrdenes}`}
-                              />
+                              {tecnicosUnicos.length > 0 && (
+                                <span className={estilos.avatarListGrupo} aria-label="Técnicos asignados al plan">
+                                  {tecnicosUnicos.map(([idTecnico, nombre]) => (
+                                    <span
+                                      key={idTecnico}
+                                      className={estilos.avatarWrapperGrupo}
+                                    >
+                                      <Avatar
+                                        initials={obtenerIniciales(nombre)}
+                                        size={28}
+                                        tipo="tecnico"
+                                        title={nombre}
+                                      />
+                                    </span>
+                                  ))}
+                                </span>
+                              )}
                             </span>
                           </span>
                         </span>
