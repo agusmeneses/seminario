@@ -32,6 +32,10 @@
   border-top-right-radius: 8px;
 }
 
+.ticketHeaderPreventivo {
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.22) 0%, #081b1d 60%);
+}
+
 .ticketNumberBlock {
   text-align: center;
 }

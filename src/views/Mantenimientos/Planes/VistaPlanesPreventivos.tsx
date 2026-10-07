@@ -516,6 +516,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
             variante="confirmar"
             texto="Nuevo Plan de Mantenimiento"
             icono={<Plus size={16} />}
+            posicionIcono="derecha"
             onClick={() => {
               setPlanAEditar(null);
               setModalFormularioAbierto(true);

@@ -27,9 +27,19 @@
   position: relative;
 }
 
+.tarjetaPreventivo {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0%, var(--color-fondo-superficie) 35%);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.tarjetaPreventivo:hover {
+  border-color: #38bdf8;
+}
+
 .prioridadBaja { background: linear-gradient(160deg, rgba(60,194,194,0.14), var(--color-fondo-principal)); }
 .prioridadMedia { background: linear-gradient(160deg, rgba(201,176,79,0.14), var(--color-fondo-principal)); }
 .prioridadAlta { background: linear-gradient(160deg, rgba(201,117,79,0.16), var(--color-fondo-principal)); }
+.stubPreventivo { background: linear-gradient(160deg, rgba(56, 189, 248, 0.28) 0%, rgba(14, 165, 233, 0.12) 55%, var(--color-fondo-principal) 100%); }
 
 .stubEtiqueta {
   font-family: var(--fuente-cuerpo);
@@ -58,6 +68,20 @@
 .prioridadBaja .stubPrioridad { color: var(--color-primario-brillante); border: 1px solid rgba(60,194,194,0.55); }
 .prioridadMedia .stubPrioridad { color: #c9b04f; border: 1px solid rgba(201,176,79,0.55); }
 .prioridadAlta .stubPrioridad { color: #c9754f; border: 1px solid rgba(201,117,79,0.55); }
+
+.stubPlan {
+  margin-top: 6px;
+  font-size: 9.5px;
+  font-family: var(--fuente-cuerpo);
+  letter-spacing: 0.5px;
+  border-radius: 20px;
+  padding: 3px 8px;
+  text-transform: uppercase;
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  background: rgba(56, 189, 248, 0.12);
+  white-space: nowrap;
+}
 
 .stubNeutral { background: var(--color-fondo-principal); }
 .stubNeutral .stubPrioridad { color: #c9b04f; border: 1px solid rgba(201,176,79,0.55); }

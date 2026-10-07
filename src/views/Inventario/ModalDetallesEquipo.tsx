@@ -1,7 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { BookOpenText, X, Wrench } from 'lucide-react';
+import {
+  Wrench,
+  MapPin,
+  Building,
+  Calendar,
+  ShieldAlert,
+  RotateCw,
+  Monitor,
+  Tag,
+  Package,
+} from 'lucide-react';
 import { Modal } from '../../components/Modal';
-import { BotonAccion } from '../../components/BotonAccion';
 import { Equipo } from '../../types/equipo';
 import { TipoEquipo } from '../../types/tipoEquipo';
 import { Proveedor } from '../../types/proveedor';
@@ -20,6 +29,7 @@ import {
   TecnicoOpcion,
   TareaGenericaOpcion,
 } from '../Mantenimientos/OR/FormularioOR';
+import { MAPA_ICONOS } from './TabTipos';
 import estilos from './ModalDetallesEquipo.module.css';
 
 interface PropiedadesModalDetallesEquipo {
@@ -50,8 +60,8 @@ interface LineaTareaBD {
   LINTAR_activo: boolean;
   TEC_LEG?: number | null;
   EMPEX_CUIT?: number | null;
-  Tecnico?: TecnicoRelacion | null;
-  Empresa_Externa?: EmpresaExternaRelacion | null;
+  Tecnico?: TecnicoRelacion | TecnicoRelacion[] | null;
+  Empresa_Externa?: EmpresaExternaRelacion | EmpresaExternaRelacion[] | null;
 }
 
 interface RegistroORBD {
@@ -101,6 +111,13 @@ const MAPA_ESTADO_CLASE: Record<EstadoOR, string> = {
   3: estilos.estadoCancelada,
 };
 
+const MAPA_ESTADO_EQUIPO: Record<number, { etiqueta: string; clase: string }> = {
+  0: { etiqueta: 'Funcional', clase: estilos.estadoFuncional },
+  1: { etiqueta: 'En mantenimiento', clase: estilos.estadoEnMantenimiento },
+  2: { etiqueta: 'Fuera de servicio', clase: estilos.estadoFueraServicio },
+  3: { etiqueta: 'Retirado', clase: estilos.estadoRetirado },
+};
+
 const formatoFecha = (f?: string | null): string => {
   if (!f) return '-';
   return new Date(f).toLocaleDateString('es-AR', {
@@ -145,24 +162,36 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   const nombreTipo = tipoEncontrado?.nombre || '-';
   const nombreProveedor = proveedorEncontrado?.nombre || '-';
   const nombreUbicacion = ubicacionEncontrada
-    ? ubicacionEncontrada.nombreEdificio
-      ? `${ubicacionEncontrada.nombreEdificio} (Piso ${ubicacionEncontrada.piso} - Of ${ubicacionEncontrada.oficina})`
-      : `Piso ${ubicacionEncontrada.piso} - Of ${ubicacionEncontrada.oficina}`
+    ? [
+        ubicacionEncontrada.nombreEdificio,
+        ubicacionEncontrada.piso ? `Piso ${ubicacionEncontrada.piso}` : null,
+        ubicacionEncontrada.oficina ? `Of. ${ubicacionEncontrada.oficina}` : null,
+      ].filter(Boolean).join(' · ')
     : '-';
 
-  const esVigente = useMemo(() => {
-    if (!equipo?.fechaVencGarantia) return false;
-    return (
-      new Date(`${equipo.fechaVencGarantia}T00:00:00`) >=
-      new Date(new Date().setHours(0, 0, 0, 0))
-    );
+  const { esVigente, fechaGarantiaTexto, estadoGarantiaLabel } = useMemo(() => {
+    if (!equipo?.fechaVencGarantia) {
+      return { esVigente: false, fechaGarantiaTexto: '-', estadoGarantiaLabel: null };
+    }
+    const fechaVenc = new Date(`${equipo.fechaVencGarantia}T00:00:00`);
+    const hoy = new Date(new Date().setHours(0, 0, 0, 0));
+    const vigente = fechaVenc >= hoy;
+    return {
+      esVigente: vigente,
+      fechaGarantiaTexto: formatoFecha(equipo.fechaVencGarantia),
+      estadoGarantiaLabel: vigente ? 'vigente' : 'vencida',
+    };
   }, [equipo?.fechaVencGarantia]);
 
-  const fechaGarantiaTexto = equipo?.fechaVencGarantia
-    ? !esVigente
-      ? `${equipo.fechaVencGarantia} (Vencida)`
-      : equipo.fechaVencGarantia
-    : '-';
+  const IconoTipo =
+    tipoEncontrado?.icono && MAPA_ICONOS[tipoEncontrado.icono]
+      ? MAPA_ICONOS[tipoEncontrado.icono]
+      : Monitor;
+
+  const estadoEquipoMeta =
+    equipo?.estado !== null && equipo?.estado !== undefined
+      ? MAPA_ESTADO_EQUIPO[equipo.estado] || MAPA_ESTADO_EQUIPO[0]
+      : MAPA_ESTADO_EQUIPO[0];
 
   // Cargar órdenes de reparación asociadas al equipo y datos auxiliares para detalle de OR
   useEffect(() => {
@@ -181,11 +210,36 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
         const [resOR, resTecnicos, resTareas] = await Promise.all([
           supabaseCliente
             .from('OR')
-            .select(
-              '*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))'
-            )
+            .select(`
+              OR_ID,
+              PLMNTPR_ID,
+              EQUIPO_ID,
+              OR_descripcion,
+              OR_estado,
+              OR_prioridad,
+              OR_fecha_alta,
+              OR_fecha_fin,
+              OR_activo,
+              ADM_LEG,
+              EMP_CUIT,
+              Admin (
+                ADM_LEG,
+                ADM_nya
+              ),
+              Linea_Tarea (
+                LINTAR_estado,
+                LINTAR_activo,
+                TEC_LEG,
+                EMPEX_CUIT,
+                Tecnico (
+                  TEC_nya
+                ),
+                Empresa_Externa (
+                  EMPEX_nombre
+                )
+              )
+            `)
             .eq('EQUIPO_ID', equipo.id)
-            .eq('OR_activo', true)
             .order('OR_ID', { ascending: false }),
           supabaseCliente
             .from('Tecnico')
@@ -199,77 +253,74 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             .order('TAR_nombre', { ascending: true }),
         ]);
 
+        if (cancelado) return;
+
         if (resOR.error) {
           throw new Error(resOR.error.message);
         }
 
-        if (!cancelado) {
-          if (resTecnicos.data) {
-            const tecs: TecnicoOpcion[] = (
-              resTecnicos.data as unknown as RegistroTecnicoBD[]
-            ).map((t) => ({
-              legajo: t.TEC_LEG,
-              nombre: t.TEC_nya,
-              cuitEmpresa: t.EMP_CUIT ?? undefined,
-              especialidades: t.Especialidades_Tecnicos?.map((e) => e.ESP_ID) || [],
-              estaDisponible: t.TEC_estaDisponible,
-            }));
-            setListaTecnicos(tecs);
-          }
+        const registros = (resOR.data as unknown as RegistroORBD[]) || [];
 
-          if (resTareas.data) {
-            const tars: TareaGenericaOpcion[] = (
-              resTareas.data as unknown as RegistroTareaGenericaBD[]
-            ).map((tar) => ({
-              id: tar.TAR_ID,
-              nombre: tar.TAR_nombre,
-              especialidadId: tar.ESP_ID ?? 0,
-            }));
-            setListaTareasGenericas(tars);
-          }
-
-          const mapeadas: OR[] = (
-            (resOR.data as unknown as RegistroORBD[]) || []
-          ).map((registro) => {
-            const adminObj = Array.isArray(registro.Admin)
-              ? registro.Admin[0]
-              : registro.Admin;
-            return {
-              or_id: String(registro.OR_ID),
-              plmn_id: registro.PLMNTPR_ID ? String(registro.PLMNTPR_ID) : '',
-              eqp_id: String(registro.EQUIPO_ID),
-              eqp_nombre: equipo.nombre,
-              eqp_tipo_nombre: nombreTipo !== '-' ? nombreTipo : 'Equipo',
-              descripcion: registro.OR_descripcion || '',
-              estado: (registro.OR_estado ?? 0) as EstadoOR,
-              prioridad: (registro.OR_prioridad ?? 1) as PrioridadOR,
-              fecha_alta: registro.OR_fecha_alta || '',
-              fecha_fin: registro.OR_fecha_fin || null,
-              activo: registro.OR_activo ?? true,
-              adm_leg: registro.ADM_LEG ? Number(registro.ADM_LEG) : null,
-              admin_nya: adminObj?.ADM_nya || null,
-              emp_cuit: registro.EMP_CUIT ? Number(registro.EMP_CUIT) : null,
-              Admin: adminObj || null,
-              Linea_Tarea: (registro.Linea_Tarea || []).map((lt) => ({
+        const ordenesMapeadas: OR[] = registros.map((reg) => {
+          const adminObj = Array.isArray(reg.Admin) ? reg.Admin[0] : reg.Admin;
+          return {
+            or_id: String(reg.OR_ID),
+            plmn_id: reg.PLMNTPR_ID ? String(reg.PLMNTPR_ID) : '',
+            eqp_id: String(reg.EQUIPO_ID),
+            eqp_nombre: equipo.nombre,
+            eqp_tipo_nombre: nombreTipo,
+            descripcion: reg.OR_descripcion || '',
+            estado: (reg.OR_estado ?? 0) as EstadoOR,
+            prioridad: (reg.OR_prioridad ?? 1) as PrioridadOR,
+            fecha_alta: reg.OR_fecha_alta || '',
+            fecha_fin: reg.OR_fecha_fin || null,
+            activo: reg.OR_activo ?? true,
+            adm_leg: reg.ADM_LEG ? Number(reg.ADM_LEG) : null,
+            admin_nya: adminObj?.ADM_nya || null,
+            emp_cuit: reg.EMP_CUIT ? Number(reg.EMP_CUIT) : null,
+            Admin: adminObj || null,
+            Linea_Tarea: (reg.Linea_Tarea || []).map((lt) => {
+              const tecObj = Array.isArray(lt.Tecnico) ? lt.Tecnico[0] : lt.Tecnico;
+              const empexObj = Array.isArray(lt.Empresa_Externa) ? lt.Empresa_Externa[0] : lt.Empresa_Externa;
+              return {
                 LINTAR_estado: (lt.LINTAR_estado ?? 0) as EstadoLineaTarea,
-                LINTAR_activo: lt.LINTAR_activo,
-                TEC_LEG: lt.TEC_LEG,
-                EMPEX_CUIT: lt.EMPEX_CUIT,
-                Tecnico: lt.Tecnico,
-                Empresa_Externa: lt.Empresa_Externa,
-              })),
-            };
-          });
-          setListaOR(mapeadas);
+                LINTAR_activo: lt.LINTAR_activo ?? true,
+                TEC_LEG: lt.TEC_LEG ? Number(lt.TEC_LEG) : null,
+                EMPEX_CUIT: lt.EMPEX_CUIT ? Number(lt.EMPEX_CUIT) : null,
+                Tecnico: tecObj ? { TEC_nya: tecObj.TEC_nya } : null,
+                Empresa_Externa: empexObj ? { EMPEX_nombre: empexObj.EMPEX_nombre } : null,
+              };
+            }),
+          };
+        });
+
+        setListaOR(ordenesMapeadas);
+
+        // Mapear técnicos para modal de detalle de OR
+        if (resTecnicos.data) {
+          const tecsMapeados: TecnicoOpcion[] = (resTecnicos.data as RegistroTecnicoBD[]).map((t) => ({
+            legajo: t.TEC_LEG,
+            nombre: t.TEC_nya,
+            cuitEmpresa: t.EMP_CUIT ? Number(t.EMP_CUIT) : undefined,
+            especialidades: (t.Especialidades_Tecnicos || []).map((e) => e.ESP_ID),
+            estaDisponible: t.TEC_estaDisponible ?? true,
+          }));
+          setListaTecnicos(tecsMapeados);
         }
-      } catch (err: unknown) {
+
+        // Mapear tareas genéricas para modal de detalle de OR
+        if (resTareas.data) {
+          const tarsMapeadas: TareaGenericaOpcion[] = (resTareas.data as RegistroTareaGenericaBD[]).map((t) => ({
+            id: t.TAR_ID,
+            nombre: t.TAR_nombre,
+            especialidadId: t.ESP_ID || 0,
+          }));
+          setListaTareasGenericas(tarsMapeadas);
+        }
+      } catch (err) {
         if (!cancelado) {
-          const msg =
-            err instanceof Error
-              ? err.message
-              : 'Error al consultar órdenes de reparación.';
-          setErrorOR(msg);
-          console.error(msg);
+          const mensaje = err instanceof Error ? err.message : 'Error desconocido al cargar ORs';
+          setErrorOR(mensaje);
         }
       } finally {
         if (!cancelado) {
@@ -285,192 +336,229 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
     };
   }, [estaAbierto, equipo, nombreTipo]);
 
-  // Mantener scroll del body bloqueado si se cierra el modal anidado de detalle
-  useEffect(() => {
-    if (estaAbierto && !ordenDetalleSeleccionada) {
-      document.body.style.overflow = 'hidden';
-      document.body.classList.add('modal-abierto');
-    }
-  }, [estaAbierto, ordenDetalleSeleccionada]);
-
   return (
     <>
       <Modal
         estaAbierto={estaAbierto}
         alCerrar={alCerrar}
-        anchoMaximo="680px"
+        anchoMaximo="720px"
         cerrarAlClicFuera
+        ariaLabelledby="tituloModalDetalleEquipo"
+        className={estilos.contenedorModal}
       >
-        <div className={estilos.cabecera}>
-          <div className={estilos.titulo}>
-            <BookOpenText size={18} />
-            <span>
-              {equipo ? `Detalles del equipo: ${equipo.nombre}` : 'Detalles del equipo'}
-            </span>
+        {/* Cabecera estilo talón con ID de equipo, tipo de equipo y estado */}
+        <div className={estilos.ticketHeader}>
+          <div className={estilos.ticketNumberBlock}>
+            <div className={estilos.ticketNumberLabel}>EQUIPO N.º</div>
+            <div className={estilos.ticketNumberValue}>
+              {equipo ? String(equipo.id).padStart(3, '0') : '---'}
+            </div>
           </div>
+
+          <div className={estilos.ticketDivider} />
+
+          <div className={estilos.ticketInfo}>
+            <div className={estilos.ticketType}>
+              <IconoTipo size={12} strokeWidth={2} />
+              <span>{nombreTipo.toUpperCase()}</span>
+            </div>
+            <h2 id="tituloModalDetalleEquipo" className={estilos.ticketTitle} title={equipo?.nombre}>
+              {equipo?.nombre || 'Detalles del equipo'}
+            </h2>
+          </div>
+
+          <div className={estilos.ticketStatusGroup}>
+            {estadoEquipoMeta && (
+              <div className={`${estilos.badgeEstadoEquipo} ${estadoEquipoMeta.clase}`}>
+                {estadoEquipoMeta.etiqueta}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Cuerpo del modal con grilla de datos e historial */}
+        <div className={estilos.modalBody}>
+          {/* Grilla de metadatos (Marca, Modelo, Ubicación, Proveedor, Fecha compra, Venc. garantía) */}
+          <div className={estilos.metaGrid}>
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <Tag size={11} strokeWidth={2} />
+                <span>MARCA</span>
+              </div>
+              <div className={estilos.valorMetadato} title={equipo?.marca?.trim() || '-'}>
+                {equipo?.marca?.trim() || '-'}
+              </div>
+            </div>
+
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <Package size={11} strokeWidth={2} />
+                <span>MODELO</span>
+              </div>
+              <div className={estilos.valorMetadato} title={equipo?.modelo?.trim() || '-'}>
+                {equipo?.modelo?.trim() || '-'}
+              </div>
+            </div>
+
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <MapPin size={11} strokeWidth={2} />
+                <span>UBICACIÓN</span>
+              </div>
+              <div className={estilos.valorMetadato} title={nombreUbicacion}>
+                {nombreUbicacion}
+              </div>
+            </div>
+
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <Building size={11} strokeWidth={2} />
+                <span>PROVEEDOR</span>
+              </div>
+              <div className={estilos.valorMetadato} title={nombreProveedor}>
+                {nombreProveedor}
+              </div>
+            </div>
+
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <Calendar size={11} strokeWidth={2} />
+                <span>FECHA DE COMPRA</span>
+              </div>
+              <div className={`${estilos.valorMetadato} ${estilos.valorMono}`}>
+                {equipo?.fechaCompra ? formatoFecha(equipo.fechaCompra) : '-'}
+              </div>
+            </div>
+
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <ShieldAlert size={11} strokeWidth={2} />
+                <span>VENC. GARANTÍA</span>
+              </div>
+              <div className={estilos.valorMetadato}>
+                <span className={estilos.valorMono}>{fechaGarantiaTexto}</span>
+                {estadoGarantiaLabel && (
+                  <>
+                    <span className={estilos.separadorPunto}>·</span>
+                    <span className={esVigente ? estilos.garantiaVigente : estilos.garantiaVencida}>
+                      {estadoGarantiaLabel}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Sección media: Historial de Órdenes de Reparación asociadas */}
+          <div className={estilos.seccionMedia}>
+            <div className={estilos.seccionMediaCabecera}>
+              <div className={estilos.seccionMediaTitulo}>
+                <Wrench size={12} className={estilos.iconoWrench} />
+                <span>HISTORIAL DE ÓRDENES DE REPARACIÓN</span>
+              </div>
+              <span className={estilos.contadorOrdenes}>
+                {listaOR.length} {listaOR.length === 1 ? 'orden' : 'órdenes'}
+              </span>
+            </div>
+
+            {estaCargandoOR ? (
+              <div className={estilos.cargandoContenedor}>
+                <span>Cargando órdenes de reparación asociadas...</span>
+              </div>
+            ) : errorOR ? (
+              <div className={estilos.listaVacia}>
+                <span>Error al cargar las órdenes: {errorOR}</span>
+              </div>
+            ) : listaOR.length === 0 ? (
+              <div className={estilos.listaVacia}>
+                <Wrench size={22} />
+                <span>Este equipo no tiene órdenes de reparación registradas.</span>
+              </div>
+            ) : (
+              <div className={estilos.contenedorListaOR}>
+                {listaOR.map((orden) => {
+                  const pClase = MAPA_PRIORIDAD_CLASE[orden.prioridad] || estilos.prioridadMedia;
+                  const pEtiqueta = MAPA_PRIORIDAD_OR[orden.prioridad] || 'Media';
+                  const eClase = MAPA_ESTADO_CLASE[orden.estado] || estilos.estadoAbierta;
+                  const eEtiqueta = MAPA_ESTADO_OR[orden.estado] || 'Abierta';
+                  const cantidadTareas = (orden.Linea_Tarea || []).filter((lt) => lt.LINTAR_activo).length;
+
+                  return (
+                    <div
+                      key={orden.or_id}
+                      className={`${estilos.tarjetaOR} ${orden.plmn_id ? estilos.tarjetaORPreventivo : ''}`}
+                      onClick={() => setOrdenDetalleSeleccionada(orden)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          setOrdenDetalleSeleccionada(orden);
+                        }
+                      }}
+                      title={`Ver detalles de la Orden de Reparación #${orden.or_id}`}
+                    >
+                      {/* Stub izquierdo estilo ticket */}
+                      <div className={`${estilos.stubOR} ${orden.plmn_id ? estilos.stubORPreventivo : pClase}`}>
+                        <span className={estilos.stubEtiqueta}>ORDEN</span>
+                        <span className={estilos.stubNumero}>
+                          {String(orden.or_id).padStart(3, '0')}
+                        </span>
+                        {orden.plmn_id ? (
+                          <span className={estilos.stubPlan} title={`Plan preventivo #${orden.plmn_id}`}>
+                            Plan #{orden.plmn_id}
+                          </span>
+                        ) : (
+                          <span className={estilos.stubPrioridad}>{pEtiqueta}</span>
+                        )}
+                      </div>
+
+                      {/* Perforación visual */}
+                      <div className={estilos.perforacionContenedor}>
+                        <div className={estilos.perforacionLinea} />
+                      </div>
+
+                      {/* Cuerpo principal */}
+                      <div className={estilos.cuerpoOR}>
+                        <div className={estilos.cabeceraOR}>
+                          {orden.plmn_id ? (
+                            <span className={estilos.tagPreventivo}>
+                              <RotateCw size={11} strokeWidth={2.2} />
+                              <span>PLAN #{orden.plmn_id} (PREVENTIVO)</span>
+                            </span>
+                          ) : (
+                            <span className={estilos.tagCorrectivo}>CORRECTIVO</span>
+                          )}
+                          <span className={`${estilos.badgeEstadoOR} ${eClase}`}>
+                            {eEtiqueta}
+                          </span>
+                        </div>
+
+                        <div className={estilos.descripcionOR} title={orden.descripcion || 'Sin descripción'}>
+                          {orden.descripcion || 'Sin descripción'}
+                        </div>
+
+                        <div className={estilos.fechaOR}>
+                          Alta: {formatoFecha(orden.fecha_alta)}
+                          {cantidadTareas > 0 && ` · ${cantidadTareas} ${cantidadTareas === 1 ? 'tarea' : 'tareas'}`}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Pie con botón Cerrar */}
+        <div className={estilos.pie}>
           <button
             type="button"
-            className={estilos.botonCerrar}
+            className={estilos.botonCerrarFooter}
             onClick={alCerrar}
-            title="Cerrar"
-            aria-label="Cerrar ventana emergente"
           >
-            <X size={18} />
+            Cerrar
           </button>
-        </div>
-
-        {/* Parte superior del modal: Datos clave sin fichas ni contenedores visibles */}
-        <div className={estilos.seccionDetalles}>
-          {/* Bloque 1: Tipo de equipo, Ubicación, Proveedor */}
-          <div className={estilos.grupoEntidad}>
-            <div className={estilos.itemDetalle}>
-              <span className={estilos.etiquetaDato}>Tipo de equipo</span>
-              <span className={estilos.valorDato} title={nombreTipo}>
-                {nombreTipo}
-              </span>
-            </div>
-
-            <div className={estilos.separadorVertical} />
-
-            <div className={estilos.itemDetalle}>
-              <span className={estilos.etiquetaDato}>Ubicación</span>
-              <span className={estilos.valorDato} title={nombreUbicacion}>
-                {nombreUbicacion}
-              </span>
-            </div>
-
-            <div className={estilos.separadorVertical} />
-
-            <div className={estilos.itemDetalle}>
-              <span className={estilos.etiquetaDato}>Proveedor</span>
-              <span className={estilos.valorDato} title={nombreProveedor}>
-                {nombreProveedor}
-              </span>
-            </div>
-          </div>
-
-          {/* Separador entre datos de entidad y datos de fecha */}
-          <div className={estilos.separadorHorizontal} />
-
-          {/* Bloque 2: Fecha de compra, Fecha de garantía */}
-          <div className={estilos.grupoFechas}>
-            <div className={estilos.itemDetalle}>
-              <span className={estilos.etiquetaDato}>Fecha de compra</span>
-              <span className={estilos.valorDatoMono}>
-                {equipo?.fechaCompra || '-'}
-              </span>
-            </div>
-
-            <div className={estilos.separadorVertical} />
-
-            <div className={estilos.itemDetalle}>
-              <span className={estilos.etiquetaDato}>Fecha de garantía</span>
-              <span
-                className={`${estilos.valorDatoMono} ${
-                  !esVigente && equipo?.fechaVencGarantia ? estilos.textoVencido : ''
-                }`}
-              >
-                {fechaGarantiaTexto}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Sección media: Listado de Órdenes de Reparación asociadas */}
-        <div className={estilos.seccionMedia}>
-          <div className={estilos.seccionMediaCabecera}>
-            <div className={estilos.seccionMediaTitulo}>
-              <Wrench size={15} />
-              <span>Órdenes de Reparación</span>
-            </div>
-            <span className={estilos.contadorBadge}>
-              {listaOR.length} {listaOR.length === 1 ? 'orden' : 'órdenes'}
-            </span>
-          </div>
-
-          {estaCargandoOR ? (
-            <div className={estilos.cargandoContenedor}>
-              <span>Cargando órdenes de reparación asociadas...</span>
-            </div>
-          ) : errorOR ? (
-            <div className={estilos.listaVacia}>
-              <span>Error al cargar las órdenes: {errorOR}</span>
-            </div>
-          ) : listaOR.length === 0 ? (
-            <div className={estilos.listaVacia}>
-              <Wrench size={22} />
-              <span>Este equipo no tiene órdenes de reparación registradas.</span>
-            </div>
-          ) : (
-            <div className={estilos.contenedorListaOR}>
-              {listaOR.map((orden) => {
-                const pClase = MAPA_PRIORIDAD_CLASE[orden.prioridad] || estilos.prioridadMedia;
-                const pEtiqueta = MAPA_PRIORIDAD_OR[orden.prioridad] || 'Media';
-                const eClase = MAPA_ESTADO_CLASE[orden.estado] || estilos.estadoAbierta;
-                const eEtiqueta = MAPA_ESTADO_OR[orden.estado] || 'Abierta';
-                const planTexto = orden.plmn_id ? 'Preventivo' : 'Correctivo';
-                const cantidadTareas = (orden.Linea_Tarea || []).filter((lt) => lt.LINTAR_activo).length;
-
-                return (
-                  <div key={orden.or_id} className={estilos.tarjetaOR}>
-                    {/* Stub izquierdo estilo ticket */}
-                    <div className={`${estilos.stubOR} ${pClase}`}>
-                      <span className={estilos.stubEtiqueta}>ORDEN N.º</span>
-                      <span className={estilos.stubNumero}>
-                        {String(orden.or_id).padStart(3, '0')}
-                      </span>
-                      <span className={estilos.stubPrioridad}>{pEtiqueta}</span>
-                    </div>
-
-                    {/* Perforación visual */}
-                    <div className={estilos.perforacionContenedor}>
-                      <div className={estilos.perforacionLinea} />
-                    </div>
-
-                    {/* Cuerpo principal */}
-                    <div className={estilos.cuerpoOR}>
-                      <div className={estilos.cabeceraOR}>
-                        <span className={estilos.tipoMantenimiento}>{planTexto}</span>
-                        <span className={`${estilos.badgeEstado} ${eClase}`}>
-                          {eEtiqueta}
-                        </span>
-                      </div>
-
-                      <div className={estilos.descripcionOR} title={orden.descripcion}>
-                        {orden.descripcion || 'Sin descripción'}
-                      </div>
-
-                      <div className={estilos.fechaOR}>
-                        Alta: {formatoFecha(orden.fecha_alta)}
-                        {cantidadTareas > 0 && ` • ${cantidadTareas} ${cantidadTareas === 1 ? 'tarea' : 'tareas'}`}
-                      </div>
-                    </div>
-
-                    {/* Extremo derecho: Botón BookOpenText para ver detalle sin salir del modal */}
-                    <div className={estilos.accionOR}>
-                      <button
-                        type="button"
-                        className={estilos.botonDetalleOR}
-                        onClick={() => setOrdenDetalleSeleccionada(orden)}
-                        title={`Ver detalles de la Orden de Reparación #${orden.or_id}`}
-                        aria-label={`Ver detalles de la Orden de Reparación #${orden.or_id}`}
-                      >
-                        <BookOpenText size={17} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className={estilos.pie}>
-          <BotonAccion
-            variante="cancelar"
-            texto="Cerrar"
-            onClick={alCerrar}
-          />
         </div>
       </Modal>
 
@@ -487,4 +575,3 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
 };
 
 export default ModalDetallesEquipo;
-

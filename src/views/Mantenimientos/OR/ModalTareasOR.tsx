@@ -167,8 +167,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
       <>
         {/* Header estilo talón */}
         <div
-          className={estilos.ticketHeader}
-          style={{ background: `linear-gradient(135deg, ${pMeta.color}44 0%, #081b1d 60%)` }}
+          className={`${estilos.ticketHeader} ${orden.plmn_id ? estilos.ticketHeaderPreventivo : ""}`}
+          style={orden.plmn_id ? undefined : { background: `linear-gradient(135deg, ${pMeta.color}44 0%, #081b1d 60%)` }}
         >
           <div className={estilos.ticketNumberBlock}>
             <div className={estilos.ticketNumberLabel}>ORDEN N.º</div>
@@ -209,16 +209,18 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               {estadoMeta.label}
             </div>
 
-            {/* Prioridad Badge */}
-            <div
-              className={estilos.badgePriority}
-              style={{
-                color: pMeta.color,
-                border: `1px solid ${pMeta.color}55`,
-              }}
-            >
-              PRIORIDAD {prioridadLabel.toUpperCase()}
-            </div>
+            {/* Prioridad Badge (solo para órdenes correctivas; las preventivas se crean sin prioridad) */}
+            {!orden.plmn_id && (
+              <div
+                className={estilos.badgePriority}
+                style={{
+                  color: pMeta.color,
+                  border: `1px solid ${pMeta.color}55`,
+                }}
+              >
+                PRIORIDAD {prioridadLabel.toUpperCase()}
+              </div>
+            )}
           </div>
         </div>
 

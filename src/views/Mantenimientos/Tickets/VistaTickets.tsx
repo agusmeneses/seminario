@@ -273,16 +273,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     };
   }, [ticketDetalle?.id, ticketDetalle?.orId]);
 
-  // HU-45: conteos de bandeja admin (sin resolver vs finalizados)
-  const resumenBandeja = useMemo(() => {
-    let sinResolver = 0;
-    let finalizados = 0;
-    listaTickets.forEach((t) => {
-      if (t.estado === 0 || t.estado === 1) sinResolver += 1;
-      else finalizados += 1;
-    });
-    return { sinResolver, finalizados };
-  }, [listaTickets]);
 
   const ticketsFiltrados = useMemo(() => {
     return listaTickets.filter((t) => {
@@ -681,12 +671,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         alAplicar={setValoresFiltros}
       />
 
-      {esAdmin && (
-        <div className={estilosVista.resumenBandeja} aria-live="polite">
-          <span>Sin resolver: <strong>{resumenBandeja.sinResolver}</strong></span>
-          <span>Finalizados: <strong>{resumenBandeja.finalizados}</strong></span>
-        </div>
-      )}
 
       {modoSeleccion && esAdmin && (
         <div className={estilosVista.avisoModoSeleccion}>

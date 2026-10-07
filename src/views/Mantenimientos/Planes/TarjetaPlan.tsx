@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { PlanPreventivo } from '../../../types/planPreventivo';
+import { calcularProximaFechaPlan } from './utilsPlanes';
 import estilos from './TarjetaPlan.module.css';
 
 interface TarjetaPlanProps {
@@ -65,9 +66,9 @@ export const TarjetaPlan: React.FC<TarjetaPlanProps> = ({
             </div>
 
             <div className={estilos.bloqueDetalle}>
-              <span className={estilos.etiquetaDetalle}>CREADO POR</span>
+              <span className={estilos.etiquetaDetalle}>PRÓXIMA FECHA</span>
               <span className={estilos.valorDetalle}>
-                {plan.creadoPor || 'Administrador'}
+                {calcularProximaFechaPlan(plan.fechaInicio, plan.periodoMeses)}
               </span>
             </div>
 

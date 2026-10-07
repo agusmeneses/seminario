@@ -126,18 +126,24 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
 
   return (
     <div
-      className={`${estilos.tarjeta} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""}`}
+      className={`${estilos.tarjeta} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""} ${orden.plmn_id ? estilos.tarjetaPreventivo : ""}`}
       onClick={() => alHacerClic(orden)}
     >
       {/* Stub / Sección izquierda */}
-      <div className={`${estilos.stub} ${pMeta.clase}`}>
+      <div className={`${estilos.stub} ${orden.plmn_id ? estilos.stubPreventivo : pMeta.clase}`}>
         <div className={estilos.stubEtiqueta}>ORDEN N.º</div>
         <div className={estilos.stubNumero}>
           {String(orden.or_id).padStart(3, "0")}
         </div>
-        <div className={estilos.stubPrioridad}>
-          {pMeta.etiqueta}
-        </div>
+        {orden.plmn_id ? (
+          <div className={estilos.stubPlan} title={`Plan preventivo #${orden.plmn_id}`}>
+            Plan #{orden.plmn_id}
+          </div>
+        ) : (
+          <div className={estilos.stubPrioridad}>
+            {pMeta.etiqueta}
+          </div>
+        )}
       </div>
 
       {/* Perforación visual */}

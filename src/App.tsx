@@ -99,13 +99,25 @@ const ContenidoPrincipal: React.FC = () => {
     );
   }
 
+  // Sincronizar la sección inicial según el rol al ingresar al sistema
+  useEffect(() => {
+    if (!usuario) return;
+    if (usuario.rol === 'Administrador') {
+      setSeccionActiva('ordenes_reparacion');
+    } else if (usuario.rol === 'Técnico') {
+      setSeccionActiva('tareas_tecnico');
+    } else if (usuario.rol === 'Usuario autorizado') {
+      setSeccionActiva('tickets');
+    }
+  }, [usuario?.idAuth, usuario?.rol]);
+
   // Vista para Técnico (acceso prioritario a Tareas, y acceso a Equipos y a Órdenes de reparación)
   const seccionActual =
     usuario.rol === 'Técnico'
       ? (seccionActiva === 'equipos_gestion' || seccionActiva === 'ordenes_reparacion'
           ? seccionActiva
           : 'tareas_tecnico')
-      : (seccionActiva === 'tareas_tecnico' ? 'usuarios_administradores' : seccionActiva);
+      : (seccionActiva === 'tareas_tecnico' ? 'ordenes_reparacion' : seccionActiva);
 
   const renderizarVista = () => {
     if (usuario.rol === 'Técnico') {
