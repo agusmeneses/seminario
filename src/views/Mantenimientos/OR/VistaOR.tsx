@@ -4,6 +4,10 @@ import {
   RotateCcw,
   AlertCircle,
   RefreshCw,
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  Monitor,
 } from "lucide-react";
 import { BarraFiltros } from "../../../components/BarraFiltros";
 import { ModalConfirmacion } from "../../../components/ModalConfirmacion";
@@ -51,6 +55,20 @@ interface RegistroORConRelaciones extends ORTabla {
   }[];
 }
 
+type ElementoListaOR =
+  | { tipo: "orden"; orden: OR }
+  | {
+      tipo: "grupoPreventivo";
+      clave: string;
+      planId: string;
+      fechaProgramada: string;
+      descripcion: string;
+      ordenes: OR[];
+      totalOrdenes: number;
+      ordenesCompletadas: number;
+      fechaFin: string | null;
+    };
+
 export interface VistaORProps {
   idORInicial?: string | null;
   alLimpiarORInicial?: () => void;
@@ -93,6 +111,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [orAInhabilitar, setOrAInhabilitar] = useState<OR | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
   const [estaCambiandoEstado, setEstaCambiandoEstado] = useState<boolean>(false);
+  const [gruposPreventivosExpandidos, setGruposPreventivosExpandidos] = useState<Set<string>>(() => new Set());
 
   // Cargar órdenes de reparación y datos auxiliares desde Supabase
   const cargarDatos = useCallback(async () => {
@@ -321,6 +340,73 @@ export const VistaOR: React.FC<VistaORProps> = ({
       );
     });
   }, [listaOR, terminoBusqueda, valoresFiltros]);
+
+  const elementosLista = useMemo<ElementoListaOR[]>(() => {
+    const elementos: ElementoListaOR[] = [];
+    const gruposPorOcurrencia = new Map<string, Extract<ElementoListaOR, { tipo: "grupoPreventivo" }>>();
+
+    ordenesFiltradas.forEach((orden) => {
+      if (!orden.plmn_id || !orden.fecha_programada) {
+        elementos.push({ tipo: "orden", orden });
+        return;
+      }
+
+      const clave = `${orden.plmn_id}-${orden.fecha_programada}`;
+      const grupoExistente = gruposPorOcurrencia.get(clave);
+
+      if (grupoExistente) {
+        grupoExistente.ordenes.push(orden);
+        return;
+      }
+
+      const ordenesOcurrencia = listaOR.filter((ordenCompleta) =>
+        ordenCompleta.plmn_id === orden.plmn_id &&
+        ordenCompleta.fecha_programada === orden.fecha_programada
+      );
+      const ordenesCompletadas = ordenesOcurrencia.filter((ordenCompleta) => ordenCompleta.estado === 1);
+      const fechaFin = ordenesCompletadas.length === ordenesOcurrencia.length
+        ? ordenesCompletadas.reduce<string | null>((fechaMasReciente, ordenCompleta) => {
+            if (!ordenCompleta.fecha_fin) return fechaMasReciente;
+            if (!fechaMasReciente || ordenCompleta.fecha_fin > fechaMasReciente) return ordenCompleta.fecha_fin;
+            return fechaMasReciente;
+          }, null)
+        : null;
+
+      const grupo: Extract<ElementoListaOR, { tipo: "grupoPreventivo" }> = {
+        tipo: "grupoPreventivo",
+        clave,
+        planId: orden.plmn_id,
+        fechaProgramada: orden.fecha_programada,
+        descripcion: orden.descripcion,
+        ordenes: [orden],
+        totalOrdenes: ordenesOcurrencia.length,
+        ordenesCompletadas: ordenesCompletadas.length,
+        fechaFin,
+      };
+      gruposPorOcurrencia.set(clave, grupo);
+      elementos.push(grupo);
+    });
+
+    return elementos.flatMap<ElementoListaOR>((elemento) => {
+      if (elemento.tipo !== "grupoPreventivo") return [elemento];
+      if (elemento.ordenes.length > 1) return [elemento];
+      return elemento.ordenes.map((orden) => ({ tipo: "orden" as const, orden }));
+    });
+  }, [listaOR, ordenesFiltradas]);
+
+  const alternarGrupoPreventivo = (clave: string) => {
+    setGruposPreventivosExpandidos((gruposActuales) => {
+      const gruposNuevos = new Set(gruposActuales);
+      if (gruposNuevos.has(clave)) gruposNuevos.delete(clave);
+      else gruposNuevos.add(clave);
+      return gruposNuevos;
+    });
+  };
+
+  const formatoFechaGrupo = (fecha: string) => {
+    const [anio, mes, dia] = fecha.slice(0, 10).split("-");
+    return `${dia}/${mes}/${anio.slice(-2)}`;
+  };
 
   // Registrar nueva orden de reparación en Supabase
   const manejarGuardarOR = async (datos: TipoFormularioOR) => {
@@ -580,18 +666,107 @@ export const VistaOR: React.FC<VistaORProps> = ({
                 <span>Reintentar conexión</span>
               </button>
             </div>
-          ) : ordenesFiltradas.length > 0 ? (
+          ) : elementosLista.length > 0 ? (
             <div className={estilos.listaTarjetas}>
-              {ordenesFiltradas.map((orden) => (
-                <TarjetaOR
-                  key={orden.or_id}
-                  orden={orden}
-                  tarjetaInactiva={orden.activo === false}
-                  alEliminar={(o) => setOrAInhabilitar(o)}
-                  alEditar={(o) => setOrdenSeleccionada(o)}
-                  alHacerClic={(o) => setOrdenSeleccionada(o)}
-                />
-              ))}
+              {elementosLista.map((elemento) => {
+                if (elemento.tipo === "grupoPreventivo") {
+                  const estaExpandido = gruposPreventivosExpandidos.has(elemento.clave);
+                  const idLista = `ordenes-plan-${elemento.clave}`;
+                  const progresoOrdenes = elemento.totalOrdenes > 0
+                    ? Math.round((elemento.ordenesCompletadas / elemento.totalOrdenes) * 100)
+                    : 0;
+
+                  return (
+                    <section className={estilos.grupoPreventivo} key={elemento.clave}>
+                      <button
+                        type="button"
+                        className={estilos.botonGrupoPreventivo}
+                        aria-expanded={estaExpandido}
+                        aria-controls={idLista}
+                        onClick={() => alternarGrupoPreventivo(elemento.clave)}
+                      >
+                        <span className={estilos.stubGrupoPreventivo} aria-hidden="true">
+                          <span className={estilos.stubEtiquetaGrupo}>PLAN PREVENTIVO</span>
+                          <CalendarDays size={17} className={estilos.iconoStubGrupo} />
+                          <span className={estilos.stubNumeroGrupo}>{elemento.totalOrdenes}</span>
+                          <span className={estilos.stubContadorGrupo}>EQUIPOS</span>
+                        </span>
+                        <span className={estilos.perforacionGrupoPreventivo} aria-hidden="true" />
+                        <span className={estilos.cuerpoGrupoPreventivo}>
+                          <span className={estilos.cabeceraGrupoPreventivo}>
+                            <span className={estilos.infoGrupoPreventivo}>
+                              <span className={estilos.tipoGrupoPreventivo}>
+                                <Monitor size={12} /> {elemento.ordenes[0]?.eqp_tipo_nombre.toUpperCase() || "EQUIPO"}
+                              </span>
+                              <span className={estilos.tituloGrupoPreventivo}>
+                                Plan #{elemento.planId} · {elemento.descripcion}
+                              </span>
+                            </span>
+                            <span className={estilos.accionGrupoPreventivo}>
+                              {estaExpandido ? "Ocultar órdenes" : "Ver órdenes"}
+                              {estaExpandido ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                            </span>
+                          </span>
+                          <span className={estilos.detallesGrupoPreventivo}>
+                            <span className={estilos.bloqueDetalleGrupo}>
+                              <span className={estilos.etiquetaDetalleGrupo}>EQUIPOS</span>
+                              <span className={estilos.valorDetalleGrupo}>{elemento.totalOrdenes}</span>
+                            </span>
+                            <span className={estilos.bloqueDetalleGrupo}>
+                              <span className={estilos.etiquetaDetalleGrupo}>PROGRAMADA</span>
+                              <span className={estilos.valorDetalleGrupo}>{formatoFechaGrupo(elemento.fechaProgramada)}</span>
+                            </span>
+                            <span className={estilos.bloqueDetalleGrupo}>
+                              <span className={estilos.etiquetaDetalleGrupo}>FIN</span>
+                              <span className={`${estilos.valorDetalleGrupo} ${elemento.fechaFin ? "" : estilos.finGrupoEnCurso}`}>
+                                {elemento.fechaFin ? formatoFechaGrupo(elemento.fechaFin) : "En curso"}
+                              </span>
+                            </span>
+                            <span className={estilos.progresoOrdenesGrupo}>
+                              <span className={estilos.cabeceraProgresoGrupo}>
+                                <span>ÓRDENES COMPLETADAS</span>
+                                <span>{elemento.ordenesCompletadas}/{elemento.totalOrdenes}</span>
+                              </span>
+                              <progress
+                                className={estilos.progresoNativoGrupo}
+                                value={progresoOrdenes}
+                                max={100}
+                                aria-label={`Progreso de órdenes completadas: ${elemento.ordenesCompletadas} de ${elemento.totalOrdenes}`}
+                              />
+                            </span>
+                          </span>
+                        </span>
+                      </button>
+                      {estaExpandido && (
+                        <div className={estilos.ordenesGrupoPreventivo} id={idLista}>
+                          {elemento.ordenes.map((orden) => (
+                            <TarjetaOR
+                              key={orden.or_id}
+                              orden={orden}
+                              tarjetaInactiva={orden.activo === false}
+                              alEliminar={(o) => setOrAInhabilitar(o)}
+                              alEditar={(o) => setOrdenSeleccionada(o)}
+                              alHacerClic={(o) => setOrdenSeleccionada(o)}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                }
+
+                const { orden } = elemento;
+                return (
+                  <TarjetaOR
+                    key={orden.or_id}
+                    orden={orden}
+                    tarjetaInactiva={orden.activo === false}
+                    alEliminar={(o) => setOrAInhabilitar(o)}
+                    alEditar={(o) => setOrdenSeleccionada(o)}
+                    alHacerClic={(o) => setOrdenSeleccionada(o)}
+                  />
+                );
+              })}
             </div>
           ) : (
             <div className={estilosTabla.contenedorEstadoVacio} style={{ minHeight: "400px", justifyContent: "center" }}>

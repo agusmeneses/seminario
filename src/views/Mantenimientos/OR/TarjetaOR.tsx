@@ -40,7 +40,9 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   const TipoIcon = Monitor;
   
   // Plan
-  const planLabel = orden.plmn_id ? `Plan #${orden.plmn_id} (Preventivo)` : "Correctivo";
+  const esPreventivo = Boolean(orden.plmn_id);
+  const planLabel = esPreventivo ? "Preventivo" : "Correctivo";
+  const estiloStub = esPreventivo ? estilos.prioridadPlan : pMeta.clase;
   
   // Formateo de fechas
   const formatoFecha = (f?: string | null) => {
@@ -131,13 +133,13 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
       onClick={() => alHacerClic(orden)}
     >
       {/* Stub / Sección izquierda */}
-      <div className={`${estilos.stub} ${pMeta.clase}`}>
+      <div className={`${estilos.stub} ${estiloStub}`}>
         <div className={estilos.stubEtiqueta}>ORDEN N.º</div>
         <div className={estilos.stubNumero}>
           {String(orden.or_id).padStart(3, "0")}
         </div>
-        <div className={estilos.stubPrioridad}>
-          {pMeta.etiqueta}
+        <div className={esPreventivo ? estilos.stubOrigenPlan : estilos.stubPrioridad}>
+          {esPreventivo ? "PLAN" : pMeta.etiqueta}
         </div>
       </div>
 
