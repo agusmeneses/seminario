@@ -139,6 +139,7 @@
 }
 
 .grupoPreventivo {
+  position: relative;
   overflow: hidden;
   box-sizing: border-box;
   min-height: 184px;
@@ -266,18 +267,28 @@
   flex: 0 0 auto;
   align-items: center;
   gap: var(--espacio-xs, 4px);
-  color: var(--color-primario-brillante);
-  font-size: 0.75rem;
-  white-space: nowrap;
   padding: 7px 10px;
   border: 1px solid var(--color-borde-principal);
   border-radius: 6px;
+  color: var(--color-primario-brillante);
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
   transition: background-color var(--transicion-rapida), border-color var(--transicion-rapida);
 }
 
 .botonGrupoPreventivo:hover .accionGrupoPreventivo {
   border-color: var(--color-primario-brillante);
   background: rgba(60, 194, 194, 0.08);
+}
+
+.accionesGrupoPreventivo {
+  position: absolute;
+  right: 22px;
+  bottom: 16px;
+  z-index: 1;
 }
 
 .detallesGrupoPreventivo {
@@ -365,14 +376,6 @@
 .progresoNativoGrupo::-moz-progress-bar {
   border-radius: 3px;
   background: linear-gradient(90deg, var(--color-primario-brillante), #51e6e6);
-}
-
-.ordenesGrupoPreventivo {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px;
-  border-top: 1px solid var(--color-borde-principal);
 }
 
 .estadoCarga,

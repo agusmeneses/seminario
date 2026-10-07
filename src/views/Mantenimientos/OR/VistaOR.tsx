@@ -5,7 +5,6 @@ import {
   AlertCircle,
   RefreshCw,
   CalendarDays,
-  ChevronDown,
   ChevronRight,
   Monitor,
 } from "lucide-react";
@@ -14,7 +13,7 @@ import { ModalConfirmacion } from "../../../components/ModalConfirmacion";
 import { CuboAnimado } from "../../../components/CuboAnimado";
 import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion } from "./FormularioOR";
 import { ModalTareasOR } from "./ModalTareasOR";
-import { TarjetaOR } from "./TarjetaOR";
+import { AccionesOR, TarjetaOR } from "./TarjetaOR";
 import { useNotificacion } from "../../../context/ContextoNotificacion";
 import { useAutenticacion } from "../../../context/ContextoAutenticacion";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
@@ -35,6 +34,7 @@ import {
   PrioridadOR,
   EstadoLineaTarea,
   MAPA_PRIORIDAD_OR,
+  GrupoORPreventiva,
 } from "../../../types/or";
 import {
   EquipoTabla,
@@ -46,10 +46,12 @@ import { propagarEstadoTicketsDeOR } from "../../../lib/propagacionTickets";
 interface RegistroORConRelaciones extends ORTabla {
   Admin?: { ADM_LEG: number; ADM_nya: string } | { ADM_LEG: number; ADM_nya: string }[] | null;
   Linea_Tarea?: {
+    TAR_ID: number;
     LINTAR_estado: EstadoLineaTarea;
     LINTAR_activo: boolean;
     TEC_LEG?: number | null;
     EMPEX_CUIT?: number | null;
+    Tarea_Generica?: { TAR_nombre: string } | { TAR_nombre: string }[] | null;
     Tecnico?: { TEC_nya: string } | null;
     Empresa_Externa?: { EMPEX_nombre: string } | null;
   }[];
@@ -63,7 +65,7 @@ type ElementoListaOR =
       planId: string;
       fechaProgramada: string;
       descripcion: string;
-      ordenes: OR[];
+      ordenesCompletas: OR[];
       totalOrdenes: number;
       ordenesCompletadas: number;
       fechaFin: string | null;
@@ -111,7 +113,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [orAInhabilitar, setOrAInhabilitar] = useState<OR | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
   const [estaCambiandoEstado, setEstaCambiandoEstado] = useState<boolean>(false);
-  const [gruposPreventivosExpandidos, setGruposPreventivosExpandidos] = useState<Set<string>>(() => new Set());
+  const [grupoPreventivoSeleccionado, setGrupoPreventivoSeleccionado] = useState<GrupoORPreventiva | null>(null);
 
   // Cargar órdenes de reparación y datos auxiliares desde Supabase
   const cargarDatos = useCallback(async () => {
@@ -122,7 +124,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo] = await Promise.all([
         supabaseCliente
           .from("OR")
-          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
           .order("OR_ID", { ascending: false }),
         supabaseCliente
           .from("Equipo")
@@ -355,7 +357,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
       const grupoExistente = gruposPorOcurrencia.get(clave);
 
       if (grupoExistente) {
-        grupoExistente.ordenes.push(orden);
         return;
       }
 
@@ -378,7 +379,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         planId: orden.plmn_id,
         fechaProgramada: orden.fecha_programada,
         descripcion: orden.descripcion,
-        ordenes: [orden],
+        ordenesCompletas: ordenesOcurrencia,
         totalOrdenes: ordenesOcurrencia.length,
         ordenesCompletadas: ordenesCompletadas.length,
         fechaFin,
@@ -387,21 +388,20 @@ export const VistaOR: React.FC<VistaORProps> = ({
       elementos.push(grupo);
     });
 
-    return elementos.flatMap<ElementoListaOR>((elemento) => {
-      if (elemento.tipo !== "grupoPreventivo") return [elemento];
-      if (elemento.ordenes.length > 1) return [elemento];
-      return elemento.ordenes.map((orden) => ({ tipo: "orden" as const, orden }));
-    });
+    return elementos;
   }, [listaOR, ordenesFiltradas]);
 
-  const alternarGrupoPreventivo = (clave: string) => {
-    setGruposPreventivosExpandidos((gruposActuales) => {
-      const gruposNuevos = new Set(gruposActuales);
-      if (gruposNuevos.has(clave)) gruposNuevos.delete(clave);
-      else gruposNuevos.add(clave);
-      return gruposNuevos;
-    });
-  };
+  const grupoPreventivoActualizado = useMemo<GrupoORPreventiva | null>(() => {
+    if (!grupoPreventivoSeleccionado) return null;
+
+    const ordenesPorId = new Map(listaOR.map((orden) => [orden.or_id, orden]));
+    return {
+      ...grupoPreventivoSeleccionado,
+      ordenes: grupoPreventivoSeleccionado.ordenes.map(
+        (orden) => ordenesPorId.get(orden.or_id) || orden,
+      ),
+    };
+  }, [grupoPreventivoSeleccionado, listaOR]);
 
   const formatoFechaGrupo = (fecha: string) => {
     const [anio, mes, dia] = fecha.slice(0, 10).split("-");
@@ -670,20 +670,14 @@ export const VistaOR: React.FC<VistaORProps> = ({
             <div className={estilos.listaTarjetas}>
               {elementosLista.map((elemento) => {
                 if (elemento.tipo === "grupoPreventivo") {
-                  const estaExpandido = gruposPreventivosExpandidos.has(elemento.clave);
-                  const idLista = `ordenes-plan-${elemento.clave}`;
                   const progresoOrdenes = elemento.totalOrdenes > 0
                     ? Math.round((elemento.ordenesCompletadas / elemento.totalOrdenes) * 100)
                     : 0;
 
                   return (
                     <section className={estilos.grupoPreventivo} key={elemento.clave}>
-                      <button
-                        type="button"
+                      <div
                         className={estilos.botonGrupoPreventivo}
-                        aria-expanded={estaExpandido}
-                        aria-controls={idLista}
-                        onClick={() => alternarGrupoPreventivo(elemento.clave)}
                       >
                         <span className={estilos.stubGrupoPreventivo} aria-hidden="true">
                           <span className={estilos.stubEtiquetaGrupo}>PLAN PREVENTIVO</span>
@@ -696,16 +690,25 @@ export const VistaOR: React.FC<VistaORProps> = ({
                           <span className={estilos.cabeceraGrupoPreventivo}>
                             <span className={estilos.infoGrupoPreventivo}>
                               <span className={estilos.tipoGrupoPreventivo}>
-                                <Monitor size={12} /> {elemento.ordenes[0]?.eqp_tipo_nombre.toUpperCase() || "EQUIPO"}
+                                <Monitor size={12} /> {elemento.ordenesCompletas[0]?.eqp_tipo_nombre.toUpperCase() || "EQUIPO"}
                               </span>
                               <span className={estilos.tituloGrupoPreventivo}>
                                 Plan #{elemento.planId} · {elemento.descripcion}
                               </span>
                             </span>
-                            <span className={estilos.accionGrupoPreventivo}>
-                              {estaExpandido ? "Ocultar órdenes" : "Ver órdenes"}
-                              {estaExpandido ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-                            </span>
+                            <button
+                              type="button"
+                              className={estilos.accionGrupoPreventivo}
+                              onClick={() => setGrupoPreventivoSeleccionado({
+                                plan_id: elemento.planId,
+                                eqp_tipo_nombre: elemento.ordenesCompletas[0]?.eqp_tipo_nombre || "Equipo",
+                                descripcion: elemento.descripcion,
+                                fecha_programada: elemento.fechaProgramada,
+                                ordenes: elemento.ordenesCompletas,
+                              })}
+                            >
+                              Ver órdenes <ChevronRight size={15} />
+                            </button>
                           </span>
                           <span className={estilos.detallesGrupoPreventivo}>
                             <span className={estilos.bloqueDetalleGrupo}>
@@ -736,21 +739,15 @@ export const VistaOR: React.FC<VistaORProps> = ({
                             </span>
                           </span>
                         </span>
-                      </button>
-                      {estaExpandido && (
-                        <div className={estilos.ordenesGrupoPreventivo} id={idLista}>
-                          {elemento.ordenes.map((orden) => (
-                            <TarjetaOR
-                              key={orden.or_id}
-                              orden={orden}
-                              tarjetaInactiva={orden.activo === false}
-                              alEliminar={(o) => setOrAInhabilitar(o)}
-                              alEditar={(o) => setOrdenSeleccionada(o)}
-                              alHacerClic={(o) => setOrdenSeleccionada(o)}
-                            />
-                          ))}
-                        </div>
-                      )}
+                      </div>
+                      <div className={estilos.accionesGrupoPreventivo}>
+                        <AccionesOR
+                          editarDisponible={false}
+                          inhabilitarDisponible={false}
+                          tituloEditar="La edición de órdenes no está disponible por ahora"
+                          tituloInhabilitar="La inhabilitación de órdenes no está disponible por ahora"
+                        />
+                      </div>
                     </section>
                   );
                 }
@@ -793,9 +790,18 @@ export const VistaOR: React.FC<VistaORProps> = ({
 
       {/* Modal / Pop-up para ver y agregar tareas de la orden seleccionada */}
       <ModalTareasOR
-        estaAbierto={ordenSeleccionada !== null}
-        alCerrar={() => setOrdenSeleccionada(null)}
+        estaAbierto={ordenSeleccionada !== null || grupoPreventivoSeleccionado !== null}
+        alCerrar={() => {
+          if (ordenSeleccionada && grupoPreventivoSeleccionado) {
+            setOrdenSeleccionada(null);
+          } else {
+            setOrdenSeleccionada(null);
+            setGrupoPreventivoSeleccionado(null);
+          }
+        }}
+        alSeleccionarOrden={setOrdenSeleccionada}
         orden={ordenSeleccionada}
+        grupoPreventivo={grupoPreventivoActualizado}
         tecnicos={listaTecnicos}
         tareasGenericas={listaTareasGenericas}
         alCambiarEstado={cambiarEstadoOR}

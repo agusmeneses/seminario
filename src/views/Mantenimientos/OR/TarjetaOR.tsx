@@ -12,6 +12,15 @@ interface PropiedadesTarjetaOR {
   alHacerClic: (orden: OR) => void;
 }
 
+interface PropiedadesAccionesOR {
+  editarDisponible: boolean;
+  inhabilitarDisponible: boolean;
+  tituloEditar: string;
+  tituloInhabilitar: string;
+  alEditar?: () => void;
+  alInhabilitar?: () => void;
+}
+
 const MAPA_PRIORIDAD = {
   0: { etiqueta: "Baja", clase: estilos.prioridadBaja },
   1: { etiqueta: "Media", clase: estilos.prioridadMedia },
@@ -24,6 +33,44 @@ const MAPA_ESTADO = {
   2: { etiqueta: "Suspendida", clase: estilos.estadoSuspendida },
   3: { etiqueta: "Cancelada", clase: estilos.estadoCancelada },
 };
+
+export const AccionesOR: React.FC<PropiedadesAccionesOR> = ({
+  editarDisponible,
+  inhabilitarDisponible,
+  tituloEditar,
+  tituloInhabilitar,
+  alEditar,
+  alInhabilitar,
+}) => (
+  <div className={estilos.acciones}>
+    <button
+      type="button"
+      className={`${estilos.botonAccion} ${estilos.botonEditar}`}
+      onClick={(evento) => {
+        evento.stopPropagation();
+        if (editarDisponible) alEditar?.();
+      }}
+      title={tituloEditar}
+      aria-label={tituloEditar}
+      disabled={!editarDisponible}
+    >
+      <Edit2 size={14} />
+    </button>
+    <button
+      type="button"
+      className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
+      onClick={(evento) => {
+        evento.stopPropagation();
+        if (inhabilitarDisponible) alInhabilitar?.();
+      }}
+      title={tituloInhabilitar}
+      aria-label={tituloInhabilitar}
+      disabled={!inhabilitarDisponible}
+    >
+      <Trash2 size={14} />
+    </button>
+  </div>
+);
 
 export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   orden,
@@ -209,36 +256,14 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             )}
           </div>
 
-          <div className={estilos.acciones}>
-            <button
-              type="button"
-              className={`${estilos.botonAccion} ${estilos.botonEditar}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (editarDisponible && alEditar) {
-                  alEditar(orden);
-                }
-              }}
-              title={tituloEditar}
-              disabled={!editarDisponible}
-            >
-              <Edit2 size={14} />
-            </button>
-            <button
-              type="button"
-              className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (inhabilitarDisponible) {
-                  alEliminar(orden);
-                }
-              }}
-              title={tituloInhabilitar}
-              disabled={!inhabilitarDisponible}
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
+          <AccionesOR
+            editarDisponible={editarDisponible}
+            inhabilitarDisponible={inhabilitarDisponible}
+            tituloEditar={tituloEditar}
+            tituloInhabilitar={tituloInhabilitar}
+            alEditar={() => alEditar?.(orden)}
+            alInhabilitar={() => alEliminar(orden)}
+          />
         </div>
       </div>
     </div>

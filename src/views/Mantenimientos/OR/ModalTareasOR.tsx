@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   FileText,
   ListChecks,
@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   Loader2,
+  ChevronRight,
 } from "lucide-react";
 import { Modal } from "../../../components/Modal";
 import {
@@ -13,6 +14,7 @@ import {
   MAPA_PRIORIDAD_OR,
   MAPA_ESTADO_OR,
   EstadoOR,
+  GrupoORPreventiva,
 } from "../../../types/or";
 import { LineaTareaTabla } from "../../../types/database";
 import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
@@ -23,7 +25,9 @@ import estilos from "./ModalTareasOR.module.css";
 interface PropiedadesModalTareasOR {
   estaAbierto: boolean;
   alCerrar: () => void;
+  alSeleccionarOrden: (orden: OR) => void;
   orden: OR | null;
+  grupoPreventivo?: GrupoORPreventiva | null;
   tecnicos: TecnicoOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
   alCambiarEstado?: (orden: OR, nuevoEstado: EstadoOR) => Promise<void>;
@@ -51,19 +55,285 @@ const getEstadoMeta = (estado: number) => {
   return meta[estado] || meta[0];
 };
 
+interface AsignacionTareaPreventiva {
+  orden: OR;
+  estadoTarea: number;
+}
+
+interface TareaPreventivaAgrupada {
+  id: number;
+  nombre: string;
+  asignaciones: AsignacionTareaPreventiva[];
+}
+
+interface PropiedadesModalGrupoPreventivo {
+  estaAbierto: boolean;
+  alCerrar: () => void;
+  alSeleccionarOrden: (orden: OR) => void;
+  tareaAbierta: number | null;
+  alAlternarTarea: (idTarea: number | null) => void;
+  grupo: GrupoORPreventiva;
+  tareasGenericas: TareaGenericaOpcion[];
+}
+
+const formatoFechaPlan = (fecha: string | null) => {
+  if (!fecha) return "En curso";
+  const [anio, mes, dia] = fecha.slice(0, 10).split("-");
+  return `${dia}/${mes}/${anio.slice(-2)}`;
+};
+
+const ModalGrupoPreventivo: React.FC<PropiedadesModalGrupoPreventivo> = ({
+  estaAbierto,
+  alCerrar,
+  alSeleccionarOrden,
+  tareaAbierta,
+  alAlternarTarea,
+  grupo,
+  tareasGenericas,
+}) => {
+  const tareasAgrupadas = useMemo<TareaPreventivaAgrupada[]>(() => {
+    const mapaTareas = new Map<number, TareaPreventivaAgrupada>();
+
+    grupo.ordenes.forEach((orden) => {
+      (orden.Linea_Tarea || []).filter((linea) => linea.LINTAR_activo).forEach((linea) => {
+        const idTarea = Number(linea.TAR_ID);
+        if (!Number.isFinite(idTarea)) return;
+
+        const relacionTarea = linea.Tarea_Generica;
+        const nombreRelacion = Array.isArray(relacionTarea)
+          ? relacionTarea[0]?.TAR_nombre
+          : relacionTarea?.TAR_nombre;
+        const nombre = nombreRelacion
+          || tareasGenericas.find((tarea) => Number(tarea.id) === idTarea)?.nombre
+          || `Tarea #${idTarea}`;
+        const tareaExistente = mapaTareas.get(idTarea);
+
+        if (tareaExistente) {
+          const asignacionExistente = tareaExistente.asignaciones.find(
+            (asignacion) => asignacion.orden.or_id === orden.or_id,
+          );
+
+          if (asignacionExistente) {
+            if (linea.LINTAR_estado !== 3) {
+              asignacionExistente.estadoTarea = linea.LINTAR_estado;
+            }
+            return;
+          }
+
+          tareaExistente.asignaciones.push({ orden, estadoTarea: linea.LINTAR_estado });
+        } else {
+          mapaTareas.set(idTarea, {
+            id: idTarea,
+            nombre,
+            asignaciones: [{ orden, estadoTarea: linea.LINTAR_estado }],
+          });
+        }
+      });
+    });
+
+    return Array.from(mapaTareas.values()).sort((primera, segunda) =>
+      primera.nombre.localeCompare(segunda.nombre, "es")
+    );
+  }, [grupo.ordenes, tareasGenericas]);
+
+  const totalAsignaciones = tareasAgrupadas.reduce(
+    (total, tarea) => total + tarea.asignaciones.length,
+    0,
+  );
+  const asignacionesCompletadas = tareasAgrupadas.reduce(
+    (total, tarea) => total + tarea.asignaciones.filter((asignacion) => asignacion.estadoTarea === 3).length,
+    0,
+  );
+  const progresoTotal = totalAsignaciones > 0
+    ? Math.round((asignacionesCompletadas / totalAsignaciones) * 100)
+    : 0;
+  const equiposUnicos = new Set(grupo.ordenes.map((orden) => orden.eqp_id)).size;
+  const todasLasOrdenesCerradas = grupo.ordenes.length > 0
+    && grupo.ordenes.every((orden) => orden.estado === 1);
+  const fechaFin = todasLasOrdenesCerradas
+    ? grupo.ordenes.reduce<string | null>((fechaMasReciente, orden) => {
+        if (!orden.fecha_fin) return fechaMasReciente;
+        if (!fechaMasReciente || orden.fecha_fin > fechaMasReciente) return orden.fecha_fin;
+        return fechaMasReciente;
+      }, null)
+    : null;
+
+  const clasesEstado: Record<EstadoOR, string> = {
+    0: estilos.estadoEquipoAbierta,
+    1: estilos.estadoEquipoCerrada,
+    2: estilos.estadoEquipoSuspendida,
+    3: estilos.estadoEquipoCancelada,
+  };
+
+  return (
+    <Modal
+      estaAbierto={estaAbierto}
+      alCerrar={alCerrar}
+      anchoMaximo="720px"
+      ariaLabelledby="tituloModalPlanPreventivo"
+      className={estilos.contenedorModal}
+    >
+      <>
+        <div className={`${estilos.ticketHeader} ${estilos.ticketHeaderPlan}`}>
+          <div className={estilos.ticketNumberBlock}>
+            <div className={estilos.ticketNumberLabel}>PLAN N.º</div>
+            <div className={estilos.ticketNumberValue}>{String(grupo.plan_id).padStart(3, "0")}</div>
+          </div>
+          <div className={estilos.ticketDivider} />
+          <div className={estilos.ticketInfo}>
+            <div className={estilos.ticketType}>
+              <Monitor size={12} strokeWidth={2} />
+              {grupo.eqp_tipo_nombre.toUpperCase()}
+            </div>
+            <h2 className={estilos.ticketTitle} id="tituloModalPlanPreventivo" title={`Plan #${grupo.plan_id}`}>
+              Plan #{grupo.plan_id} · {grupo.descripcion}
+            </h2>
+          </div>
+          <div className={estilos.ticketStatusGroup}>
+            <span className={estilos.badgePlanPreventivo}>MANTENIMIENTO PREVENTIVO</span>
+            <span className={estilos.badgePlanEquipos}>{equiposUnicos} {equiposUnicos === 1 ? "EQUIPO" : "EQUIPOS"}</span>
+          </div>
+        </div>
+
+        <div className={estilos.modalBody}>
+          <section className={estilos.seccionDescripcionFila}>
+            <div className={estilos.columnaDescripcion}>
+              <div className={estilos.sectionHeader}>
+                <FileText size={12} /> DESCRIPCIÓN DEL PLAN
+              </div>
+              <p className={estilos.descriptionText}>{grupo.descripcion}</p>
+            </div>
+          </section>
+
+          <div className={estilos.metaGrid}>
+            <div>
+              <div className={estilos.metaLabel}>TIPO DE EQUIPO</div>
+              <div className={estilos.metaValue}>{grupo.eqp_tipo_nombre}</div>
+            </div>
+            <div>
+              <div className={estilos.metaLabel}>EQUIPOS INCLUIDOS</div>
+              <div className={estilos.metaValue}>{equiposUnicos}</div>
+            </div>
+            <div>
+              <div className={estilos.metaLabel}>FECHA PROGRAMADA</div>
+              <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
+                {formatoFechaPlan(grupo.fecha_programada)}
+              </div>
+            </div>
+            <div>
+              <div className={estilos.metaLabel}>FECHA FIN</div>
+              <div className={`${estilos.metaValue} ${fechaFin ? estilos.metaValueMono : estilos.metaValueFaint}`}>
+                {formatoFechaPlan(fechaFin)}
+              </div>
+            </div>
+          </div>
+
+          <section>
+            <div className={estilos.tasksHeader}>
+              <ListChecks size={12} color="rgba(255,255,255,0.24)" />
+              <span className={estilos.tasksLabel}>PROGRESO DE TAREAS POR EQUIPO</span>
+              <span className={estilos.tasksCount}>{asignacionesCompletadas}/{totalAsignaciones}</span>
+            </div>
+            <progress
+              className={estilos.progressBarPlan}
+              value={progresoTotal}
+              max={100}
+              aria-label={`Tareas completadas por equipo: ${asignacionesCompletadas} de ${totalAsignaciones}`}
+            />
+
+            <div className={estilos.tasksList}>
+              {tareasAgrupadas.length === 0 && (
+                <div className={estilos.emptyTasks}>No hay tareas activas en las órdenes de este plan.</div>
+              )}
+              {tareasAgrupadas.map((tarea) => {
+                const tareaCompleta = tarea.asignaciones.filter((asignacion) => asignacion.estadoTarea === 3).length;
+                const porcentajeTarea = tarea.asignaciones.length > 0
+                  ? Math.round((tareaCompleta / tarea.asignaciones.length) * 100)
+                  : 0;
+                const estaAbierta = tareaAbierta === tarea.id;
+
+                return (
+                  <div className={estilos.tareaPlanGrupo} key={tarea.id}>
+                    <button
+                      type="button"
+                      className={estilos.botonTareaPlan}
+                      aria-expanded={estaAbierta}
+                      onClick={() => alAlternarTarea(estaAbierta ? null : tarea.id)}
+                    >
+                      <span className={`${estilos.taskCheckbox} ${tareaCompleta === tarea.asignaciones.length ? estilos.taskCheckboxDone : estilos.taskCheckboxPending}`}>
+                        {tareaCompleta === tarea.asignaciones.length && <Check size={11} color="#ffffff" />}
+                      </span>
+                      <span className={estilos.detalleTareaPlan}>
+                        <span className={estilos.taskNamePending}>{tarea.nombre}</span>
+                        <progress
+                          className={estilos.progressBarTareaPlan}
+                          value={porcentajeTarea}
+                          max={100}
+                          aria-label={`${tarea.nombre}: ${tareaCompleta} de ${tarea.asignaciones.length} equipos completados`}
+                        />
+                      </span>
+                      <span className={estilos.contadorTareaPlan}>
+                        {tareaCompleta}/{tarea.asignaciones.length} equipos
+                      </span>
+                      {estaAbierta ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                    </button>
+
+                    {estaAbierta && (
+                      <div className={estilos.listaOrdenesTareaPlan}>
+                        {tarea.asignaciones.map(({ orden }) => (
+                          <button
+                            type="button"
+                            className={estilos.filaOrdenTareaPlan}
+                            key={orden.or_id}
+                            onClick={() => alSeleccionarOrden(orden)}
+                            aria-label={`Ver detalle de la orden ${String(orden.or_id).padStart(3, "0")} del equipo ${orden.eqp_nombre}`}
+                          >
+                            <span className={estilos.infoOrdenTareaPlan}>
+                              <span>{orden.eqp_nombre}</span>
+                              <span className={estilos.numeroOrdenTareaPlan}>OR #{String(orden.or_id).padStart(3, "0")}</span>
+                            </span>
+                            <span className={`${estilos.estadoEquipoPlan} ${clasesEstado[orden.estado]}`}>
+                              {MAPA_ESTADO_OR[orden.estado]}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        <div className={`${estilos.modalFooter} ${estilos.modalFooterPlan}`}>
+          <button type="button" onClick={alCerrar} className={estilos.botonCerrar}>Cerrar</button>
+        </div>
+      </>
+    </Modal>
+  );
+};
+
 export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   estaAbierto,
   alCerrar,
+  alSeleccionarOrden,
   orden,
+  grupoPreventivo,
   tecnicos,
   tareasGenericas,
   alCambiarEstado,
   estaCambiandoEstado = false,
 }) => {
   const [listaTareas, setListaTareas] = useState<LineaTareaTabla[]>([]);
+  const [tareaPreventivaAbierta, setTareaPreventivaAbierta] = useState<number | null>(null);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const [nombreAdmin, setNombreAdmin] = useState<string>("");
   const [ticketAsociadoTexto, setTicketAsociadoTexto] = useState<string>("Ninguno");
+
+  useEffect(() => {
+    setTareaPreventivaAbierta(null);
+  }, [grupoPreventivo?.plan_id, grupoPreventivo?.fecha_programada]);
 
   // Cargar información de autores (administrador que levantó la OR y usuario autorizado que reportó el ticket)
   useEffect(() => {
@@ -145,11 +415,33 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
     }
   }, [estaAbierto, orden, cargarTareasDeOrden]);
 
+  if (grupoPreventivo && !orden) {
+    return (
+      <ModalGrupoPreventivo
+        estaAbierto={estaAbierto}
+        alCerrar={alCerrar}
+        alSeleccionarOrden={alSeleccionarOrden}
+        tareaAbierta={tareaPreventivaAbierta}
+        alAlternarTarea={setTareaPreventivaAbierta}
+        grupo={grupoPreventivo}
+        tareasGenericas={tareasGenericas}
+      />
+    );
+  }
+
   if (!orden) return null;
 
   const pMeta = getPriorityMeta(orden.prioridad);
   const estadoMeta = getEstadoMeta(orden.estado);
   const prioridadLabel = MAPA_PRIORIDAD_OR[orden.prioridad] || "Media";
+  const referenciaVinculada = orden.plmn_id
+    ? `Plan N.º ${orden.plmn_id}`
+    : ticketAsociadoTexto;
+  const tituloReferenciaVinculada = orden.plmn_id
+    ? `Plan preventivo asociado: #${orden.plmn_id}`
+    : ticketAsociadoTexto !== "Ninguno"
+      ? `Tickets vinculados: ${ticketAsociadoTexto}`
+      : undefined;
 
   const tareasTotal = listaTareas.length;
   const tareasHechas = listaTareas.filter((t) => t.LINTAR_estado === 3).length; // Asumimos 3 = Completada
@@ -241,16 +533,16 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             <div>
               <div className={estilos.metaLabel}>TICKET VINCULADO</div>
               <div
-                className={`${estilos.metaValue} ${ticketAsociadoTexto !== "Ninguno" ? estilos.metaValueMono : ""}`}
-                title={ticketAsociadoTexto !== "Ninguno" ? `Tickets vinculados: ${ticketAsociadoTexto}` : undefined}
+                className={`${estilos.metaValue} ${referenciaVinculada !== "Ninguno" ? estilos.metaValueMono : ""}`}
+                title={tituloReferenciaVinculada}
               >
-                {ticketAsociadoTexto}
+                {referenciaVinculada}
               </div>
             </div>
             <div>
               <div className={estilos.metaLabel}>TIPO DE MANTENIMIENTO</div>
               <div className={estilos.metaValue}>
-                {orden.plmn_id ? `Plan #${orden.plmn_id} (Preventivo)` : "Correctivo"}
+                {orden.plmn_id ? "Preventivo" : "Correctivo"}
               </div>
             </div>
             <div>

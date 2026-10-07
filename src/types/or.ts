@@ -60,13 +60,23 @@ export interface OR {
     ADM_nya: string;
   } | null;
   Linea_Tarea?: { 
+    TAR_ID?: number;
     LINTAR_estado: EstadoLineaTarea; 
     LINTAR_activo: boolean;
     TEC_LEG?: number | null;
     EMPEX_CUIT?: number | null;
+    Tarea_Generica?: { TAR_nombre: string } | { TAR_nombre: string }[] | null;
     Tecnico?: { TEC_nya: string } | null;
     Empresa_Externa?: { EMPEX_nombre: string } | null;
   }[];
+}
+
+export interface GrupoORPreventiva {
+  plan_id: string;
+  eqp_tipo_nombre: string;
+  descripcion: string;
+  fecha_programada: string;
+  ordenes: OR[];
 }
 
 export interface LineaTarea {
