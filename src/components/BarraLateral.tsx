@@ -19,6 +19,7 @@ import {
   Boxes,
   LucideIcon,
   Ticket,
+  Repeat,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import { BotonInstalarApp } from './BotonInstalarApp';
@@ -35,6 +36,7 @@ export type TipoSeccionBarraLateral =
   | 'equipos_gestion'
   | 'ordenes_reparacion'
   | 'tickets'
+  | 'planes_preventivos'
   | 'proveedores'
   | 'edificios'
   | 'empresas_externas'
@@ -91,6 +93,7 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
       items: [
         { id: 'ordenes_reparacion', etiqueta: 'Órdenes de reparación', Icono: Wrench },
         { id: 'tickets', etiqueta: 'Tickets', Icono: Ticket },
+        { id: 'planes_preventivos', etiqueta: 'Planes preventivos', Icono: Repeat },
       ],
     },
     {

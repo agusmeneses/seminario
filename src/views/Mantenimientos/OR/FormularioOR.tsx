@@ -48,6 +48,7 @@ export interface TareaGenericaOpcion {
   id: number;
   nombre: string;
   especialidadId: number;
+  especialidadNombre?: string;
 }
 
 interface LineaTareaConfirmada {
@@ -83,9 +84,6 @@ interface PropiedadesFormularioOR {
   // Equipo fijo cuando la OR tiene tickets vinculados (no se puede cambiar)
   equipoBloqueado?: boolean;
   lineasIniciales?: LineaTareaInicial[];
-  // HU-49: cancelar la OR (solo Abierta o Suspendida, con popup en el padre)
-  alCancelarOR?: () => void;
-  mostrarCancelarOR?: boolean;
 }
 
 // Hook auxiliar para clics fuera
@@ -119,8 +117,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   esEdicion = false,
   equipoBloqueado = false,
   lineasIniciales = [],
-  alCancelarOR,
-  mostrarCancelarOR = false,
 }) => {
   // --- Estados de Formulario Base ---
   const [equipoBuscado, setEquipoBuscado] = useState("");
@@ -219,6 +215,10 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
       normalizarTexto(t.nombre).includes(texto)
     );
   }, [tareasGenericas, tareaBuscada]);
+
+  const tareaObj = useMemo(() => {
+    return tareasGenericas.find((t) => t.id === tareaSeleccionadaId);
+  }, [tareasGenericas, tareaSeleccionadaId]);
 
   const tecnicosFiltrados = useMemo(() => {
     const texto = normalizarTexto(asignadoBuscado);
@@ -504,155 +504,182 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
               <div className={estilos.tareasSection}>
                 {/* Fila Composer Inline Permanente */}
                 <div className={estilos.inlineComposer}>
-                <div style={{ flex: 1, position: "relative", zIndex: dropdownTareaAbierto ? 40 : 1 }} ref={refDropdownTarea}>
-                  <div className={estilosModal.input}>
-                    <ListChecks size={14} className={estilosModal.iconoInput} />
-                    <input
-                      type="text"
-                      className={estilosModal.inputElemento}
-                      style={{ paddingLeft: 34, paddingRight: (tareaBuscada || tareaSeleccionadaId !== null) ? 28 : 10 }}
-                      placeholder="Buscar tarea genérica..."
-                      value={tareaBuscada}
-                      onChange={(e) => {
-                        setTareaBuscada(e.target.value);
-                        setTareaSeleccionadaId(null);
-                        setDropdownTareaAbierto(true);
-                      }}
-                      onFocus={() => setDropdownTareaAbierto(true)}
-                    />
-                    {(tareaBuscada || tareaSeleccionadaId !== null) && (
-                      <button
-                        type="button"
-                        className={estilos.btnClearInput}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          setTareaBuscada("");
-                          setTareaSeleccionadaId(null);
-                          setDropdownTareaAbierto(false);
-                        }}
-                        title="Borrar selección de tarea"
-                        aria-label="Borrar selección de tarea"
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
-                  </div>
-                  {dropdownTareaAbierto && (
-                    <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
-                      {tareasFiltradas.length > 0 ? (
-                        tareasFiltradas.map((t) => (
-                          <div key={t.id} className={estilosModal.opcionPersonalizada} onClick={() => seleccionarTarea(t)}>
-                            {t.nombre}
-                          </div>
-                        ))
-                      ) : (
-                        <div className={estilosModal.opcionVacia}>No se encontraron tareas</div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                  <div className={estilos.inlineComposerInputs}>
+                    <div
+                      className={`${estilos.composerColumna} ${estilos.composerColumnaTarea} ${dropdownTareaAbierto ? estilos.columnaElevada : ""}`}
+                      ref={refDropdownTarea}
+                    >
+                      <div className={estilosModal.input}>
+                        <ListChecks size={14} className={estilosModal.iconoInput} />
+                        <input
+                          type="text"
+                          className={`${estilosModal.inputElemento} ${(tareaBuscada || tareaSeleccionadaId !== null) ? estilos.inputElementoConClear : ""}`}
+                          placeholder="Buscar tarea genérica..."
+                          value={tareaBuscada}
+                          onChange={(e) => {
+                            setTareaBuscada(e.target.value);
+                            setTareaSeleccionadaId(null);
+                            setDropdownTareaAbierto(true);
+                          }}
+                          onFocus={() => setDropdownTareaAbierto(true)}
+                        />
+                        {(tareaBuscada || tareaSeleccionadaId !== null) && (
+                          <button
+                            type="button"
+                            className={estilos.btnClearInput}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              setTareaBuscada("");
+                              setTareaSeleccionadaId(null);
+                              setDropdownTareaAbierto(false);
+                            }}
+                            title="Borrar selección de tarea"
+                            aria-label="Borrar selección de tarea"
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
 
-                <div style={{ flex: 1, position: "relative", zIndex: dropdownAsignadoAbierto ? 40 : 1 }} ref={refDropdownAsignado}>
-                  <div className={estilosModal.input}>
-                    {tipoAsignacionInline === "tecnico" ? (
-                      <User size={14} className={estilosModal.iconoInput} />
-                    ) : (
-                      <Building size={14} className={estilosModal.iconoInput} />
-                    )}
-                    <input
-                      type="text"
-                      className={estilosModal.inputElemento}
-                      style={{ paddingLeft: 34, paddingRight: (asignadoBuscado || tecnicoSeleccionadoLeg !== null || empresaSeleccionadaCuit !== null) ? 28 : 10 }}
-                      placeholder={tipoAsignacionInline === "tecnico" ? "Buscar técnico..." : "Buscar empresa externa..."}
-                      value={asignadoBuscado}
-                      onChange={(e) => {
-                        setAsignadoBuscado(e.target.value);
-                        setTecnicoSeleccionadoLeg(null);
-                        setEmpresaSeleccionadaCuit(null);
-                        setDropdownAsignadoAbierto(true);
-                      }}
-                      onFocus={() => setDropdownAsignadoAbierto(true)}
-                    />
-                    {(asignadoBuscado || tecnicoSeleccionadoLeg !== null || empresaSeleccionadaCuit !== null) && (
-                      <button
-                        type="button"
-                        className={estilos.btnClearInput}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          setAsignadoBuscado("");
-                          setTecnicoSeleccionadoLeg(null);
-                          setEmpresaSeleccionadaCuit(null);
-                          setDropdownAsignadoAbierto(false);
-                        }}
-                        title={tipoAsignacionInline === "tecnico" ? "Borrar selección de técnico" : "Borrar selección de empresa"}
-                        aria-label={tipoAsignacionInline === "tecnico" ? "Borrar selección de técnico" : "Borrar selección de empresa"}
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
-                  </div>
-                  {dropdownAsignadoAbierto && (
-                    <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
-                      {tipoAsignacionInline === "tecnico" ? (
-                        tecnicosFiltrados.length > 0 ? (
-                          tecnicosFiltrados.map((t) => {
-                            const initials = t.nombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
-                            return (
-                              <div 
-                                key={t.legajo} 
-                                className={`${estilosModal.opcionPersonalizada} ${t.estaDisponible === false ? estilosModal.opcionInhabilitada : ''}`} 
-                                style={{ 
-                                  display: 'flex', 
-                                  alignItems: 'center', 
-                                  gap: '8px',
-                                  cursor: t.estaDisponible === false ? 'not-allowed' : 'pointer',
-                                  color: t.estaDisponible === false ? 'var(--color-texto-atenuado)' : 'inherit',
-                                  fontStyle: t.estaDisponible === false ? 'italic' : 'normal'
-                                }} 
-                                onClick={() => t.estaDisponible !== false && seleccionarTecnico(t)}
+                      {dropdownTareaAbierto && (
+                        <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
+                          {tareasFiltradas.length > 0 ? (
+                            tareasFiltradas.map((t) => (
+                              <div
+                                key={t.id}
+                                className={`${estilosModal.opcionPersonalizada} ${estilos.opcionTareaDropdown}`}
+                                onClick={() => seleccionarTarea(t)}
                               >
-                                <Avatar initials={initials} size={20} tipo="tecnico" title={t.nombre} />
-                                {t.nombre}
+                                <span className={estilos.nombreTareaDropdown}>{t.nombre}</span>
+                                {t.especialidadNombre && (
+                                  <span className={estilos.especialidadTareaDropdown}>
+                                    {t.especialidadNombre}
+                                  </span>
+                                )}
                               </div>
-                            );
-                          })
+                            ))
+                          ) : (
+                            <div className={estilosModal.opcionVacia}>No se encontraron tareas</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div
+                      className={`${estilos.composerColumna} ${estilos.composerColumnaAsignado} ${dropdownAsignadoAbierto ? estilos.columnaElevada : ""}`}
+                      ref={refDropdownAsignado}
+                    >
+                      <div className={estilosModal.input}>
+                        {tipoAsignacionInline === "tecnico" ? (
+                          <User size={14} className={estilosModal.iconoInput} />
                         ) : (
-                          <div className={estilosModal.opcionVacia}>
-                            {tareaSeleccionadaId ? "No hay técnicos especializados en esta tarea" : "No se encontraron técnicos"}
-                          </div>
-                        )
-                      ) : (
-                        empresasFiltradas.length > 0 ? (
-                          empresasFiltradas.map((emp) => {
-                            const initials = emp.nombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
-                            return (
-                              <div key={emp.cuit} className={estilosModal.opcionPersonalizada} style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={() => seleccionarEmpresa(emp)}>
-                                <Avatar initials={initials} size={20} tipo="empresa" title={emp.nombre} />
-                                {emp.nombre}
+                          <Building size={14} className={estilosModal.iconoInput} />
+                        )}
+                        <input
+                          type="text"
+                          className={`${estilosModal.inputElemento} ${(asignadoBuscado || tecnicoSeleccionadoLeg !== null || empresaSeleccionadaCuit !== null) ? estilos.inputElementoConClear : ""}`}
+                          placeholder={tipoAsignacionInline === "tecnico" ? "Buscar técnico..." : "Buscar empresa externa..."}
+                          value={asignadoBuscado}
+                          onChange={(e) => {
+                            setAsignadoBuscado(e.target.value);
+                            setTecnicoSeleccionadoLeg(null);
+                            setEmpresaSeleccionadaCuit(null);
+                            setDropdownAsignadoAbierto(true);
+                          }}
+                          onFocus={() => setDropdownAsignadoAbierto(true)}
+                        />
+                        {(asignadoBuscado || tecnicoSeleccionadoLeg !== null || empresaSeleccionadaCuit !== null) && (
+                          <button
+                            type="button"
+                            className={estilos.btnClearInput}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              setAsignadoBuscado("");
+                              setTecnicoSeleccionadoLeg(null);
+                              setEmpresaSeleccionadaCuit(null);
+                              setDropdownAsignadoAbierto(false);
+                            }}
+                            title={tipoAsignacionInline === "tecnico" ? "Borrar selección de técnico" : "Borrar selección de empresa"}
+                            aria-label={tipoAsignacionInline === "tecnico" ? "Borrar selección de técnico" : "Borrar selección de empresa"}
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+                      {dropdownAsignadoAbierto && (
+                        <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
+                          {tipoAsignacionInline === "tecnico" ? (
+                            tecnicosFiltrados.length > 0 ? (
+                              tecnicosFiltrados.map((t) => {
+                                const initials = t.nombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
+                                const noDisponible = t.estaDisponible === false;
+                                return (
+                                  <div 
+                                    key={t.legajo} 
+                                    className={`${estilosModal.opcionPersonalizada} ${estilos.opcionConAvatar} ${noDisponible ? estilos.opcionInhabilitada : ''}`} 
+                                    onClick={() => !noDisponible && seleccionarTecnico(t)}
+                                  >
+                                    <Avatar initials={initials} size={20} tipo="tecnico" title={t.nombre} />
+                                    <span className={noDisponible ? estilos.textoTecnicoInhabilitado : ''}>
+                                      {t.nombre}
+                                      {noDisponible && ' (No disponible)'}
+                                    </span>
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div className={estilosModal.opcionVacia}>
+                                {tareaSeleccionadaId ? "No hay técnicos especializados en esta tarea" : "No se encontraron técnicos"}
                               </div>
-                            );
-                          })
-                        ) : (
-                          <div className={estilosModal.opcionVacia}>
-                            {tareaSeleccionadaId ? "No hay empresas externas especializadas en esta tarea" : "No se encontraron empresas externas"}
-                          </div>
-                        )
+                            )
+                          ) : (
+                            empresasFiltradas.length > 0 ? (
+                              empresasFiltradas.map((emp) => {
+                                const initials = emp.nombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
+                                return (
+                                  <div key={emp.cuit} className={`${estilosModal.opcionPersonalizada} ${estilos.opcionConAvatar}`} onClick={() => seleccionarEmpresa(emp)}>
+                                    <Avatar initials={initials} size={20} tipo="empresa" title={emp.nombre} />
+                                    <span>{emp.nombre}</span>
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div className={estilosModal.opcionVacia}>
+                                {tareaSeleccionadaId ? "No hay empresas externas especializadas en esta tarea" : "No se encontraron empresas externas"}
+                              </div>
+                            )
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <button 
+                      type="button" 
+                      className={estilos.btnSaveInline} 
+                      onClick={guardarLineaInline}
+                      disabled={!tareaSeleccionadaId || (tipoAsignacionInline === "tecnico" ? !tecnicoSeleccionadoLeg : !empresaSeleccionadaCuit)}
+                      title="Agregar línea de tarea"
+                      aria-label="Agregar línea de tarea"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+
+                  {/* Especialidad requerida mostrada abajo de toda la fila de inputs */}
+                  {tareaObj && (
+                    <div className={estilos.avisoEspecialidadRow}>
+                      <span className={estilos.etiquetaEspecialidad}>Especialidad requerida:</span>
+                      <span className={estilos.valorEspecialidadGris}>
+                        {tareaObj.especialidadNombre || 'General'}
+                      </span>
+                      {tipoAsignacionInline === "tecnico" && tecnicosFiltrados.length === 0 && (
+                        <span className={estilos.alertaSinTecnicos}> (Sin técnicos disponibles)</span>
                       )}
                     </div>
                   )}
                 </div>
-
-                <button 
-                  type="button" 
-                  className={estilos.btnSaveInline} 
-                  onClick={guardarLineaInline}
-                  disabled={!tareaSeleccionadaId || (tipoAsignacionInline === "tecnico" ? !tecnicoSeleccionadoLeg : !empresaSeleccionadaCuit)}
-                >
-                  <Plus size={14} />
-                </button>
-              </div>
 
               <div className={lineasGuardadas.length ? estilos.tareasList : estilos.tareasListEmpty}>
                 {lineasGuardadas.length === 0 && (
@@ -668,18 +695,27 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   const iniciales = asignado.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
                   
                   return (
-                    <div key={l.uiId} className={estilos.taskItem} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: 1 }}>
+                    <div key={l.uiId} className={estilos.taskItem}>
+                      <div className={estilos.taskColumnaPrincipal}>
                         <div className={estilos.taskIcon}>
-                          <span style={{ color: "#65b6b0", fontSize: "11px", fontWeight: "600" }}>{index + 1}</span>
+                          <span className={estilos.taskNumero}>{index + 1}</span>
                         </div>
                         <div className={estilos.taskInfo}>
                           <div className={estilos.taskName}>{nombreTarea}</div>
                         </div>
                       </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "12px", marginLeft: "auto" }}>
-                        <Avatar initials={iniciales} size={24} tipo={l.tipoAsignacion} title={asignado} />
-                        <button type="button" onClick={() => borrarLinea(l.uiId)} className={`${estilos.btnAction} ${estilos.btnActionDelete}`}>
+                      <div className={estilos.taskColumnaAsignado}>
+                        <Avatar initials={iniciales} size={20} tipo={l.tipoAsignacion} title={asignado} />
+                        <span className={estilos.asignadoTexto} title={asignado}>
+                          {asignado}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => borrarLinea(l.uiId)}
+                          className={`${estilos.btnAction} ${estilos.btnActionDelete}`}
+                          title="Quitar tarea"
+                          aria-label="Quitar tarea"
+                        >
                           <Trash2 size={13} />
                         </button>
                       </div>
@@ -695,16 +731,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
           </div>
 
           <div className={estilos.modalFooter}>
-            {esEdicion && mostrarCancelarOR && alCancelarOR && (
-              <BotonAccion
-                variante="peligro"
-                type="button"
-                texto="Cancelar OR"
-                onClick={alCancelarOR}
-                disabled={estaGuardando}
-                title="Cancela la orden (sus tickets pasan a Resuelto)"
-              />
-            )}
             <BotonAccion
               variante="cancelar"
               type="button"

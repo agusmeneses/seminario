@@ -5,10 +5,17 @@
   flex-direction: column;
   width: 100%;
   max-width: 100%;
-  /* El Modal ya lo restringe a 720px */
   box-sizing: border-box;
-  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012)) !important;
-  border-radius: 8px !important;
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.modalBody {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .ticketHeader {
@@ -23,6 +30,10 @@
   background-color: #081b1d;
   border-top-left-radius: 8px;
   border-top-right-radius: 8px;
+}
+
+.ticketHeaderPreventivo {
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.22) 0%, #081b1d 60%);
 }
 
 .ticketNumberBlock {
@@ -116,33 +127,40 @@
   box-sizing: border-box;
 }
 
-.ticketStatusGroup {
+.columnaDerechaHeader {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  width: 150px;
+  align-items: center;
+  align-self: flex-start;
+  margin-top: 2px;
+  gap: 10px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
-.closeIconBtn {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+.botonCerrarHeader {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radio-sm, 6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-borde-sutil);
-  cursor: pointer;
-  background: var(--color-fondo-principal);
-  transition: background 0.15s ease;
+  transition: color var(--transicion-rapida, 0.15s ease), background-color var(--transicion-rapida, 0.15s ease);
 }
 
-.closeIconBtn:hover {
-  background: rgba(255, 255, 255, 0.06);
+.botonCerrarHeader:hover {
+  color: var(--color-texto-principal, #ffffff);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ticketStatusGroup {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .modalBody {
@@ -236,6 +254,7 @@
   line-height: 1.6;
   word-wrap: break-word;
   overflow-wrap: break-word;
+  white-space: pre-line;
 }
 
 /* Meta Grid */
@@ -342,6 +361,27 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.tasksList::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tasksList::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+
+.tasksList::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.tasksList::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #4fa89f);
 }
 
 .taskItem {
@@ -390,13 +430,35 @@
   color: #ffffff;
 }
 
-.taskMeta {
-  font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.46);
-  margin-top: 1px;
+.taskColumnaPrincipal {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.especialidadTextoGris {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  margin-top: 2px;
+}
+
+.taskColumnaAsignado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.asignadoTexto {
+  font-size: 11px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .emptyTasks {
@@ -410,9 +472,9 @@
 /* Pie de modal */
 .modalFooter {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 14px 24px;
   border-top: 1px solid var(--color-borde-sutil);
   position: sticky;

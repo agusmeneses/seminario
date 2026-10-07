@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, Pencil, Trash2, Layers } from "lucide-react";
+import { RotateCcw, Pencil, Trash2, Layers, ChevronDown } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEquipo } from "./FormularioEquipo";
 import { ModalDetallesEquipo } from "./ModalDetallesEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { CuboAnimado } from "../../components/CuboAnimado";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { useAutenticacion } from "../../context/ContextoAutenticacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -18,6 +19,7 @@ import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import { coincideBusqueda } from "../../lib/utilsBusqueda";
 import { ModalFiltros } from "../../components/ModalFiltros";
+import { useFiltrosSesion } from "../../lib/cacheFiltrosSesion";
 import {
   GrupoFiltro,
   ValoresFiltro,
@@ -29,8 +31,7 @@ import {
   contarFiltros,
 } from "../../lib/utilsFiltros";
 import { MAPA_ICONOS } from "./TabTipos";
-import { ListaGenerica, FilaLista } from "../../components/Listado";
-import estilos from "../../components/Listado/Listado.module.css";
+import estilos from "./TabEquipos.module.css";
 
 // Mapeo descriptivo para los diferentes estados operativos de un equipo
 const MAPA_ESTADO_EQUIPO: Record<number, string> = {
@@ -52,7 +53,7 @@ const formatearNombreEquipo = (equipo: Equipo): string => {
   return nombre.length > 20 ? `${nombre.slice(0, 20).trimEnd()}...` : nombre;
 };
 
-interface FilaEquipoProps {
+interface TarjetaEquipoProps {
   equipo: Equipo;
   iconoTipo?: string;
   esTecnico?: boolean;
@@ -62,64 +63,116 @@ interface FilaEquipoProps {
   alRestaurar: (e: Equipo) => void;
 }
 
-const FilaEquipo: React.FC<FilaEquipoProps> = ({ 
+const TarjetaEquipo: React.FC<TarjetaEquipoProps> = ({ 
   equipo, 
   iconoTipo,
   esTecnico = false,
   alVerDetalles,
   alEditar, 
   alEliminar,
-  alRestaurar
+  alRestaurar,
 }) => {
   const estaInhabilitado = equipo.activo === false;
   const estadoTexto = estaInhabilitado ? "Inhabilitado" : obtenerTextoEstado(equipo.estado);
-  const claseEstado = estaInhabilitado ? estilos.estadoInhabilitado : estilos[`estado${equipo.estado}`];
+  const claseEstado = estaInhabilitado
+    ? estilos.estadoInhabilitado
+    : equipo.estado === 0
+      ? estilos.estadoFuncional
+      : equipo.estado === 1
+        ? estilos.estadoEnMantenimiento
+        : equipo.estado === 2
+          ? estilos.estadoFueraServicio
+          : equipo.estado === 3
+            ? estilos.estadoRetirado
+            : estilos.estadoFuncional;
 
   const IconoComponente = iconoTipo && MAPA_ICONOS[iconoTipo] ? MAPA_ICONOS[iconoTipo] : Layers;
 
   const claseFondo =
     estaInhabilitado
-      ? undefined
+      ? estilos.tarjetaInactiva
       : equipo.estado === 1
-        ? estilos.filaFondoReparacion
+        ? estilos.tarjetaMantenimiento
         : equipo.estado === 2 || equipo.estado === 3
-          ? estilos.filaFondoRetirado
-          : undefined;
+          ? estilos.tarjetaRetirado
+          : "";
 
   return (
-    <FilaLista
-      iconoLucide={IconoComponente}
-      titulo={equipo.nombre}
-      claseFila={claseFondo}
-      inhabilitado={estaInhabilitado}
-      subtitulo={`${equipo.modelo} ${equipo.marca ? `- ${equipo.marca}` : ''}`}
-      badges={[
-        <div key="estado" className={`${estilos.badgeGenerico} ${claseEstado}`}>
+    <div
+      className={`${estilos.tarjetaEquipo} ${claseFondo}`}
+      onClick={() => alVerDetalles(equipo)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          alVerDetalles(equipo);
+        }
+      }}
+      title={`Ver detalles de ${equipo.nombre}`}
+    >
+      <div className={estilos.ladoIzquierdo}>
+        <div className={estilos.iconoWrapper}>
+          <IconoComponente size={20} strokeWidth={1.8} />
+        </div>
+        <div className={estilos.infoPrincipal}>
+          <h3 className={estilos.tituloEquipo}>{equipo.nombre}</h3>
+          <span className={estilos.subtituloEquipo}>
+            {equipo.modelo} {equipo.marca ? `- ${equipo.marca}` : ""}
+          </span>
+        </div>
+      </div>
+
+      <div className={estilos.ladoDerecho} onClick={(e) => e.stopPropagation()}>
+        <div className={`${estilos.badgeEstado} ${claseEstado}`}>
           {estadoTexto}
         </div>
-      ]}
-      onClick={() => alVerDetalles(equipo)}
-      acciones={
-        esTecnico
-          ? []
-          : [
-              {
-                icono: Pencil,
-                onClick: () => alEditar(equipo),
-                titulo: estaInhabilitado ? "No se puede editar un equipo inhabilitado" : "Editar",
-                deshabilitado: estaInhabilitado,
-              },
-              ...(estaInhabilitado
-                ? [{
-                    icono: RotateCcw,
-                    onClick: () => alRestaurar(equipo),
-                    titulo: "Restaurar",
-                    variante: 'restaurar' as const,
-                  }]
-                : [{ icono: Trash2, onClick: () => alEliminar(equipo), titulo: "Inhabilitar" }])
-            ]
-      }
-    />
+
+        {!esTecnico && (
+          <div className={estilos.acciones}>
+            <button
+              type="button"
+              className={estilos.botonAccion}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!estaInhabilitado) alEditar(equipo);
+              }}
+              title={estaInhabilitado ? "No se puede editar un equipo inhabilitado" : "Editar equipo"}
+              disabled={estaInhabilitado}
+              aria-label="Editar equipo"
+            >
+              <Pencil size={14} />
+            </button>
+            {estaInhabilitado ? (
+              <button
+                type="button"
+                className={`${estilos.botonAccion} ${estilos.botonAccionRestaurar}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  alRestaurar(equipo);
+                }}
+                title="Restaurar equipo"
+                aria-label="Restaurar equipo"
+              >
+                <RotateCcw size={14} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`${estilos.botonAccion} ${estilos.botonAccionPeligro}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  alEliminar(equipo);
+                }}
+                title="Inhabilitar equipo"
+                aria-label="Inhabilitar equipo"
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
 
@@ -142,9 +195,9 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+  const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>("filtro_equipos_busqueda", "");
 
-  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_equipos_valores", {
     ...filtrosIniciales,
   });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
@@ -419,7 +472,52 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
     valoresFiltros,
   ]);
 
+  // Control de grupos colapsados por Tipo de Equipo
+  const [gruposColapsados, setGruposColapsados] = useState<Set<number>>(new Set());
 
+  const alternarColapsoGrupo = (teqId: number) => {
+    setGruposColapsados((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(teqId)) {
+        nuevo.delete(teqId);
+      } else {
+        nuevo.add(teqId);
+      }
+      return nuevo;
+    });
+  };
+
+  // Agrupamiento por Tipo de Equipo similar a la vista de planes
+  const gruposPorTipo = useMemo(() => {
+    const mapaGrupos = new Map<
+      number,
+      {
+        teqId: number;
+        teqNombre: string;
+        teqIcono?: string;
+        equipos: Equipo[];
+      }
+    >();
+
+    equiposFiltrados.forEach((equipo) => {
+      const tipo = tiposEquipo.find((t) => t.id === equipo.teqId);
+      const teqId = tipo ? tipo.id : 0;
+      const teqNombre = tipo ? tipo.nombre : "Otros Equipos";
+      const teqIcono = tipo?.icono;
+
+      if (!mapaGrupos.has(teqId)) {
+        mapaGrupos.set(teqId, {
+          teqId,
+          teqNombre,
+          teqIcono,
+          equipos: [],
+        });
+      }
+      mapaGrupos.get(teqId)?.equipos.push(equipo);
+    });
+
+    return Array.from(mapaGrupos.values());
+  }, [equiposFiltrados, tiposEquipo]);
 
   const manejarGuardarEquipo = async (datos: FormularioNuevoEquipo) => {
     setEstaGuardando(true);
@@ -602,7 +700,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
 
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+      <div className={estilos.contenedorPrincipal}>
         <BarraFiltros
           tooltipAgregar="Nuevo equipo"
           terminoBusqueda={terminoBusqueda}
@@ -623,39 +721,84 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           alAplicar={setValoresFiltros}
         />
 
-        <ListaGenerica
-          estaCargando={estaCargando}
-          mensajeError={mensajeError}
-          alReintentar={cargarDatos}
-          estaVacio={equiposFiltrados.length === 0}
-          mensajeVacio={
-            terminoBusqueda
-              ? "Ningún equipo coincide con tu búsqueda"
-              : esTecnico
-                ? "No tienes equipos con órdenes de reparación abiertas asignadas"
-                : "No hay equipos registrados"
-          }
-          iconoVacio={<Layers size={32} />}
-        >
-          {equiposFiltrados.map((equipo) => {
-            const tipo = tiposEquipo.find(
-              (t) => t.id === equipo.teqId
-            );
+        {estaCargando ? (
+          <div className={estilos.contenedorCargando}>
+            <CuboAnimado size={40} modo="cargando" />
+            <span>Cargando equipos...</span>
+          </div>
+        ) : mensajeError ? (
+          <div className={estilos.estadoVacio}>
+            <p className={estilos.textoEstadoVacio}>Error al cargar los equipos: {mensajeError}</p>
+            <button type="button" className={estilos.botonReintentar} onClick={cargarDatos}>
+              Reintentar
+            </button>
+          </div>
+        ) : gruposPorTipo.length === 0 ? (
+          <div className={estilos.estadoVacio}>
+            <Layers size={40} className={estilos.iconoEstadoVacio} />
+            <p className={estilos.textoEstadoVacio}>
+              {terminoBusqueda
+                ? "Ningún equipo coincide con tu búsqueda"
+                : esTecnico
+                  ? "No tienes equipos con órdenes de reparación abiertas asignadas"
+                  : "No hay equipos registrados"}
+            </p>
+          </div>
+        ) : (
+          <div className={estilos.listaGrupos}>
+            {gruposPorTipo.map((grupo) => {
+              const estaColapsado = gruposColapsados.has(grupo.teqId);
+              const IconoTipo =
+                grupo.teqIcono && MAPA_ICONOS[grupo.teqIcono]
+                  ? MAPA_ICONOS[grupo.teqIcono]
+                  : Layers;
 
-            return (
-              <FilaEquipo
-                key={equipo.id}
-                equipo={equipo}
-                iconoTipo={tipo?.icono}
-                esTecnico={esTecnico}
-                alVerDetalles={manejarAbrirModalDetalles}
-                alEditar={abrirModalEditar}
-                alEliminar={(e) => setEquipoAEliminar(e)}
-                alRestaurar={restaurarEquipo}
-              />
-            );
-          })}
-        </ListaGenerica>
+              return (
+                <div key={grupo.teqId} className={estilos.seccionGrupo}>
+                  <button
+                    type="button"
+                    className={estilos.cabeceraGrupo}
+                    onClick={() => alternarColapsoGrupo(grupo.teqId)}
+                    aria-expanded={!estaColapsado}
+                    title={estaColapsado ? `Expandir ${grupo.teqNombre}` : `Colapsar ${grupo.teqNombre}`}
+                  >
+                    <div className={estilos.iconoGrupoWrapper}>
+                      <IconoTipo size={13} strokeWidth={2} />
+                    </div>
+                    <span className={estilos.tituloGrupo}>{grupo.teqNombre}</span>
+                    <span className={estilos.conteoGrupo}>
+                      {grupo.equipos.length} equipo{grupo.equipos.length !== 1 ? "s" : ""}
+                    </span>
+                    <div className={estilos.lineaSeparadoraGrupo} />
+                    <ChevronDown
+                      size={16}
+                      className={`${estilos.chevronIcono} ${
+                        estaColapsado ? estilos.chevronColapsado : ""
+                      }`}
+                    />
+                  </button>
+
+                  {!estaColapsado && (
+                    <div className={estilos.filasGrupo}>
+                      {grupo.equipos.map((equipo) => (
+                        <TarjetaEquipo
+                          key={equipo.id}
+                          equipo={equipo}
+                          iconoTipo={grupo.teqIcono}
+                          esTecnico={esTecnico}
+                          alVerDetalles={manejarAbrirModalDetalles}
+                          alEditar={abrirModalEditar}
+                          alEliminar={(e) => setEquipoAEliminar(e)}
+                          alRestaurar={restaurarEquipo}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <FormularioEquipo
@@ -691,6 +834,14 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         ubicaciones={ubicaciones}
         alNavegarAOR={alNavegarAOR}
         alCerrar={manejarCerrarModalDetalles}
+        alEditar={esTecnico ? undefined : (eq) => {
+          manejarCerrarModalDetalles();
+          manejarAbrirModalEditar(eq);
+        }}
+        alInhabilitar={esTecnico ? undefined : (eq) => {
+          manejarCerrarModalDetalles();
+          setEquipoAEliminar(eq);
+        }}
       />
     </>
   );

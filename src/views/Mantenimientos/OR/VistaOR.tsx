@@ -14,6 +14,7 @@ import { TarjetaOR } from "./TarjetaOR";
 import { useNotificacion } from "../../../context/ContextoNotificacion";
 import { useAutenticacion } from "../../../context/ContextoAutenticacion";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
+import { useFiltrosSesion } from "../../../lib/cacheFiltrosSesion";
 import { ModalFiltros } from "../../../components/ModalFiltros";
 import {
   GrupoFiltro,
@@ -76,13 +77,13 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
   // Filtros de búsqueda
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+  const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>("filtro_or_busqueda", "");
 
   const filtrosInicialesOR = useMemo<ValoresFiltro>(() => ({
     estado: ["0", "2"], // Por defecto no muestra "Cerradas" ('1') ni "Canceladas" ('3')
   }), []);
 
-  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_or_valores", {
     estado: ["0", "2"],
   });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
@@ -122,7 +123,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
           .order("TEC_nya", { ascending: true }),
         supabaseCliente
           .from("Tarea_Generica")
-          .select("TAR_ID, TAR_nombre, ESP_ID")
+          .select("TAR_ID, TAR_nombre, ESP_ID, Especialidad(ESP_nombre)")
           .eq("TAR_activo", true)
           .order("TAR_nombre", { ascending: true }),
         supabaseCliente
@@ -183,12 +184,21 @@ export const VistaOR: React.FC<VistaORProps> = ({
 
       // Mapear tareas genéricas
       const tareasMapeadas: TareaGenericaOpcion[] = (
-        (resTareas.data as any[]) || []
-      ).map((tar) => ({
-        id: tar.TAR_ID,
-        nombre: tar.TAR_nombre,
-        especialidadId: tar.ESP_ID,
-      }));
+        (resTareas.data as {
+          TAR_ID: number;
+          TAR_nombre: string;
+          ESP_ID: number;
+          Especialidad?: { ESP_nombre: string } | { ESP_nombre: string }[];
+        }[]) || []
+      ).map((tar) => {
+        const esp = Array.isArray(tar.Especialidad) ? tar.Especialidad[0] : tar.Especialidad;
+        return {
+          id: tar.TAR_ID,
+          nombre: tar.TAR_nombre,
+          especialidadId: tar.ESP_ID,
+          especialidadNombre: esp?.ESP_nombre,
+        };
+      });
       setListaTareasGenericas(tareasMapeadas);
 
       // Mapear empresas externas
@@ -321,7 +331,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         ) &&
         coincideMultiseleccion(valoresFiltros["equipo"], orden.eqp_id) &&
         coincideRangoFecha(orden.fecha_alta, valoresFiltros["periodo"]) &&
-        coincideBusqueda([orden.or_id, orden.eqp_nombre], terminoBusqueda)
+        coincideBusqueda([orden.or_id, String(orden.or_id).padStart(3, "0"), orden.eqp_nombre], terminoBusqueda)
       );
     });
   }, [listaOR, terminoBusqueda, valoresFiltros]);
@@ -554,12 +564,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   };
 
-  // HU-49: desde el editor solo se puede cancelar (Abierta o Suspendida), con popup
-  const pedirCancelarORDesdeEdicion = () => {
-    if (!ordenAEditar) return;
-    setModalEditarAbierto(false);
-    setOrAInhabilitar(ordenAEditar);
-  };
 
   // Restaurar orden cancelada (deshacer cambios)
   const restaurarOR = async (ordenRecuperar: OR) => {
@@ -657,11 +661,9 @@ export const VistaOR: React.FC<VistaORProps> = ({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
 
           <BarraFiltros
-            tooltipAgregar="Nueva orden de reparación"
             terminoBusqueda={terminoBusqueda}
             alCambiarBusqueda={setTerminoBusqueda}
             placeholderBusqueda="Buscar por nombre de equipo o número de OR..."
-            alHacerClicAgregar={() => setModalCrearAbierto(true)}
             alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
             tooltipFiltrar="Filtrar órdenes de reparación"
             cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
@@ -718,7 +720,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
                 <Wrench size={32} />
               </div>
               <p className={estilosTabla.textoEstadoVacio}>No se encontraron órdenes de reparación</p>
-              <span className={estilosTabla.subtextoEstadoVacio}>Crea una nueva orden de reparación presionando el botón '+' en la barra superior.</span>
+              <span className={estilosTabla.subtextoEstadoVacio}>Podés generar una nueva orden de reparación seleccionando tickets en la vista de Tickets.</span>
             </div>
           )}
       </div>
@@ -753,8 +755,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
         esEdicion
         equipoBloqueado={equipoBloqueadoEdicion}
         lineasIniciales={lineasAEditar}
-        alCancelarOR={pedirCancelarORDesdeEdicion}
-        mostrarCancelarOR={ordenAEditar !== null && (ordenAEditar.estado === 0 || ordenAEditar.estado === 2)}
         valoresIniciales={
           ordenAEditar
             ? {
@@ -775,6 +775,10 @@ export const VistaOR: React.FC<VistaORProps> = ({
         orden={ordenSeleccionada}
         tecnicos={listaTecnicos}
         tareasGenericas={listaTareasGenericas}
+        alCancelarOrden={(ord) => {
+          setOrdenSeleccionada(null);
+          setOrAInhabilitar(ord);
+        }}
       />
 
       {/* Modal de confirmación para cancelar OR */}

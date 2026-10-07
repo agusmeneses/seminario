@@ -39,8 +39,8 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   // Asumimos un icono genérico por ahora, ya que la BDD no guarda tipo de equipo
   const TipoIcon = Monitor;
   
-  // Plan
-  const planLabel = orden.plmn_id ? `Plan #${orden.plmn_id} (Preventivo)` : "Correctivo";
+  // Tipo de mantenimiento
+  const planLabel = orden.plmn_id ? "Preventivo" : "Correctivo";
   
   // Formateo de fechas
   const formatoFecha = (f?: string | null) => {
@@ -110,8 +110,8 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     motivoEditar = "No se puede editar una orden cancelada";
   }
 
-  // HU-49: edición habilitada (respetando puedeEditar); inhabilitación sigue en HU-50
-  const EDICION_OR_HABILITADA = true;
+  // HU-49 / HU-50: edición e inhabilitación deshabilitadas por el momento
+  const EDICION_OR_HABILITADA = false;
   const INHABILITACION_OR_HABILITADA = false;
 
   const editarDisponible = EDICION_OR_HABILITADA && puedeEditar && Boolean(alEditar);
@@ -126,18 +126,24 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
 
   return (
     <div
-      className={`${estilos.tarjeta} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""}`}
+      className={`${estilos.tarjeta} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""} ${orden.plmn_id ? estilos.tarjetaPreventivo : ""}`}
       onClick={() => alHacerClic(orden)}
     >
       {/* Stub / Sección izquierda */}
-      <div className={`${estilos.stub} ${pMeta.clase}`}>
+      <div className={`${estilos.stub} ${orden.plmn_id ? estilos.stubPreventivo : pMeta.clase}`}>
         <div className={estilos.stubEtiqueta}>ORDEN N.º</div>
         <div className={estilos.stubNumero}>
           {String(orden.or_id).padStart(3, "0")}
         </div>
-        <div className={estilos.stubPrioridad}>
-          {pMeta.etiqueta}
-        </div>
+        {orden.plmn_id ? (
+          <div className={estilos.stubPlan} title={`Plan preventivo #${orden.plmn_id}`}>
+            Plan #{orden.plmn_id}
+          </div>
+        ) : (
+          <div className={estilos.stubPrioridad}>
+            {pMeta.etiqueta}
+          </div>
+        )}
       </div>
 
       {/* Perforación visual */}

@@ -45,6 +45,26 @@
   width: 100%;
 }
 
+.avisoModoSeleccion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(37, 108, 102, 0.16);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: var(--radio-sm, 6px);
+  color: var(--color-texto-principal, #ffffff);
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
+  font-size: 11.5px;
+  line-height: 1.4;
+  margin-bottom: 2px;
+}
+
+.avisoModoSeleccionIcono {
+  color: var(--color-primario-brillante, #4fa89f);
+  flex-shrink: 0;
+}
+
 /* Acciones de selección admin para crear OR */
 .grupoAccionesSeleccion {
   display: flex;
@@ -224,12 +244,38 @@
   text-overflow: ellipsis;
 }
 
+.columnaDerechaHeader {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  margin-top: 2px;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.botonCerrarHeader {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radio-sm, 6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transicion-rapida, 0.15s ease), background-color var(--transicion-rapida, 0.15s ease);
+}
+
+.botonCerrarHeader:hover {
+  color: var(--color-texto-principal, #ffffff);
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .ticketStatusGroup {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  width: 150px;
+  align-items: center;
+  justify-content: flex-end;
   flex-shrink: 0;
 }
 
@@ -292,11 +338,11 @@
   overflow-wrap: break-word;
 }
 
-/* Grilla de metadatos balanceada para 3 columnas cubriendo todo el ancho */
+/* Grilla de metadatos balanceada para 4 columnas cubriendo todo el ancho */
 .metaGridTicket {
   display: grid;
-  grid-template-columns: 2fr 1.1fr 1fr;
-  gap: 20px;
+  grid-template-columns: 1.1fr 1.8fr 1fr 1fr;
+  gap: 16px;
   padding: 16px 0;
   border-top: 1px solid var(--color-borde-sutil);
   border-bottom: 1px solid var(--color-borde-sutil);
@@ -335,54 +381,9 @@
   font-style: italic;
 }
 
-/* Galería de capturas en detalle (ver, agregar y quitar) */
+/* Galería de capturas en detalle (solo lectura) */
 .contenedorGaleriaCapturas {
   width: 100%;
-}
-
-.botonQuitarFotoDetalle {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: #ffffff;
-  background: rgba(12, 24, 26, 0.85);
-  border: 1px solid var(--color-borde-sutil, #124549);
-  transition: background 0.15s ease;
-}
-
-.botonQuitarFotoDetalle:hover {
-  background: rgba(239, 68, 68, 0.7);
-}
-
-.cuadroAgregarFoto {
-  width: 72px;
-  height: 72px;
-  border-radius: 6px;
-  border: 1px dashed var(--color-secundario, #226d70);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  cursor: pointer;
-  color: #65b6b0;
-  background: transparent;
-  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
-  font-size: 9px;
-  transition: background 0.15s ease, border-color 0.15s ease;
-  flex-shrink: 0;
-}
-
-.cuadroAgregarFoto:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: #3cc2c2;
 }
 
 .galeriaFotos {

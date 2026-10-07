@@ -4,8 +4,12 @@ import {
   ListChecks,
   Monitor,
   Check,
+  Pencil,
+  X,
+  Trash2,
 } from "lucide-react";
 import { Modal } from "../../../components/Modal";
+import { BotonAccion } from "../../../components/BotonAccion";
 import {
   OR,
   MAPA_PRIORIDAD_OR,
@@ -17,12 +21,17 @@ import { supabaseCliente } from "../../../lib/supabaseCliente";
 import { Avatar } from "../../../components/Avatar";
 import estilos from "./ModalTareasOR.module.css";
 
+interface LineaTareaConEmpresa extends LineaTareaTabla {
+  Empresa_Externa?: { EMPEX_nombre: string } | { EMPEX_nombre: string }[] | null;
+}
+
 interface PropiedadesModalTareasOR {
   estaAbierto: boolean;
   alCerrar: () => void;
   orden: OR | null;
   tecnicos: TecnicoOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
+  alCancelarOrden?: (orden: OR) => void;
 }
 
 // Meta info de Prioridad
@@ -52,8 +61,9 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   orden,
   tecnicos,
   tareasGenericas,
+  alCancelarOrden,
 }) => {
-  const [listaTareas, setListaTareas] = useState<LineaTareaTabla[]>([]);
+  const [listaTareas, setListaTareas] = useState<LineaTareaConEmpresa[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const [nombreAdmin, setNombreAdmin] = useState<string>("");
   const [ticketAsociadoTexto, setTicketAsociadoTexto] = useState<string>("Ninguno");
@@ -124,7 +134,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
       if (error) throw new Error(error.message);
 
-      setListaTareas((data as LineaTareaTabla[]) || []);
+      setListaTareas((data as LineaTareaConEmpresa[]) || []);
     } catch (err: unknown) {
       console.error(err instanceof Error ? err.message : "Error al cargar tareas.");
     } finally {
@@ -161,8 +171,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
       <>
         {/* Header estilo talón */}
         <div
-          className={estilos.ticketHeader}
-          style={{ background: `linear-gradient(135deg, ${pMeta.color}44 0%, #081b1d 60%)` }}
+          className={`${estilos.ticketHeader} ${orden.plmn_id ? estilos.ticketHeaderPreventivo : ""}`}
+          style={orden.plmn_id ? undefined : { background: `linear-gradient(135deg, ${pMeta.color}44 0%, #081b1d 60%)` }}
         >
           <div className={estilos.ticketNumberBlock}>
             <div className={estilos.ticketNumberLabel}>ORDEN N.º</div>
@@ -185,34 +195,47 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             </div>
           </div>
 
-          <div className={estilos.ticketStatusGroup}>
-            {/* Estado Badge */}
-            <div
-              className={estilos.badgeStatus}
-              style={{
-                border: `1px solid ${estadoMeta.style === "muted" ? "var(--color-borde-sutil)" : estadoMeta.color}`,
-                color: estadoMeta.style === "muted" ? "rgba(255,255,255,0.46)" : (estadoMeta.style === "filled" ? "#ffffff" : estadoMeta.color),
-                background: estadoMeta.style === "filled"
-                  ? `linear-gradient(135deg, var(--color-primario), #14413d)`
-                  : (estadoMeta.style === "muted" ? "transparent" : `${estadoMeta.color}18`),
-              }}
-            >
-              {estadoMeta.style === "filled" && (
-                <span className={estilos.pulseDot} />
+          <div className={estilos.columnaDerechaHeader}>
+            <div className={estilos.ticketStatusGroup}>
+              {/* Prioridad Badge (al lado izquierdo del badge de estado; solo para órdenes correctivas) */}
+              {!orden.plmn_id && (
+                <div
+                  className={estilos.badgePriority}
+                  style={{
+                    color: pMeta.color,
+                    border: `1px solid ${pMeta.color}55`,
+                  }}
+                >
+                  PRIORIDAD {prioridadLabel.toUpperCase()}
+                </div>
               )}
-              {estadoMeta.label}
-            </div>
 
-            {/* Prioridad Badge */}
-            <div
-              className={estilos.badgePriority}
-              style={{
-                color: pMeta.color,
-                border: `1px solid ${pMeta.color}55`,
-              }}
-            >
-              PRIORIDAD {prioridadLabel.toUpperCase()}
+              {/* Estado Badge */}
+              <div
+                className={estilos.badgeStatus}
+                style={{
+                  border: `1px solid ${estadoMeta.style === "muted" ? "var(--color-borde-sutil)" : estadoMeta.color}`,
+                  color: estadoMeta.style === "muted" ? "rgba(255,255,255,0.46)" : (estadoMeta.style === "filled" ? "#ffffff" : estadoMeta.color),
+                  background: estadoMeta.style === "filled"
+                    ? `linear-gradient(135deg, var(--color-primario), #14413d)`
+                    : (estadoMeta.style === "muted" ? "transparent" : `${estadoMeta.color}18`),
+                }}
+              >
+                {estadoMeta.style === "filled" && (
+                  <span className={estilos.pulseDot} />
+                )}
+                {estadoMeta.label}
+              </div>
             </div>
+            <button
+              type="button"
+              className={estilos.botonCerrarHeader}
+              onClick={alCerrar}
+              title="Cerrar"
+              aria-label="Cerrar modal"
+            >
+              <X size={16} />
+            </button>
           </div>
         </div>
 
@@ -232,18 +255,30 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           {/* Meta grid (4 columnas: ticket vinculado, tipo de mantenimiento, fecha alta, fecha fin) */}
           <div className={estilos.metaGrid}>
             <div>
-              <div className={estilos.metaLabel}>TICKET VINCULADO</div>
+              <div className={estilos.metaLabel}>
+                {orden.plmn_id ? "PLAN VINCULADO" : "TICKET VINCULADO"}
+              </div>
               <div
-                className={`${estilos.metaValue} ${ticketAsociadoTexto !== "Ninguno" ? estilos.metaValueMono : ""}`}
-                title={ticketAsociadoTexto !== "Ninguno" ? `Tickets vinculados: ${ticketAsociadoTexto}` : undefined}
+                className={`${estilos.metaValue} ${
+                  orden.plmn_id || ticketAsociadoTexto !== "Ninguno"
+                    ? estilos.metaValueMono
+                    : ""
+                }`}
+                title={
+                  orden.plmn_id
+                    ? `Plan preventivo #${orden.plmn_id}`
+                    : ticketAsociadoTexto !== "Ninguno"
+                    ? `Tickets vinculados: ${ticketAsociadoTexto}`
+                    : undefined
+                }
               >
-                {ticketAsociadoTexto}
+                {orden.plmn_id ? `#${orden.plmn_id}` : ticketAsociadoTexto}
               </div>
             </div>
             <div>
               <div className={estilos.metaLabel}>TIPO DE MANTENIMIENTO</div>
               <div className={estilos.metaValue}>
-                {orden.plmn_id ? `Plan #${orden.plmn_id} (Preventivo)` : "Correctivo"}
+                {orden.plmn_id ? "Preventivo" : "Correctivo"}
               </div>
             </div>
             <div>
@@ -285,13 +320,15 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               )}
 
               {!estaCargando && listaTareas.map((l, i) => {
-                const nombreTarea = tareasGenericas.find((t) => t.id === l.TAR_ID)?.nombre || `Tarea #${l.TAR_ID}`;
+                const tg = tareasGenericas.find((t) => t.id === l.TAR_ID);
+                const nombreTarea = tg?.nombre || `Tarea #${l.TAR_ID}`;
+                const especialidadNombre = tg?.especialidadNombre;
                 const esCompletada = l.LINTAR_estado === 3;
-                let nombreAsignado = `Empresa #${l.EMPEX_CUIT || (l as any).EMP_CUIT}`;
+                let nombreAsignado = `Empresa #${l.EMPEX_CUIT ?? l.EMP_CUIT}`;
                 if (l.TEC_LEG) {
                   nombreAsignado = tecnicos.find((t) => t.legajo === l.TEC_LEG)?.nombre || `Técnico #${l.TEC_LEG}`;
                 } else {
-                  let empexObj = (l as any).Empresa_Externa;
+                  const empexObj = l.Empresa_Externa;
                   if (empexObj) {
                     const extracted = Array.isArray(empexObj) ? empexObj[0]?.EMPEX_nombre : empexObj.EMPEX_nombre;
                     if (extracted) nombreAsignado = extracted;
@@ -301,8 +338,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const tipoAsig = l.TEC_LEG ? "tecnico" : "empresa";
 
                 return (
-                  <div key={i} className={estilos.taskItem} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: 1 }}>
+                  <div key={i} className={estilos.taskItem}>
+                    <div className={estilos.taskColumnaPrincipal}>
                       <div className={`${estilos.taskCheckbox} ${esCompletada ? estilos.taskCheckboxDone : estilos.taskCheckboxPending}`}>
                         {esCompletada && <Check size={11} color="#ffffff" />}
                       </div>
@@ -311,11 +348,19 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                         <div className={esCompletada ? estilos.taskNameDone : estilos.taskNamePending}>
                           {nombreTarea}
                         </div>
+                        {especialidadNombre && (
+                          <div className={estilos.especialidadTextoGris}>
+                            {especialidadNombre}
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    <div style={{ marginLeft: "auto" }}>
-                      <Avatar initials={inicialesAsig} size={24} tipo={tipoAsig} title={nombreAsignado} />
+                    <div className={estilos.taskColumnaAsignado}>
+                      <Avatar initials={inicialesAsig} size={20} tipo={tipoAsig} title={nombreAsignado} />
+                      <span className={estilos.asignadoTexto} title={nombreAsignado}>
+                        {nombreAsignado}
+                      </span>
                     </div>
                   </div>
                 );
@@ -325,9 +370,25 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         </div>
 
         <div className={estilos.modalFooter}>
-          <button onClick={alCerrar} className={estilos.botonCerrar}>
-            Cerrar
-          </button>
+          <BotonAccion
+            variante="peligro"
+            texto="Cancelar Orden"
+            icono={<Trash2 size={14} />}
+            posicionIcono="derecha"
+            disabled
+            onClick={() => {
+              if (orden && alCancelarOrden) alCancelarOrden(orden);
+            }}
+            title="La cancelación de órdenes de reparación se habilitará próximamente"
+          />
+          <BotonAccion
+            variante="confirmar"
+            texto="Editar Orden"
+            icono={<Pencil size={14} />}
+            posicionIcono="derecha"
+            disabled
+            title="La edición de órdenes de reparación se habilitará próximamente"
+          />
         </div>
       </>
     </Modal>

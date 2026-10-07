@@ -28,7 +28,7 @@ const ContenidoPrincipal: React.FC = () => {
   const { usuario, sesion, estaCargando } = useAutenticacion();
   const esMovil = useEsMovil();
   const [seccionActiva, setSeccionActiva] =
-    useState<TipoSeccionBarraLateral>('usuarios_administradores');
+    useState<TipoSeccionBarraLateral>('ordenes_reparacion');
   const [esInvitacion, setEsInvitacion] = useState<boolean>(false);
   const [idORInicial, setIdORInicial] = useState<string | null>(null);
 
@@ -53,6 +53,18 @@ const ContenidoPrincipal: React.FC = () => {
     window.addEventListener('prisma:passwordset', manejarContrasenaEstablecida);
     return () => window.removeEventListener('prisma:passwordset', manejarContrasenaEstablecida);
   }, []);
+
+  // Sincronizar la sección inicial según el rol al ingresar al sistema
+  useEffect(() => {
+    if (!usuario) return;
+    if (usuario.rol === 'Administrador') {
+      setSeccionActiva('ordenes_reparacion');
+    } else if (usuario.rol === 'Técnico') {
+      setSeccionActiva('tareas_tecnico');
+    } else if (usuario.rol === 'Usuario autorizado') {
+      setSeccionActiva('tickets');
+    }
+  }, [usuario?.idAuth, usuario?.rol]);
 
   if (estaCargando) {
     return (
@@ -105,7 +117,7 @@ const ContenidoPrincipal: React.FC = () => {
       ? (seccionActiva === 'equipos_gestion' || seccionActiva === 'ordenes_reparacion'
           ? seccionActiva
           : 'tareas_tecnico')
-      : (seccionActiva === 'tareas_tecnico' ? 'usuarios_administradores' : seccionActiva);
+      : (seccionActiva === 'tareas_tecnico' ? 'ordenes_reparacion' : seccionActiva);
 
   const renderizarVista = () => {
     if (usuario.rol === 'Técnico') {
@@ -151,6 +163,7 @@ const ContenidoPrincipal: React.FC = () => {
         );
       case 'ordenes_reparacion':
       case 'tickets':
+      case 'planes_preventivos':
         return (
           <VistaMantenimientos
             seccionActiva={seccionActual}

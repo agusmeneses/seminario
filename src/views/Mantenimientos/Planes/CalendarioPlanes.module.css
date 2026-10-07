@@ -1,0 +1,188 @@
+.contenedorCalendario {
+  border: 1px solid var(--color-borde-principal);
+  border-radius: var(--radio-md);
+  background: var(--color-fondo-superficie);
+  overflow: hidden;
+  box-shadow: var(--sombra-card);
+}
+
+.cabeceraMes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px var(--espacio-lg);
+  border-bottom: 1px solid var(--color-borde-principal);
+}
+
+.tituloMes {
+  font-family: var(--fuente-titular);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-texto-principal);
+  text-transform: capitalize;
+}
+
+.botonNavegacion {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radio-md);
+  border: 1px solid var(--color-borde-principal);
+  background: transparent;
+  color: var(--color-texto-secundario);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonNavegacion:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-texto-principal);
+  border-color: var(--color-borde-activo);
+}
+
+.gridSemana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1px solid var(--color-borde-principal);
+}
+
+.diaSemana {
+  text-align: center;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+  color: var(--color-texto-atenuado);
+  padding: 8px 0;
+  font-weight: 500;
+}
+
+.gridDias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.celdaDia {
+  min-height: 84px;
+  padding: 8px;
+  border-bottom: 1px solid var(--color-borde-principal);
+  border-right: 1px solid var(--color-borde-principal);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: background var(--transicion-rapida);
+}
+
+.celdaDia:nth-child(7n) {
+  border-right: none;
+}
+
+.celdaDiaVacia {
+  opacity: 0.3;
+  background: transparent;
+}
+
+.celdaConEventos {
+  background: linear-gradient(160deg, rgba(45, 122, 122, 0.14), rgba(45, 122, 122, 0.02));
+}
+
+.numeroDia {
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-size: 12px;
+  color: var(--color-texto-secundario);
+  margin-bottom: 8px;
+  font-weight: 400;
+}
+
+.numeroDiaConEventos {
+  color: var(--color-texto-principal);
+  font-weight: 600;
+}
+
+.numeroDiaHoy {
+  color: var(--color-primario-brillante);
+  font-weight: 700;
+}
+
+.contenedorMarcadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.marcadorEvento {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-primario-brillante), var(--color-primario));
+  border: 2px solid rgba(45, 122, 122, 0.35);
+  cursor: pointer;
+  position: relative;
+  transition: transform var(--transicion-rapida);
+  animation: popMarcador 0.35s ease backwards;
+  padding: 0;
+  color: #ffffff;
+}
+
+.marcadorEvento::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  animation: pulsoAnillo 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.marcadorEvento:hover {
+  transform: scale(1.18);
+  z-index: 2;
+}
+
+.marcadorExceso {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-fondo-input);
+  border: 1px solid var(--color-borde-principal);
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+  color: var(--color-primario-brillante);
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--transicion-rapida);
+}
+
+.marcadorExceso:hover {
+  transform: scale(1.15);
+  border-color: var(--color-primario-brillante);
+}
+
+@keyframes popMarcador {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pulsoAnillo {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}

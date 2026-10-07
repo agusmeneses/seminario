@@ -12,6 +12,7 @@ import { ModalFichaLaboral } from "../../components/ModalFichaLaboral";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ModalFiltros } from "../../components/ModalFiltros";
+import { useFiltrosSesion } from "../../lib/cacheFiltrosSesion";
 import {
   GrupoFiltro,
   ValoresFiltro,
@@ -69,12 +70,12 @@ export const VistaUsuarios: React.FC<{
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>("");
+  const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>("filtro_usuarios_busqueda", "");
   const [filtroRol, setFiltroRol] = useState<TipoFiltroRol>(
     filtroRolInicial || "Administrador",
   );
 
-  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
+  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_usuarios_valores", {
     ...filtrosIniciales,
   });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
@@ -583,7 +584,7 @@ export const VistaUsuarios: React.FC<{
     try {
       const legajoNumerico = Number(usuarioCopia.legajo);
 
-      // Si es técnico, verificar que no tenga tareas activas asignadas en Linea_Tarea
+      // Si es técnico, verificar que no tenga tareas activas asignadas en Linea_Tarea ni en Tareas_Generica_Plan
       if (usuarioCopia.tipo === "Técnico") {
         const { count, error: errorVerificacion } = await supabaseCliente
           .from("Linea_Tarea")
@@ -594,6 +595,18 @@ export const VistaUsuarios: React.FC<{
         if (errorVerificacion) throw new Error(errorVerificacion.message);
         if (count && count > 0) {
           throw new Error("el técnico tiene tareas activas.");
+        }
+
+        // Verificar si el técnico está asociado a un plan preventivo activo
+        const { data: tareasPlan, error: errorPlan } = await supabaseCliente
+          .from("Tareas_Generica_Plan")
+          .select("TARGENPLAN_ID, PlanMantPrev!inner(PLMNTPR_activo)")
+          .eq("TEC_LEG", legajoNumerico)
+          .eq("TARGENPLAN_activo", true)
+          .eq("PlanMantPrev.PLMNTPR_activo", true);
+
+        if (!errorPlan && tareasPlan && tareasPlan.length > 0) {
+          throw new Error("el técnico está asociado a un plan de mantenimiento preventivo activo.");
         }
       }
 
