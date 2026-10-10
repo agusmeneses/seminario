@@ -305,3 +305,13 @@
   height: 100%;
   min-height: 300px;
 }
+
+/* En celular la tabla scrollea horizontal en vez de apretarse */
+@media (max-width: 768px) {
+  .envoltorioScroll {
+    overflow-x: auto;
+  }
+  .tablaPrincipal {
+    min-width: 620px;
+  }
+}

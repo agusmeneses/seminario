@@ -6,24 +6,16 @@ import {
   Layers,
   Inbox,
   Repeat,
+  ChevronDown,
 } from 'lucide-react';
 import { BarraFiltros } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { ModalConfirmacion } from '../../../components/ModalConfirmacion';
-import { ModalFiltros } from '../../../components/ModalFiltros';
 import { CuboAnimado } from '../../../components/CuboAnimado';
-import {
-  GrupoFiltro,
-  ValoresFiltro,
-  filtrosIniciales,
-  opcionesRegistro,
-  coincideRegistro,
-  coincideMultiseleccion,
-  contarFiltros,
-} from '../../../lib/utilsFiltros';
-import { normalizarTexto } from '../../../lib/utilsBusqueda';
+import { coincideBusqueda } from '../../../lib/utilsBusqueda';
 import { supabaseCliente } from '../../../lib/supabaseCliente';
 import { useNotificacion } from '../../../context/ContextoNotificacion';
+import { useFiltrosSesion } from '../../../lib/cacheFiltrosSesion';
 import {
   PlanPreventivo,
   TareaPlan,
@@ -49,6 +41,7 @@ function obtenerElementoUnico<T>(valor: T | T[] | null | undefined): T | null {
 interface FilaPlanMantPrevSupabase {
   PLMNTPR_ID: number;
   TEQ_ID: number;
+  PLMNTPR_titulo?: string | null;
   PLMNTPR_descripcion: string;
   PLMNTPR_periodo: number;
   PLMNTPR_activo: boolean;
@@ -64,6 +57,44 @@ interface FilaPlanMantPrevSupabase {
     TEQ_nombre: string;
     TEQ_icono?: string | null;
   }[] | null;
+}
+
+function extraerTituloYDescripcion(
+  descripcionRaw?: string | null,
+  tituloRaw?: string | null
+): { titulo: string; descripcion: string } {
+  if (tituloRaw && tituloRaw.trim()) {
+    return {
+      titulo: tituloRaw.trim(),
+      descripcion: (descripcionRaw || '').trim(),
+    };
+  }
+
+  const texto = (descripcionRaw || '').trim();
+  if (!texto) {
+    return { titulo: 'Plan preventivo', descripcion: '' };
+  }
+
+  const partesSalto = texto.split('\n\n');
+  if (partesSalto.length >= 2) {
+    return {
+      titulo: partesSalto[0].trim(),
+      descripcion: partesSalto.slice(1).join('\n\n').trim(),
+    };
+  }
+
+  const partesGuion = texto.split(' — ');
+  if (partesGuion.length >= 2) {
+    return {
+      titulo: partesGuion[0].trim(),
+      descripcion: partesGuion.slice(1).join(' — ').trim(),
+    };
+  }
+
+  return {
+    titulo: texto,
+    descripcion: texto,
+  };
 }
 
 interface FilaTareaGenericaPlanSupabase {
@@ -106,6 +137,8 @@ interface FilaTareaGenericaConsulta {
   Especialidad?: { ESP_nombre: string } | { ESP_nombre: string }[] | null;
 }
 
+type EstadoFiltro = 'Activos' | 'Inhabilitados' | 'Todos';
+
 export const VistaPlanesPreventivos: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
 
@@ -116,12 +149,13 @@ export const VistaPlanesPreventivos: React.FC = () => {
   const [empresasExternas, setEmpresasExternas] = useState<EmpresaExternaOpcion[]>([]);
 
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
+  const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>('filtro_planes_busqueda', '');
   const [vistaModo, setVistaModo] = useState<'lista' | 'calendario'>('lista');
 
-  // Filtros
-  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
-  const [valoresFiltro, setValoresFiltro] = useState<ValoresFiltro>(filtrosIniciales);
+  // Filtros interactivos del mockup
+  const [tipoFiltro, setTipoFiltro] = useFiltrosSesion<string>('filtro_planes_tipo', 'Todos');
+  const [estadoFiltro, setEstadoFiltro] = useFiltrosSesion<EstadoFiltro>('filtro_planes_estado', 'Activos');
+  const [panelFiltrosAbierto, setPanelFiltrosAbierto] = useState<boolean>(false);
 
   // Modales de interacción
   const [modalFormularioAbierto, setModalFormularioAbierto] = useState<boolean>(false);
@@ -129,6 +163,21 @@ export const VistaPlanesPreventivos: React.FC = () => {
   const [planDetalle, setPlanDetalle] = useState<PlanPreventivo | null>(null);
   const [planAInhabilitar, setPlanAInhabilitar] = useState<PlanPreventivo | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
+
+  // Control de grupos colapsados por Tipo de Equipo
+  const [gruposColapsados, setGruposColapsados] = useState<Set<number>>(new Set());
+
+  const alternarColapsoGrupo = (teqId: number) => {
+    setGruposColapsados((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(teqId)) {
+        nuevo.delete(teqId);
+      } else {
+        nuevo.add(teqId);
+      }
+      return nuevo;
+    });
+  };
 
   // Carga de datos desde Supabase
   const cargarDatos = useCallback(async () => {
@@ -175,7 +224,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
 
         supabaseCliente
           .from('Tecnico')
-          .select('TEC_LEG, TEC_nya, Especialidades_Tecnicos(ESP_ID)')
+          .select('TEC_LEG, TEC_nya, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)')
           .eq('TEC_activo', true)
           .order('TEC_nya'),
 
@@ -200,7 +249,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
         });
       }
 
-      // Mapas de lookup para nombres sin requerir joins en PostgREST
+      // Mapas de lookup
       const mapaAdmins = new Map<number, string>();
       if (respAdmins.data) {
         (respAdmins.data as { ADM_LEG: number; ADM_nya: string }[]).forEach((a) => {
@@ -260,12 +309,17 @@ export const VistaPlanesPreventivos: React.FC = () => {
       const planesMapeados: PlanPreventivo[] = (planesData || []).map((p) => {
         const teq = obtenerElementoUnico(p.Tipo_Equipo);
         const nombreAdmin = p.ADM_LEG ? mapaAdmins.get(p.ADM_LEG) : null;
+        const { titulo, descripcion } = extraerTituloYDescripcion(
+          p.PLMNTPR_descripcion,
+          p.PLMNTPR_titulo
+        );
         return {
           id: p.PLMNTPR_ID,
           teqId: p.TEQ_ID,
           tipoEquipoNombre: teq?.TEQ_nombre || `Tipo #${p.TEQ_ID}`,
           tipoEquipoIcono: teq?.TEQ_icono,
-          descripcion: p.PLMNTPR_descripcion,
+          titulo,
+          descripcion,
           periodoMeses: p.PLMNTPR_periodo,
           fechaInicio:
             p.PLMNTPR_fecha_inicio || new Date().toISOString().split('T')[0],
@@ -310,11 +364,13 @@ export const VistaPlanesPreventivos: React.FC = () => {
           (respTecnicos.data as {
             TEC_LEG: number;
             TEC_nya: string;
+            TEC_estaDisponible?: boolean | null;
             Especialidades_Tecnicos?: { ESP_ID: number }[];
           }[]) || []
         ).map((tec) => ({
           legajo: tec.TEC_LEG,
           nombre: tec.TEC_nya,
+          estaDisponible: tec.TEC_estaDisponible ?? true,
           especialidadesIds: (tec.Especialidades_Tecnicos || []).map((x) => x.ESP_ID),
         }))
       );
@@ -339,62 +395,39 @@ export const VistaPlanesPreventivos: React.FC = () => {
     cargarDatos();
   }, [cargarDatos]);
 
-  // Configuración de grupos para ModalFiltros
-  const gruposFiltro: GrupoFiltro[] = useMemo(
-    () => [
-      {
-        id: 'registro',
-        etiqueta: 'Estado de registro',
-        tipo: 'chips',
-        opciones: opcionesRegistro,
-      },
-      {
-        id: 'tipo_equipo',
-        etiqueta: 'Tipo de equipo',
-        tipo: 'select',
-        placeholder: 'Todos los tipos',
-        opciones: tiposEquipo.map((t) => ({
-          valor: String(t.id),
-          etiqueta: t.nombre,
-        })),
-      },
-    ],
-    [tiposEquipo]
-  );
+  // Cantidad de filtros aplicados
+  const cantidadFiltrosAplicados =
+    (tipoFiltro !== 'Todos' ? 1 : 0) + (estadoFiltro !== 'Activos' ? 1 : 0);
 
-  const cantidadFiltrosAplicados = contarFiltros(gruposFiltro, valoresFiltro);
-
-  // Filtrado de planes
+  // Filtrado de planes según búsqueda y panel de filtros
   const planesFiltrados = useMemo(() => {
-    const textoNorm = normalizarTexto(terminoBusqueda);
-
     return planes.filter((plan) => {
-      // 1. Estado (Habilitados / Inhabilitados)
-      if (!coincideRegistro(plan.activo, valoresFiltro)) return false;
+      // 1. Estado
+      if (estadoFiltro === 'Activos' && !plan.activo) return false;
+      if (estadoFiltro === 'Inhabilitados' && plan.activo) return false;
 
       // 2. Tipo de equipo
-      if (
-        !coincideMultiseleccion(
-          valoresFiltro['tipo_equipo'],
-          String(plan.teqId)
-        )
-      ) {
+      if (tipoFiltro !== 'Todos' && plan.tipoEquipoNombre !== tipoFiltro) {
         return false;
       }
 
-      // 3. Búsqueda de texto (solo por ID de plan o Tipo de equipo)
-      if (!textoNorm) return true;
+      // 3. Búsqueda por texto (título, descripción, nombre de tipo o ID de plan)
+      if (!terminoBusqueda.trim()) return true;
 
-      const idTexto = String(plan.id);
-      const busquedaLimpia = textoNorm.replace('#', '').trim();
-      const coincideId = busquedaLimpia.length > 0 && idTexto.includes(busquedaLimpia);
-      const coincideTipo = normalizarTexto(plan.tipoEquipoNombre).includes(textoNorm);
-
-      return coincideId || coincideTipo;
+      return coincideBusqueda(
+        [
+          plan.id,
+          String(plan.id).padStart(3, '0'),
+          plan.titulo,
+          plan.descripcion,
+          plan.tipoEquipoNombre,
+        ],
+        terminoBusqueda
+      );
     });
-  }, [planes, valoresFiltro, terminoBusqueda]);
+  }, [planes, terminoBusqueda, tipoFiltro, estadoFiltro]);
 
-  // Agrupamiento por Tipo de Equipo para vista de Lista (HU-54)
+  // Agrupamiento por Tipo de Equipo para vista de Lista (según mockup)
   const gruposPorTipo = useMemo(() => {
     const mapaGrupos = new Map<
       number,
@@ -421,7 +454,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
     return Array.from(mapaGrupos.values());
   }, [planesFiltrados]);
 
-  // HU-57: Inhabilitar plan preventivo
+  // Inhabilitar plan preventivo
   const confirmarInhabilitacion = async () => {
     if (!planAInhabilitar) return;
 
@@ -462,31 +495,44 @@ export const VistaPlanesPreventivos: React.FC = () => {
       <BarraFiltros
         terminoBusqueda={terminoBusqueda}
         alCambiarBusqueda={setTerminoBusqueda}
-        placeholderBusqueda="Buscar por ID de plan o tipo de equipo..."
-        alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
-        estaFiltrosAbierto={modalFiltrosAbierto}
+        placeholderBusqueda="Buscar por descripción, tipo o ID..."
+        alHacerClicFiltrar={() => setPanelFiltrosAbierto((prev) => !prev)}
+        estaFiltrosAbierto={panelFiltrosAbierto}
         cantidadFiltrosAplicados={cantidadFiltrosAplicados}
         tooltipFiltrar="Filtrar planes"
         accionesIzquierda={
-          <BotonAccion
-            onClick={() => setVistaModo((prev) => (prev === 'lista' ? 'calendario' : 'lista'))}
-            aria-label={vistaModo === 'lista' ? 'Ver calendario' : 'Ver lista'}
-            title={vistaModo === 'lista' ? 'Ver calendario' : 'Ver lista'}
-            variante="cancelar"
-            icono={
-              vistaModo === 'lista' ? (
-                <CalendarIcon size={17} strokeWidth={1.5} />
-              ) : (
-                <ListIcon size={17} strokeWidth={1.5} />
-              )
+          <button
+            type="button"
+            className={`${estilos.botonVistaToggle} ${
+              vistaModo === 'calendario' ? estilos.botonVistaToggleActivo : ''
+            }`}
+            onClick={() =>
+              setVistaModo((prev) => (prev === 'lista' ? 'calendario' : 'lista'))
             }
-          />
+            title={
+              vistaModo === 'lista'
+                ? 'Ver vista calendario'
+                : 'Ver vista lista'
+            }
+            aria-label={
+              vistaModo === 'lista'
+                ? 'Ver vista calendario'
+                : 'Ver vista lista'
+            }
+          >
+            {vistaModo === 'lista' ? (
+              <CalendarIcon size={16} strokeWidth={1.8} />
+            ) : (
+              <ListIcon size={16} strokeWidth={1.8} />
+            )}
+          </button>
         }
         accionesDerecha={
           <BotonAccion
             variante="confirmar"
-            texto="Nuevo plan"
+            texto="Nuevo Plan de Mantenimiento"
             icono={<Plus size={16} />}
+            posicionIcono="derecha"
             onClick={() => {
               setPlanAEditar(null);
               setModalFormularioAbierto(true);
@@ -495,20 +541,60 @@ export const VistaPlanesPreventivos: React.FC = () => {
         }
       />
 
-      {/* Modal / Panel de Filtros desplegable arriba de la lista */}
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltro}
-        valores={valoresFiltro}
-        valoresIniciales={filtrosIniciales}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={(nuevosValores) => {
-          setValoresFiltro(nuevosValores);
-          setModalFiltrosAbierto(false);
-        }}
-      />
+      {/* Panel desplegable de filtros interactivos integrado bajo la barra */}
+      <div
+        className={`${estilos.panelFiltros} ${
+          panelFiltrosAbierto ? estilos.panelFiltrosAbierto : ''
+        }`}
+      >
+        <div className={estilos.contenidoFiltros}>
+          <div className={estilos.bloqueFiltro}>
+            <span className={estilos.etiquetaFiltro}>TIPO DE EQUIPO</span>
+            <div className={estilos.chipsContenedor}>
+              {['Todos', ...tiposEquipo.map((t) => t.nombre)].map((tipoNom) => {
+                const activo = tipoFiltro === tipoNom;
+                return (
+                  <button
+                    key={tipoNom}
+                    type="button"
+                    className={`${estilos.chip} ${
+                      activo ? estilos.chipActivo : ''
+                    }`}
+                    onClick={() => setTipoFiltro(tipoNom)}
+                  >
+                    {tipoNom}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-      {/* Contenido principal: Cargando / Lista agrupada / Calendario / Vacío */}
+          <div className={estilos.bloqueFiltro}>
+            <span className={estilos.etiquetaFiltro}>ESTADO</span>
+            <div className={estilos.grupoSegmentado}>
+              {(['Activos', 'Inhabilitados', 'Todos'] as const).map(
+                (estado) => {
+                  const activo = estadoFiltro === estado;
+                  return (
+                    <button
+                      key={estado}
+                      type="button"
+                      className={`${estilos.botonSegmentado} ${
+                        activo ? estilos.botonSegmentadoActivo : ''
+                      }`}
+                      onClick={() => setEstadoFiltro(estado)}
+                    >
+                      {estado}
+                    </button>
+                  );
+                }
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Contenido principal: Cargando / Lista agrupada con tickets / Calendario / Vacío */}
       {estaCargando ? (
         <div className={estilos.contenedorCargando}>
           <CuboAnimado size={40} modo="cargando" />
@@ -523,54 +609,72 @@ export const VistaPlanesPreventivos: React.FC = () => {
         <div className={estilos.estadoVacio}>
           <Inbox size={42} className={estilos.iconoEstadoVacio} />
           <p className={estilos.textoEstadoVacio}>
-            No se encontraron planes preventivos.
+            Ningún plan coincide con tu búsqueda.
           </p>
           <p className={estilos.subtextoEstadoVacio}>
             {terminoBusqueda || cantidadFiltrosAplicados > 0
               ? 'Intentá modificando los criterios de búsqueda o filtros.'
-              : 'Podés comenzar creando el primer plan preventivo con el botón "Nuevo plan".'}
+              : 'Podés comenzar creando el primer plan preventivo con el botón "Nuevo Plan de Mantenimiento".'}
           </p>
         </div>
       ) : (
         <div className={estilos.listaGrupos}>
           {gruposPorTipo.map((grupo) => {
+            const estaColapsado = gruposColapsados.has(grupo.teqId);
             const IconoTipo =
               grupo.teqIcono && MAPA_ICONOS[grupo.teqIcono]
                 ? MAPA_ICONOS[grupo.teqIcono]
                 : Layers;
 
             return (
-              <div key={grupo.teqId} className={estilos.tarjetaGrupo}>
-                <div className={estilos.cabeceraGrupo}>
-                  <IconoTipo size={16} className={estilos.iconoTipoGrupo} />
+              <div key={grupo.teqId} className={estilos.seccionGrupo}>
+                <button
+                  type="button"
+                  className={estilos.cabeceraGrupo}
+                  onClick={() => alternarColapsoGrupo(grupo.teqId)}
+                  aria-expanded={!estaColapsado}
+                  title={estaColapsado ? `Expandir ${grupo.teqNombre}` : `Colapsar ${grupo.teqNombre}`}
+                >
+                  <div className={estilos.iconoGrupoWrapper}>
+                    <IconoTipo size={13} strokeWidth={2} />
+                  </div>
                   <span className={estilos.tituloGrupo}>{grupo.teqNombre}</span>
                   <span className={estilos.conteoGrupo}>
                     {grupo.planes.length} plan
                     {grupo.planes.length !== 1 ? 'es' : ''}
                   </span>
-                </div>
+                  <div className={estilos.lineaSeparadoraGrupo} />
+                  <ChevronDown
+                    size={16}
+                    className={`${estilos.chevronIcono} ${
+                      estaColapsado ? estilos.chevronColapsado : ''
+                    }`}
+                  />
+                </button>
 
-                <div className={estilos.filasGrupo}>
-                  {grupo.planes.map((plan) => (
-                    <TarjetaPlan
-                      key={plan.id}
-                      plan={plan}
-                      alVerDetalle={(p) => setPlanDetalle(p)}
-                      alEditar={(p) => {
-                        setPlanAEditar(p);
-                        setModalFormularioAbierto(true);
-                      }}
-                      alInhabilitar={(p) => setPlanAInhabilitar(p)}
-                    />
-                  ))}
-                </div>
+                {!estaColapsado && (
+                  <div className={estilos.filasGrupo}>
+                    {grupo.planes.map((plan) => (
+                      <TarjetaPlan
+                        key={plan.id}
+                        plan={plan}
+                        alVerDetalle={(p) => setPlanDetalle(p)}
+                        alEditar={(p) => {
+                          setPlanAEditar(p);
+                          setModalFormularioAbierto(true);
+                        }}
+                        alInhabilitar={(p) => setPlanAInhabilitar(p)}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
       )}
 
-      {/* Modal Formulario (Creación y Edición — HU-52, HU-56) */}
+      {/* Modal Formulario (Creación y Edición) */}
       <FormularioPlan
         estaAbierto={modalFormularioAbierto}
         alCerrar={() => {
@@ -585,7 +689,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
         alGuardarExitoso={cargarDatos}
       />
 
-      {/* Modal Detalle (Solo lectura — HU-54) */}
+      {/* Modal Detalle (Solo lectura) */}
       <DetallePlan
         plan={planDetalle}
         alCerrar={() => setPlanDetalle(null)}
@@ -594,15 +698,17 @@ export const VistaPlanesPreventivos: React.FC = () => {
           setPlanAEditar(p);
           setModalFormularioAbierto(true);
         }}
+        alInhabilitar={(p) => {
+          setPlanDetalle(null);
+          setPlanAInhabilitar(p);
+        }}
       />
 
-
-
-      {/* Modal Confirmación de Inhabilitación (HU-57) */}
+      {/* Modal Confirmación de Inhabilitación */}
       <ModalConfirmacion
         estaAbierto={Boolean(planAInhabilitar)}
         titulo="¿Inhabilitar plan preventivo?"
-        mensaje={`¿Estás seguro de que deseás inhabilitar el plan #${planAInhabilitar?.id} (${planAInhabilitar?.descripcion})? Los planes inhabilitados dejan de agendar tareas automáticas.`}
+        mensaje={`¿Estás seguro de que deseás inhabilitar el plan #${planAInhabilitar?.id} (${planAInhabilitar?.titulo || planAInhabilitar?.descripcion})? Los planes inhabilitados dejan de agendar tareas automáticas.`}
         textoConfirmar="Inhabilitar"
         variante="peligro"
         iconoConfirmar={<Repeat size={14} />}

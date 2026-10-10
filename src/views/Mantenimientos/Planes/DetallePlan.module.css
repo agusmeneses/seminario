@@ -1,4 +1,4 @@
-/* DetallePlan.module.css — Estilo exacto talón de detalle de ORs y Tickets */
+/* DetallePlan.module.css — Estilo talón idéntico al detalle de OR (ModalTareasOR) */
 
 .contenedorModal {
   display: flex;
@@ -7,10 +7,8 @@
   max-width: 100%;
   box-sizing: border-box;
   background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
-  border-radius: var(--radio-lg);
+  border-radius: var(--radio-md, 8px);
   overflow: hidden;
-  border: 1px solid var(--color-borde-principal);
-  box-shadow: var(--sombra-modal);
 }
 
 /* Header estilo talón */
@@ -18,13 +16,12 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--color-borde-sutil);
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background-color: var(--color-fondo-panel, #081b1d);
-  background-image: linear-gradient(135deg, rgba(37, 108, 102, 0.44) 0%, rgba(8, 27, 29, 0.95) 65%);
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--color-borde-sutil, #124549);
+  position: relative;
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.16) 0%, #081b1d 60%);
+  border-top-left-radius: var(--radio-md, 8px);
+  border-top-right-radius: var(--radio-md, 8px);
 }
 
 .ticketNumberBlock {
@@ -36,7 +33,7 @@
   font-family: 'JetBrains Mono', monospace;
   font-size: 9.5px;
   letter-spacing: 1.5px;
-  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+  color: rgba(255, 255, 255, 0.3);
 }
 
 .ticketNumberValue {
@@ -44,14 +41,13 @@
   font-size: 20px;
   font-weight: 600;
   line-height: 1.1;
-  color: var(--color-texto-principal);
+  color: #ffffff;
 }
 
 .ticketDivider {
   width: 1px;
   align-self: stretch;
-  background: var(--color-borde-sutil);
-  flex-shrink: 0;
+  background: var(--color-borde-sutil, #124549);
 }
 
 .ticketInfo {
@@ -76,7 +72,7 @@
   font-family: var(--fuente-titular, 'Chillax', sans-serif);
   font-weight: 500;
   font-size: 15px;
-  color: var(--color-texto-principal);
+  color: #ffffff;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -102,128 +98,129 @@
   font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
   font-size: 11px;
   font-weight: 500;
-  color: var(--color-texto-principal);
+  color: var(--color-texto-principal, #ffffff);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.columnaDerechaHeader {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  margin-top: 2px;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.botonCerrarHeader {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radio-sm, 6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transicion-rapida, 0.15s ease), background-color var(--transicion-rapida, 0.15s ease);
+}
+
+.botonCerrarHeader:hover {
+  color: var(--color-texto-principal, #ffffff);
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .ticketStatusGroup {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
   flex-shrink: 0;
 }
 
-.badgeStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-family: 'JetBrains Mono', monospace;
-  font-weight: 500;
-  padding: 4px 10px;
-  border-radius: var(--radio-redondo, 9999px);
-  letter-spacing: 0.5px;
-}
-
-.badgeStatusActivo {
-  border: 1px solid var(--color-primario-brillante);
-  color: #ffffff;
-  background: linear-gradient(135deg, var(--color-primario), #14413d);
-}
-
-.badgeStatusInactivo {
-  border: 1px solid var(--color-borde-sutil);
-  color: var(--color-texto-atenuado);
-  background: transparent;
-}
-
-.pulseDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--color-primario-brillante, #4fa89f);
-  box-shadow: 0 0 6px var(--color-primario-brillante);
-}
-
 .badgePeriodo {
-  font-size: 10.5px;
   font-family: 'JetBrains Mono', monospace;
-  color: var(--color-primario-brillante);
-  border: 1px solid rgba(79, 168, 159, 0.35);
-  background: rgba(37, 108, 102, 0.14);
-  padding: 3px 9px;
-  border-radius: var(--radio-redondo, 9999px);
-  letter-spacing: 0.5px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  color: var(--color-primario-brillante, #4fa89f);
+  border: 1px solid rgba(79, 168, 159, 0.55);
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 20px;
+  white-space: nowrap;
 }
 
-/* Modal Body */
+/* Cuerpo del modal */
 .modalBody {
-  padding: 22px 24px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-height: calc(88vh - 160px);
-  overflow-y: auto;
-  box-sizing: border-box;
 }
 
-/* Sección Descripción */
-.columnaDescripcion {
+.seccionDescripcionFila {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
   width: 100%;
+}
+
+.columnaDescripcion {
+  flex: 1;
+  min-width: 0;
 }
 
 .sectionHeader {
   font-size: 10px;
-  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+  color: rgba(255, 255, 255, 0.3);
   font-family: 'JetBrains Mono', monospace;
   letter-spacing: 1px;
   margin-bottom: 8px;
   display: flex;
   align-items: center;
   gap: 6px;
+  text-transform: uppercase;
 }
 
 .descriptionText {
   margin: 0;
   font-size: 12px;
-  color: var(--color-texto-secundario);
+  color: rgba(255, 255, 255, 0.72);
   line-height: 1.6;
   word-wrap: break-word;
   overflow-wrap: break-word;
 }
 
-/* Meta Grid (4 columnas exactas como en ORs / Tickets) */
+/* Grilla de metadatos */
 .metaGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   padding: 16px 0;
-  border-top: 1px solid var(--color-borde-sutil);
-  border-bottom: 1px solid var(--color-borde-sutil);
+  border-top: 1px solid var(--color-borde-sutil, #124549);
+  border-bottom: 1px solid var(--color-borde-sutil, #124549);
 }
 
 .metaLabel {
   font-size: 10px;
-  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+  color: rgba(255, 255, 255, 0.3);
   font-family: 'JetBrains Mono', monospace;
   letter-spacing: 1px;
 }
 
 .metaValue {
   font-size: 12px;
-  color: var(--color-texto-secundario);
+  color: rgba(255, 255, 255, 0.75);
   margin-top: 4px;
-  font-weight: 500;
 }
 
 .metaValueMono {
   font-family: 'JetBrains Mono', monospace;
 }
 
-/* Sección Tareas Asociadas */
+/* Sección de tareas */
 .tasksHeader {
   display: flex;
   align-items: center;
@@ -233,7 +230,7 @@
 
 .tasksLabel {
   font-size: 10px;
-  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+  color: rgba(255, 255, 255, 0.3);
   font-family: 'JetBrains Mono', monospace;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -242,7 +239,7 @@
 .tasksCount {
   margin-left: auto;
   font-size: 10.5px;
-  color: var(--color-primario-brillante);
+  color: var(--color-primario-brillante, #4fa89f);
   font-family: 'JetBrains Mono', monospace;
 }
 
@@ -250,29 +247,51 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.tasksList::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tasksList::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+
+.tasksList::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.tasksList::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #4fa89f);
 }
 
 .emptyTasks {
   text-align: center;
   font-size: 12px;
-  color: var(--color-texto-atenuado);
+  color: rgba(255, 255, 255, 0.3);
   font-style: italic;
-  padding: 12px 0;
+  padding: 16px 0;
+  border: 1px dashed var(--color-borde-sutil, #124549);
+  border-radius: var(--radio-sm, 6px);
 }
 
-.taskItemRow {
+.taskItem {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 9px 12px;
-  border-radius: var(--radio-sm);
+  border-radius: var(--radio-sm, 6px);
   background: var(--color-fondo-input, #0a2225);
-  border: 1px solid var(--color-borde-sutil);
-  box-sizing: border-box;
+  border: 1px solid var(--color-borde-sutil, #124549);
 }
 
-.taskLeft {
+.taskColumnaPrincipal {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -280,41 +299,52 @@
   min-width: 0;
 }
 
-.taskNumberBadge {
+.taskIcon {
   width: 22px;
   height: 22px;
-  border-radius: var(--radio-sm);
+  border-radius: var(--radio-sm, 4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(37, 108, 102, 0.22);
-  color: var(--color-primario-brillante);
-  font-size: 11px;
-  font-weight: 600;
-  font-family: 'JetBrains Mono', monospace;
+  background: rgba(37, 108, 102, 0.2);
   flex-shrink: 0;
 }
 
-.taskMainInfo {
+.taskNumero {
+  color: var(--color-primario-brillante, #4fa89f);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.taskInfo {
   flex: 1;
   min-width: 0;
 }
 
-.taskTitle {
+.taskName {
   font-size: 12px;
-  color: var(--color-texto-principal);
-  white-space: nowrap;
+  color: #ffffff;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.taskSubtitle {
-  font-size: 10.5px;
-  color: var(--color-texto-atenuado);
-  margin-top: 1px;
+.taskMeta {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.taskRight {
+.especialidadGris {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+}
+
+.taskColumnaAsignado {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -322,38 +352,41 @@
   flex-shrink: 0;
 }
 
-.taskAssigneeName {
-  font-size: 11.5px;
-  color: var(--color-texto-secundario);
+.asignadoTexto {
+  font-size: 11px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Pie del modal */
+/* Pie de modal */
 .modalFooter {
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 10px;
   padding: 14px 24px;
-  border-top: 1px solid var(--color-borde-sutil);
-  background: var(--color-fondo-panel, #081b1d);
-  border-bottom-left-radius: var(--radio-lg);
-  border-bottom-right-radius: var(--radio-lg);
-  box-sizing: border-box;
+  border-top: 1px solid var(--color-borde-sutil, #124549);
+  background: #041012;
+  border-bottom-left-radius: var(--radio-md, 8px);
+  border-bottom-right-radius: var(--radio-md, 8px);
 }
 
-@media (max-width: 600px) {
-  .metaGrid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
-
+@media (max-width: 640px) {
   .ticketHeader {
     flex-wrap: wrap;
     gap: 12px;
-    padding: 16px;
   }
 
   .ticketStatusGroup {
+    width: 100%;
     align-items: flex-start;
+    flex-direction: row;
+  }
+
+  .metaGrid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

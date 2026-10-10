@@ -81,7 +81,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
 
   return (
     <div className={estilos.contenedorCalendario}>
-      {/* Barra de navegación de mes */}
+      {/* Navegación del mes */}
       <div className={estilos.cabeceraMes}>
         <button
           type="button"
@@ -90,7 +90,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
           title="Mes anterior"
           aria-label="Mes anterior"
         >
-          <ChevronLeft size={16} />
+          <ChevronLeft size={14} />
         </button>
 
         <span className={estilos.tituloMes}>{etiquetaMes}</span>
@@ -102,7 +102,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
           title="Mes siguiente"
           aria-label="Mes siguiente"
         >
-          <ChevronRight size={16} />
+          <ChevronRight size={14} />
         </button>
       </div>
 
@@ -115,7 +115,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
         ))}
       </div>
 
-      {/* Celdas del mes */}
+      {/* Celdas del calendario */}
       <div className={estilos.gridDias}>
         {celdas.map((dia, idx) => {
           if (dia === null) {
@@ -128,42 +128,61 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
           }
 
           const ocurrencias = obtenerOcurrencias(dia);
+          const tieneEventos = ocurrencias.length > 0;
+          const visibles = ocurrencias.slice(0, 4);
+          const exceso = ocurrencias.length - visibles.length;
           const esHoy = esMesActual && hoy.getDate() === dia;
 
           return (
-            <div key={`dia-${dia}`} className={estilos.celdaDia}>
+            <div
+              key={`dia-${dia}`}
+              className={`${estilos.celdaDia} ${tieneEventos ? estilos.celdaConEventos : ''}`}
+            >
               <span
                 className={`${estilos.numeroDia} ${
-                  esHoy ? estilos.numeroDiaHoy : ''
-                }`}
+                  tieneEventos ? estilos.numeroDiaConEventos : ''
+                } ${esHoy ? estilos.numeroDiaHoy : ''}`}
               >
                 {dia}
               </span>
 
-              <div className={estilos.contenedorOcurrencias}>
-                {ocurrencias.map((plan) => {
+              <div className={estilos.contenedorMarcadores}>
+                {visibles.map((plan) => {
                   const IconoTipo =
                     plan.tipoEquipoIcono && MAPA_ICONOS[plan.tipoEquipoIcono]
                       ? MAPA_ICONOS[plan.tipoEquipoIcono]
                       : Repeat;
 
-                  const nombreMesMin = mesActual.toLocaleDateString('es-AR', { month: 'long' }).toLowerCase();
-                  const tituloOcurrencia = `${plan.tipoEquipoNombre} — ${plan.descripcion} (${dia} de ${nombreMesMin})`;
+                  const titulo = `${plan.tipoEquipoNombre} — ${plan.titulo || plan.descripcion}`;
 
                   return (
                     <button
                       key={plan.id}
                       type="button"
-                      className={estilos.badgeOcurrencia}
-                      title={tituloOcurrencia}
-                      aria-label={tituloOcurrencia}
+                      className={estilos.marcadorEvento}
+                      title={titulo}
+                      aria-label={titulo}
                       onClick={() => alSeleccionarPlan(plan)}
                     >
-                      <IconoTipo size={14} strokeWidth={2} />
-                      <span className={estilos.badgeIdTexto}>#{plan.id}</span>
+                      <IconoTipo size={12} strokeWidth={2.2} />
                     </button>
                   );
                 })}
+
+                {exceso > 0 && (
+                  <button
+                    type="button"
+                    className={estilos.marcadorExceso}
+                    title={`${exceso} plan${exceso > 1 ? 'es' : ''} más en esta fecha`}
+                    onClick={() => {
+                      if (ocurrencias[4]) {
+                        alSeleccionarPlan(ocurrencias[4]);
+                      }
+                    }}
+                  >
+                    +{exceso}
+                  </button>
+                )}
               </div>
             </div>
           );

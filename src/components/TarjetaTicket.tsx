@@ -1,5 +1,5 @@
 import React from "react";
-import { Monitor, Trash2, Edit2, Check } from "lucide-react";
+import { Monitor, Trash2, Wrench, Plus, Check } from "lucide-react";
 import estilos from "./TarjetaOR.module.css";
 import { Avatar } from "./Avatar";
 import type { Ticket } from "../types/ticket";
@@ -9,7 +9,7 @@ interface PropiedadesTarjetaTicket {
   ticket: Ticket;
   esAdmin: boolean;
   alEliminar: (ticket: Ticket) => void;
-  alEditar?: (ticket: Ticket) => void;
+  alCrearOR?: (ticket: Ticket) => void;
   alHacerClic: (ticket: Ticket) => void;
   modoSeleccion?: boolean;
   estaSeleccionado?: boolean;
@@ -29,7 +29,7 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
   ticket,
   esAdmin,
   alEliminar,
-  alEditar,
+  alCrearOR,
   alHacerClic,
   modoSeleccion = false,
   estaSeleccionado = false,
@@ -66,28 +66,26 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
     if (motivoCustom) motivoAnular = motivoCustom;
   }
 
-  // Todos los tickets que no estén resueltos (2) o anulados (3), se pueden editar
-  const puedeEditar = ticket.estado !== 2 && ticket.estado !== 3;
-  let motivoEditar = "Edita ticket";
-  if (ticket.estado === 2) {
-    motivoEditar = "No se puede editar un ticket resuelto";
+  // Crear una nueva OR a partir de este ticket (solo administradores y para tickets abiertos sin OR)
+  const puedeCrearOR = esAdmin && ticket.estado === 0 && Boolean(alCrearOR);
+  let tituloCrearOR = "Crear Orden de Reparación para este ticket";
+  if (!esAdmin) {
+    tituloCrearOR = "Solo administradores pueden crear órdenes de reparación";
+  } else if (ticket.estado === 1) {
+    tituloCrearOR = "El ticket ya se encuentra en curso con una orden de reparación vinculada";
+  } else if (ticket.estado === 2) {
+    tituloCrearOR = "No se puede generar una orden de reparación para un ticket resuelto";
   } else if (ticket.estado === 3) {
-    motivoEditar = "No se puede editar un ticket anulado";
+    tituloCrearOR = "No se puede generar una orden de reparación para un ticket anulado";
   }
 
-  // Funcionalidades futuras (sprint posterior): edición y anulación deshabilitadas por ahora
-  const EDICION_TICKET_HABILITADA = false;
+  // Funcionalidad de anulación inhabilitada por regla de negocio
   const ANULACION_TICKET_HABILITADA = false;
-
-  const editarDisponible = EDICION_TICKET_HABILITADA && puedeEditar && Boolean(alEditar);
   const anularDisponible = ANULACION_TICKET_HABILITADA && puedeAnular;
 
   const tituloAnular = anularDisponible
     ? motivoAnular
     : "La anulación de tickets no está disponible por ahora";
-  const tituloEditar = editarDisponible
-    ? motivoEditar
-    : "La edición de tickets no está disponible por ahora";
 
   const textoFin = (ticket.estado === 2 || ticket.estado === 3) ? MAPA_ESTADO_TICKET[ticket.estado] : "En curso";
   const claseFin = (ticket.estado === 2 || ticket.estado === 3) ? estilos.valorDetalle : estilos.valorIncompleto;
@@ -135,12 +133,14 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
         </div>
 
         <div className={estilos.detalles}>
-          <div className={estilos.bloqueDetalle}>
-            <div className={estilos.etiquetaDetalle}>OR VINCULADA</div>
-            <div className={`${estilos.valorDetalle} ${ticket.orId ? estilos.valorDetalleConOr : estilos.valorDetalleSinOr}`}>
-              {ticket.orId ? `#${ticket.orId}` : "Aun ninguna"}
+          {esAdmin && (
+            <div className={estilos.bloqueDetalle}>
+              <div className={estilos.etiquetaDetalle}>OR VINCULADA</div>
+              <div className={`${estilos.valorDetalle} ${ticket.orId ? estilos.valorDetalleConOr : estilos.valorDetalleSinOr}`}>
+                {ticket.orId ? `#${ticket.orId}` : "Aun ninguna"}
+              </div>
             </div>
-          </div>
+          )}
           <div className={estilos.bloqueDetalle}>
             <div className={estilos.etiquetaDetalle}>ALTA</div>
             <div className={estilos.valorMono}>{formatoFecha(ticket.fechaCreado) || "-"}</div>
@@ -183,15 +183,19 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
                 <>
                   <button
                     type="button"
-                    className={`${estilos.botonAccion} ${estilos.botonEditar}`}
+                    className={`${estilos.botonAccion} ${estilos.botonCrearORCard}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (editarDisponible && alEditar) alEditar(ticket);
+                      if (puedeCrearOR && alCrearOR) alCrearOR(ticket);
                     }}
-                    title={tituloEditar}
-                    disabled={!editarDisponible}
+                    title={tituloCrearOR}
+                    disabled={!puedeCrearOR}
+                    aria-label="Crear Orden de Reparación para este ticket"
                   >
-                    <Edit2 size={14} />
+                    <div className={estilos.contenedorIconoWrenchPlus}>
+                      <Wrench size={13} strokeWidth={2} className={estilos.iconoBlanco} />
+                      <Plus size={11} strokeWidth={2.5} className={estilos.iconoBlanco} />
+                    </div>
                   </button>
                   <button
                     type="button"

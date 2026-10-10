@@ -89,7 +89,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   // Plan
   const esPreventivo = Boolean(orden.plmn_id);
   const planLabel = esPreventivo ? "Preventivo" : "Correctivo";
-  const estiloStub = esPreventivo ? estilos.prioridadPlan : pMeta.clase;
+  const estiloStub = esPreventivo ? estilos.stubPreventivo : pMeta.clase;
   
   // Formateo de fechas
   const formatoFecha = (f?: string | null) => {
@@ -160,7 +160,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     motivoEditar = "No se puede editar una orden cancelada";
   }
 
-  // Funcionalidades futuras (sprint posterior): edición e inhabilitación deshabilitadas por ahora
+  // HU-49 / HU-50: edición e inhabilitación deshabilitadas por el momento
   const EDICION_OR_HABILITADA = false;
   const INHABILITACION_OR_HABILITADA = false;
 
@@ -176,7 +176,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
 
   return (
     <div
-      className={`${estilos.tarjeta} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""}`}
+      className={`${estilos.tarjeta} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""} ${orden.plmn_id ? estilos.tarjetaPreventivo : ""}`}
       onClick={() => alHacerClic(orden)}
     >
       {/* Stub / Sección izquierda */}
@@ -185,9 +185,15 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
         <div className={estilos.stubNumero}>
           {String(orden.or_id).padStart(3, "0")}
         </div>
-        <div className={esPreventivo ? estilos.stubOrigenPlan : estilos.stubPrioridad}>
-          {esPreventivo ? "PLAN" : pMeta.etiqueta}
-        </div>
+        {orden.plmn_id ? (
+          <div className={estilos.stubPlan} title={`Plan preventivo #${orden.plmn_id}`}>
+            Plan #{orden.plmn_id}
+          </div>
+        ) : (
+          <div className={estilos.stubPrioridad}>
+            {pMeta.etiqueta}
+          </div>
+        )}
       </div>
 
       {/* Perforación visual */}

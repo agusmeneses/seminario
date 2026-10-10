@@ -69,6 +69,7 @@ export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
           form={idFormulario}
           texto={estaGuardando ? "Guardando..." : (esEdicion ? "Guardar" : "Crear")}
           icono={esEdicion ? <Check size={14} /> : <Plus size={14} />}
+          posicionIcono="derecha"
           disabled={estaGuardando}
         />
       </div>

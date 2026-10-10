@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabaseCliente } from '../lib/supabaseCliente';
+import { limpiarFiltrosSesion } from '../lib/cacheFiltrosSesion';
 import {
   AdminTabla,
   TecnicoTabla,
@@ -238,6 +239,7 @@ export const ProveedorAutenticacion: React.FC<{
 
   const cerrarSesion = async (): Promise<void> => {
     setEstaCargando(true);
+    limpiarFiltrosSesion();
     await supabaseCliente.auth.signOut();
     setSesion(null);
     setUsuarioSupabase(null);

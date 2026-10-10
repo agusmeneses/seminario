@@ -57,19 +57,33 @@
   border-color: #3cc2c2;
 }
 
-/* Variante: Peligro */
+/* Variante: Peligro (rojo apagado, oscuro y no brillante, letra e icono blancos) */
 .peligro {
-  background: linear-gradient(
-    137deg,
-    rgba(185, 50, 50, 1) 0%,
-    rgba(140, 30, 30, 1) 83%
-  );
-  border: 1px solid rgba(239, 68, 68, 0.5);
+  background: #541919;
+  border: 1px solid rgba(185, 50, 50, 0.4);
   color: #ffffff;
 }
 
 .peligro:hover:not(:disabled) {
-  filter: brightness(1.15);
-  transform: translateY(-1px);
+  background: #691f1f;
+  border-color: rgba(220, 60, 60, 0.55);
+  color: #ffffff;
+}
+
+.peligro .contenedorIcono {
+  color: #ffffff;
+}
+
+/* Variante: Peligro Outline (borde rojo, sin fondo, letra blanca) */
+.peligroOutline {
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.75);
+  color: #ffffff;
+}
+
+.peligroOutline:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: #ef4444;
+  color: #ffffff;
 }
 

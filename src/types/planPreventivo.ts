@@ -16,6 +16,7 @@ export interface PlanPreventivo {
   teqId: number;
   tipoEquipoNombre: string;
   tipoEquipoIcono?: string | null;
+  titulo: string;
   descripcion: string;
   periodoMeses: number;
   fechaInicio: string; // ISO YYYY-MM-DD
@@ -40,6 +41,7 @@ export interface LineaTareaFormulario {
 
 export interface FormularioPlanDatos {
   teqId: number | '';
+  titulo: string;
   descripcion: string;
   periodoMeses: number | '';
   fechaInicio: string;

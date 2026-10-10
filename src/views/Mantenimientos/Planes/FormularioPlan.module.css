@@ -1,6 +1,34 @@
+.filaNombreYTipo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-md, 12px);
+  width: 100%;
+  align-items: flex-start;
+}
+
+.columnaNombrePlan {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.columnaTipoEquipo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  position: relative;
+  z-index: 60;
+}
+
 .campoTipoEquipo {
   position: relative;
   z-index: 60;
+}
+
+.placeholderBlanco {
+  color: var(--color-texto-principal);
 }
 
 .opcionConIcono {
@@ -93,16 +121,41 @@
 
 .inlineComposer {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
   padding: 8px 10px;
   border-bottom: 1px dashed var(--color-borde-sutil, #124549);
-  align-items: center;
   position: relative;
   z-index: 30;
   border-top-left-radius: var(--radio-sm);
   border-top-right-radius: var(--radio-sm);
   box-sizing: border-box;
   width: 100%;
+}
+
+.inlineComposerInputs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+
+.avisoEspecialidadRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  padding: 4px 2px 0 2px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+}
+
+.etiquetaEspecialidad {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+}
+
+.valorEspecialidadGris {
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 500;
 }
 
 .composerColumna {
@@ -180,22 +233,46 @@
   overflow-y: auto;
 }
 
-.tagEspecialidad {
-  font-size: 10px;
-  color: var(--color-primario-brillante);
-  margin-left: 6px;
-  background: rgba(79, 168, 159, 0.15);
-  padding: 1px 6px;
-  border-radius: var(--radio-sm);
-  font-weight: 500;
+.opcionTareaDropdown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 12px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.avisoEspecialidad {
-  font-size: 10.5px;
-  color: var(--color-primario-brillante);
-  padding: 5px 10px;
-  background: rgba(79, 168, 159, 0.08);
-  border-bottom: 1px solid rgba(79, 168, 159, 0.15);
+.nombreTareaDropdown {
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.especialidadTareaDropdown {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  line-height: 1.2;
+}
+
+.alertaSinTecnicos {
+  color: var(--color-texto-alerta, #c9754f);
+  font-style: italic;
+}
+
+.opcionInhabilitada {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: auto;
+}
+
+.opcionInhabilitada:hover {
+  background: transparent !important;
+}
+
+.textoTecnicoInhabilitado {
+  font-style: italic;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
 }
 
 .tareasList {
