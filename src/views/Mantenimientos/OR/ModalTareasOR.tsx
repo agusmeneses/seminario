@@ -5,7 +5,6 @@ import {
   Monitor,
   Check,
   ChevronDown,
-  Loader2,
   ChevronRight,
   Pencil,
   X,
@@ -33,7 +32,7 @@ interface LineaTareaConEmpresa extends LineaTareaTabla {
 interface PropiedadesModalTareasOR {
   estaAbierto: boolean;
   alCerrar: () => void;
-  alSeleccionarOrden: (orden: OR) => void;
+  alSeleccionarOrden?: (orden: OR) => void;
   orden: OR | null;
   grupoPreventivo?: GrupoORPreventiva | null;
   tecnicos: TecnicoOpcion[];
@@ -76,7 +75,7 @@ interface TareaPreventivaAgrupada {
 interface PropiedadesModalGrupoPreventivo {
   estaAbierto: boolean;
   alCerrar: () => void;
-  alSeleccionarOrden: (orden: OR) => void;
+  alSeleccionarOrden?: (orden: OR) => void;
   tareaAbierta: number | null;
   alAlternarTarea: (idTarea: number | null) => void;
   grupo: GrupoORPreventiva;
@@ -292,7 +291,7 @@ const ModalGrupoPreventivo: React.FC<PropiedadesModalGrupoPreventivo> = ({
                             type="button"
                             className={estilos.filaOrdenTareaPlan}
                             key={orden.or_id}
-                            onClick={() => alSeleccionarOrden(orden)}
+                            onClick={() => alSeleccionarOrden?.(orden)}
                             aria-label={`Ver detalle de la orden ${String(orden.or_id).padStart(3, "0")} del equipo ${orden.eqp_nombre}`}
                           >
                             <span className={estilos.infoOrdenTareaPlan}>
