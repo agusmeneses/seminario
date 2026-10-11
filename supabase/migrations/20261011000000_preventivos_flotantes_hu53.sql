@@ -81,10 +81,12 @@ $$;
 -- ============================================================================
 -- 3. FUNCIÓN: Crear una OR preventiva individual e instanciar sus tareas
 -- ============================================================================
+DROP FUNCTION IF EXISTS public.crear_or_preventiva_individual(bigint, bigint, date);
+
 CREATE OR REPLACE FUNCTION public.crear_or_preventiva_individual(
   p_plan_id bigint,
   p_equipo_id bigint,
-  p_fecha_programada date
+  p_fecha_programada date DEFAULT NULL
 )
 RETURNS bigint
 LANGUAGE plpgsql
