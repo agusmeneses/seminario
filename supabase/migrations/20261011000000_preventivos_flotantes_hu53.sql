@@ -22,6 +22,10 @@ CREATE INDEX IF NOT EXISTS idx_eqplan_proxima_fecha
   ON public."Equipo_Plan_Prev"("EQPLAN_proxima_fecha") 
   WHERE "EQPLAN_proxima_fecha" IS NOT NULL;
 
+-- Asegurar columna EMP_CUIT en PlanMantPrev por compatibilidad
+ALTER TABLE public."PlanMantPrev"
+  ADD COLUMN IF NOT EXISTS "EMP_CUIT" numeric NULL;
+
 -- Permitir que las columnas de asignación sean opcionales (NULL)
 ALTER TABLE public."Tareas_Generica_Plan"
   ALTER COLUMN "TEC_LEG" DROP NOT NULL,
@@ -93,10 +97,11 @@ DECLARE
   v_or_id bigint;
   v_num_linea integer := 0;
   v_emp_cuit numeric;
+  v_emp_cuit_linea numeric;
   v_hoy date := (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date;
 BEGIN
   -- Obtener información del plan preventivo
-  SELECT "PLMNTPR_ID", "PLMNTPR_descripcion", "ADM_LEG", "EMP_CUIT"
+  SELECT "PLMNTPR_ID", "PLMNTPR_descripcion", "ADM_LEG"
   INTO v_plan
   FROM public."PlanMantPrev"
   WHERE "PLMNTPR_ID" = p_plan_id;
@@ -104,6 +109,15 @@ BEGIN
   IF NOT FOUND THEN
     RAISE WARNING 'Plan % no encontrado.', p_plan_id;
     RETURN NULL;
+  END IF;
+
+  -- Obtener CUIT de la empresa del administrador del plan si existe, o valor por defecto
+  v_emp_cuit := NULL;
+  IF v_plan."ADM_LEG" IS NOT NULL THEN
+    SELECT "EMP_CUIT" INTO v_emp_cuit FROM public."Admin" WHERE "ADM_LEG" = v_plan."ADM_LEG";
+  END IF;
+  IF v_emp_cuit IS NULL THEN
+    v_emp_cuit := 20429945284;
   END IF;
 
   -- 1. Insertar la Orden de Reparación individual
@@ -129,7 +143,7 @@ BEGIN
     true,
     p_plan_id,
     v_plan."ADM_LEG",
-    v_plan."EMP_CUIT",
+    v_emp_cuit,
     COALESCE(p_fecha_programada, v_hoy)
   )
   RETURNING "OR_ID" INTO v_or_id;
@@ -145,12 +159,12 @@ BEGIN
     v_num_linea := v_num_linea + 1;
 
     -- Obtener CUIT de empresa del técnico si lo tuviera, sino de la empresa administradora
-    v_emp_cuit := NULL;
+    v_emp_cuit_linea := NULL;
     IF v_tarea."TEC_LEG" IS NOT NULL THEN
-      SELECT "EMP_CUIT" INTO v_emp_cuit FROM public."Tecnico" WHERE "TEC_LEG" = v_tarea."TEC_LEG";
+      SELECT "EMP_CUIT" INTO v_emp_cuit_linea FROM public."Tecnico" WHERE "TEC_LEG" = v_tarea."TEC_LEG";
     END IF;
-    IF v_emp_cuit IS NULL THEN
-      v_emp_cuit := COALESCE(v_plan."EMP_CUIT", 20429945284);
+    IF v_emp_cuit_linea IS NULL THEN
+      v_emp_cuit_linea := v_emp_cuit;
     END IF;
 
     INSERT INTO public."Linea_Tarea" (
@@ -179,7 +193,7 @@ BEGIN
       NULL,
       NULL,
       0, -- Pendiente
-      v_emp_cuit,
+      v_emp_cuit_linea,
       true;
   END LOOP;
 
