@@ -183,18 +183,24 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
                     </div>
 
                     <div className={estilos.taskColumnaAsignado}>
-                      <Avatar
-                        initials={iniciales}
-                        size={20}
-                        tipo={esTecnico ? 'tecnico' : 'empresa'}
-                        title={tarea.asignadoNombre}
-                      />
-                      <span
-                        className={estilos.asignadoTexto}
-                        title={tarea.asignadoNombre}
-                      >
-                        {tarea.asignadoNombre}
-                      </span>
+                      {tarea.tipo === 'Sin asignar' || (!tarea.tecLeg && !tarea.empexCuit) ? (
+                        <span className={estilos.sinAsignarBadge}>Sin asignar</span>
+                      ) : (
+                        <>
+                          <Avatar
+                            initials={iniciales}
+                            size={20}
+                            tipo={esTecnico ? 'tecnico' : 'empresa'}
+                            title={tarea.asignadoNombre}
+                          />
+                          <span
+                            className={estilos.asignadoTexto}
+                            title={tarea.asignadoNombre}
+                          >
+                            {tarea.asignadoNombre}
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
                 );

@@ -838,6 +838,69 @@
   animation: pulseDotAnim 1.6s ease-in-out infinite;
 }
 
+.sinAsignarBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radio-sm, 6px);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.1));
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  font-size: var(--fuente-tamano-xs, 11px);
+}
+
+.ticketHeaderBaja {
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.26) 0%, #081b1d 60%);
+}
+
+.ticketHeaderMedia {
+  background: linear-gradient(135deg, rgba(201, 176, 79, 0.26) 0%, #081b1d 60%);
+}
+
+.ticketHeaderAlta {
+  background: linear-gradient(135deg, rgba(201, 117, 79, 0.26) 0%, #081b1d 60%);
+}
+
+.prioridadBadgeBaja {
+  color: #3cc2c2;
+  border: 1px solid rgba(60, 194, 194, 0.4);
+}
+
+.prioridadBadgeMedia {
+  color: #c9b04f;
+  border: 1px solid rgba(201, 176, 79, 0.4);
+}
+
+.prioridadBadgeAlta {
+  color: #c9754f;
+  border: 1px solid rgba(201, 117, 79, 0.4);
+}
+
+.estadoBadgeAbierta {
+  border: 1px solid #4fa89f;
+  color: #4fa89f;
+  background: rgba(79, 168, 159, 0.1);
+}
+
+.estadoBadgeCerrada {
+  border: 1px solid #256c66;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-primario), #14413d);
+}
+
+.estadoBadgeSuspendida {
+  border: 1px solid #c9754f;
+  color: #c9754f;
+  background: rgba(201, 117, 79, 0.1);
+}
+
+.estadoBadgeCancelada {
+  border: 1px solid var(--color-borde-sutil);
+  color: rgba(255, 255, 255, 0.46);
+  background: transparent;
+}
+
 @keyframes pulseDotAnim {
 
   0%,

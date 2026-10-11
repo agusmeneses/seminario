@@ -122,15 +122,16 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
       }
     } else if (t.EMPEX_CUIT) {
       if (!asignadosUnicos.some(a => a.id === `EMP_${t.EMPEX_CUIT}`)) {
-        let empexObj = t.Empresa_Externa as any;
+        const empexObj = t.Empresa_Externa;
         let nombreEmp = `Empresa Externa`;
         if (empexObj) {
-          nombreEmp = Array.isArray(empexObj) ? empexObj[0]?.EMPEX_nombre : empexObj.EMPEX_nombre;
+          const extraido = Array.isArray(empexObj) ? empexObj[0]?.EMPEX_nombre : empexObj.EMPEX_nombre;
+          if (extraido) nombreEmp = extraido;
         }
         
         asignadosUnicos.push({
           id: `EMP_${t.EMPEX_CUIT}`,
-          nombre: nombreEmp || `Empresa Externa`,
+          nombre: nombreEmp,
           tipo: "empresa"
         });
       }
@@ -142,10 +143,13 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     return { ...asig, initials };
   });
 
-// Al estar Cerrada (1) o ya Cancelada (3), la OR no se puede cancelar
-  const puedeCancelar = orden.estado !== 1 && orden.estado !== 3;
+  // Las órdenes de planes preventivos no se pueden cancelar según regla de negocio
+  const esPreventiva = Boolean(orden.plmn_id);
+  const puedeCancelar = !esPreventiva && orden.estado !== 1 && orden.estado !== 3;
   let motivoInhabilitar = "Cancela OR";
-  if (orden.estado === 1) {
+  if (esPreventiva) {
+    motivoInhabilitar = "Las órdenes de planes preventivos no se pueden cancelar";
+  } else if (orden.estado === 1) {
     motivoInhabilitar = "No se puede cancelar una orden cerrada";
   } else if (orden.estado === 3) {
     motivoInhabilitar = "La orden ya está cancelada";
@@ -254,7 +258,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             {asignadosFull.length > 0 && (
               <div className={estilos.avatarList}>
                 {asignadosFull.map((a, i) => (
-                  <div key={i} className={estilos.avatarWrapper} style={{ zIndex: asignadosFull.length - i }}>
+                  <div key={i} className={estilos.avatarWrapper}>
                     <Avatar initials={a.initials} size={28} tipo={a.tipo} title={a.nombre} />
                   </div>
                 ))}
