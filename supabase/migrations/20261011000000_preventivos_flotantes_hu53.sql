@@ -1,10 +1,11 @@
 -- Migración: Lógica de Mantenimiento Preventivo Flotante (HU-53)
--- 1. Tabla de cronograma por equipo y plan
--- 2. Tareas de plan con asignación opcional (técnico/empresa nullable)
--- 3. Generación inmediata de ORs al crear el plan para todos los equipos existentes
--- 4. Generación escalonada para equipos nuevos según su fecha de compra
--- 5. Reprogramación automática al completar/cerrar una OR (fecha_fin + período)
--- 6. Cron diario para crear ORs cuando llega la fecha programada
+-- 1. Tabla de cronograma por equipo y plan (Equipo_Plan_Prev)
+-- 2. Asignación de tareas opcional (técnico y empresa externa nullable)
+-- 3. Creación inmediata de ORs hoy para todos los equipos existentes al crear un plan
+-- 4. Programación para equipos nuevos: fecha_compra + período
+-- 5. Reprogramación flotante al completar/cerrar una OR: fecha_fin + período
+-- 6. Cierre automático de OR cuando todas sus líneas de tarea se completan
+-- 7. Función y cron diario para disparar las ORs cuando llega su fecha programada
 
 -- ============================================================================
 -- 1. TABLA DE CRONOGRAMA: Equipo_Plan_Prev
@@ -21,7 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_eqplan_proxima_fecha
   ON public."Equipo_Plan_Prev"("EQPLAN_proxima_fecha") 
   WHERE "EQPLAN_proxima_fecha" IS NOT NULL;
 
--- Permitir que las columnas de asignación sean NULL si no lo eran
+-- Permitir que las columnas de asignación sean opcionales (NULL)
 ALTER TABLE public."Tareas_Generica_Plan"
   ALTER COLUMN "TEC_LEG" DROP NOT NULL,
   ALTER COLUMN "EMPEX_CUIT" DROP NOT NULL;
@@ -30,67 +31,51 @@ ALTER TABLE public."Linea_Tarea"
   ALTER COLUMN "TEC_LEG" DROP NOT NULL,
   ALTER COLUMN "EMPEX_CUIT" DROP NOT NULL;
 
+-- Asegurar columna fecha programada en OR
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_schema = 'public' 
+      AND table_name = 'OR' 
+      AND column_name = 'OR_fecha_programada'
+  ) THEN
+    ALTER TABLE public."OR" ADD COLUMN "OR_fecha_programada" date NULL;
+  END IF;
+END $$;
+
 -- ============================================================================
--- 2. FUNCIÓN: Calcular próximo hito futuro a partir de fecha_compra y período
+-- 2. FUNCIÓN: Calcular fecha base + período con ajuste seguro de fin de mes
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.calcular_proximo_hito_compra(
-  p_fecha_compra date,
-  p_periodo integer,
-  p_desde date
+CREATE OR REPLACE FUNCTION public.calcular_proxima_fecha_flotante(
+  p_fecha_base date,
+  p_periodo integer
 )
 RETURNS date
 LANGUAGE plpgsql
 IMMUTABLE
 AS $$
 DECLARE
-  v_fecha_base date := COALESCE(p_fecha_compra, p_desde);
-  v_dif_meses integer;
-  v_k integer;
   v_mes_objetivo date;
   v_ultimo_dia integer;
-  v_candidato date;
 BEGIN
   IF p_periodo IS NULL OR p_periodo <= 0 THEN
-    RETURN p_desde;
+    RETURN p_fecha_base;
   END IF;
 
-  -- Si la fecha base es hoy o futura, el primer hito es fecha_base + periodo
-  IF v_fecha_base >= p_desde THEN
-    v_mes_objetivo := (date_trunc('month', v_fecha_base)::date + make_interval(months => p_periodo))::date;
-    v_ultimo_dia := EXTRACT(DAY FROM (v_mes_objetivo + INTERVAL '1 month - 1 day'))::integer;
-    RETURN make_date(
-      EXTRACT(YEAR FROM v_mes_objetivo)::integer,
-      EXTRACT(MONTH FROM v_mes_objetivo)::integer,
-      LEAST(EXTRACT(DAY FROM v_fecha_base)::integer, v_ultimo_dia)
-    );
-  END IF;
+  v_mes_objetivo := (date_trunc('month', p_fecha_base)::date + make_interval(months => p_periodo))::date;
+  v_ultimo_dia := EXTRACT(DAY FROM (v_mes_objetivo + INTERVAL '1 month - 1 day'))::integer;
 
-  -- Para fechas pasadas, calculamos cuántos ciclos completos ya pasaron
-  v_dif_meses := (EXTRACT(YEAR FROM p_desde)::integer - EXTRACT(YEAR FROM v_fecha_base)::integer) * 12
-                 + EXTRACT(MONTH FROM p_desde)::integer - EXTRACT(MONTH FROM v_fecha_base)::integer;
-
-  v_k := GREATEST(1, CEIL(v_dif_meses::numeric / p_periodo::numeric)::integer);
-
-  LOOP
-    v_mes_objetivo := (date_trunc('month', v_fecha_base)::date + make_interval(months => v_k * p_periodo))::date;
-    v_ultimo_dia := EXTRACT(DAY FROM (v_mes_objetivo + INTERVAL '1 month - 1 day'))::integer;
-    v_candidato := make_date(
-      EXTRACT(YEAR FROM v_mes_objetivo)::integer,
-      EXTRACT(MONTH FROM v_mes_objetivo)::integer,
-      LEAST(EXTRACT(DAY FROM v_fecha_base)::integer, v_ultimo_dia)
-    );
-
-    IF v_candidato >= p_desde THEN
-      RETURN v_candidato;
-    END IF;
-
-    v_k := v_k + 1;
-  END LOOP;
+  RETURN make_date(
+    EXTRACT(YEAR FROM v_mes_objetivo)::integer,
+    EXTRACT(MONTH FROM v_mes_objetivo)::integer,
+    LEAST(EXTRACT(DAY FROM p_fecha_base)::integer, v_ultimo_dia)
+  );
 END;
 $$;
 
 -- ============================================================================
--- 3. FUNCIÓN AUXILIAR: Generar una OR preventiva individual para un equipo y plan
+-- 3. FUNCIÓN: Crear una OR preventiva individual e instanciar sus tareas
 -- ============================================================================
 CREATE OR REPLACE FUNCTION public.crear_or_preventiva_individual(
   p_plan_id bigint,
@@ -104,61 +89,52 @@ SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_plan record;
-  v_or_id bigint;
   v_tarea record;
+  v_or_id bigint;
   v_num_linea integer := 0;
-  v_emp_cuit bigint;
+  v_emp_cuit numeric;
+  v_hoy date := (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date;
 BEGIN
-  -- Verificar si ya existe una OR preventiva activa para este equipo y plan
-  IF EXISTS (
-    SELECT 1 FROM public."OR"
-    WHERE "PLMNTPR_ID" = p_plan_id
-      AND "EQUIPO_ID" = p_equipo_id
-      AND "OR_activo" = true
-      AND "OR_estado" IN (0, 2) -- 0: Abierta, 2: Suspendida
-  ) THEN
-    RETURN NULL;
-  END IF;
-
-  SELECT p."PLMNTPR_ID", p."PLMNTPR_descripcion", p."ADM_LEG", a."EMP_CUIT"
+  -- Obtener información del plan preventivo
+  SELECT "PLMNTPR_ID", "PLMNTPR_descripcion", "ADM_LEG", "EMP_CUIT"
   INTO v_plan
-  FROM public."PlanMantPrev" p
-  LEFT JOIN public."Admin" a ON a."ADM_LEG" = p."ADM_LEG"
-  WHERE p."PLMNTPR_ID" = p_plan_id;
+  FROM public."PlanMantPrev"
+  WHERE "PLMNTPR_ID" = p_plan_id;
 
   IF NOT FOUND THEN
+    RAISE WARNING 'Plan % no encontrado.', p_plan_id;
     RETURN NULL;
   END IF;
 
-  -- Crear la cabecera de la OR
+  -- 1. Insertar la Orden de Reparación individual
   INSERT INTO public."OR" (
-    "PLMNTPR_ID",
     "EQUIPO_ID",
-    "ADM_LEG",
-    "EMP_CUIT",
     "OR_descripcion",
-    "OR_estado",
     "OR_prioridad",
+    "OR_estado",
     "OR_fecha_alta",
     "OR_fecha_fin",
     "OR_activo",
+    "PLMNTPR_ID",
+    "ADM_LEG",
+    "EMP_CUIT",
     "OR_fecha_programada"
   ) VALUES (
-    v_plan."PLMNTPR_ID",
     p_equipo_id,
-    v_plan."ADM_LEG",
-    v_plan."EMP_CUIT",
     v_plan."PLMNTPR_descripcion",
+    0, -- Prioridad Baja por defecto en preventivos
     0, -- Abierta
-    1, -- Media
     now(),
     NULL,
     true,
-    p_fecha_programada
+    p_plan_id,
+    v_plan."ADM_LEG",
+    v_plan."EMP_CUIT",
+    COALESCE(p_fecha_programada, v_hoy)
   )
   RETURNING "OR_ID" INTO v_or_id;
 
-  -- Copiar las tareas del plan a Linea_Tarea
+  -- 2. Copiar las tareas asociadas del plan preventivo a Linea_Tarea
   FOR v_tarea IN
     SELECT "TAR_ID", "TEC_LEG", "EMPEX_CUIT"
     FROM public."Tareas_Generica_Plan"
@@ -207,7 +183,7 @@ BEGIN
       true;
   END LOOP;
 
-  -- Al generar la OR, el cronograma queda en NULL (OR en curso)
+  -- 3. Al generarse la OR, el cronograma queda en NULL (OR activa en curso)
   INSERT INTO public."Equipo_Plan_Prev" ("PLMNTPR_ID", "EQP_ID", "EQPLAN_proxima_fecha", "EQPLAN_actualizado_el")
   VALUES (p_plan_id, p_equipo_id, NULL, now())
   ON CONFLICT ("PLMNTPR_ID", "EQP_ID")
@@ -245,7 +221,7 @@ BEGIN
     ) INTO v_ya_inicializado;
 
     IF NOT v_ya_inicializado THEN
-      -- Para cada equipo activo del tipo de equipo, generar su OR hoy
+      -- Para cada equipo activo existente del tipo de equipo, generar su OR hoy
       FOR v_equipo IN
         SELECT "EQP_ID"
         FROM public."Equipo"
@@ -261,7 +237,6 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_generar_or_plan_al_cargar_tareas ON public."Tareas_Generica_Plan";
 DROP TRIGGER IF EXISTS trg_inicializar_plan_preventivo ON public."Tareas_Generica_Plan";
 
 CREATE TRIGGER trg_inicializar_plan_preventivo
@@ -271,7 +246,7 @@ FOR EACH STATEMENT
 EXECUTE FUNCTION public.fn_inicializar_plan_preventivo();
 
 -- ============================================================================
--- 5. TRIGGER: Al dar de alta un Equipo nuevo -> agendar o generar su OR según fecha_compra
+-- 5. TRIGGER: Al dar de alta un EQUIPO NUEVO -> programar su 1.ª OR para fecha_compra + período
 -- ============================================================================
 CREATE OR REPLACE FUNCTION public.fn_agendar_preventivo_nuevo_equipo()
 RETURNS trigger
@@ -282,6 +257,7 @@ AS $$
 DECLARE
   v_plan record;
   v_hoy date := (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date;
+  v_fecha_base date;
   v_proxima date;
 BEGIN
   IF NEW."EQP_activo" = true AND NEW."TEQ_ID" IS NOT NULL THEN
@@ -292,10 +268,11 @@ BEGIN
         AND "PLMNTPR_activo" = true
         AND "PLMNTPR_periodo" > 0
     LOOP
-      v_proxima := public.calcular_proximo_hito_compra(NEW."EQP_fecha_compra", v_plan."PLMNTPR_periodo", v_hoy);
+      v_fecha_base := COALESCE(NEW."EQP_fecha_compra", v_hoy);
+      v_proxima := public.calcular_proxima_fecha_flotante(v_fecha_base, v_plan."PLMNTPR_periodo");
 
+      -- Si la fecha calculada ya cayó en el pasado o cae hoy, se genera de inmediato
       IF v_proxima <= v_hoy THEN
-        -- Si el próximo hito cae hoy, se genera de una vez la OR
         PERFORM public.crear_or_preventiva_individual(v_plan."PLMNTPR_ID", NEW."EQP_ID", v_hoy);
       ELSE
         -- Si cae en el futuro, se agenda en el cronograma
@@ -330,8 +307,6 @@ AS $$
 DECLARE
   v_periodo integer;
   v_fecha_cierre date;
-  v_mes_objetivo date;
-  v_ultimo_dia integer;
   v_proxima date;
 BEGIN
   -- Solo aplica si es una OR de plan preventivo que pasa a estado Cerrada (1)
@@ -342,15 +317,7 @@ BEGIN
 
     IF v_periodo IS NOT NULL AND v_periodo > 0 THEN
       v_fecha_cierre := COALESCE(NEW."OR_fecha_fin"::date, (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date);
-      
-      -- Sumar período en meses ajustando fin de mes
-      v_mes_objetivo := (date_trunc('month', v_fecha_cierre)::date + make_interval(months => v_periodo))::date;
-      v_ultimo_dia := EXTRACT(DAY FROM (v_mes_objetivo + INTERVAL '1 month - 1 day'))::integer;
-      v_proxima := make_date(
-        EXTRACT(YEAR FROM v_mes_objetivo)::integer,
-        EXTRACT(MONTH FROM v_mes_objetivo)::integer,
-        LEAST(EXTRACT(DAY FROM v_fecha_cierre)::integer, v_ultimo_dia)
-      );
+      v_proxima := public.calcular_proxima_fecha_flotante(v_fecha_cierre, v_periodo);
 
       INSERT INTO public."Equipo_Plan_Prev" ("PLMNTPR_ID", "EQP_ID", "EQPLAN_proxima_fecha", "EQPLAN_actualizado_el")
       VALUES (NEW."PLMNTPR_ID", NEW."EQUIPO_ID", v_proxima, now())
@@ -391,7 +358,7 @@ BEGIN
 
   -- Si la OR está Abierta (0) o Suspendida (2)
   IF v_estado_actual IN (0, 2) THEN
-    -- Contar tareas activas no completadas (distintas de 3)
+    -- Contar tareas activas no completadas (distintas de 3: Completada)
     SELECT COUNT(*) INTO v_pendientes
     FROM public."Linea_Tarea"
     WHERE "OR_ID" = v_or_id
@@ -452,7 +419,6 @@ BEGIN
 END;
 $$;
 
--- Mantener la firma antigua para compatibilidad si alguien la invoca
 CREATE OR REPLACE FUNCTION public.generar_ors_planes_preventivos(
   p_plan_id bigint DEFAULT NULL,
   p_solo_hoy boolean DEFAULT false
@@ -488,7 +454,7 @@ BEGIN
 END;
 $$;
 
--- Backfill inicial para planes y equipos existentes
+-- Backfill inicial para registrar en el cronograma los equipos y planes existentes
 DO $$
 DECLARE
   v_plan record;
