@@ -32,6 +32,7 @@ const MAPA_ESTADO = {
   1: { etiqueta: "Cerrada", clase: estilos.estadoCerrada },
   2: { etiqueta: "Suspendida", clase: estilos.estadoSuspendida },
   3: { etiqueta: "Cancelada", clase: estilos.estadoCancelada },
+  4: { etiqueta: "Pendiente", clase: estilos.estadoPendiente },
 };
 
 export const AccionesOR: React.FC<PropiedadesAccionesOR> = ({

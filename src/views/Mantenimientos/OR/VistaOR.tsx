@@ -82,11 +82,11 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>("filtro_or_busqueda", "");
 
   const filtrosInicialesOR = useMemo<ValoresFiltro>(() => ({
-    estado: ["0", "2"], // Por defecto no muestra "Cerradas" ('1') ni "Canceladas" ('3')
+    estado: ["0", "2", "4"], // Muestra "Abiertas" ('0'), "Suspendidas" ('2') y "Pendientes" ('4')
   }), []);
 
   const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_or_valores", {
-    estado: ["0", "2"],
+    estado: ["0", "2", "4"],
   });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
@@ -292,6 +292,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         tipo: "select",
         opciones: [
           { valor: "0", etiqueta: "Abierta" },
+          { valor: "4", etiqueta: "Pendiente" },
           { valor: "1", etiqueta: "Cerrada" },
           { valor: "2", etiqueta: "Suspendida" },
           { valor: "3", etiqueta: "Cancelada" },
@@ -580,6 +581,27 @@ export const VistaOR: React.FC<VistaORProps> = ({
             .eq('OR_ID', idOR)
             .in('LINTAR_NRO', quitadas);
           if (error) throw new Error(`Error al quitar tareas: ${error.message}`);
+        }
+      }
+
+      // HU-53: Sincronizar estado de OR preventiva (0: Abierta si tiene asignación, 4: Pendiente si no tiene a nadie asignado)
+      if (esPreventivo && (ordenAEditar.estado === 0 || ordenAEditar.estado === 4)) {
+        const { data: tareasActivasBD } = await supabaseCliente
+          .from('Linea_Tarea')
+          .select('TEC_LEG, EMPEX_CUIT')
+          .eq('OR_ID', idOR)
+          .eq('LINTAR_activo', true);
+
+        const tieneAsignacion = ((tareasActivasBD as { TEC_LEG?: number | null; EMPEX_CUIT?: number | null }[]) || []).some(
+          (t) => Boolean(t.TEC_LEG) || Boolean(t.EMPEX_CUIT)
+        );
+
+        const nuevoEstadoPreventivo: EstadoOR = tieneAsignacion ? 0 : 4;
+        if (ordenAEditar.estado !== nuevoEstadoPreventivo) {
+          await supabaseCliente
+            .from('OR')
+            .update({ OR_estado: nuevoEstadoPreventivo })
+            .eq('OR_ID', idOR);
         }
       }
 

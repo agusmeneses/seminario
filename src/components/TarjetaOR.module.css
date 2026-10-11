@@ -228,6 +228,12 @@
   background: rgba(239, 68, 68, 0.1);
 }
 
+.estadoPendiente {
+  border: 1px solid #eab308;
+  color: #eab308;
+  background: rgba(234, 179, 8, 0.1);
+}
+
 
 
 .detalles {

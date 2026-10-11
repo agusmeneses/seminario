@@ -52,6 +52,7 @@ const CLASE_BADGE_ESTADO: Record<number, string> = {
   1: estilos.estadoBadgeCerrada,
   2: estilos.estadoBadgeSuspendida,
   3: estilos.estadoBadgeCancelada,
+  4: estilos.estadoBadgePendiente,
 };
 
 export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({

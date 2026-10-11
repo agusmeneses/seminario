@@ -161,7 +161,7 @@ export interface ORInsercion {
   ADM_LEG?: number | null;
   EMP_CUIT?: number | null;
   OR_descripcion: string;
-  OR_estado?: EstadoOR; // 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada
+  OR_estado?: EstadoOR; // 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada, 4: Pendiente
   OR_prioridad: PrioridadOR; // 0: Baja, 1: Media, 2: Alta
   OR_fecha_alta?: string;
   OR_fecha_programada?: string | null;

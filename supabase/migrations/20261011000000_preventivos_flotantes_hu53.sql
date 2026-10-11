@@ -110,6 +110,7 @@ DECLARE
   v_emp_cuit numeric;
   v_emp_cuit_linea numeric;
   v_hoy date := (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date;
+  v_tiene_asignacion boolean;
 BEGIN
   -- Obtener información del plan preventivo
   SELECT "PLMNTPR_ID", "PLMNTPR_descripcion", "ADM_LEG"
@@ -131,7 +132,17 @@ BEGIN
     v_emp_cuit := 20429945284;
   END IF;
 
+  -- Verificar si al menos una tarea del plan tiene técnico o empresa asignada
+  SELECT EXISTS (
+    SELECT 1
+    FROM public."Tareas_Generica_Plan"
+    WHERE "PLNMNTPR_ID" = p_plan_id
+      AND "TARGENPLAN_activo" = true
+      AND ("TEC_LEG" IS NOT NULL OR "EMPEX_CUIT" IS NOT NULL)
+  ) INTO v_tiene_asignacion;
+
   -- 1. Insertar la Orden de Reparación individual
+  -- Si no tiene ningún técnico o empresa asignada, queda en estado 4 (Pendiente)
   INSERT INTO public."OR" (
     "EQUIPO_ID",
     "OR_descripcion",
@@ -148,7 +159,7 @@ BEGIN
     p_equipo_id,
     v_plan."PLMNTPR_descripcion",
     0, -- Prioridad Baja por defecto en preventivos
-    0, -- Abierta
+    CASE WHEN v_tiene_asignacion THEN 0 ELSE 4 END, -- 0: Abierta, 4: Pendiente si no tiene a nadie asignado
     now(),
     NULL,
     true,
@@ -410,7 +421,61 @@ FOR EACH ROW
 EXECUTE FUNCTION public.fn_cerrar_or_al_completar_tareas();
 
 -- ============================================================================
--- 8. FUNCIÓN CRON DIARIA: Generar ORs programadas cuya fecha llegó
+-- 8. TRIGGER: Sincronizar estado de OR preventiva según asignación de técnicos
+-- ============================================================================
+-- Si una OR preventiva no tiene ningún técnico o empresa asignada -> pasa a Pendiente (4).
+-- En cuanto se le asigna un responsable a alguna de sus tareas -> pasa a Abierta (0).
+CREATE OR REPLACE FUNCTION public.fn_sincronizar_estado_preventivo_al_asignar()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_or_id bigint := COALESCE(NEW."OR_ID", OLD."OR_ID");
+  v_plm_id bigint;
+  v_estado_actual integer;
+  v_tiene_asignacion boolean;
+BEGIN
+  SELECT "PLMNTPR_ID", "OR_estado"
+  INTO v_plm_id, v_estado_actual
+  FROM public."OR"
+  WHERE "OR_ID" = v_or_id;
+
+  -- Solo aplica a ORs generadas por un plan preventivo que estén en Abierta (0) o Pendiente (4)
+  IF v_plm_id IS NOT NULL AND v_estado_actual IN (0, 4) THEN
+    SELECT EXISTS (
+      SELECT 1
+      FROM public."Linea_Tarea"
+      WHERE "OR_ID" = v_or_id
+        AND "LINTAR_activo" = true
+        AND ("TEC_LEG" IS NOT NULL OR "EMPEX_CUIT" IS NOT NULL)
+    ) INTO v_tiene_asignacion;
+
+    IF v_tiene_asignacion AND v_estado_actual = 4 THEN
+      UPDATE public."OR"
+      SET "OR_estado" = 0
+      WHERE "OR_ID" = v_or_id;
+    ELSIF NOT v_tiene_asignacion AND v_estado_actual = 0 THEN
+      UPDATE public."OR"
+      SET "OR_estado" = 4
+      WHERE "OR_ID" = v_or_id;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sincronizar_estado_preventivo_al_asignar ON public."Linea_Tarea";
+
+CREATE TRIGGER trg_sincronizar_estado_preventivo_al_asignar
+AFTER INSERT OR UPDATE OF "TEC_LEG", "EMPEX_CUIT", "LINTAR_activo" ON public."Linea_Tarea"
+FOR EACH ROW
+EXECUTE FUNCTION public.fn_sincronizar_estado_preventivo_al_asignar();
+
+-- ============================================================================
+-- 9. FUNCIÓN CRON DIARIA: Generar ORs programadas cuya fecha llegó
 -- ============================================================================
 CREATE OR REPLACE FUNCTION public.generar_ors_planes_preventivos_diario()
 RETURNS integer
@@ -492,5 +557,17 @@ BEGIN
       ON CONFLICT DO NOTHING;
     END LOOP;
   END LOOP;
+
+  -- Actualizar ORs preventivas existentes sin asignación de técnicos al estado Pendiente (4)
+  UPDATE public."OR" o
+  SET "OR_estado" = 4
+  WHERE o."PLMNTPR_ID" IS NOT NULL
+    AND o."OR_estado" = 0
+    AND NOT EXISTS (
+      SELECT 1 FROM public."Linea_Tarea" lt
+      WHERE lt."OR_ID" = o."OR_ID"
+        AND lt."LINTAR_activo" = true
+        AND (lt."TEC_LEG" IS NOT NULL OR lt."EMPEX_CUIT" IS NOT NULL)
+    );
 END;
 $$;
