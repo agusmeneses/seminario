@@ -92,37 +92,28 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     return { ...asig, initials };
   });
 
-// Al estar Cerrada (1) o ya Cancelada (3), la OR no se puede cancelar
-  const puedeCancelar = orden.estado !== 1 && orden.estado !== 3;
-  let motivoInhabilitar = "Cancela OR";
-  if (orden.estado === 1) {
-    motivoInhabilitar = "No se puede cancelar una orden cerrada";
-  } else if (orden.estado === 3) {
-    motivoInhabilitar = "La orden ya está cancelada";
-  }
+  // HU-49: Todas las ORs que no estén cerradas (1) ni canceladas (3) ni inactivas se pueden editar
+  const estaInactiva = orden.activo === false;
+  const puedeEditar = orden.estado !== 1 && orden.estado !== 3 && !estaInactiva;
+  const editarDisponible = puedeEditar && Boolean(alEditar);
 
-  // Todas las ORs que no estén cerradas (1) o canceladas (3), se pueden editar
-  const puedeEditar = orden.estado !== 1 && orden.estado !== 3;
-  let motivoEditar = "Edita OR";
-  if (orden.estado === 1) {
-    motivoEditar = "No se puede editar una orden cerrada";
-  } else if (orden.estado === 3) {
-    motivoEditar = "No se puede editar una orden cancelada";
-  }
+  const tituloEditar = !puedeEditar
+    ? estaInactiva
+      ? "No se puede editar una orden inhabilitada"
+      : orden.estado === 1
+      ? "No se puede editar una orden cerrada"
+      : "No se puede editar una orden cancelada"
+    : "Editar orden de reparación";
 
-  // HU-49 / HU-50: edición e inhabilitación deshabilitadas por el momento
-  const EDICION_OR_HABILITADA = false;
-  const INHABILITACION_OR_HABILITADA = false;
-
-  const editarDisponible = EDICION_OR_HABILITADA && puedeEditar && Boolean(alEditar);
-  const inhabilitarDisponible = INHABILITACION_OR_HABILITADA && puedeCancelar;
-
-  const tituloEditar = editarDisponible
-    ? motivoEditar
-    : "La edición de órdenes no está disponible por ahora";
-  const tituloInhabilitar = inhabilitarDisponible
-    ? motivoInhabilitar
-    : "La cancelación de órdenes no está disponible por ahora";
+  // HU-50: Inhabilitar/cancelar disponible mientras la orden no esté ya inactiva
+  // Si está cancelada (3) -> se inhabilita del registro (soft delete)
+  // Si está en cualquier otro estado -> se cancela la OR
+  const inhabilitarDisponible = !estaInactiva;
+  const tituloInhabilitar = estaInactiva
+    ? "La orden ya se encuentra inhabilitada"
+    : orden.estado === 3
+    ? "Inhabilitar orden de reparación"
+    : "Cancelar orden de reparación";
 
   return (
     <div

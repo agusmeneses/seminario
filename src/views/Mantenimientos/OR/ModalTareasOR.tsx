@@ -32,6 +32,7 @@ interface PropiedadesModalTareasOR {
   tecnicos: TecnicoOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
   alCancelarOrden?: (orden: OR) => void;
+  alEditar?: (orden: OR) => void;
 }
 
 // Meta info de Prioridad
@@ -62,6 +63,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   tecnicos,
   tareasGenericas,
   alCancelarOrden,
+  alEditar,
 }) => {
   const [listaTareas, setListaTareas] = useState<LineaTareaConEmpresa[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
@@ -372,22 +374,39 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         <div className={estilos.modalFooter}>
           <BotonAccion
             variante="peligro"
-            texto="Cancelar Orden"
+            texto={orden.estado === 3 ? "Inhabilitar Orden" : "Cancelar Orden"}
             icono={<Trash2 size={14} />}
             posicionIcono="derecha"
-            disabled
+            disabled={orden.activo === false}
             onClick={() => {
               if (orden && alCancelarOrden) alCancelarOrden(orden);
             }}
-            title="La cancelación de órdenes de reparación se habilitará próximamente"
+            title={
+              orden.activo === false
+                ? "La orden ya se encuentra inhabilitada"
+                : orden.estado === 3
+                ? "Inhabilitar orden de reparación"
+                : "Cancelar orden de reparación"
+            }
           />
           <BotonAccion
             variante="confirmar"
             texto="Editar Orden"
             icono={<Pencil size={14} />}
             posicionIcono="derecha"
-            disabled
-            title="La edición de órdenes de reparación se habilitará próximamente"
+            disabled={orden.estado === 1 || orden.estado === 3 || orden.activo === false || !alEditar}
+            onClick={() => {
+              if (orden && alEditar) alEditar(orden);
+            }}
+            title={
+              orden.activo === false
+                ? "No se puede editar una orden inhabilitada"
+                : orden.estado === 1
+                ? "No se puede editar una orden cerrada"
+                : orden.estado === 3
+                ? "No se puede editar una orden cancelada"
+                : "Editar orden de reparación"
+            }
           />
         </div>
       </>

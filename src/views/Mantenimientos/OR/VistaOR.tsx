@@ -22,6 +22,9 @@ import {
   coincideMultiseleccion,
   coincideRangoFecha,
   contarFiltros,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  coincideRegistro,
 } from "../../../lib/utilsFiltros";
 import estilos from "./VistaOR.module.css";
 import estilosTabla from "../../../components/Tabla.module.css";
@@ -80,10 +83,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>("filtro_or_busqueda", "");
 
   const filtrosInicialesOR = useMemo<ValoresFiltro>(() => ({
+    [GRUPO_REGISTRO]: ["habilitados"],
     estado: ["0", "2"], // Por defecto no muestra "Cerradas" ('1') ni "Canceladas" ('3')
   }), []);
 
   const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_or_valores", {
+    [GRUPO_REGISTRO]: ["habilitados"],
     estado: ["0", "2"],
   });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
@@ -271,6 +276,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const gruposFiltros = useMemo<GrupoFiltro[]>(
     () => [
       {
+        id: GRUPO_REGISTRO,
+        etiqueta: "Registro",
+        tipo: "select",
+        opciones: opcionesRegistro,
+      },
+      {
         id: "estado",
         etiqueta: "Estado",
         tipo: "select",
@@ -323,6 +334,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       const tipoMantenimiento = orden.plmn_id ? "preventivo" : "correctivo";
 
       return (
+        coincideRegistro(orden.activo, valoresFiltros) &&
         coincideMultiseleccion(valoresFiltros["estado"], orden.estado) &&
         coincideMultiseleccion(valoresFiltros["prioridad"], orden.prioridad) &&
         coincideMultiseleccion(
@@ -565,8 +577,40 @@ export const VistaOR: React.FC<VistaORProps> = ({
   };
 
 
-  // Restaurar orden cancelada (deshacer cambios)
-  const restaurarOR = async (ordenRecuperar: OR) => {
+  // Restaurar orden inhabilitada (deshacer cambios - HU-50 Escenario 2)
+  const restaurarORInhabilitada = async (ordenRecuperar: OR) => {
+    try {
+      const { error } = await supabaseCliente
+        .from("OR")
+        .update({ OR_activo: true })
+        .eq("OR_ID", Number(ordenRecuperar.or_id));
+
+      if (error) throw new Error(error.message);
+
+      setListaOR((previas) =>
+        previas.map((item) =>
+          item.or_id === ordenRecuperar.or_id
+            ? { ...item, activo: true }
+            : item,
+        ),
+      );
+
+      mostrarNotificacion(
+        `Se restauró la orden #${ordenRecuperar.or_id} con éxito`,
+        "exito"
+      );
+    } catch (errCapturado: unknown) {
+      const desc =
+        errCapturado instanceof Error
+          ? errCapturado.message
+          : "Error al recuperar la orden.";
+      console.error(desc);
+      mostrarNotificacion(desc, "error");
+    }
+  };
+
+  // Restaurar orden cancelada (deshacer cambios - HU-50 Escenario 1)
+  const restaurarORCancelada = async (ordenRecuperar: OR) => {
     try {
       const { error } = await supabaseCliente
         .from("OR")
@@ -597,7 +641,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   };
 
-  // Confirmar inhabilitación de la orden de reparación (pasa a Cancelada)
+  // HU-50: Confirmar inhabilitación o cancelación de la orden de reparación
   const confirmarInhabilitarOR = async () => {
     if (!orAInhabilitar) return;
 
@@ -605,48 +649,78 @@ export const VistaOR: React.FC<VistaORProps> = ({
     setEstaInhabilitando(true);
 
     try {
-      const fechaFin = new Date().toISOString();
-      const { error } = await supabaseCliente
-        .from("OR")
-        .update({ OR_estado: 3, OR_fecha_fin: fechaFin })
-        .eq("OR_ID", Number(ordenCopia.or_id));
+      if (ordenCopia.estado === 3) {
+        // Escenario 2: La orden ya está cancelada -> Inhabilitar y ocultar del listado con opción de deshacer
+        const { error } = await supabaseCliente
+          .from("OR")
+          .update({ OR_activo: false })
+          .eq("OR_ID", Number(ordenCopia.or_id));
 
-      if (error) throw new Error(error.message);
+        if (error) throw new Error(error.message);
 
-      // Inhabilitar/suspender sus líneas de tarea asociadas
-      await supabaseCliente
-        .from("Linea_Tarea")
-        .update({ LINTAR_estado: 2 })
-        .eq("OR_ID", Number(ordenCopia.or_id));
+        setListaOR((prev) =>
+          prev.map((o) =>
+            o.or_id === ordenCopia.or_id ? { ...o, activo: false } : o,
+          ),
+        );
+        setOrAInhabilitar(null);
 
-      // Propagar a los tickets asociados (diagrama Ticket: Cerrada o Cancelada -> Resuelto)
-      try {
-        await propagarEstadoTicketsDeOR(Number(ordenCopia.or_id), Number(ordenCopia.eqp_id), 3 as EstadoOR);
-      } catch (errProp: unknown) {
-        console.error(errProp instanceof Error ? errProp.message : 'No se pudo actualizar tickets asociados.');
-      }
+        mostrarNotificacion(
+          `Se inhabilitó la orden #${ordenCopia.or_id} con éxito`,
+          "exito",
+          {
+            textoBoton: "Deshacer cambios",
+            varianteBoton: "cancelar",
+            iconoBoton: <RotateCcw size={13} />,
+            duracionMs: 10000,
+            alHacerClicBoton: () => restaurarORInhabilitada(ordenCopia),
+          }
+        );
+      } else {
+        // Escenario 1: La orden está en cualquier otro estado que no es cancelada -> Cambiar a cancelada
+        const fechaFin = new Date().toISOString();
+        const { error } = await supabaseCliente
+          .from("OR")
+          .update({ OR_estado: 3, OR_fecha_fin: fechaFin })
+          .eq("OR_ID", Number(ordenCopia.or_id));
 
-      setListaOR((prev) =>
-        prev.map((o) =>
-          o.or_id === ordenCopia.or_id ? { ...o, estado: 3 as EstadoOR, fecha_fin: fechaFin } : o,
-        ),
-      );
-      setOrAInhabilitar(null);
+        if (error) throw new Error(error.message);
 
-      mostrarNotificacion(
-        `Se canceló la orden #${ordenCopia.or_id} con éxito`,
-        "exito",
-        {
-          textoBoton: "Deshacer cambios",
-          varianteBoton: "cancelar",
-          iconoBoton: <RotateCcw size={13} />,
-          duracionMs: 10000,
-          alHacerClicBoton: () => restaurarOR(ordenCopia),
+        // Inhabilitar/suspender sus líneas de tarea asociadas
+        await supabaseCliente
+          .from("Linea_Tarea")
+          .update({ LINTAR_estado: 2 })
+          .eq("OR_ID", Number(ordenCopia.or_id));
+
+        // Propagar a los tickets asociados (diagrama Ticket: Cerrada o Cancelada -> Resuelto)
+        try {
+          await propagarEstadoTicketsDeOR(Number(ordenCopia.or_id), Number(ordenCopia.eqp_id), 3 as EstadoOR);
+        } catch (errProp: unknown) {
+          console.error(errProp instanceof Error ? errProp.message : 'No se pudo actualizar tickets asociados.');
         }
-      );
+
+        setListaOR((prev) =>
+          prev.map((o) =>
+            o.or_id === ordenCopia.or_id ? { ...o, estado: 3 as EstadoOR, fecha_fin: fechaFin } : o,
+          ),
+        );
+        setOrAInhabilitar(null);
+
+        mostrarNotificacion(
+          `Se canceló la orden #${ordenCopia.or_id} con éxito`,
+          "exito",
+          {
+            textoBoton: "Deshacer cambios",
+            varianteBoton: "cancelar",
+            iconoBoton: <RotateCcw size={13} />,
+            duracionMs: 10000,
+            alHacerClicBoton: () => restaurarORCancelada(ordenCopia),
+          }
+        );
+      }
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Error al inhabilitar la orden.";
+        err instanceof Error ? err.message : "Error al procesar la orden.";
       console.error(msg);
       mostrarNotificacion(msg, "error");
       setOrAInhabilitar(null);
@@ -768,7 +842,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }
       />
 
-      {/* Modal / Pop-up para ver el detalle de la orden seleccionada (solo vista) */}
+      {/* Modal / Pop-up para ver el detalle de la orden seleccionada */}
       <ModalTareasOR
         estaAbierto={ordenSeleccionada !== null}
         alCerrar={() => setOrdenSeleccionada(null)}
@@ -779,14 +853,22 @@ export const VistaOR: React.FC<VistaORProps> = ({
           setOrdenSeleccionada(null);
           setOrAInhabilitar(ord);
         }}
+        alEditar={(ord) => {
+          setOrdenSeleccionada(null);
+          abrirEdicion(ord);
+        }}
       />
 
-      {/* Modal de confirmación para cancelar OR */}
+      {/* Modal de confirmación para cancelar o inhabilitar OR (HU-50) */}
       <ModalConfirmacion
         estaAbierto={orAInhabilitar !== null}
-        titulo="Cancelar orden de reparación"
-        mensaje="¿Estás seguro de cancelar esta OR? Sus tickets asociados pasarán a Resuelto y no se podrá volver a editar."
-        textoConfirmar="Cancelar OR"
+        titulo={orAInhabilitar?.estado === 3 ? "Inhabilitar orden de reparación" : "Cancelar orden de reparación"}
+        mensaje={
+          orAInhabilitar?.estado === 3
+            ? `¿Estás seguro de que deseas inhabilitar la orden de reparación #${orAInhabilitar?.or_id}? Se ocultará del listado con opción de deshacer.`
+            : `¿Estás seguro de cancelar la orden de reparación #${orAInhabilitar?.or_id}? Sus tickets asociados pasarán a Resuelto y su estado cambiará a Cancelada.`
+        }
+        textoConfirmar={orAInhabilitar?.estado === 3 ? "Inhabilitar OR" : "Cancelar OR"}
         textoCancelar="Volver"
         alConfirmar={confirmarInhabilitarOR}
         alCancelar={() => {

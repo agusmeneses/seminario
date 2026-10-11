@@ -18,6 +18,7 @@ import type { FormularioOR as DatosFormularioOR, PrioridadOR } from "../../../ty
 import { Modal } from "../../../components/Modal";
 import { BotonAccion } from "../../../components/BotonAccion";
 import { Avatar } from "../../../components/Avatar";
+import { useNotificacion } from "../../../context/ContextoNotificacion";
 import { normalizarTexto } from "../../../lib/utilsBusqueda";
 import estilos from "./FormularioOR.module.css";
 import estilosModal from "../../../components/ModalFormulario.module.css";
@@ -118,6 +119,8 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   equipoBloqueado = false,
   lineasIniciales = [],
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
+
   // --- Estados de Formulario Base ---
   const [equipoBuscado, setEquipoBuscado] = useState("");
   const [equipoSeleccionadoId, setEquipoSeleccionadoId] = useState<number | null>(null);
@@ -150,6 +153,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   // Inicialización (en edición precarga también las líneas guardadas)
   useEffect(() => {
     if (estaAbierto) {
+      setErrores({});
       if (valoresIniciales) {
         const idEq = Number(valoresIniciales.eqp_id);
         setEquipoSeleccionadoId(isNaN(idEq) ? null : idEq);
@@ -313,6 +317,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
 
     setLineasGuardadas([...lineasGuardadas, nuevaLinea]);
     cancelarInline();
+    setErrores((prev) => ({ ...prev, tareas: undefined }));
   };
 
   const borrarLinea = (uiId: string) => {
@@ -330,6 +335,9 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
 
     if (lineasGuardadas.length === 0) {
       nuevosErrores.tareas = "Debe agregar al menos una línea de tarea.";
+      mostrarNotificacion("Debe incluir al menos una tarea para guardar la orden.", "error");
+    } else if (nuevosErrores.equipo) {
+      mostrarNotificacion("Seleccione un equipo válido de la lista.", "error");
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -389,11 +397,17 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                       setDropdownEquipoAbierto(true);
                       if (errores.equipo) setErrores({ ...errores, equipo: undefined });
                     }}
-                    onFocus={() => { if (!equipoBloqueado) setDropdownEquipoAbierto(true); }}
-                    disabled={equipoBloqueado}
-                    title={equipoBloqueado ? 'El equipo no se puede cambiar porque la OR tiene tickets vinculados' : undefined}
+                    onFocus={() => { if (!equipoBloqueado && !esEdicion) setDropdownEquipoAbierto(true); }}
+                    disabled={equipoBloqueado || esEdicion}
+                    title={
+                      esEdicion
+                        ? "El equipo no se puede modificar en una orden existente"
+                        : equipoBloqueado
+                        ? "El equipo no se puede cambiar porque la OR tiene tickets vinculados"
+                        : undefined
+                    }
                   />
-                  {(equipoBuscado || equipoSeleccionadoId !== null) && !equipoBloqueado && (
+                  {(equipoBuscado || equipoSeleccionadoId !== null) && !equipoBloqueado && !esEdicion && (
                     <button
                       type="button"
                       className={estilos.btnClearInput}
@@ -412,12 +426,16 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   )}
                 </div>
                 {errores.equipo && <span className={estilosModal.etiquetaErrorFormato}>{errores.equipo}</span>}
-                {equipoBloqueado && (
+                {esEdicion ? (
+                  <span className={estilos.notaEquipoBloqueado}>
+                    El equipo no se puede modificar en una orden existente.
+                  </span>
+                ) : equipoBloqueado ? (
                   <span className={estilos.notaEquipoBloqueado}>
                     El equipo no se puede cambiar porque la OR tiene tickets vinculados.
                   </span>
-                )}
-                {dropdownEquipoAbierto && !equipoBloqueado && (
+                ) : null}
+                {dropdownEquipoAbierto && !equipoBloqueado && !esEdicion && (
                   <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
                     {equiposFiltrados.length > 0 ? (
                       equiposFiltrados.map((eq) => (
