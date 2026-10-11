@@ -184,7 +184,7 @@ BEGIN
     OVERRIDING SYSTEM VALUE
     SELECT
       v_or_id,
-      to_char((clock_timestamp() AT TIME ZONE 'UTC') + (v_num_linea * INTERVAL '1 millisecond'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+      (clock_timestamp() + (v_num_linea * INTERVAL '1 millisecond')),
       v_tarea."TAR_ID",
       v_tarea."TEC_LEG",
       v_tarea."EMPEX_CUIT",
