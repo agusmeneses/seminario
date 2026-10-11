@@ -35,6 +35,15 @@ ALTER TABLE public."Linea_Tarea"
   ALTER COLUMN "TEC_LEG" DROP NOT NULL,
   ALTER COLUMN "EMPEX_CUIT" DROP NOT NULL;
 
+-- Permitir que las tareas puedan crearse sin asignar inicialmente (ambos NULL),
+-- pero nunca ambos asignados simultáneamente
+ALTER TABLE public."Linea_Tarea"
+  DROP CONSTRAINT IF EXISTS check_asignacion_valida;
+
+ALTER TABLE public."Linea_Tarea"
+  ADD CONSTRAINT check_asignacion_valida
+  CHECK (NOT ("TEC_LEG" IS NOT NULL AND "EMPEX_CUIT" IS NOT NULL));
+
 -- Asegurar columna fecha programada en OR
 DO $$
 BEGIN
