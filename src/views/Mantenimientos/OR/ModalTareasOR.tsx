@@ -32,6 +32,7 @@ export interface PropiedadesModalTareasOR {
   tecnicos: TecnicoOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
   alCancelarOrden?: (orden: OR) => void;
+  alEditarOrden?: (orden: OR) => void;
 }
 
 const CLASE_HEADER_PRIORIDAD: Record<number, string> = {
@@ -60,6 +61,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   tecnicos,
   tareasGenericas,
   alCancelarOrden,
+  alEditarOrden,
 }) => {
   const [listaTareas, setListaTareas] = useState<LineaTareaConEmpresa[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
@@ -394,8 +396,19 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             texto="Editar Orden"
             icono={<Pencil size={14} />}
             posicionIcono="derecha"
-            disabled
-            title="La edición de órdenes de reparación se habilitará próximamente"
+            disabled={orden.estado === 1 || orden.estado === 3 || !alEditarOrden}
+            onClick={() => {
+              if (orden && alEditarOrden) alEditarOrden(orden);
+            }}
+            title={
+              orden.estado === 1
+                ? "No se puede editar una orden cerrada"
+                : orden.estado === 3
+                  ? "No se puede editar una orden cancelada"
+                  : orden.plmn_id
+                    ? "Editar orden preventiva (asignar tareas)"
+                    : "Editar orden de reparación"
+            }
           />
         </div>
       </>

@@ -164,16 +164,20 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     motivoEditar = "No se puede editar una orden cancelada";
   }
 
-  // HU-49 / HU-50: edición e inhabilitación deshabilitadas por el momento
+  // HU-49 / HU-50: edición e inhabilitación deshabilitadas por el momento, excepto preventivos
   const EDICION_OR_HABILITADA = false;
   const INHABILITACION_OR_HABILITADA = false;
 
-  const editarDisponible = EDICION_OR_HABILITADA && puedeEditar && Boolean(alEditar);
+  const editarDisponible = (esPreventiva || EDICION_OR_HABILITADA) && puedeEditar && Boolean(alEditar);
   const inhabilitarDisponible = INHABILITACION_OR_HABILITADA && puedeCancelar;
 
   const tituloEditar = editarDisponible
-    ? motivoEditar
-    : "La edición de órdenes no está disponible por ahora";
+    ? (esPreventiva ? "Editar orden preventiva (asignar tareas)" : motivoEditar)
+    : (orden.estado === 1
+        ? "No se puede editar una orden cerrada"
+        : orden.estado === 3
+          ? "No se puede editar una orden cancelada"
+          : "La edición de órdenes no está disponible por ahora");
   const tituloInhabilitar = inhabilitarDisponible
     ? motivoInhabilitar
     : "La cancelación de órdenes no está disponible por ahora";

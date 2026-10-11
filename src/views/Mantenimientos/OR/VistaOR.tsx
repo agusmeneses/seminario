@@ -174,13 +174,20 @@ export const VistaOR: React.FC<VistaORProps> = ({
         .forEach((eq) => mapaEquipoTipo.set(eq.EQP_ID, mapaTiposEquipo.get(eq.TEQ_ID) || "Equipo"));
 
       // Mapear técnicos
+      interface TecnicoRaw {
+        TEC_LEG: number;
+        TEC_nya: string;
+        EMP_CUIT?: number;
+        TEC_estaDisponible?: boolean;
+        Especialidades_Tecnicos?: { ESP_ID: number }[];
+      }
       const tecnicosMapeados: TecnicoOpcion[] = (
-        (resTecnicos.data as any[]) || []
+        (resTecnicos.data as unknown as TecnicoRaw[]) || []
       ).map((tec) => ({
         legajo: tec.TEC_LEG,
         nombre: tec.TEC_nya,
         cuitEmpresa: tec.EMP_CUIT,
-        especialidades: tec.Especialidades_Tecnicos?.map((e: any) => e.ESP_ID) || [],
+        especialidades: tec.Especialidades_Tecnicos?.map((e) => e.ESP_ID) || [],
         estaDisponible: tec.TEC_estaDisponible,
       }));
       setListaTecnicos(tecnicosMapeados);
@@ -205,12 +212,17 @@ export const VistaOR: React.FC<VistaORProps> = ({
       setListaTareasGenericas(tareasMapeadas);
 
       // Mapear empresas externas
+      interface EmpresaExternaRaw {
+        EMPEX_CUIT: number;
+        EMPEX_nombre: string;
+        Especialidades_EmpresaExterna?: { ESP_ID: number }[];
+      }
       const empresasMapeadas: EmpresaExternaOpcion[] = (
-        (resEmpresas.data as any[]) || []
+        (resEmpresas.data as unknown as EmpresaExternaRaw[]) || []
       ).map((emp) => ({
         cuit: emp.EMPEX_CUIT,
         nombre: emp.EMPEX_nombre,
-        especialidades: emp.Especialidades_EmpresaExterna?.map((e: any) => e.ESP_ID) || [],
+        especialidades: emp.Especialidades_EmpresaExterna?.map((e) => e.ESP_ID) || [],
       }));
       setListaEmpresas(empresasMapeadas);
 
@@ -421,6 +433,17 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   };
 
+  interface FilaLineaRaw {
+    LINTAR_NRO?: string;
+    lintar_nro?: string;
+    TAR_ID?: number;
+    tar_id?: number;
+    TEC_LEG?: number | null;
+    tec_leg?: number | null;
+    EMPEX_CUIT?: number | null;
+    empex_cuit?: number | null;
+  }
+
   // HU-49: abrir el editor (solo Abierta o Suspendida; cerrada/cancelada no se tocan)
   const abrirEdicion = async (orden: OR) => {
     if (orden.estado === 1 || orden.estado === 3) {
@@ -442,15 +465,23 @@ export const VistaOR: React.FC<VistaORProps> = ({
       ]);
       if (resLineas.error) throw new Error(resLineas.error.message);
       if (resTickets.error) throw new Error(resTickets.error.message);
+      const filas = (resLineas.data as unknown as FilaLineaRaw[]) || [];
       setLineasAEditar(
-        ((resLineas.data as { LINTAR_NRO: string; TAR_ID: number; TEC_LEG: number | null; EMPEX_CUIT: number | null }[]) || []).map((l) => ({
-          lintarNro: String(l.LINTAR_NRO),
-          tar_id: String(l.TAR_ID),
-          tec_leg: l.TEC_LEG !== null && l.TEC_LEG !== undefined ? String(l.TEC_LEG) : undefined,
-          empex_cuit: l.EMPEX_CUIT !== null && l.EMPEX_CUIT !== undefined ? String(l.EMPEX_CUIT) : undefined,
-        }))
+        filas.map((l) => {
+          const nro = l.LINTAR_NRO ?? l.lintar_nro ?? '';
+          const tarId = l.TAR_ID ?? l.tar_id ?? 0;
+          const tecLeg = l.TEC_LEG ?? l.tec_leg;
+          const empexCuit = l.EMPEX_CUIT ?? l.empex_cuit;
+          return {
+            lintarNro: String(nro),
+            tar_id: String(tarId),
+            tec_leg: tecLeg !== null && tecLeg !== undefined ? String(tecLeg) : undefined,
+            empex_cuit: empexCuit !== null && empexCuit !== undefined ? String(empexCuit) : undefined,
+          };
+        })
       );
-      setEquipoBloqueadoEdicion(((resTickets as unknown as { count: number | null }).count || 0) > 0);
+      const tieneTickets = ((resTickets as unknown as { count: number | null }).count || 0) > 0;
+      setEquipoBloqueadoEdicion(tieneTickets || Boolean(orden.plmn_id));
       setOrdenAEditar(orden);
       setModalEditarAbierto(true);
     } catch (err: unknown) {
@@ -468,12 +499,13 @@ export const VistaOR: React.FC<VistaORProps> = ({
     setEstaGuardandoEdicion(true);
     try {
       const idOR = Number(ordenAEditar.or_id);
+      const esPreventivo = Boolean(ordenAEditar.plmn_id);
       const actualizacion: { OR_descripcion: string; OR_prioridad: PrioridadOR; EQUIPO_ID?: number } = {
-        OR_descripcion: datos.descripcion.trim(),
-        OR_prioridad: Number(datos.prioridad) as PrioridadOR,
+        OR_descripcion: esPreventivo ? (ordenAEditar.descripcion || '') : datos.descripcion.trim(),
+        OR_prioridad: esPreventivo ? ordenAEditar.prioridad : (Number(datos.prioridad) as PrioridadOR),
       };
-      // El equipo solo cambia si la OR no tiene tickets vinculados
-      if (!equipoBloqueadoEdicion && Number(datos.eqp_id) !== Number(ordenAEditar.eqp_id)) {
+      // El equipo solo cambia si la OR no tiene tickets vinculados y no es preventiva
+      if (!esPreventivo && !equipoBloqueadoEdicion && Number(datos.eqp_id) !== Number(ordenAEditar.eqp_id)) {
         actualizacion.EQUIPO_ID = Number(datos.eqp_id);
       }
       const { error: errOR } = await supabaseCliente.from('OR').update(actualizacion).eq('OR_ID', idOR);
@@ -493,49 +525,62 @@ export const VistaOR: React.FC<VistaORProps> = ({
         const nuevoTar = Number(t.tar_id);
         const nuevoTec = t.tec_leg ? Number(t.tec_leg) : null;
         const nuevoEmpex = t.empex_cuit ? Number(t.empex_cuit) : null;
+        const origTec = orig.tec_leg ? Number(orig.tec_leg) : null;
+        const origEmpex = orig.empex_cuit ? Number(orig.empex_cuit) : null;
         if (
           String(orig.tar_id) !== String(nuevoTar) ||
-          (orig.tec_leg || null) !== (nuevoTec === null ? undefined : String(nuevoTec)) ||
-          (orig.empex_cuit || null) !== (nuevoEmpex === null ? undefined : String(nuevoEmpex))
+          origTec !== nuevoTec ||
+          origEmpex !== nuevoEmpex
         ) {
+          const tec = nuevoTec ? listaTecnicos.find((x) => String(x.legajo) === String(nuevoTec)) : null;
+          const actualizacionLinea: Record<string, unknown> = {
+            TAR_ID: nuevoTar,
+            TEC_LEG: nuevoTec,
+            EMPEX_CUIT: nuevoEmpex,
+          };
+          if (tec?.cuitEmpresa) {
+            actualizacionLinea.EMP_CUIT = tec.cuitEmpresa;
+          }
           const { error } = await supabaseCliente
             .from('Linea_Tarea')
-            .update({ TAR_ID: nuevoTar, TEC_LEG: nuevoTec, EMPEX_CUIT: nuevoEmpex })
+            .update(actualizacionLinea)
             .eq('OR_ID', idOR)
             .eq('LINTAR_NRO', nro);
           if (error) throw new Error(`Error al actualizar tareas: ${error.message}`);
         }
       }
 
-      // Inserta las líneas nuevas del editor
-      const nuevas = (datos.tareas || []).filter((t) => !t.lintar_nro);
-      if (nuevas.length > 0) {
-        const filas = nuevas.map((t, idx) => {
-          const tec = t.tec_leg ? listaTecnicos.find((x) => String(x.legajo) === String(t.tec_leg)) : null;
-          return {
-            OR_ID: idOR,
-            LINTAR_NRO: new Date(Date.now() + idx * 1000).toISOString(),
-            TAR_ID: Number(t.tar_id),
-            TEC_LEG: t.tec_leg ? Number(t.tec_leg) : null,
-            EMPEX_CUIT: t.empex_cuit ? Number(t.empex_cuit) : null,
-            EMP_CUIT: tec?.cuitEmpresa || 20429945284,
-            LINTAR_estado: 0,
-            LINTAR_activo: true,
-          };
-        });
-        const { error } = await supabaseCliente.from('Linea_Tarea').insert(filas);
-        if (error) throw new Error(`Error al agregar tareas: ${error.message}`);
-      }
+      if (!esPreventivo) {
+        // Inserta las líneas nuevas del editor
+        const nuevas = (datos.tareas || []).filter((t) => !t.lintar_nro);
+        if (nuevas.length > 0) {
+          const filas = nuevas.map((t, idx) => {
+            const tec = t.tec_leg ? listaTecnicos.find((x) => String(x.legajo) === String(t.tec_leg)) : null;
+            return {
+              OR_ID: idOR,
+              LINTAR_NRO: new Date(Date.now() + idx * 1000).toISOString(),
+              TAR_ID: Number(t.tar_id),
+              TEC_LEG: t.tec_leg ? Number(t.tec_leg) : null,
+              EMPEX_CUIT: t.empex_cuit ? Number(t.empex_cuit) : null,
+              EMP_CUIT: tec?.cuitEmpresa || 20429945284,
+              LINTAR_estado: 0,
+              LINTAR_activo: true,
+            };
+          });
+          const { error } = await supabaseCliente.from('Linea_Tarea').insert(filas);
+          if (error) throw new Error(`Error al agregar tareas: ${error.message}`);
+        }
 
-      // Da de baja lógica las líneas quitadas en el editor
-      const quitadas = [...originales.keys()].filter((nro) => !recibidas.has(nro));
-      if (quitadas.length > 0) {
-        const { error } = await supabaseCliente
-          .from('Linea_Tarea')
-          .update({ LINTAR_activo: false })
-          .eq('OR_ID', idOR)
-          .in('LINTAR_NRO', quitadas);
-        if (error) throw new Error(`Error al quitar tareas: ${error.message}`);
+        // Da de baja lógica las líneas quitadas en el editor
+        const quitadas = [...originales.keys()].filter((nro) => !recibidas.has(nro));
+        if (quitadas.length > 0) {
+          const { error } = await supabaseCliente
+            .from('Linea_Tarea')
+            .update({ LINTAR_activo: false })
+            .eq('OR_ID', idOR)
+            .in('LINTAR_NRO', quitadas);
+          if (error) throw new Error(`Error al quitar tareas: ${error.message}`);
+        }
       }
 
       // Cierre automático del diagrama OR: sin tareas restantes se cierra sola (+ HU-44)
@@ -741,7 +786,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         tareasGenericas={listaTareasGenericas}
       />
 
-      {/* HU-49: editor de OR (lápiz). El detalle es solo vista. */}
+      {/* HU-49 / HU-53: editor de OR. Para preventivos: solo asignación de tareas con campos bloqueados. */}
       <FormularioOR
         estaAbierto={modalEditarAbierto}
         alCerrar={() => {
@@ -757,7 +802,9 @@ export const VistaOR: React.FC<VistaORProps> = ({
         empresasExternas={listaEmpresas}
         tareasGenericas={listaTareasGenericas}
         esEdicion
-        equipoBloqueado={equipoBloqueadoEdicion}
+        esPreventivo={Boolean(ordenAEditar?.plmn_id)}
+        planId={ordenAEditar?.plmn_id ? String(ordenAEditar.plmn_id) : undefined}
+        equipoBloqueado={equipoBloqueadoEdicion || Boolean(ordenAEditar?.plmn_id)}
         lineasIniciales={lineasAEditar}
         valoresIniciales={
           ordenAEditar
@@ -772,13 +819,17 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }
       />
 
-      {/* Modal / Pop-up para ver el detalle de la orden seleccionada (solo vista) */}
+      {/* Modal / Pop-up para ver el detalle de la orden seleccionada */}
       <ModalTareasOR
         estaAbierto={ordenSeleccionada !== null}
         alCerrar={() => setOrdenSeleccionada(null)}
         orden={ordenSeleccionada}
         tecnicos={listaTecnicos}
         tareasGenericas={listaTareasGenericas}
+        alEditarOrden={(ord) => {
+          setOrdenSeleccionada(null);
+          abrirEdicion(ord);
+        }}
         alCancelarOrden={(ord) => {
           setOrdenSeleccionada(null);
           setOrAInhabilitar(ord);
