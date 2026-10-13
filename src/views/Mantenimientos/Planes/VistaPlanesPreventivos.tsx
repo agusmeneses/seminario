@@ -149,11 +149,11 @@ interface FilaEquipoConsulta {
   EQP_estado?: number | null;
 }
 
-interface FilaEquipoPlanPrevSupabase {
+interface FilaHistorialMantenimientoPreventivoSupabase {
   PLMNTPR_ID: number;
   EQP_ID: number;
-  EQPLAN_proxima_fecha?: string | null;
-  EQPLAN_actualizado_el?: string;
+  HMP_fecha_hora?: string | null;
+  HMP_activo: boolean;
 }
 
 interface FilaORSupabase {
@@ -189,7 +189,7 @@ function calcularProximaFechaFlotante(fechaBaseStr: string, periodoMeses: number
 function construirEventosCalendario(
   planes: PlanPreventivo[],
   equipos: FilaEquipoConsulta[],
-  filasEqPlan: FilaEquipoPlanPrevSupabase[],
+  filasEqPlan: FilaHistorialMantenimientoPreventivoSupabase[],
   filasOR: FilaORSupabase[]
 ): EventoCalendarioPreventivo[] {
   const eventos: EventoCalendarioPreventivo[] = [];
@@ -251,9 +251,9 @@ function construirEventosCalendario(
     });
   });
 
-  // 2. Procesar Equipo_Plan_Prev (fechas agendadas por trigger)
+  // 2. Procesar Historial_Mantenimiento_Preventivo (fechas agendadas por trigger)
   filasEqPlan.forEach((eqp) => {
-    if (!eqp.EQPLAN_proxima_fecha) return;
+    if (!eqp.HMP_fecha_hora) return;
 
     const clave = `${eqp.PLMNTPR_ID}-${eqp.EQP_ID}`;
     equiposConHitoProgramado.add(clave);
@@ -266,7 +266,7 @@ function construirEventosCalendario(
     eventos.push({
       id: `prog-${eqp.PLMNTPR_ID}-${eqp.EQP_ID}`,
       tipo: 'programado',
-      fecha: eqp.EQPLAN_proxima_fecha.split('T')[0],
+      fecha: eqp.HMP_fecha_hora.split('T')[0],
       equipoId: equipo.EQP_ID,
       equipoNombre: equipo.EQP_nombre,
       equipoCodigo: equipo.EQP_codigo,
@@ -418,8 +418,9 @@ export const VistaPlanesPreventivos: React.FC = () => {
           .eq('EQP_activo', true),
 
         supabaseCliente
-          .from('Equipo_Plan_Prev')
-          .select('PLMNTPR_ID, EQP_ID, EQPLAN_proxima_fecha, EQPLAN_actualizado_el'),
+          .from('Historial_Mantenimiento_Preventivo')
+          .select('PLMNTPR_ID, EQP_ID, HMP_fecha_hora, HMP_activo')
+          .eq('HMP_activo', true),
 
         supabaseCliente
           .from('OR')
@@ -549,7 +550,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
       const eventosConstruidos = construirEventosCalendario(
         planesMapeados,
         (respEquipos.data as unknown as FilaEquipoConsulta[]) || [],
-        (respEquipoPlanPrev.data as unknown as FilaEquipoPlanPrevSupabase[]) || [],
+        (respEquipoPlanPrev.data as unknown as FilaHistorialMantenimientoPreventivoSupabase[]) || [],
         (respORPreventivas.data as unknown as FilaORSupabase[]) || []
       );
       setEventosCalendario(eventosConstruidos);
@@ -759,10 +760,10 @@ export const VistaPlanesPreventivos: React.FC = () => {
 
       // 3. Limpiar cronograma futuro del plan
       await supabaseCliente
-        .from('Equipo_Plan_Prev')
+        .from('Historial_Mantenimiento_Preventivo')
         .update({
-          EQPLAN_proxima_fecha: null,
-          EQPLAN_actualizado_el: new Date().toISOString(),
+          HMP_fecha_hora: null,
+          HMP_activo: false,
         })
         .eq('PLMNTPR_ID', planAInhabilitar.id);
 

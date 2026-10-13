@@ -331,3 +331,12 @@ export interface TareaGenericaPlanInsercion {
   TEC_LEG?: number | null;
   EMPEX_CUIT?: number | null;
 }
+
+// Definición del modelo de datos de la tabla public."Historial_Mantenimiento_Preventivo"
+export interface HistorialMantenimientoPreventivoTabla {
+  HMP_ID: number;
+  EQP_ID: number;
+  PLMNTPR_ID: number;
+  HMP_fecha_hora: string | null;
+  HMP_activo: boolean;
+}
