@@ -40,12 +40,12 @@ const formatearFecha = (fechaISO?: string | null): string => {
     return isNaN(fecha.getTime())
       ? 'No registrada'
       : fecha.toLocaleString('es-AR', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        });
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
   } catch {
     return 'No registrada';
   }
@@ -60,234 +60,234 @@ export const ModalDetalleTareaTecnico: React.FC<
   alActualizarEstado,
   estaActualizando,
 }) => {
-  if (!tarea) return null;
+    if (!tarea) return null;
 
-  const IconoEspecialidad =
-    tarea.especialidadIcono &&
-    MAPA_ICONOS_ESPECIALIDADES[tarea.especialidadIcono]
-      ? MAPA_ICONOS_ESPECIALIDADES[tarea.especialidadIcono]
-      : Layers;
+    const IconoEspecialidad =
+      tarea.especialidadIcono &&
+        MAPA_ICONOS_ESPECIALIDADES[tarea.especialidadIcono]
+        ? MAPA_ICONOS_ESPECIALIDADES[tarea.especialidadIcono]
+        : Layers;
 
-  const clasePrioridad =
-    tarea.orPrioridad === 2
-      ? estilos.prioridadAlta
-      : tarea.orPrioridad === 1
-      ? estilos.prioridadMedia
-      : estilos.prioridadBaja;
+    const clasePrioridad =
+      tarea.orPrioridad === 2
+        ? estilos.prioridadAlta
+        : tarea.orPrioridad === 1
+          ? estilos.prioridadMedia
+          : estilos.prioridadBaja;
 
-  const claseEstado =
-    tarea.lintarEstado === 3
-      ? estilos.estadoCompletada
-      : tarea.lintarEstado === 2
-      ? estilos.estadoSuspendida
-      : tarea.lintarEstado === 1
-      ? estilos.estadoEnCurso
-      : estilos.estadoPendiente;
+    const claseEstado =
+      tarea.lintarEstado === 3
+        ? estilos.estadoCompletada
+        : tarea.lintarEstado === 2
+          ? estilos.estadoSuspendida
+          : tarea.lintarEstado === 1
+            ? estilos.estadoEnCurso
+            : estilos.estadoPendiente;
 
-  const puedeIniciar = tarea.lintarEstado === 0 || tarea.lintarEstado === 2;
-  const puedeCompletar = tarea.lintarEstado === 1;
-  const puedeSuspender = tarea.lintarEstado === 1;
+    const puedeIniciar = tarea.lintarEstado === 0 || tarea.lintarEstado === 2;
+    const puedeCompletar = tarea.lintarEstado === 1;
+    const puedeSuspender = tarea.lintarEstado === 1;
 
-  return (
-    <Modal
-      estaAbierto={estaAbierto}
-      alCerrar={alCerrar}
-      ariaLabelledby="tituloModalDetalleTarea"
-      className={estilos.contenedorModal}
-    >
-      <header className={estilos.cabeceraModal}>
-        <div className={estilos.bloqueTitulo}>
-          <div className={estilos.subtituloOrden}>
-            <span>ORDEN DE REPARACIÓN #{String(tarea.orId).padStart(3, '0')}</span>
-            <span className={`${estilos.badgePrioridad} ${clasePrioridad}`}>
-              PRIORIDAD {MAPA_PRIORIDAD_OR[tarea.orPrioridad]}
-            </span>
+    return (
+      <Modal
+        estaAbierto={estaAbierto}
+        alCerrar={alCerrar}
+        ariaLabelledby="tituloModalDetalleTarea"
+        className={estilos.contenedorModal}
+      >
+        <header className={estilos.cabeceraModal}>
+          <div className={estilos.bloqueTitulo}>
+            <div className={estilos.subtituloOrden}>
+              <span>ORDEN DE REPARACIÓN #{String(tarea.orId).padStart(3, '0')}</span>
+              <span className={`${estilos.badgePrioridad} ${clasePrioridad}`}>
+                PRIORIDAD {MAPA_PRIORIDAD_OR[tarea.orPrioridad]}
+              </span>
+            </div>
+            <h2 id="tituloModalDetalleTarea" className={estilos.tituloPrincipal}>
+              {tarea.tarNombre}
+            </h2>
           </div>
-          <h2 id="tituloModalDetalleTarea" className={estilos.tituloPrincipal}>
-            {tarea.tarNombre}
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={alCerrar}
-          className={estilos.botonCerrarIcono}
-          aria-label="Cerrar modal de detalle de tarea"
-        >
-          <X size={20} />
-        </button>
-      </header>
-
-      <section className={estilos.cuerpoModal}>
-        {/* Tarea y Especialidad */}
-        <div className={estilos.tarjetaSeccion}>
-          <div className={estilos.cabeceraSeccionInterna}>
-            <Wrench size={15} className={estilos.iconoSeccion} />
-            <span>Detalle de la Tarea</span>
-          </div>
-          <p
-            className={
-              tarea.tarDescripcion
-                ? estilos.textoDescripcion
-                : estilos.textoDescripcionAtenuado
-            }
+          <button
+            type="button"
+            onClick={alCerrar}
+            className={estilos.botonCerrarIcono}
+            aria-label="Cerrar modal de detalle de tarea"
           >
-            {tarea.tarDescripcion || 'Esta tarea no tiene una descripción detallada.'}
-          </p>
-          {tarea.especialidadNombre && (
-            <div className={estilos.badgeEspecialidad}>
-              <IconoEspecialidad size={14} />
-              <span>{tarea.especialidadNombre}</span>
-            </div>
-          )}
-        </div>
+            <X size={20} />
+          </button>
+        </header>
 
-        {/* Equipo y Ubicación */}
-        <div className={estilos.tarjetaSeccion}>
-          <div className={estilos.cabeceraSeccionInterna}>
-            <Monitor size={15} className={estilos.iconoSeccion} />
-            <span>Equipo e Intervención</span>
+        <section className={estilos.cuerpoModal}>
+          {/* Tarea y Especialidad */}
+          <div className={estilos.tarjetaSeccion}>
+            <div className={estilos.cabeceraSeccionInterna}>
+              <Wrench size={15} className={estilos.iconoSeccion} />
+              <span>Detalle de la Tarea</span>
+            </div>
+            <p
+              className={
+                tarea.tarDescripcion
+                  ? estilos.textoDescripcion
+                  : estilos.textoDescripcionAtenuado
+              }
+            >
+              {tarea.tarDescripcion || 'Esta tarea no tiene una descripción detallada.'}
+            </p>
+            {tarea.especialidadNombre && (
+              <div className={estilos.badgeEspecialidad}>
+                <IconoEspecialidad size={14} />
+                <span>{tarea.especialidadNombre}</span>
+              </div>
+            )}
           </div>
-          <div className={estilos.gridMetadatos}>
-            <div className={estilos.itemMetadato}>
-              <span className={estilos.etiquetaMetadato}>Equipo</span>
-              <span className={estilos.valorMetadato}>{tarea.equipoNombre}</span>
-            </div>
-            <div className={estilos.itemMetadato}>
-              <span className={estilos.etiquetaMetadato}>Código / Modelo</span>
-              <span className={estilos.valorMetadato}>
-                {tarea.equipoCodigo || tarea.equipoModelo || 'No especificado'}
-              </span>
-            </div>
-            <div className={estilos.itemMetadato}>
-              <span className={estilos.etiquetaMetadato}>Marca</span>
-              <span className={estilos.valorMetadato}>
-                {tarea.equipoMarca || 'No especificada'}
-              </span>
-            </div>
-            <div className={estilos.itemMetadato}>
-              <span className={estilos.etiquetaMetadato}>Ubicación física</span>
-              <span className={estilos.valorMetadato}>
-                {tarea.ubicacionTexto}
-              </span>
-            </div>
-          </div>
-        </div>
 
-        {/* Orden de Reparación */}
-        <div className={estilos.tarjetaSeccion}>
-          <div className={estilos.cabeceraSeccionInterna}>
-            <FileText size={15} className={estilos.iconoSeccion} />
-            <span>Contexto de la Orden de Reparación</span>
-          </div>
-          <p
-            className={
-              tarea.orDescripcion
-                ? estilos.textoDescripcion
-                : estilos.textoDescripcionAtenuado
-            }
-          >
-            {tarea.orDescripcion || 'Sin descripción adicional en la orden de reparación.'}
-          </p>
-          <div className={estilos.gridMetadatos}>
-            <div className={estilos.itemMetadato}>
-              <span className={estilos.etiquetaMetadato}>Estado de la OR</span>
-              <span className={estilos.valorMetadato}>
-                {MAPA_ESTADO_OR[tarea.orEstado]}
-              </span>
+          {/* Equipo y Ubicación */}
+          <div className={estilos.tarjetaSeccion}>
+            <div className={estilos.cabeceraSeccionInterna}>
+              <Monitor size={15} className={estilos.iconoSeccion} />
+              <span>Equipo e Intervención</span>
             </div>
-          </div>
-        </div>
-
-        {/* Estado actual y cronología */}
-        <div className={estilos.tarjetaSeccion}>
-          <div className={estilos.cabeceraSeccionInterna}>
-            <Calendar size={15} className={estilos.iconoSeccion} />
-            <span>Estado y Cronología</span>
-          </div>
-          <div className={estilos.filaEstadoTiempos}>
-            <div className={estilos.itemMetadato}>
-              <span className={estilos.etiquetaMetadato}>Estado de la tarea</span>
-              <div className={`${estilos.badgeEstado} ${claseEstado}`}>
-                {tarea.lintarEstado === 1 && <span className={estilos.puntoPulsante} />}
-                <span>{MAPA_ESTADO_LINEA_TAREA[tarea.lintarEstado]}</span>
+            <div className={estilos.gridMetadatos}>
+              <div className={estilos.itemMetadato}>
+                <span className={estilos.etiquetaMetadato}>Equipo</span>
+                <span className={estilos.valorMetadato}>{tarea.equipoNombre}</span>
+              </div>
+              <div className={estilos.itemMetadato}>
+                <span className={estilos.etiquetaMetadato}>Código / Modelo</span>
+                <span className={estilos.valorMetadato}>
+                  {tarea.equipoCodigo || tarea.equipoModelo || 'No especificado'}
+                </span>
+              </div>
+              <div className={estilos.itemMetadato}>
+                <span className={estilos.etiquetaMetadato}>Marca</span>
+                <span className={estilos.valorMetadato}>
+                  {tarea.equipoMarca || 'No especificada'}
+                </span>
+              </div>
+              <div className={estilos.itemMetadato}>
+                <span className={estilos.etiquetaMetadato}>Ubicación física</span>
+                <span className={estilos.valorMetadato}>
+                  {tarea.ubicacionTexto}
+                </span>
               </div>
             </div>
-            <div className={estilos.itemMetadato}>
-              <span className={estilos.etiquetaMetadato}>Hora de inicio</span>
-              <span className={estilos.valorMetadato}>
-                {formatearFecha(tarea.fechaInicioReal)}
-              </span>
+          </div>
+
+          {/* Orden de Reparación */}
+          <div className={estilos.tarjetaSeccion}>
+            <div className={estilos.cabeceraSeccionInterna}>
+              <FileText size={15} className={estilos.iconoSeccion} />
+              <span>Contexto de la Orden de Reparación</span>
             </div>
-            <div className={estilos.itemMetadato}>
-              <span className={estilos.etiquetaMetadato}>Hora de fin</span>
-              <span className={estilos.valorMetadato}>
-                {formatearFecha(tarea.fechaFinReal)}
-              </span>
+            <p
+              className={
+                tarea.orDescripcion
+                  ? estilos.textoDescripcion
+                  : estilos.textoDescripcionAtenuado
+              }
+            >
+              {tarea.orDescripcion || 'Sin descripción adicional en la orden de reparación.'}
+            </p>
+            <div className={estilos.gridMetadatos}>
+              <div className={estilos.itemMetadato}>
+                <span className={estilos.etiquetaMetadato}>Estado de la OR</span>
+                <span className={estilos.valorMetadato}>
+                  {MAPA_ESTADO_OR[tarea.orEstado]}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      <footer className={estilos.pieModal}>
-        <div className={estilos.grupoAccionesEstado}>
-          {puedeIniciar && (
-            <button
-              type="button"
-              className={estilos.botonComenzar}
-              onClick={() => alActualizarEstado(tarea, 1)}
-              disabled={estaActualizando}
-            >
-              {estaActualizando ? (
-                <Loader2 size={15} className={estilos.spinnerActualizando} />
-              ) : (
-                <Play size={15} />
-              )}
-              <span>{tarea.lintarEstado === 2 ? 'Reanudar tarea' : 'Comenzar tarea'}</span>
-            </button>
-          )}
+          {/* Estado actual y cronología */}
+          <div className={estilos.tarjetaSeccion}>
+            <div className={estilos.cabeceraSeccionInterna}>
+              <Calendar size={15} className={estilos.iconoSeccion} />
+              <span>Estado y Cronología</span>
+            </div>
+            <div className={estilos.filaEstadoTiempos}>
+              <div className={estilos.itemMetadato}>
+                <span className={estilos.etiquetaMetadato}>Estado de la tarea</span>
+                <div className={`${estilos.badgeEstado} ${claseEstado}`}>
+                  {tarea.lintarEstado === 1 && <span className={estilos.puntoPulsante} />}
+                  <span>{MAPA_ESTADO_LINEA_TAREA[tarea.lintarEstado]}</span>
+                </div>
+              </div>
+              <div className={estilos.itemMetadato}>
+                <span className={estilos.etiquetaMetadato}>Hora de inicio</span>
+                <span className={estilos.valorMetadato}>
+                  {formatearFecha(tarea.fechaInicioReal)}
+                </span>
+              </div>
+              <div className={estilos.itemMetadato}>
+                <span className={estilos.etiquetaMetadato}>Hora de fin</span>
+                <span className={estilos.valorMetadato}>
+                  {formatearFecha(tarea.fechaFinReal)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
 
-          {puedeCompletar && (
-            <button
-              type="button"
-              className={estilos.botonCompletar}
-              onClick={() => alActualizarEstado(tarea, 3)}
-              disabled={estaActualizando}
-            >
-              {estaActualizando ? (
-                <Loader2 size={15} className={estilos.spinnerActualizando} />
-              ) : (
-                <CheckCircle2 size={15} />
-              )}
-              <span>Completar tarea</span>
-            </button>
-          )}
+        <footer className={estilos.pieModal}>
+          <div className={estilos.grupoAccionesEstado}>
+            {puedeIniciar && (
+              <button
+                type="button"
+                className={estilos.botonComenzar}
+                onClick={() => alActualizarEstado(tarea, 1)}
+                disabled={estaActualizando}
+              >
+                {estaActualizando ? (
+                  <Loader2 size={15} className={estilos.spinnerActualizando} />
+                ) : (
+                  <Play size={15} />
+                )}
+                <span>{tarea.lintarEstado === 2 ? 'Reanudar tarea' : 'Comenzar tarea'}</span>
+              </button>
+            )}
 
-          {puedeSuspender && (
-            <button
-              type="button"
-              className={estilos.botonSuspender}
-              onClick={() => alActualizarEstado(tarea, 2)}
-              disabled={estaActualizando}
-            >
-              {estaActualizando ? (
-                <Loader2 size={14} className={estilos.spinnerActualizando} />
-              ) : (
-                <PauseCircle size={14} />
-              )}
-              <span>Suspender</span>
-            </button>
-          )}
-        </div>
+            {puedeCompletar && (
+              <button
+                type="button"
+                className={estilos.botonCompletar}
+                onClick={() => alActualizarEstado(tarea, 3)}
+                disabled={estaActualizando}
+              >
+                {estaActualizando ? (
+                  <Loader2 size={15} className={estilos.spinnerActualizando} />
+                ) : (
+                  <CheckCircle2 size={15} />
+                )}
+                <span>Completar tarea</span>
+              </button>
+            )}
 
-        <button
-          type="button"
-          onClick={alCerrar}
-          className={estilos.botonCerrar}
-        >
-          Cerrar
-        </button>
-      </footer>
-    </Modal>
-  );
-};
+            {puedeSuspender && (
+              <button
+                type="button"
+                className={estilos.botonSuspender}
+                onClick={() => alActualizarEstado(tarea, 2)}
+                disabled={estaActualizando}
+              >
+                {estaActualizando ? (
+                  <Loader2 size={14} className={estilos.spinnerActualizando} />
+                ) : (
+                  <PauseCircle size={14} />
+                )}
+                <span>Suspender Tarea</span>
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={alCerrar}
+            className={estilos.botonCerrar}
+          >
+            Cerrar
+          </button>
+        </footer>
+      </Modal>
+    );
+  };
 

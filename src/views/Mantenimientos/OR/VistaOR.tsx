@@ -646,6 +646,17 @@ export const VistaOR: React.FC<VistaORProps> = ({
 
       if (error) throw new Error(error.message);
 
+      // Restaurar tickets asociados al estado correspondiente de la OR
+      try {
+        await propagarEstadoTicketsDeOR(
+          Number(ordenRecuperar.or_id),
+          Number(ordenRecuperar.eqp_id),
+          ordenRecuperar.estado
+        );
+      } catch (errProp: unknown) {
+        console.error(errProp instanceof Error ? errProp.message : 'No se pudo restaurar tickets asociados.');
+      }
+
       setListaOR((previas) =>
         previas.map((item) =>
           item.or_id === ordenRecuperar.or_id
@@ -862,7 +873,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       <ModalConfirmacion
         estaAbierto={orAInhabilitar !== null}
         titulo="Cancelar orden de reparación"
-        mensaje="¿Estás seguro de cancelar esta OR? Sus tickets asociados pasarán a Resuelto y no se podrá volver a editar."
+        mensaje="¿Estás seguro de cancelar esta OR? Sus tickets asociados pasarán a Anulado y no se podrá volver a editar."
         textoConfirmar="Cancelar OR"
         textoCancelar="Volver"
         alConfirmar={confirmarInhabilitarOR}

@@ -144,44 +144,29 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     return { ...asig, initials };
   });
 
-  // Las órdenes de planes preventivos no se pueden cancelar según regla de negocio
+  // HU-50: Las órdenes de planes preventivos no se pueden cancelar según regla de negocio
   const esPreventiva = Boolean(orden.plmn_id);
-  const puedeCancelar = !esPreventiva && orden.estado !== 1 && orden.estado !== 3;
-  let motivoInhabilitar = "Cancela OR";
+  const puedeCancelar = !esPreventiva && orden.estado !== 3;
+  let motivoInhabilitar = "Cancelar orden de reparación";
   if (esPreventiva) {
     motivoInhabilitar = "Las órdenes de planes preventivos no se pueden cancelar";
-  } else if (orden.estado === 1) {
-    motivoInhabilitar = "No se puede cancelar una orden cerrada";
   } else if (orden.estado === 3) {
     motivoInhabilitar = "La orden ya está cancelada";
   }
 
   // Todas las ORs que no estén cerradas (1) o canceladas (3), se pueden editar
   const puedeEditar = orden.estado !== 1 && orden.estado !== 3;
-  let motivoEditar = "Edita OR";
-  if (orden.estado === 1) {
-    motivoEditar = "No se puede editar una orden cerrada";
-  } else if (orden.estado === 3) {
-    motivoEditar = "No se puede editar una orden cancelada";
-  }
 
-  // HU-49 / HU-50: edición e inhabilitación deshabilitadas por el momento, excepto preventivos
-  const EDICION_OR_HABILITADA = false;
-  const INHABILITACION_OR_HABILITADA = false;
+  // HU-49: edición habilitada para ORs correctivas; preventivas usan su propio flujo
+  const editarDisponible = puedeEditar && Boolean(alEditar);
+  const inhabilitarDisponible = puedeCancelar;
 
-  const editarDisponible = (esPreventiva || EDICION_OR_HABILITADA) && puedeEditar && Boolean(alEditar);
-  const inhabilitarDisponible = INHABILITACION_OR_HABILITADA && puedeCancelar;
-
-  const tituloEditar = editarDisponible
-    ? (esPreventiva ? "Editar orden preventiva (asignar tareas)" : motivoEditar)
-    : (orden.estado === 1
+  const tituloEditar = !puedeEditar
+    ? (orden.estado === 1
         ? "No se puede editar una orden cerrada"
-        : orden.estado === 3
-          ? "No se puede editar una orden cancelada"
-          : "La edición de órdenes no está disponible por ahora");
-  const tituloInhabilitar = inhabilitarDisponible
-    ? motivoInhabilitar
-    : "La cancelación de órdenes no está disponible por ahora";
+        : "No se puede editar una orden cancelada")
+    : (esPreventiva ? "Editar orden preventiva (asignar tareas)" : "Editar orden de reparación");
+  const tituloInhabilitar = motivoInhabilitar;
 
   return (
     <div

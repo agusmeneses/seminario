@@ -385,11 +385,15 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               texto="Cancelar Orden"
               icono={<Trash2 size={14} />}
               posicionIcono="derecha"
-              disabled
+              disabled={orden.estado === 3}
               onClick={() => {
                 if (orden && alCancelarOrden) alCancelarOrden(orden);
               }}
-              title="La cancelación de órdenes de reparación se habilitará próximamente"
+              title={
+                orden.estado === 3
+                  ? "La orden ya está cancelada"
+                  : "Cancelar orden de reparación"
+              }
             />
           )}
           <BotonAccion
