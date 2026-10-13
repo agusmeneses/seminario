@@ -31,8 +31,40 @@ import {
 import { TarjetaPlan } from './TarjetaPlan';
 import { DetallePlan } from './DetallePlan';
 import { CalendarioPlanes } from './CalendarioPlanes';
+import { ModalTareasOR } from '../OR/ModalTareasOR';
+import type {
+  TecnicoOpcion as TecnicoOpcionOR,
+  TareaGenericaOpcion as TareaGenericaOpcionOR,
+} from '../OR/FormularioOR';
+import type { OR, EstadoOR, PrioridadOR } from '../../../types/or';
 import { MAPA_ICONOS } from '../../Inventario/TabTipos';
 import estilos from './VistaPlanesPreventivos.module.css';
+
+interface RegistroORConsultaDetalle {
+  OR_ID: number;
+  PLMNTPR_ID: number | null;
+  EQUIPO_ID: number;
+  OR_descripcion: string | null;
+  OR_estado: number | null;
+  OR_prioridad: number | null;
+  OR_fecha_alta: string | null;
+  OR_fecha_programada: string | null;
+  OR_fecha_fin: string | null;
+  OR_activo: boolean | null;
+  ADM_LEG: number | null;
+  EMP_CUIT: number | null;
+  Admin?: { ADM_LEG: number; ADM_nya: string } | { ADM_LEG: number; ADM_nya: string }[] | null;
+  Equipo?:
+    | {
+        EQP_nombre: string;
+        Tipo_Equipo?: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
+      }
+    | {
+        EQP_nombre: string;
+        Tipo_Equipo?: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
+      }[]
+    | null;
+}
 
 function obtenerElementoUnico<T>(valor: T | T[] | null | undefined): T | null {
   if (!valor) return null;
@@ -363,6 +395,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
   const [planDetalle, setPlanDetalle] = useState<PlanPreventivo | null>(null);
   const [planAInhabilitar, setPlanAInhabilitar] = useState<PlanPreventivo | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
+  const [ordenDetalleSeleccionada, setOrdenDetalleSeleccionada] = useState<OR | null>(null);
 
   // Control de grupos colapsados por Tipo de Equipo
   const [gruposColapsados, setGruposColapsados] = useState<Set<number>>(new Set());
@@ -795,6 +828,108 @@ export const VistaPlanesPreventivos: React.FC = () => {
     }
   };
 
+  // Opciones adaptadas para el modal de detalle de OR (ModalTareasOR)
+  const tecnicosParaModalOR: TecnicoOpcionOR[] = useMemo(() => {
+    return tecnicos.map((t) => ({
+      legajo: t.legajo,
+      nombre: t.nombre,
+      especialidades: t.especialidadesIds,
+      estaDisponible: t.estaDisponible,
+    }));
+  }, [tecnicos]);
+
+  const tareasGenericasParaModalOR: TareaGenericaOpcionOR[] = useMemo(() => {
+    return tareasGenericas.map((tg) => ({
+      id: tg.id,
+      nombre: tg.nombre,
+      especialidadId: tg.espId,
+      especialidadNombre: tg.espNombre,
+    }));
+  }, [tareasGenericas]);
+
+  // HU-53: Abrir modal real de la orden de reparación al hacer clic en un badge del calendario
+  const manejarSeleccionarOR = useCallback(
+    async (orId: number) => {
+      try {
+        const { data, error } = await supabaseCliente
+          .from('OR')
+          .select(`
+            OR_ID,
+            PLMNTPR_ID,
+            EQUIPO_ID,
+            OR_descripcion,
+            OR_estado,
+            OR_prioridad,
+            OR_fecha_alta,
+            OR_fecha_programada,
+            OR_fecha_fin,
+            OR_activo,
+            ADM_LEG,
+            EMP_CUIT,
+            Admin (
+              ADM_LEG,
+              ADM_nya
+            ),
+            Equipo (
+              EQP_nombre,
+              Tipo_Equipo (
+                TEQ_nombre
+              )
+            )
+          `)
+          .eq('OR_ID', orId)
+          .single();
+
+        if (error) throw new Error(error.message);
+        if (!data) return;
+
+        const reg = data as unknown as RegistroORConsultaDetalle;
+        const evento = eventosCalendario.find((e) => e.orId === orId);
+        const plan = planes.find((p) => p.id === reg.PLMNTPR_ID);
+        const adminObj = obtenerElementoUnico(reg.Admin);
+        const eqpObj = obtenerElementoUnico(reg.Equipo);
+        const teqObj = eqpObj ? obtenerElementoUnico(eqpObj.Tipo_Equipo) : null;
+
+        const ordenMapeada: OR = {
+          or_id: String(reg.OR_ID),
+          plmn_id: reg.PLMNTPR_ID
+            ? String(reg.PLMNTPR_ID)
+            : evento?.planId
+            ? String(evento.planId)
+            : '',
+          eqp_id: String(reg.EQUIPO_ID),
+          eqp_nombre:
+            eqpObj?.EQP_nombre || evento?.equipoNombre || `Equipo #${reg.EQUIPO_ID}`,
+          eqp_tipo_nombre:
+            teqObj?.TEQ_nombre ||
+            evento?.tipoEquipoNombre ||
+            plan?.tipoEquipoNombre ||
+            'Equipo',
+          descripcion: reg.OR_descripcion || '',
+          estado: (reg.OR_estado ?? 0) as EstadoOR,
+          prioridad: (reg.OR_prioridad ?? 1) as PrioridadOR,
+          fecha_alta: reg.OR_fecha_alta || '',
+          fecha_programada: reg.OR_fecha_programada || null,
+          fecha_fin: reg.OR_fecha_fin || null,
+          activo: reg.OR_activo ?? true,
+          adm_leg: reg.ADM_LEG ? Number(reg.ADM_LEG) : null,
+          admin_nya: adminObj?.ADM_nya || null,
+          emp_cuit: reg.EMP_CUIT ? Number(reg.EMP_CUIT) : null,
+          Admin: adminObj || null,
+        };
+
+        setOrdenDetalleSeleccionada(ordenMapeada);
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Error al cargar los detalles de la orden de reparación.';
+        mostrarNotificacion(msg, 'error');
+      }
+    },
+    [eventosCalendario, planes, mostrarNotificacion]
+  );
+
   return (
     <div className={estilos.contenedorVista}>
       {/* Barra de Filtros y Acciones */}
@@ -911,6 +1046,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
           eventos={eventosFiltrados}
           planes={planes}
           alSeleccionarPlan={(plan) => setPlanDetalle(plan)}
+          alSeleccionarOR={manejarSeleccionarOR}
         />
       ) : gruposPorTipo.length === 0 ? (
         <div className={estilos.estadoVacio}>
@@ -1022,6 +1158,15 @@ export const VistaPlanesPreventivos: React.FC = () => {
         estaCargando={estaInhabilitando}
         alConfirmar={confirmarInhabilitacion}
         alCancelar={() => setPlanAInhabilitar(null)}
+      />
+
+      {/* Modal Detalle de OR (modal real de la orden de reparación) */}
+      <ModalTareasOR
+        estaAbierto={ordenDetalleSeleccionada !== null}
+        alCerrar={() => setOrdenDetalleSeleccionada(null)}
+        orden={ordenDetalleSeleccionada}
+        tecnicos={tecnicosParaModalOR}
+        tareasGenericas={tareasGenericasParaModalOR}
       />
     </div>
   );

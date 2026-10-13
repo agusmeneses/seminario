@@ -21,6 +21,7 @@ interface CalendarioPlanesProps {
   eventos: EventoCalendarioPreventivo[];
   planes: PlanPreventivo[];
   alSeleccionarPlan: (plan: PlanPreventivo) => void;
+  alSeleccionarOR?: (orId: number) => void;
 }
 
 const DIAS_SEMANA = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -46,6 +47,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
   eventos,
   planes,
   alSeleccionarPlan,
+  alSeleccionarOR,
 }) => {
   const [mesActual, setMesActual] = useState<Date>(() => {
     const hoy = new Date();
@@ -115,6 +117,22 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
   const abrirDetalleEvento = (lista: EventoCalendarioPreventivo[], indice: number) => {
     setEventosModal(lista);
     setIndiceEventoModal(indice);
+  };
+
+  const manejarClicMarcador = (
+    ev: EventoCalendarioPreventivo,
+    ocurrencias: EventoCalendarioPreventivo[]
+  ) => {
+    if (ev.tipo !== 'programado' && ev.orId && alSeleccionarOR) {
+      alSeleccionarOR(ev.orId);
+      return;
+    }
+    const soloProgramados = ocurrencias.filter((o) => o.tipo === 'programado');
+    const idx = soloProgramados.findIndex((o) => o.id === ev.id);
+    abrirDetalleEvento(
+      soloProgramados.length > 0 ? soloProgramados : [ev],
+      idx >= 0 ? idx : 0
+    );
   };
 
   const cerrarModal = () => {
@@ -245,7 +263,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
               </span>
 
               <div className={estilos.contenedorMarcadores}>
-                {visibles.map((ev, evIdx) => {
+                {visibles.map((ev) => {
                   const IconoTipo =
                     ev.tipoEquipoIcono && MAPA_ICONOS[ev.tipoEquipoIcono]
                       ? MAPA_ICONOS[ev.tipoEquipoIcono]
@@ -262,7 +280,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                       className={`${estilos.marcadorEvento} ${obtenerClaseMarcador(ev)}`}
                       title={titulo}
                       aria-label={titulo}
-                      onClick={() => abrirDetalleEvento(ocurrencias, evIdx)}
+                      onClick={() => manejarClicMarcador(ev, ocurrencias)}
                     >
                       <IconoTipo size={12} strokeWidth={2.2} />
                     </button>
@@ -463,7 +481,20 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
               >
                 Cerrar
               </button>
-              {planAsociado && (
+              {eventoActual.orId && alSeleccionarOR ? (
+                <button
+                  type="button"
+                  className={estilos.botonAccionModal}
+                  onClick={() => {
+                    const id = eventoActual.orId;
+                    cerrarModal();
+                    if (id) alSeleccionarOR(id);
+                  }}
+                >
+                  <FileText size={13} />
+                  Ver Orden de Reparación
+                </button>
+              ) : planAsociado ? (
                 <button
                   type="button"
                   className={estilos.botonAccionModal}
@@ -472,7 +503,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                   <Layers size={13} />
                   Ver Ficha del Plan
                 </button>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
