@@ -475,7 +475,59 @@ FOR EACH ROW
 EXECUTE FUNCTION public.fn_sincronizar_estado_preventivo_al_asignar();
 
 -- ============================================================================
--- 9. FUNCIÓN CRON DIARIA: Generar ORs programadas cuya fecha llegó
+-- 9. TRIGGER: Al inhabilitar un plan preventivo -> cancelar ORs no iniciadas y limpiar cronograma
+-- ============================================================================
+CREATE OR REPLACE FUNCTION public.fn_inhabilitar_plan_preventivo()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NEW."PLMNTPR_activo" = false AND (OLD."PLMNTPR_activo" IS DISTINCT FROM false) THEN
+    -- Cancelar ORs preventivas abiertas o pendientes que no hayan iniciado (sin tareas 1: En curso o 3: Completada)
+    UPDATE public."OR" o
+    SET "OR_estado" = 3,
+        "OR_fecha_fin" = now()
+    WHERE o."PLMNTPR_ID" = NEW."PLMNTPR_ID"
+      AND o."OR_estado" IN (0, 4)
+      AND NOT EXISTS (
+        SELECT 1 FROM public."Linea_Tarea" lt
+        WHERE lt."OR_ID" = o."OR_ID"
+          AND lt."LINTAR_activo" = true
+          AND lt."LINTAR_estado" IN (1, 3)
+      );
+
+    -- Suspender tareas de las ORs canceladas
+    UPDATE public."Linea_Tarea" lt
+    SET "LINTAR_estado" = 2
+    FROM public."OR" o
+    WHERE lt."OR_ID" = o."OR_ID"
+      AND o."PLMNTPR_ID" = NEW."PLMNTPR_ID"
+      AND o."OR_estado" = 3
+      AND lt."LINTAR_activo" = true
+      AND lt."LINTAR_estado" = 0;
+
+    -- Limpiar fechas del cronograma
+    UPDATE public."Equipo_Plan_Prev"
+    SET "EQPLAN_proxima_fecha" = NULL,
+        "EQPLAN_actualizado_el" = now()
+    WHERE "PLMNTPR_ID" = NEW."PLMNTPR_ID";
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_inhabilitar_plan_preventivo ON public."PlanMantPrev";
+
+CREATE TRIGGER trg_inhabilitar_plan_preventivo
+AFTER UPDATE OF "PLMNTPR_activo" ON public."PlanMantPrev"
+FOR EACH ROW
+EXECUTE FUNCTION public.fn_inhabilitar_plan_preventivo();
+
+-- ============================================================================
+-- 10. FUNCIÓN CRON DIARIA: Generar ORs programadas cuya fecha llegó
 -- ============================================================================
 CREATE OR REPLACE FUNCTION public.generar_ors_planes_preventivos_diario()
 RETURNS integer
@@ -568,6 +620,21 @@ BEGIN
       WHERE lt."OR_ID" = o."OR_ID"
         AND lt."LINTAR_activo" = true
         AND (lt."TEC_LEG" IS NOT NULL OR lt."EMPEX_CUIT" IS NOT NULL)
+    );
+
+  -- Cancelar ORs preventivas no iniciadas pertenecientes a planes ya inhabilitados
+  UPDATE public."OR" o
+  SET "OR_estado" = 3,
+      "OR_fecha_fin" = now()
+  WHERE o."PLMNTPR_ID" IN (
+      SELECT "PLMNTPR_ID" FROM public."PlanMantPrev" WHERE "PLMNTPR_activo" = false
+    )
+    AND o."OR_estado" IN (0, 4)
+    AND NOT EXISTS (
+      SELECT 1 FROM public."Linea_Tarea" lt
+      WHERE lt."OR_ID" = o."OR_ID"
+        AND lt."LINTAR_activo" = true
+        AND lt."LINTAR_estado" IN (1, 3)
     );
 END;
 $$;

@@ -436,7 +436,15 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
           .from('Tareas_Generica_Plan')
           .insert(filasInsertar);
 
-        if (errorInsertTareas) throw new Error(errorInsertTareas.message);
+        if (errorInsertTareas) {
+          if (nuevoPlanId) {
+            await supabaseCliente
+              .from('PlanMantPrev')
+              .delete()
+              .eq('PLMNTPR_ID', nuevoPlanId);
+          }
+          throw new Error(errorInsertTareas.message);
+        }
 
         mostrarNotificacion('Plan preventivo registrado con éxito.', 'exito');
       }

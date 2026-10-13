@@ -454,12 +454,13 @@ export const VistaPlanesPreventivos: React.FC = () => {
     return Array.from(mapaGrupos.values());
   }, [planesFiltrados]);
 
-  // Inhabilitar plan preventivo
+  // Inhabilitar plan preventivo y cancelar sus ORs no iniciadas
   const confirmarInhabilitacion = async () => {
     if (!planAInhabilitar) return;
 
     setEstaInhabilitando(true);
     try {
+      // 1. Inhabilitar plan
       const { error } = await supabaseCliente
         .from('PlanMantPrev')
         .update({ PLMNTPR_activo: false })
@@ -467,14 +468,65 @@ export const VistaPlanesPreventivos: React.FC = () => {
 
       if (error) throw new Error(error.message);
 
+      // 2. Cancelar ORs preventivas abiertas o pendientes que no hayan iniciado
+      const { data: ordenesPlan } = await supabaseCliente
+        .from('OR')
+        .select('OR_ID, OR_estado, Linea_Tarea(LINTAR_estado, LINTAR_activo)')
+        .eq('PLMNTPR_ID', planAInhabilitar.id)
+        .in('OR_estado', [0, 4]);
+
+      interface FilaORPlan {
+        OR_ID: number;
+        Linea_Tarea?: { LINTAR_estado: number; LINTAR_activo: boolean }[];
+      }
+
+      const ordenesACancelar: number[] = [];
+      ((ordenesPlan as unknown as FilaORPlan[]) || []).forEach((ord) => {
+        const tareasActivas = (ord.Linea_Tarea || []).filter((t) => t.LINTAR_activo);
+        const tieneTareasIniciadas = tareasActivas.some(
+          (t) => t.LINTAR_estado === 1 || t.LINTAR_estado === 3
+        );
+        if (!tieneTareasIniciadas) {
+          ordenesACancelar.push(ord.OR_ID);
+        }
+      });
+
+      if (ordenesACancelar.length > 0) {
+        const ahora = new Date().toISOString();
+        await supabaseCliente
+          .from('OR')
+          .update({ OR_estado: 3, OR_fecha_fin: ahora })
+          .in('OR_ID', ordenesACancelar);
+
+        await supabaseCliente
+          .from('Linea_Tarea')
+          .update({ LINTAR_estado: 2 })
+          .in('OR_ID', ordenesACancelar)
+          .eq('LINTAR_activo', true)
+          .eq('LINTAR_estado', 0);
+      }
+
+      // 3. Limpiar cronograma futuro del plan
+      await supabaseCliente
+        .from('Equipo_Plan_Prev')
+        .update({
+          EQPLAN_proxima_fecha: null,
+          EQPLAN_actualizado_el: new Date().toISOString(),
+        })
+        .eq('PLMNTPR_ID', planAInhabilitar.id);
+
       setPlanes((prev) =>
         prev.map((p) =>
           p.id === planAInhabilitar.id ? { ...p, activo: false } : p
         )
       );
 
+      const detalleCanceladas =
+        ordenesACancelar.length > 0
+          ? ` y se cancelaron ${ordenesACancelar.length} orden${ordenesACancelar.length !== 1 ? 'es' : ''} sin iniciar.`
+          : '.';
       mostrarNotificacion(
-        `Se inhabilitó el plan #${planAInhabilitar.id} correctamente.`,
+        `Se inhabilitó el plan #${planAInhabilitar.id}${detalleCanceladas}`,
         'exito'
       );
       setPlanAInhabilitar(null);
@@ -708,7 +760,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
       <ModalConfirmacion
         estaAbierto={Boolean(planAInhabilitar)}
         titulo="¿Inhabilitar plan preventivo?"
-        mensaje={`¿Estás seguro de que deseás inhabilitar el plan #${planAInhabilitar?.id} (${planAInhabilitar?.titulo || planAInhabilitar?.descripcion})? Los planes inhabilitados dejan de agendar tareas automáticas.`}
+        mensaje={`¿Estás seguro de que deseás inhabilitar el plan #${planAInhabilitar?.id} (${planAInhabilitar?.titulo || planAInhabilitar?.descripcion})? Los planes inhabilitados dejan de agendar tareas automáticas y sus órdenes abiertas sin iniciar serán canceladas.`}
         textoConfirmar="Inhabilitar"
         variante="peligro"
         iconoConfirmar={<Repeat size={14} />}
