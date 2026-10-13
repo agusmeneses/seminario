@@ -146,6 +146,7 @@ interface FilaEquipoConsulta {
   EQP_codigo?: string | null;
   EQP_fecha_compra?: string | null;
   EQP_activo: boolean;
+  EQP_estado?: number | null;
 }
 
 interface FilaEquipoPlanPrevSupabase {
@@ -292,7 +293,13 @@ function construirEventosCalendario(
 
       const clave = `${plan.id}-${equipo.EQP_ID}`;
 
-      if (planesConORAbierta.has(clave) || equiposConHitoProgramado.has(clave)) {
+      // Si el equipo no está en estado Funcional (0) (ej: 1 En mantenimiento, 2 Fuera de servicio, 3 Retirado),
+      // o ya tiene órdenes abiertas o hitos registrados, no proyectar preventivo inmediato
+      if (
+        (equipo.EQP_estado !== 0 && equipo.EQP_estado !== null && equipo.EQP_estado !== undefined) ||
+        planesConORAbierta.has(clave) ||
+        equiposConHitoProgramado.has(clave)
+      ) {
         return;
       }
 
@@ -407,7 +414,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
 
         supabaseCliente
           .from('Equipo')
-          .select('EQP_ID, TEQ_ID, EQP_nombre, EQP_modelo, EQP_codigo, EQP_fecha_compra, EQP_activo')
+          .select('EQP_ID, TEQ_ID, EQP_nombre, EQP_modelo, EQP_codigo, EQP_fecha_compra, EQP_activo, EQP_estado')
           .eq('EQP_activo', true),
 
         supabaseCliente

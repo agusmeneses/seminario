@@ -259,6 +259,7 @@ DECLARE
   v_equipo record;
   v_hoy date := (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date;
   v_ya_inicializado boolean;
+  v_tiene_or_abierta boolean;
 BEGIN
   -- Se ejecuta por statement para cada plan presente en las filas insertadas
   FOR v_plan IN
@@ -273,14 +274,32 @@ BEGIN
     ) INTO v_ya_inicializado;
 
     IF NOT v_ya_inicializado THEN
-      -- Para cada equipo activo existente del tipo de equipo, generar su OR hoy
+      -- Para cada equipo activo existente del tipo de equipo
       FOR v_equipo IN
-        SELECT "EQP_ID"
+        SELECT "EQP_ID", "EQP_estado"
         FROM public."Equipo"
         WHERE "TEQ_ID" = v_plan."TEQ_ID"
           AND "EQP_activo" = true
       LOOP
-        PERFORM public.crear_or_preventiva_individual(v_plan."PLMNTPR_ID", v_equipo."EQP_ID", v_hoy);
+        -- Verificar si ya tiene alguna OR abierta, en curso o suspendida
+        SELECT EXISTS (
+          SELECT 1 FROM public."OR" o
+          WHERE o."EQUIPO_ID" = v_equipo."EQP_ID"
+            AND o."OR_activo" = true
+            AND o."OR_estado" IN (0, 2, 4)
+        ) INTO v_tiene_or_abierta;
+
+        -- Regla de negocio: Solo generar OR hoy si el equipo está Funcional (0) y no tiene otra OR activa
+        IF COALESCE(v_equipo."EQP_estado", 0) = 0 AND NOT v_tiene_or_abierta THEN
+          PERFORM public.crear_or_preventiva_individual(v_plan."PLMNTPR_ID", v_equipo."EQP_ID", v_hoy);
+        ELSE
+          -- Si está En mantenimiento (1), Fuera de servicio (2) o con OR abierta,
+          -- no crear OR simultánea; se agenda en espera hasta que el equipo vuelva a Funcional.
+          INSERT INTO public."Equipo_Plan_Prev" ("PLMNTPR_ID", "EQP_ID", "EQPLAN_proxima_fecha", "EQPLAN_actualizado_el")
+          VALUES (v_plan."PLMNTPR_ID", v_equipo."EQP_ID", NULL, now())
+          ON CONFLICT ("PLMNTPR_ID", "EQP_ID")
+          DO UPDATE SET "EQPLAN_proxima_fecha" = NULL, "EQPLAN_actualizado_el" = now();
+        END IF;
       END LOOP;
     END IF;
   END LOOP;
@@ -361,7 +380,24 @@ DECLARE
   v_fecha_cierre date;
   v_proxima date;
 BEGIN
-  -- Solo aplica si es una OR de plan preventivo que pasa a estado Cerrada (1)
+  -- 1. Si la OR pasa a Cerrada (1) o Cancelada (3)
+  IF NEW."OR_estado" IN (1, 3) AND (OLD."OR_estado" IS DISTINCT FROM NEW."OR_estado") THEN
+    -- Si el equipo ya no tiene ninguna otra OR abierta ni suspendida, vuelve a Funcional (0)
+    IF NOT EXISTS (
+      SELECT 1 FROM public."OR"
+      WHERE "EQUIPO_ID" = NEW."EQUIPO_ID"
+        AND "OR_ID" <> NEW."OR_ID"
+        AND "OR_activo" = true
+        AND "OR_estado" IN (0, 2, 4)
+    ) THEN
+      UPDATE public."Equipo"
+      SET "EQP_estado" = 0
+      WHERE "EQP_ID" = NEW."EQUIPO_ID"
+        AND "EQP_estado" = 1;
+    END IF;
+  END IF;
+
+  -- 2. Si era una OR preventiva que pasa a estado Cerrada (1), reprogramar su próximo hito flotante
   IF NEW."PLMNTPR_ID" IS NOT NULL AND NEW."OR_estado" = 1 AND (OLD."OR_estado" IS DISTINCT FROM 1) THEN
     SELECT "PLMNTPR_periodo" INTO v_periodo
     FROM public."PlanMantPrev"
@@ -566,6 +602,13 @@ BEGIN
       AND ep."EQPLAN_proxima_fecha" <= v_hoy
       AND p."PLMNTPR_activo" = true
       AND e."EQP_activo" = true
+      AND COALESCE(e."EQP_estado", 0) = 0
+      AND NOT EXISTS (
+        SELECT 1 FROM public."OR" o
+        WHERE o."EQUIPO_ID" = ep."EQP_ID"
+          AND o."OR_activo" = true
+          AND o."OR_estado" IN (0, 2, 4)
+      )
   LOOP
     v_nueva_or := public.crear_or_preventiva_individual(v_reg."PLMNTPR_ID", v_reg."EQP_ID", v_reg."EQPLAN_proxima_fecha");
     IF v_nueva_or IS NOT NULL THEN
