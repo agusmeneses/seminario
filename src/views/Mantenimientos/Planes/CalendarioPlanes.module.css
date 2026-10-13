@@ -188,17 +188,17 @@
 }
 
 .marcadorProgramado {
-  background: linear-gradient(135deg, rgba(234, 179, 8, 0.9), rgba(180, 83, 9, 0.9));
-  border: 2px solid rgba(234, 179, 8, 0.5);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.95), rgba(139, 92, 246, 0.95));
+  border: 2px solid rgba(168, 85, 247, 0.55);
   color: #ffffff;
 }
 
 .marcadorProgramado::before {
-  border-color: rgba(234, 179, 8, 0.4);
+  border-color: rgba(168, 85, 247, 0.4);
 }
 
 .marcadorORPendiente {
-  background: linear-gradient(135deg, rgba(234, 179, 8, 0.9), rgba(161, 98, 7, 0.9));
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.95), rgba(202, 138, 4, 0.95));
   border: 2px solid rgba(234, 179, 8, 0.6);
   color: #ffffff;
 }
@@ -218,13 +218,13 @@
 }
 
 .marcadorORCerrada {
-  background: linear-gradient(135deg, rgba(46, 204, 113, 0.85), rgba(39, 174, 96, 0.85));
-  border: 2px solid rgba(46, 204, 113, 0.4);
+  background: linear-gradient(135deg, rgba(139, 163, 166, 0.85), rgba(90, 115, 118, 0.85));
+  border: 2px solid var(--color-borde-principal);
   color: #ffffff;
 }
 
 .marcadorORCerrada::before {
-  border-color: rgba(46, 204, 113, 0.35);
+  border-color: rgba(139, 163, 166, 0.35);
 }
 
 /* Modal Detalle Evento */
@@ -348,9 +348,9 @@
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 500;
-  background: rgba(234, 179, 8, 0.12);
-  color: #eab308;
-  border: 1px solid rgba(234, 179, 8, 0.35);
+  background: rgba(168, 85, 247, 0.14);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.35);
 }
 
 .badgeEstadoOR {
@@ -361,9 +361,35 @@
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 500;
-  background: rgba(56, 189, 248, 0.12);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(60, 194, 194, 0.12);
+  color: var(--color-primario-brillante);
+  border: 1px solid rgba(60, 194, 194, 0.35);
+}
+
+.badgeEstadoORPendiente {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(234, 179, 8, 0.12);
+  color: #eab308;
+  border: 1px solid rgba(234, 179, 8, 0.35);
+}
+
+.badgeEstadoORCerrada {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(139, 163, 166, 0.1);
+  color: var(--color-texto-secundario);
+  border: 1px solid var(--color-borde-principal);
 }
 
 .bloqueTareasModal {
@@ -519,23 +545,23 @@
 }
 
 .indicadorProgramado {
+  background: #a855f7;
+  box-shadow: 0 0 6px rgba(168, 85, 247, 0.5);
+}
+
+.indicadorPendiente {
   background: #eab308;
   box-shadow: 0 0 6px rgba(234, 179, 8, 0.5);
 }
 
-.indicadorPendiente {
-  background: #f59e0b;
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
-}
-
 .indicadorAbierta {
-  background: #0ea5e9;
-  box-shadow: 0 0 6px rgba(14, 165, 233, 0.5);
+  background: var(--color-primario-brillante);
+  box-shadow: 0 0 6px rgba(60, 194, 194, 0.5);
 }
 
 .indicadorCerrada {
-  background: #10b981;
-  box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
+  background: var(--color-texto-secundario);
+  box-shadow: 0 0 6px rgba(139, 163, 166, 0.4);
 }
 
 /* Selector de eventos del día en modal si hay más de uno */

@@ -159,6 +159,12 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
     return estilos.marcadorORAbierta;
   };
 
+  const obtenerClaseBadgeModalOR = (estado?: number | null) => {
+    if (estado === 4) return estilos.badgeEstadoORPendiente;
+    if (estado === 1) return estilos.badgeEstadoORCerrada;
+    return estilos.badgeEstadoOR;
+  };
+
   const obtenerTituloMarcador = (ev: EventoCalendarioPreventivo) => {
     if (ev.tipo === 'programado') {
       return `Programado: ${ev.equipoNombre} — ${ev.planTitulo}`;
@@ -393,7 +399,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                       Programado en cronograma
                     </span>
                   ) : (
-                    <span className={estilos.badgeEstadoOR}>
+                    <span className={obtenerClaseBadgeModalOR(eventoActual.orEstado)}>
                       <FileText size={12} />
                       {`OR #${eventoActual.orId ?? ''} — ${
                         eventoActual.orEstado !== undefined &&
