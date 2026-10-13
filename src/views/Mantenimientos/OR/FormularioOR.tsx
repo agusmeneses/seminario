@@ -89,6 +89,7 @@ interface PropiedadesFormularioOR {
   // HU-53: modo orden preventiva (creada por un plan)
   esPreventivo?: boolean;
   planId?: string;
+  ordenId?: string | number;
 }
 
 // Hook auxiliar para clics fuera
@@ -124,7 +125,9 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   lineasIniciales = [],
   esPreventivo = false,
   planId,
+  ordenId,
 }) => {
+  const numeroOR = ordenId ? String(ordenId).padStart(3, "0") : "";
   // --- Estados de Formulario Base ---
   const [equipoBuscado, setEquipoBuscado] = useState("");
   const [equipoSeleccionadoId, setEquipoSeleccionadoId] = useState<number | null>(null);
@@ -441,28 +444,28 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
       <div className={estilos.contenedorModal}>
         <div className={estilos.modalHeader}>
           <div className={estilos.modalHeaderLeft}>
-            {esPreventivo ? (
-              <>
-                <div className={estilos.headerFilaTitulo}>
-                  <h2 className={estilos.modalTitle} id="tituloModalOR">
-                    Editar orden de reparación preventiva
-                  </h2>
-                  {planId && (
-                    <span className={estilos.badgePlanHeader} title={`Plan preventivo asociado #${planId}`}>
-                      Plan #{planId}
-                    </span>
-                  )}
-                </div>
-                <span className={estilos.subtituloPreventivo}>
-                  Mantenimiento programado: podés asignar o modificar los técnicos o empresas externas de cada tarea del plan.
-                </span>
-              </>
-            ) : (
+            <div className={estilos.headerFilaTitulo}>
               <h2 className={estilos.modalTitle} id="tituloModalOR">
-                {esEdicion ? "Editar orden de reparación" : "Nueva orden de reparación"}
+                {esEdicion
+                  ? (numeroOR ? `Orden de reparación N.º ${numeroOR}` : "Editar orden de reparación")
+                  : "Nueva orden de reparación"}
               </h2>
-            )}
+              {planId && (
+                <span className={estilos.badgePlanHeader} title={`Plan preventivo asociado #${planId}`}>
+                  Plan #{planId}
+                </span>
+              )}
+            </div>
           </div>
+          <button
+            type="button"
+            className={estilos.closeIconBtn}
+            onClick={alCerrar}
+            title="Cerrar"
+            aria-label="Cerrar modal"
+          >
+            <X size={16} />
+          </button>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -956,7 +959,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
             <BotonAccion
               variante="cancelar"
               type="button"
-              texto={esEdicion ? "Cerrar" : "Cancelar"}
+              texto="Cancelar"
               onClick={alCerrar}
               disabled={estaGuardando}
             />

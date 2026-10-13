@@ -824,6 +824,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         empresasExternas={listaEmpresas}
         tareasGenericas={listaTareasGenericas}
         esEdicion
+        ordenId={ordenAEditar?.or_id}
         esPreventivo={Boolean(ordenAEditar?.plmn_id)}
         planId={ordenAEditar?.plmn_id ? String(ordenAEditar.plmn_id) : undefined}
         equipoBloqueado={equipoBloqueadoEdicion || Boolean(ordenAEditar?.plmn_id)}
