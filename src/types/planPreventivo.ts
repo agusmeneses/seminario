@@ -47,3 +47,22 @@ export interface FormularioPlanDatos {
   fechaInicio?: string;
   tareas: LineaTareaFormulario[];
 }
+
+export interface EventoCalendarioPreventivo {
+  id: string;
+  tipo: 'programado' | 'or_generada';
+  fecha: string; // YYYY-MM-DD
+  equipoId: number;
+  equipoNombre: string;
+  equipoCodigo?: string | null;
+  equipoModelo?: string | null;
+  tipoEquipoId: number;
+  tipoEquipoNombre: string;
+  tipoEquipoIcono?: string | null;
+  planId: number;
+  planTitulo: string;
+  planPeriodoMeses: number;
+  orId?: number | null;
+  orEstado?: number | null; // EstadoOR
+  tareas?: string[];
+}

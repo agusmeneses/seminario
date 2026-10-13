@@ -22,6 +22,22 @@ CREATE INDEX IF NOT EXISTS idx_eqplan_proxima_fecha
   ON public."Equipo_Plan_Prev"("EQPLAN_proxima_fecha") 
   WHERE "EQPLAN_proxima_fecha" IS NOT NULL;
 
+ALTER TABLE public."Equipo_Plan_Prev" ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies 
+    WHERE schemaname = 'public' 
+      AND tablename = 'Equipo_Plan_Prev' 
+      AND policyname = 'Equipo_Plan_Prev total'
+  ) THEN
+    CREATE POLICY "Equipo_Plan_Prev total"
+      ON public."Equipo_Plan_Prev" FOR ALL
+      USING (true) WITH CHECK (true);
+  END IF;
+END $$;
+
 -- Asegurar columna EMP_CUIT en PlanMantPrev por compatibilidad
 ALTER TABLE public."PlanMantPrev"
   ADD COLUMN IF NOT EXISTS "EMP_CUIT" numeric NULL;
