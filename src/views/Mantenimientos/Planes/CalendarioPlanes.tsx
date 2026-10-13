@@ -8,6 +8,9 @@ import {
   FileText,
   X,
   Layers,
+  ArrowLeft,
+  List as ListIcon,
+  Calendar as CalendarIcon,
 } from 'lucide-react';
 import {
   PlanPreventivo,
@@ -54,6 +57,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
 
   const [eventosModal, setEventosModal] = useState<EventoCalendarioPreventivo[] | null>(null);
   const [indiceEventoModal, setIndiceEventoModal] = useState<number>(0);
+  const [modoModal, setModoModal] = useState<'lista' | 'detalle'>('detalle');
 
   const anio = mesActual.getFullYear();
   const mes = mesActual.getMonth();
@@ -96,14 +100,22 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
     return eventos.filter((ev) => ev.fecha.split('T')[0] === fechaEsperada);
   };
 
-  const abrirModal = (lista: EventoCalendarioPreventivo[], indice: number = 0) => {
+  const abrirListaDia = (lista: EventoCalendarioPreventivo[]) => {
+    setEventosModal(lista);
+    setIndiceEventoModal(0);
+    setModoModal('lista');
+  };
+
+  const abrirDetalleEvento = (lista: EventoCalendarioPreventivo[], indice: number) => {
     setEventosModal(lista);
     setIndiceEventoModal(indice);
+    setModoModal('detalle');
   };
 
   const cerrarModal = () => {
     setEventosModal(null);
     setIndiceEventoModal(0);
+    setModoModal('detalle');
   };
 
   const irAnteriorEvento = () => {
@@ -239,7 +251,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                       className={`${estilos.marcadorEvento} ${obtenerClaseMarcador(ev)}`}
                       title={titulo}
                       aria-label={titulo}
-                      onClick={() => abrirModal(ocurrencias, evIdx)}
+                      onClick={() => abrirDetalleEvento(ocurrencias, evIdx)}
                     >
                       <IconoTipo size={12} strokeWidth={2.2} />
                     </button>
@@ -250,8 +262,9 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                   <button
                     type="button"
                     className={estilos.marcadorExceso}
-                    title={`${exceso} mantenimiento${exceso > 1 ? 's' : ''} más en esta fecha`}
-                    onClick={() => abrirModal(ocurrencias, 3)}
+                    title={`Ver todos los ${ocurrencias.length} mantenimientos de esta fecha`}
+                    aria-label={`Ver todos los ${ocurrencias.length} mantenimientos de esta fecha`}
+                    onClick={() => abrirListaDia(ocurrencias)}
                   >
                     +{exceso}
                   </button>
@@ -282,8 +295,8 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
         </div>
       </div>
 
-      {/* Modal Detalle de Mantenimiento / Agenda */}
-      {eventoActual && (
+      {/* Modal de Agenda / Mantenimientos del Día */}
+      {eventosModal && eventosModal.length > 0 && (
         <div className={estilos.overlayModal} onClick={cerrarModal}>
           <div
             className={estilos.contenedorModal}
@@ -291,153 +304,278 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
             role="dialog"
             aria-modal="true"
           >
-            <div className={estilos.cabeceraModal}>
-              <div className={estilos.tituloModalContenedor}>
-                <div className={estilos.iconoModalTipo}>
-                  {(() => {
-                    const Icono =
-                      eventoActual.tipoEquipoIcono &&
-                      MAPA_ICONOS[eventoActual.tipoEquipoIcono]
-                        ? MAPA_ICONOS[eventoActual.tipoEquipoIcono]
-                        : Wrench;
-                    return <Icono size={16} strokeWidth={2.2} />;
-                  })()}
-                </div>
-                <div>
-                  <div className={estilos.tituloModalTexto}>
-                    {eventoActual.equipoNombre}
+            {modoModal === 'lista' ? (
+              <>
+                {/* Cabecera Modo Lista de Mantenimientos del Día */}
+                <div className={estilos.cabeceraModal}>
+                  <div className={estilos.tituloModalContenedor}>
+                    <div className={estilos.iconoModalTipo}>
+                      <CalendarIcon size={16} strokeWidth={2.2} />
+                    </div>
+                    <div>
+                      <div className={estilos.tituloModalTexto}>
+                        Mantenimientos del día
+                      </div>
+                      <div className={estilos.subtituloModalTexto}>
+                        {formatearFechaCompleta(eventosModal[0].fecha)} · {eventosModal.length} equipo{eventosModal.length !== 1 ? 's' : ''}
+                      </div>
+                    </div>
                   </div>
-                  <div className={estilos.subtituloModalTexto}>
-                    {eventoActual.tipoEquipoNombre}
-                    {eventoActual.equipoModelo ? ` · ${eventoActual.equipoModelo}` : ''}
-                    {eventoActual.equipoCodigo ? ` (${eventoActual.equipoCodigo})` : ''}
-                  </div>
+                  <button
+                    type="button"
+                    className={estilos.botonCerrarModal}
+                    onClick={cerrarModal}
+                    title="Cerrar"
+                    aria-label="Cerrar modal"
+                  >
+                    <X size={16} />
+                  </button>
                 </div>
-              </div>
-              <button
-                type="button"
-                className={estilos.botonCerrarModal}
-                onClick={cerrarModal}
-                title="Cerrar"
-                aria-label="Cerrar modal"
-              >
-                <X size={16} />
-              </button>
-            </div>
 
-            <div className={estilos.cuerpoModal}>
-              {eventosModal && eventosModal.length > 1 && (
-                <div className={estilos.selectorEventosDia}>
-                  <span className={estilos.textoSelectorEventos}>
-                    Mantenimiento {indiceEventoModal + 1} de {eventosModal.length} en este día
-                  </span>
-                  <div className={estilos.botonesSelector}>
-                    <button
-                      type="button"
-                      className={estilos.botonPaginador}
-                      onClick={irAnteriorEvento}
-                      disabled={indiceEventoModal === 0}
-                      title="Mantenimiento anterior"
-                    >
-                      <ChevronLeft size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      className={estilos.botonPaginador}
-                      onClick={irSiguienteEvento}
-                      disabled={indiceEventoModal === eventosModal.length - 1}
-                      title="Mantenimiento siguiente"
-                    >
-                      <ChevronRight size={13} />
-                    </button>
+                {/* Cuerpo Modo Lista */}
+                <div className={estilos.cuerpoModal}>
+                  <div className={estilos.listaEventosDia}>
+                    {eventosModal.map((ev, idx) => {
+                      const IconoTipo =
+                        ev.tipoEquipoIcono && MAPA_ICONOS[ev.tipoEquipoIcono]
+                          ? MAPA_ICONOS[ev.tipoEquipoIcono]
+                          : ev.tipo === 'programado'
+                          ? Clock
+                          : Wrench;
+
+                      return (
+                        <button
+                          key={ev.id}
+                          type="button"
+                          className={estilos.tarjetaItemDia}
+                          onClick={() => {
+                            setIndiceEventoModal(idx);
+                            setModoModal('detalle');
+                          }}
+                        >
+                          <div className={estilos.itemDiaIzquierda}>
+                            <div className={estilos.iconoItemDia}>
+                              <IconoTipo size={16} strokeWidth={2.2} />
+                            </div>
+                            <div className={estilos.infoItemDia}>
+                              <span className={estilos.nombreEquipoItem}>
+                                {ev.equipoNombre}
+                              </span>
+                              <span className={estilos.subInfoItem}>
+                                {ev.planTitulo}
+                                {ev.equipoModelo ? ` · ${ev.equipoModelo}` : ''}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className={estilos.itemDiaDerecha}>
+                            {ev.tipo === 'programado' ? (
+                              <span className={estilos.badgeEstadoProgramado}>
+                                <Clock size={11} />
+                                Programado
+                              </span>
+                            ) : (
+                              <span className={estilos.badgeEstadoOR}>
+                                <FileText size={11} />
+                                {`OR #${ev.orId ?? ''} — ${
+                                  ev.orEstado !== undefined && ev.orEstado !== null
+                                    ? MAPA_ESTADO_OR[ev.orEstado as EstadoOR] || 'Abierta'
+                                    : 'Abierta'
+                                }`}
+                              </span>
+                            )}
+                            <ChevronRight size={15} className={estilos.chevronItemDia} />
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              )}
 
-              <div className={estilos.filaInfoModal}>
-                <span className={estilos.etiquetaModal}>Estado</span>
-                <span className={estilos.valorModal}>
-                  {eventoActual.tipo === 'programado' ? (
-                    <span className={estilos.badgeEstadoProgramado}>
-                      <Clock size={12} />
-                      Programado en cronograma
-                    </span>
-                  ) : (
-                    <span className={estilos.badgeEstadoOR}>
-                      <FileText size={12} />
-                      {`OR #${eventoActual.orId ?? ''} — ${
-                        eventoActual.orEstado !== undefined &&
-                        eventoActual.orEstado !== null
-                          ? MAPA_ESTADO_OR[eventoActual.orEstado as EstadoOR] || 'Abierta'
-                          : 'Abierta'
-                      }`}
-                    </span>
+                {/* Pie Modo Lista */}
+                <div className={estilos.pieModal}>
+                  <button
+                    type="button"
+                    className={estilos.botonSecundarioModal}
+                    onClick={cerrarModal}
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* Cabecera Modo Detalle */}
+                <div className={estilos.cabeceraModal}>
+                  <div className={estilos.tituloModalContenedor}>
+                    <div className={estilos.iconoModalTipo}>
+                      {(() => {
+                        const Icono =
+                          eventoActual?.tipoEquipoIcono &&
+                          MAPA_ICONOS[eventoActual.tipoEquipoIcono]
+                            ? MAPA_ICONOS[eventoActual.tipoEquipoIcono]
+                            : Wrench;
+                        return <Icono size={16} strokeWidth={2.2} />;
+                      })()}
+                    </div>
+                    <div>
+                      <div className={estilos.tituloModalTexto}>
+                        {eventoActual?.equipoNombre}
+                      </div>
+                      <div className={estilos.subtituloModalTexto}>
+                        {eventoActual?.tipoEquipoNombre}
+                        {eventoActual?.equipoModelo ? ` · ${eventoActual.equipoModelo}` : ''}
+                        {eventoActual?.equipoCodigo ? ` (${eventoActual.equipoCodigo})` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className={estilos.botonCerrarModal}
+                    onClick={cerrarModal}
+                    title="Cerrar"
+                    aria-label="Cerrar modal"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                {/* Cuerpo Modo Detalle */}
+                <div className={estilos.cuerpoModal}>
+                  {eventosModal.length > 1 && (
+                    <div className={estilos.selectorEventosDia}>
+                      <span className={estilos.textoSelectorEventos}>
+                        Mantenimiento {indiceEventoModal + 1} de {eventosModal.length} en este día
+                      </span>
+                      <div className={estilos.botonesSelector}>
+                        <button
+                          type="button"
+                          className={estilos.botonVerTodosEnCabecera}
+                          onClick={() => setModoModal('lista')}
+                          title="Ver lista completa del día"
+                        >
+                          <ListIcon size={12} />
+                          Ver todos ({eventosModal.length})
+                        </button>
+                        <button
+                          type="button"
+                          className={estilos.botonPaginador}
+                          onClick={irAnteriorEvento}
+                          disabled={indiceEventoModal === 0}
+                          title="Mantenimiento anterior"
+                        >
+                          <ChevronLeft size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className={estilos.botonPaginador}
+                          onClick={irSiguienteEvento}
+                          disabled={indiceEventoModal === eventosModal.length - 1}
+                          title="Mantenimiento siguiente"
+                        >
+                          <ChevronRight size={13} />
+                        </button>
+                      </div>
+                    </div>
                   )}
-                </span>
-              </div>
 
-              <div className={estilos.filaInfoModal}>
-                <span className={estilos.etiquetaModal}>Fecha</span>
-                <span className={estilos.valorModal}>
-                  {formatearFechaCompleta(eventoActual.fecha)}
-                </span>
-              </div>
-
-              <div className={estilos.filaInfoModal}>
-                <span className={estilos.etiquetaModal}>Plan preventivo</span>
-                <span className={estilos.valorModal}>
-                  {eventoActual.planTitulo} (cada {eventoActual.planPeriodoMeses}{' '}
-                  {eventoActual.planPeriodoMeses === 1 ? 'mes' : 'meses'})
-                </span>
-              </div>
-
-              <div className={estilos.filaInfoModal}>
-                <span className={estilos.etiquetaModal}>Equipo</span>
-                <span className={estilos.valorModal}>
-                  {eventoActual.equipoNombre}
-                </span>
-              </div>
-
-              <div className={estilos.bloqueTareasModal}>
-                <div className={estilos.tituloTareasModal}>
-                  Tareas del mantenimiento ({eventoActual.tareas?.length || 0})
-                </div>
-                {eventoActual.tareas && eventoActual.tareas.length > 0 ? (
-                  <ul className={estilos.listaTareasModal}>
-                    {eventoActual.tareas.map((tarea, i) => (
-                      <li key={i} className={estilos.tareaItemModal}>
-                        <span className={estilos.tareaBulletModal} />
-                        <span>{tarea}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <div className={estilos.subtituloModalTexto}>
-                    Sin tareas especificadas en el plan.
+                  <div className={estilos.filaInfoModal}>
+                    <span className={estilos.etiquetaModal}>Estado</span>
+                    <span className={estilos.valorModal}>
+                      {eventoActual?.tipo === 'programado' ? (
+                        <span className={estilos.badgeEstadoProgramado}>
+                          <Clock size={12} />
+                          Programado en cronograma
+                        </span>
+                      ) : (
+                        <span className={estilos.badgeEstadoOR}>
+                          <FileText size={12} />
+                          {`OR #${eventoActual?.orId ?? ''} — ${
+                            eventoActual?.orEstado !== undefined &&
+                            eventoActual?.orEstado !== null
+                              ? MAPA_ESTADO_OR[eventoActual.orEstado as EstadoOR] || 'Abierta'
+                              : 'Abierta'
+                          }`}
+                        </span>
+                      )}
+                    </span>
                   </div>
-                )}
-              </div>
-            </div>
 
-            <div className={estilos.pieModal}>
-              <button
-                type="button"
-                className={estilos.botonSecundarioModal}
-                onClick={cerrarModal}
-              >
-                Cerrar
-              </button>
-              {planAsociado && (
-                <button
-                  type="button"
-                  className={estilos.botonAccionModal}
-                  onClick={manejarVerPlan}
-                >
-                  <Layers size={13} />
-                  Ver Ficha del Plan
-                </button>
-              )}
-            </div>
+                  <div className={estilos.filaInfoModal}>
+                    <span className={estilos.etiquetaModal}>Fecha</span>
+                    <span className={estilos.valorModal}>
+                      {eventoActual ? formatearFechaCompleta(eventoActual.fecha) : ''}
+                    </span>
+                  </div>
+
+                  <div className={estilos.filaInfoModal}>
+                    <span className={estilos.etiquetaModal}>Plan preventivo</span>
+                    <span className={estilos.valorModal}>
+                      {eventoActual?.planTitulo} (cada {eventoActual?.planPeriodoMeses}{' '}
+                      {eventoActual?.planPeriodoMeses === 1 ? 'mes' : 'meses'})
+                    </span>
+                  </div>
+
+                  <div className={estilos.filaInfoModal}>
+                    <span className={estilos.etiquetaModal}>Equipo</span>
+                    <span className={estilos.valorModal}>
+                      {eventoActual?.equipoNombre}
+                    </span>
+                  </div>
+
+                  <div className={estilos.bloqueTareasModal}>
+                    <div className={estilos.tituloTareasModal}>
+                      Tareas del mantenimiento ({eventoActual?.tareas?.length || 0})
+                    </div>
+                    {eventoActual?.tareas && eventoActual.tareas.length > 0 ? (
+                      <ul className={estilos.listaTareasModal}>
+                        {eventoActual.tareas.map((tarea, i) => (
+                          <li key={i} className={estilos.tareaItemModal}>
+                            <span className={estilos.tareaBulletModal} />
+                            <span>{tarea}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className={estilos.subtituloModalTexto}>
+                        Sin tareas especificadas en el plan.
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Pie Modo Detalle */}
+                <div className={estilos.pieModal}>
+                  {eventosModal.length > 1 && (
+                    <button
+                      type="button"
+                      className={estilos.botonSecundarioModal}
+                      onClick={() => setModoModal('lista')}
+                    >
+                      <ArrowLeft size={13} />
+                      Volver a la lista
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={estilos.botonSecundarioModal}
+                    onClick={cerrarModal}
+                  >
+                    Cerrar
+                  </button>
+                  {planAsociado && (
+                    <button
+                      type="button"
+                      className={estilos.botonAccionModal}
+                      onClick={manejarVerPlan}
+                    >
+                      <Layers size={13} />
+                      Ver Ficha del Plan
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
