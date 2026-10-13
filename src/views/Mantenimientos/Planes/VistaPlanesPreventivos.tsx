@@ -157,11 +157,22 @@ export const VistaPlanesPreventivos: React.FC = () => {
   const [estadoFiltro, setEstadoFiltro] = useFiltrosSesion<EstadoFiltro>('filtro_planes_estado', 'Activos');
   const [panelFiltrosAbierto, setPanelFiltrosAbierto] = useState<boolean>(false);
 
+interface InhabilitacionPlanEstado {
+  plan: PlanPreventivo;
+  cantidadOrsAbiertas: number;
+}
+
+interface BloqueoEdicionPlanEstado {
+  plan: PlanPreventivo;
+  cantidadOrsAbiertas: number;
+}
+
   // Modales de interacción
   const [modalFormularioAbierto, setModalFormularioAbierto] = useState<boolean>(false);
   const [planAEditar, setPlanAEditar] = useState<PlanPreventivo | null>(null);
   const [planDetalle, setPlanDetalle] = useState<PlanPreventivo | null>(null);
-  const [planAInhabilitar, setPlanAInhabilitar] = useState<PlanPreventivo | null>(null);
+  const [inhabilitacionPlan, setInhabilitacionPlan] = useState<InhabilitacionPlanEstado | null>(null);
+  const [bloqueoEdicionPlan, setBloqueoEdicionPlan] = useState<BloqueoEdicionPlanEstado | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
 
   // Control de grupos colapsados por Tipo de Equipo
@@ -454,30 +465,102 @@ export const VistaPlanesPreventivos: React.FC = () => {
     return Array.from(mapaGrupos.values());
   }, [planesFiltrados]);
 
-  // Inhabilitar plan preventivo
-  const confirmarInhabilitacion = async () => {
-    if (!planAInhabilitar) return;
-
-    setEstaInhabilitando(true);
+  // Solicitar edición de plan: verificar si tiene ORs abiertas
+  const solicitarEditarPlan = async (plan: PlanPreventivo) => {
     try {
-      const { error } = await supabaseCliente
-        .from('PlanMantPrev')
-        .update({ PLMNTPR_activo: false })
-        .eq('PLMNTPR_ID', planAInhabilitar.id);
+      const { data: orsAbiertas, error } = await supabaseCliente
+        .from('OR')
+        .select('OR_ID')
+        .eq('PLMNTPR_ID', plan.id)
+        .eq('OR_activo', true)
+        .in('OR_estado', [0, 2]);
 
       if (error) throw new Error(error.message);
 
+      const cantidad = orsAbiertas?.length || 0;
+      if (cantidad > 0) {
+        setBloqueoEdicionPlan({ plan, cantidadOrsAbiertas: cantidad });
+      } else {
+        setPlanAEditar(plan);
+        setModalFormularioAbierto(true);
+      }
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Error al verificar las órdenes de reparación del plan.';
+      mostrarNotificacion(msg, 'error');
+    }
+  };
+
+  // Solicitar inhabilitación de plan: consultar ORs abiertas para advertir al usuario
+  const solicitarInhabilitarPlan = async (plan: PlanPreventivo) => {
+    try {
+      const { data: orsAbiertas, error } = await supabaseCliente
+        .from('OR')
+        .select('OR_ID')
+        .eq('PLMNTPR_ID', plan.id)
+        .eq('OR_activo', true)
+        .in('OR_estado', [0, 2]);
+
+      if (error) throw new Error(error.message);
+
+      const cantidad = orsAbiertas?.length || 0;
+      setInhabilitacionPlan({ plan, cantidadOrsAbiertas: cantidad });
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Error al verificar las órdenes de reparación del plan.';
+      mostrarNotificacion(msg, 'error');
+    }
+  };
+
+  // Inhabilitar plan preventivo y cancelar sus ORs abiertas
+  const confirmarInhabilitacion = async () => {
+    if (!inhabilitacionPlan) return;
+
+    const { plan, cantidadOrsAbiertas } = inhabilitacionPlan;
+    setEstaInhabilitando(true);
+    try {
+      // 1. Si tiene ORs abiertas, cancelarlas (OR_estado = 3)
+      if (cantidadOrsAbiertas > 0) {
+        const fechaFin = new Date().toISOString();
+        const { error: errorORs } = await supabaseCliente
+          .from('OR')
+          .update({
+            OR_estado: 3,
+            OR_fecha_fin: fechaFin,
+          })
+          .eq('PLMNTPR_ID', plan.id)
+          .eq('OR_activo', true)
+          .in('OR_estado', [0, 2]);
+
+        if (errorORs) throw new Error(errorORs.message);
+      }
+
+      // 2. Inhabilitar el plan en PlanMantPrev
+      const { error: errorPlan } = await supabaseCliente
+        .from('PlanMantPrev')
+        .update({ PLMNTPR_activo: false })
+        .eq('PLMNTPR_ID', plan.id);
+
+      if (errorPlan) throw new Error(errorPlan.message);
+
+      // 3. Actualizar estado local
       setPlanes((prev) =>
         prev.map((p) =>
-          p.id === planAInhabilitar.id ? { ...p, activo: false } : p
+          p.id === plan.id ? { ...p, activo: false } : p
         )
       );
 
       mostrarNotificacion(
-        `Se inhabilitó el plan #${planAInhabilitar.id} correctamente.`,
+        cantidadOrsAbiertas > 0
+          ? `Se inhabilitó el plan #${plan.id} y se cancelaron ${cantidadOrsAbiertas} orden${cantidadOrsAbiertas > 1 ? 'es' : ''} de reparación abierta${cantidadOrsAbiertas > 1 ? 's' : ''}.`
+          : `Se inhabilitó el plan #${plan.id} correctamente.`,
         'exito'
       );
-      setPlanAInhabilitar(null);
+      setInhabilitacionPlan(null);
     } catch (err: unknown) {
       const msg =
         err instanceof Error
@@ -659,11 +742,8 @@ export const VistaPlanesPreventivos: React.FC = () => {
                         key={plan.id}
                         plan={plan}
                         alVerDetalle={(p) => setPlanDetalle(p)}
-                        alEditar={(p) => {
-                          setPlanAEditar(p);
-                          setModalFormularioAbierto(true);
-                        }}
-                        alInhabilitar={(p) => setPlanAInhabilitar(p)}
+                        alEditar={solicitarEditarPlan}
+                        alInhabilitar={solicitarInhabilitarPlan}
                       />
                     ))}
                   </div>
@@ -695,26 +775,46 @@ export const VistaPlanesPreventivos: React.FC = () => {
         alCerrar={() => setPlanDetalle(null)}
         alEditar={(p) => {
           setPlanDetalle(null);
-          setPlanAEditar(p);
-          setModalFormularioAbierto(true);
+          solicitarEditarPlan(p);
         }}
         alInhabilitar={(p) => {
           setPlanDetalle(null);
-          setPlanAInhabilitar(p);
+          solicitarInhabilitarPlan(p);
         }}
+      />
+
+      {/* Modal Popup de Bloqueo de Edición si tiene ORs abiertas */}
+      <ModalConfirmacion
+        estaAbierto={Boolean(bloqueoEdicionPlan)}
+        titulo="No se puede editar el plan"
+        mensaje={`No es posible editar el plan #${bloqueoEdicionPlan?.plan.id} (${bloqueoEdicionPlan?.plan.titulo || bloqueoEdicionPlan?.plan.descripcion}) porque tiene ${bloqueoEdicionPlan?.cantidadOrsAbiertas} orden${(bloqueoEdicionPlan?.cantidadOrsAbiertas ?? 0) > 1 ? 'es' : ''} de reparación abierta${(bloqueoEdicionPlan?.cantidadOrsAbiertas ?? 0) > 1 ? 's' : ''} asociada${(bloqueoEdicionPlan?.cantidadOrsAbiertas ?? 0) > 1 ? 's' : ''}. Para editar este plan, primero debés cerrar o cancelar sus órdenes de reparación abiertas.`}
+        textoConfirmar="Entendido"
+        ocultarCancelar={true}
+        variante="advertencia"
+        alConfirmar={() => setBloqueoEdicionPlan(null)}
+        alCancelar={() => setBloqueoEdicionPlan(null)}
       />
 
       {/* Modal Confirmación de Inhabilitación */}
       <ModalConfirmacion
-        estaAbierto={Boolean(planAInhabilitar)}
+        estaAbierto={Boolean(inhabilitacionPlan)}
         titulo="¿Inhabilitar plan preventivo?"
-        mensaje={`¿Estás seguro de que deseás inhabilitar el plan #${planAInhabilitar?.id} (${planAInhabilitar?.titulo || planAInhabilitar?.descripcion})? Los planes inhabilitados dejan de agendar tareas automáticas.`}
-        textoConfirmar="Inhabilitar"
+        mensaje={
+          inhabilitacionPlan && inhabilitacionPlan.cantidadOrsAbiertas > 0
+            ? `¿Está seguro de inhabilitar el plan #${inhabilitacionPlan.plan.id} (${inhabilitacionPlan.plan.titulo || inhabilitacionPlan.plan.descripcion})? El plan tiene ${inhabilitacionPlan.cantidadOrsAbiertas} orden${inhabilitacionPlan.cantidadOrsAbiertas > 1 ? 'es' : ''} de reparación abierta${inhabilitacionPlan.cantidadOrsAbiertas > 1 ? 's' : ''} asociada${inhabilitacionPlan.cantidadOrsAbiertas > 1 ? 's' : ''} que pasarán automáticamente al estado "Cancelada".`
+            : `¿Está seguro de inhabilitar el plan #${inhabilitacionPlan?.plan.id} (${inhabilitacionPlan?.plan.titulo || inhabilitacionPlan?.plan.descripcion})? Los planes inhabilitados dejan de agendar tareas automáticas en el calendario.`
+        }
+        textoConfirmar={
+          inhabilitacionPlan && inhabilitacionPlan.cantidadOrsAbiertas > 0
+            ? 'Inhabilitar y cancelar ORs'
+            : 'Inhabilitar'
+        }
+        textoCancelar="Cancelar"
         variante="peligro"
         iconoConfirmar={<Repeat size={14} />}
         estaCargando={estaInhabilitando}
         alConfirmar={confirmarInhabilitacion}
-        alCancelar={() => setPlanAInhabilitar(null)}
+        alCancelar={() => setInhabilitacionPlan(null)}
       />
     </div>
   );

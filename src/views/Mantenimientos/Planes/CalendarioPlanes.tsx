@@ -58,6 +58,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
 
     return planes.filter((plan) => {
       if (!plan.activo) return false;
+      if (!plan.periodoMeses || plan.periodoMeses <= 0) return false;
       const partes = plan.fechaInicio.split('T')[0].split('-');
       if (partes.length !== 3) return false;
 
