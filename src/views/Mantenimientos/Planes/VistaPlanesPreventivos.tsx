@@ -153,6 +153,7 @@ interface FilaHistorialMantenimientoPreventivoSupabase {
   PLMNTPR_ID: number;
   EQP_ID: number;
   HMP_fecha_hora?: string | null;
+  HMP_proxima_fecha?: string | null;
   HMP_activo: boolean;
 }
 
@@ -253,7 +254,7 @@ function construirEventosCalendario(
 
   // 2. Procesar Historial_Mantenimiento_Preventivo (fechas agendadas por trigger)
   filasEqPlan.forEach((eqp) => {
-    if (!eqp.HMP_fecha_hora) return;
+    if (!eqp.HMP_proxima_fecha) return;
 
     const clave = `${eqp.PLMNTPR_ID}-${eqp.EQP_ID}`;
     equiposConHitoProgramado.add(clave);
@@ -266,7 +267,7 @@ function construirEventosCalendario(
     eventos.push({
       id: `prog-${eqp.PLMNTPR_ID}-${eqp.EQP_ID}`,
       tipo: 'programado',
-      fecha: eqp.HMP_fecha_hora.split('T')[0],
+      fecha: eqp.HMP_proxima_fecha.split('T')[0],
       equipoId: equipo.EQP_ID,
       equipoNombre: equipo.EQP_nombre,
       equipoCodigo: equipo.EQP_codigo,
@@ -419,7 +420,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
 
         supabaseCliente
           .from('Historial_Mantenimiento_Preventivo')
-          .select('PLMNTPR_ID, EQP_ID, HMP_fecha_hora, HMP_activo')
+          .select('PLMNTPR_ID, EQP_ID, HMP_fecha_hora, HMP_proxima_fecha, HMP_activo')
           .eq('HMP_activo', true),
 
         supabaseCliente
@@ -762,7 +763,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
       await supabaseCliente
         .from('Historial_Mantenimiento_Preventivo')
         .update({
-          HMP_fecha_hora: null,
+          HMP_proxima_fecha: null,
           HMP_activo: false,
         })
         .eq('PLMNTPR_ID', planAInhabilitar.id);

@@ -337,6 +337,7 @@ export interface HistorialMantenimientoPreventivoTabla {
   HMP_ID: number;
   EQP_ID: number;
   PLMNTPR_ID: number;
-  HMP_fecha_hora: string | null;
+  HMP_fecha_hora: string | null; // Fecha y hora de finalización / último service
+  HMP_proxima_fecha: string | null; // Próxima fecha programada para el mantenimiento
   HMP_activo: boolean;
 }
