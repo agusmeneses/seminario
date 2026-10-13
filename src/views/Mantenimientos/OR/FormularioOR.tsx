@@ -450,13 +450,13 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   ? (numeroOR ? `Orden de reparación N.º ${numeroOR}` : "Editar orden de reparación")
                   : "Nueva orden de reparación"}
               </h2>
-              {planId && (
-                <span className={estilos.badgePlanHeader} title={`Plan preventivo asociado #${planId}`}>
-                  Plan #{planId}
-                </span>
-              )}
             </div>
           </div>
+          {planId && (
+            <span className={estilos.badgePlanHeader} title={`Plan preventivo asociado #${planId}`}>
+              Plan #{planId}
+            </span>
+          )}
         </div>
 
         <form onSubmit={handleSubmit}>

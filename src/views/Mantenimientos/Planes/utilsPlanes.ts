@@ -43,3 +43,16 @@ export const calcularProximaFechaPlan = (
   const y = fechaCursor.getFullYear();
   return `${d}/${m}/${y}`;
 };
+
+/**
+ * Formatea la periodicidad en meses a un texto legible en español.
+ * Ej: 1 -> "Cada 1 mes", 2 -> "Cada 2 meses", 12 -> "Cada 1 año", 24 -> "Cada 2 años"
+ */
+export const formatearPeriodo = (meses: number): string => {
+  if (meses % 12 === 0 && meses >= 12) {
+    const anios = meses / 12;
+    return `Cada ${anios} año${anios > 1 ? 's' : ''}`;
+  }
+  return `Cada ${meses} mes${meses > 1 ? 'es' : ''}`;
+};
+

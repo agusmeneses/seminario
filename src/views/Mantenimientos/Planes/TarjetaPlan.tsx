@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { PlanPreventivo } from '../../../types/planPreventivo';
-import { calcularProximaFechaPlan } from './utilsPlanes';
+import { calcularProximaFechaPlan, formatearPeriodo } from './utilsPlanes';
 import estilos from './TarjetaPlan.module.css';
 
 interface TarjetaPlanProps {
@@ -10,14 +10,6 @@ interface TarjetaPlanProps {
   alEditar: (plan: PlanPreventivo) => void;
   alInhabilitar: (plan: PlanPreventivo) => void;
 }
-
-const formatearPeriodo = (meses: number): string => {
-  if (meses % 12 === 0 && meses >= 12) {
-    const anios = meses / 12;
-    return `Cada ${anios} año${anios > 1 ? 's' : ''}`;
-  }
-  return `Cada ${meses} mes${meses > 1 ? 'es' : ''}`;
-};
 
 export const TarjetaPlan: React.FC<TarjetaPlanProps> = ({
   plan,

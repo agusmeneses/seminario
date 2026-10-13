@@ -6,7 +6,6 @@ import {
   Wrench,
   Clock,
   X,
-  Layers,
 } from 'lucide-react';
 import {
   PlanPreventivo,
@@ -14,12 +13,13 @@ import {
 } from '../../../types/planPreventivo';
 import { MAPA_ESTADO_OR, EstadoOR } from '../../../types/or';
 import { MAPA_ICONOS } from '../../Inventario/TabTipos';
+import { formatearPeriodo } from './utilsPlanes';
 import estilos from './CalendarioPlanes.module.css';
 
 interface CalendarioPlanesProps {
   eventos: EventoCalendarioPreventivo[];
-  planes: PlanPreventivo[];
-  alSeleccionarPlan: (plan: PlanPreventivo) => void;
+  planes?: PlanPreventivo[];
+  alSeleccionarPlan?: (plan: PlanPreventivo) => void;
   alSeleccionarOR?: (orId: number) => void;
 }
 
@@ -45,8 +45,6 @@ const formatearFechaCompleta = (fechaIso: string): string => {
 
 export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
   eventos,
-  planes,
-  alSeleccionarPlan,
   alSeleccionarOR,
 }) => {
   const [mesActual, setMesActual] = useState<Date>(() => {
@@ -153,16 +151,6 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
   };
 
   const eventoActual = eventosModal ? eventosModal[indiceEventoModal] : null;
-  const planAsociado = eventoActual
-    ? planes.find((p) => p.id === eventoActual.planId)
-    : null;
-
-  const manejarVerPlan = () => {
-    if (planAsociado) {
-      cerrarModal();
-      alSeleccionarPlan(planAsociado);
-    }
-  };
 
   const obtenerClaseMarcador = (ev: EventoCalendarioPreventivo) => {
     if (ev.tipo === 'programado') {
@@ -424,8 +412,14 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
               <div className={estilos.filaInfoModal}>
                 <span className={estilos.etiquetaModal}>Plan preventivo</span>
                 <span className={estilos.valorModal}>
-                  {eventoActual.planTitulo} (cada {eventoActual.planPeriodoMeses}{' '}
-                  {eventoActual.planPeriodoMeses === 1 ? 'mes' : 'meses'})
+                  Plan #{eventoActual.planId} - {eventoActual.planTitulo}
+                </span>
+              </div>
+
+              <div className={estilos.filaInfoModal}>
+                <span className={estilos.etiquetaModal}>Periodicidad</span>
+                <span className={estilos.valorModal}>
+                  {formatearPeriodo(eventoActual.planPeriodoMeses)}
                 </span>
               </div>
 
@@ -455,26 +449,6 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                   </div>
                 )}
               </div>
-            </div>
-
-            <div className={estilos.pieModal}>
-              <button
-                type="button"
-                className={estilos.botonSecundarioModal}
-                onClick={cerrarModal}
-              >
-                Cerrar
-              </button>
-              {planAsociado && (
-                <button
-                  type="button"
-                  className={estilos.botonAccionModal}
-                  onClick={manejarVerPlan}
-                >
-                  <Layers size={13} />
-                  Ver Ficha del Plan
-                </button>
-              )}
             </div>
           </div>
         </div>

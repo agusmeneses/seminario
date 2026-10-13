@@ -4,7 +4,7 @@ import { Modal } from '../../../components/Modal';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Avatar, obtenerIniciales } from '../../../components/Avatar';
 import { PlanPreventivo } from '../../../types/planPreventivo';
-import { calcularProximaFechaPlan } from './utilsPlanes';
+import { calcularProximaFechaPlan, formatearPeriodo } from './utilsPlanes';
 import { MAPA_ICONOS } from '../../Inventario/TabTipos';
 import estilos from './DetallePlan.module.css';
 
@@ -14,14 +14,6 @@ interface DetallePlanProps {
   alEditar: (plan: PlanPreventivo) => void;
   alInhabilitar?: (plan: PlanPreventivo) => void;
 }
-
-const formatearPeriodo = (meses: number): string => {
-  if (meses % 12 === 0 && meses >= 12) {
-    const anios = meses / 12;
-    return `Cada ${anios} año${anios > 1 ? 's' : ''}`;
-  }
-  return `Cada ${meses} mes${meses > 1 ? 'es' : ''}`;
-};
 
 const formatearFechaCorta = (fechaIso?: string): string => {
   if (!fechaIso) return '-';
