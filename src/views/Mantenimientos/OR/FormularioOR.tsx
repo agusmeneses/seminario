@@ -457,15 +457,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
               )}
             </div>
           </div>
-          <button
-            type="button"
-            className={estilos.closeIconBtn}
-            onClick={alCerrar}
-            title="Cerrar"
-            aria-label="Cerrar modal"
-          >
-            <X size={16} />
-          </button>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -519,15 +510,11 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   )}
                 </div>
                 {errores.equipo && <span className={estilosModal.etiquetaErrorFormato}>{errores.equipo}</span>}
-                {esPreventivo ? (
-                  <span className={estilos.notaCampoBloqueado}>
-                    Equipo asignado por el plan de mantenimiento preventivo.
-                  </span>
-                ) : equipoBloqueado ? (
+                {equipoBloqueado && !esPreventivo && (
                   <span className={estilos.notaEquipoBloqueado}>
                     El equipo no se puede cambiar porque la OR tiene tickets vinculados.
                   </span>
-                ) : null}
+                )}
                 {dropdownEquipoAbierto && !equipoBloqueado && !esPreventivo && (
                   <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
                     {equiposFiltrados.length > 0 ? (
@@ -567,11 +554,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                     <ChevronDown size={14} className={estilos.chevronPrioridad} />
                   </div>
                 )}
-                {esPreventivo && (
-                  <span className={estilos.notaCampoBloqueado}>
-                    Prioridad fija de mantenimiento preventivo.
-                  </span>
-                )}
                 {dropdownPrioridadAbierta && !esPreventivo && (
                   <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
                     {[0, 1, 2].map((val) => (
@@ -602,11 +584,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   disabled={esPreventivo}
                 />
               </div>
-              {esPreventivo && (
-                <span className={estilos.notaCampoBloqueado}>
-                  Descripción establecida por el plan de mantenimiento preventivo.
-                </span>
-              )}
             </div>
 
             {/* Línea de tarea */}

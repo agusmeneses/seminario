@@ -33,25 +33,6 @@
   color: #ffffff;
 }
 
-.closeIconBtn {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radio-sm, 6px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  cursor: pointer;
-  background: transparent;
-  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
-  transition: color var(--transicion-rapida, 0.15s ease), background-color var(--transicion-rapida, 0.15s ease);
-}
-
-.closeIconBtn:hover {
-  color: var(--color-texto-principal, #ffffff);
-  background: rgba(255, 255, 255, 0.08);
-}
-
 /* Body */
 .modalBody {
   padding: 15px;
@@ -693,14 +674,6 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.notaCampoBloqueado {
-  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.6));
-  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
-  font-size: 10px;
-  font-weight: 300;
-  line-height: 1.4;
 }
 
 .textareaBloqueado {
