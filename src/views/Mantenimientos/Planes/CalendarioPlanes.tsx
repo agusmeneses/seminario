@@ -24,6 +24,7 @@ interface CalendarioPlanesProps {
 }
 
 const DIAS_SEMANA = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const LIMITE_EVENTOS_VISIBLES = 8;
 
 const formatearFechaCompleta = (fechaIso: string): string => {
   const partes = fechaIso.split('T')[0].split('-');
@@ -238,8 +239,10 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
           const ocurrencias = obtenerEventosDia(dia);
           const tieneEventos = ocurrencias.length > 0;
           const estaExpandido = diasExpandidos.has(dia);
-          const visibles = estaExpandido ? ocurrencias : ocurrencias.slice(0, 3);
-          const exceso = ocurrencias.length - 3;
+          const debeLimitar = ocurrencias.length > LIMITE_EVENTOS_VISIBLES;
+          const limiteCorte = LIMITE_EVENTOS_VISIBLES - 1;
+          const visibles = estaExpandido || !debeLimitar ? ocurrencias : ocurrencias.slice(0, limiteCorte);
+          const exceso = debeLimitar ? ocurrencias.length - limiteCorte : 0;
           const esHoy = esMesActual && hoy.getDate() === dia;
 
           return (
