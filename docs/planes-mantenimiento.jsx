@@ -215,27 +215,27 @@ const EMPRESAS_DISPONIBLES = ["ClimaTec S.A.", "ServiTec S.A.", "Mecánica Integ
 const PLANES_INICIALES = [
   {
     id: 1, teqId: 1, descripcion: "Limpieza interna, cambio de pasta térmica y chequeo de temperatura de CPU y fuente.",
-    periodoDias: 90, inicioPeriodo: "2026-09-01", activo: true, creadoPor: "admin", creadoEl: "20/08/2026",
+    periodoMeses: 3, inicioPeriodo: "2026-09-01", activo: true, creadoPor: "admin", creadoEl: "20/08/2026",
     tareas: [{ tarea: "Limpieza de Filtros", tipo: "Técnico", asignado: "Rodrigo Ferreyra" }, { tarea: "Chequeo de temperatura", tipo: "Técnico", asignado: "Sofía Cardozo" }],
   },
   {
     id: 2, teqId: 1, descripcion: "Verificación de cableado y conexiones de red en cada puesto de escritorio.",
-    periodoDias: 30, inicioPeriodo: "2026-09-10", activo: true, creadoPor: "Maria Fernanda Sosa", creadoEl: "01/08/2026",
+    periodoMeses: 1, inicioPeriodo: "2026-09-10", activo: true, creadoPor: "Maria Fernanda Sosa", creadoEl: "01/08/2026",
     tareas: [{ tarea: "Reemplazo de Cables pelados", tipo: "Técnico", asignado: "Nahuel Godoy" }],
   },
   {
     id: 3, teqId: 2, descripcion: "Chequeo de batería, ventilación y actualización de drivers.",
-    periodoDias: 60, inicioPeriodo: "2026-09-15", activo: true, creadoPor: "admin", creadoEl: "25/08/2026",
+    periodoMeses: 2, inicioPeriodo: "2026-09-15", activo: true, creadoPor: "admin", creadoEl: "25/08/2026",
     tareas: [{ tarea: "Actualización de drivers", tipo: "Técnico", asignado: "Lucía Benítez" }, { tarea: "Chequeo de temperatura", tipo: "Técnico", asignado: "Lucía Benítez" }],
   },
   {
     id: 4, teqId: 4, descripcion: "Revisión de firmware, reinicio controlado y verificación de logs de conectividad.",
-    periodoDias: 30, inicioPeriodo: "2026-08-20", activo: false, creadoPor: "admin", creadoEl: "10/07/2026",
+    periodoMeses: 1, inicioPeriodo: "2026-08-20", activo: false, creadoPor: "admin", creadoEl: "10/07/2026",
     tareas: [{ tarea: "Chequeo de firmware", tipo: "Externa", asignado: "ServiTec S.A." }],
   },
   {
     id: 5, teqId: 12, descripcion: "Carga de gas, limpieza de filtros y medición de presión del sistema.",
-    periodoDias: 180, inicioPeriodo: "2026-09-05", activo: true, creadoPor: "Maria Fernanda Sosa", creadoEl: "15/07/2026",
+    periodoMeses: 6, inicioPeriodo: "2026-09-05", activo: true, creadoPor: "Maria Fernanda Sosa", creadoEl: "15/07/2026",
     tareas: [{ tarea: "Carga de gas refrigerante", tipo: "Externa", asignado: "ClimaTec S.A." }, { tarea: "Limpieza de Filtros", tipo: "Técnico", asignado: "Diego Ayala" }],
   },
 ];
@@ -244,11 +244,9 @@ function tipoInfo(teqId) {
   return TIPOS_EQUIPO.find((t) => t.id === teqId);
 }
 
-function formatPeriodo(dias) {
-  if (dias % 365 === 0 && dias >= 365) return `cada ${dias / 365} año${dias / 365 > 1 ? "s" : ""}`;
-  if (dias % 30 === 0 && dias >= 30) return `cada ${dias / 30} mes${dias / 30 > 1 ? "es" : ""}`;
-  if (dias % 7 === 0 && dias >= 7) return `cada ${dias / 7} semana${dias / 7 > 1 ? "s" : ""}`;
-  return `cada ${dias} día${dias > 1 ? "s" : ""}`;
+function formatPeriodo(meses) {
+  if (meses % 12 === 0 && meses >= 12) return `cada ${meses / 12} año${meses / 12 > 1 ? "s" : ""}`;
+  return `cada ${meses} mes${meses > 1 ? "es" : ""}`;
 }
 
 function formatFechaCorta(iso) {
@@ -280,7 +278,7 @@ function PlanRow({ plan, onOpen, onEdit, onDisable }) {
       </div>
 
       <div style={{ fontSize: 11.5, color: C.accentLight, border: `1px solid ${C.accent}55`, borderRadius: 20, padding: "5px 12px", flexShrink: 0, display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>
-        <Repeat size={11} /> {formatPeriodo(plan.periodoDias)}
+        <Repeat size={11} /> {formatPeriodo(plan.periodoMeses)}
       </div>
 
       <div style={{ display: "flex", gap: 7, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
@@ -318,7 +316,7 @@ function PlanDetailModal({ plan, onClose, onEdit }) {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16, paddingBottom: 18, borderBottom: `1px solid ${C.line}` }}>
             <div>
               <div style={{ fontSize: 10, color: C.faint, fontFamily: FONT_MONO, letterSpacing: 1 }}>PERÍODO</div>
-              <div style={{ fontSize: 13, color: C.mutedStrong, marginTop: 4 }}>{formatPeriodo(plan.periodoDias)}, desde el {formatFechaCorta(plan.inicioPeriodo)}</div>
+              <div style={{ fontSize: 13, color: C.mutedStrong, marginTop: 4 }}>{formatPeriodo(plan.periodoMeses)}, desde el {formatFechaCorta(plan.inicioPeriodo)}</div>
             </div>
             <div>
               <div style={{ fontSize: 10, color: C.faint, fontFamily: FONT_MONO, letterSpacing: 1 }}>EQUIPOS AFECTADOS</div>
@@ -373,7 +371,7 @@ function PlanModal({ plan, onClose, onSave }) {
   const isEdit = !!plan;
   const [form, setForm] = useState(
     plan
-      ? { ...plan, duracionMeses: Math.round(plan.periodoDias / 30) }
+      ? { ...plan, duracionMeses: plan.periodoMeses }
       : { teqId: "", descripcion: "", duracionMeses: "", inicioPeriodo: "", activo: true, tareas: [] }
   );
   const [assignType, setAssignType] = useState("Técnico");
@@ -506,7 +504,7 @@ function PlanModal({ plan, onClose, onSave }) {
           <button onClick={onClose} style={{ padding: "10px 16px", borderRadius: 5, border: `1px solid ${C.line}`, background: "transparent", color: C.muted, fontSize: 13.5, fontFamily: FONT, cursor: "pointer" }}>Cancelar</button>
           <button
             disabled={!isValid}
-            onClick={() => isValid && onSave({ ...form, periodoDias: Number(form.duracionMeses) * 30 })}
+            onClick={() => isValid && onSave({ ...form, periodoMeses: Number(form.duracionMeses) })}
             style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 18px", borderRadius: 5, border: "none", color: C.white, fontSize: 13.5, fontFamily: FONT, background: isValid ? C.accent : C.line, cursor: isValid ? "pointer" : "not-allowed", opacity: isValid ? 1 : 0.6 }}
           >
             <Check size={15} /> {isEdit ? "Guardar cambios" : "Crear plan"}
@@ -530,12 +528,18 @@ function PlanCalendar({ planes, month, setMonth }) {
 
   function occurrencesForDay(day) {
     if (!day) return [];
-    const dateISO = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    const target = new Date(dateISO);
     return planes.filter((p) => {
       if (!p.activo) return false;
-      const diff = Math.round((target - new Date(p.inicioPeriodo)) / 86400000);
-      return diff >= 0 && diff % p.periodoDias === 0;
+      const [anioInicio, mesInicio, diaInicio] = p.inicioPeriodo.split("-").map(Number);
+      const anioObjetivo = month.getFullYear();
+      const mesObjetivo = month.getMonth();
+      const diferenciaMeses = (anioObjetivo - anioInicio) * 12 + mesObjetivo - (mesInicio - 1);
+      if (diferenciaMeses < 0 || diferenciaMeses % p.periodoMeses !== 0) return false;
+      const ultimoDiaMes = new Date(anioObjetivo, mesObjetivo + 1, 0).getDate();
+      const diaProgramado = Math.min(diaInicio, ultimoDiaMes);
+      const fechaObjetivo = new Date(anioObjetivo, mesObjetivo, day);
+      const fechaInicio = new Date(anioInicio, mesInicio - 1, diaInicio);
+      return day === diaProgramado && fechaObjetivo >= fechaInicio;
     });
   }
 
@@ -611,9 +615,9 @@ export default function PlanesMantenimiento() {
 
   const handleSave = (form) => {
     if (editingPlan) {
-      setPlanes((ps) => ps.map((p) => (p.id === editingPlan.id ? { ...p, teqId: form.teqId, descripcion: form.descripcion, periodoDias: form.periodoDias, inicioPeriodo: form.inicioPeriodo, tareas: form.tareas } : p)));
+      setPlanes((ps) => ps.map((p) => (p.id === editingPlan.id ? { ...p, teqId: form.teqId, descripcion: form.descripcion, periodoMeses: form.periodoMeses, inicioPeriodo: form.inicioPeriodo, tareas: form.tareas } : p)));
     } else {
-      setPlanes((ps) => [...ps, { id: Math.max(...ps.map((p) => p.id)) + 1, teqId: form.teqId, descripcion: form.descripcion, periodoDias: form.periodoDias, inicioPeriodo: form.inicioPeriodo, activo: true, creadoPor: ADMIN_ACTUAL, creadoEl: "05/10/2026", tareas: form.tareas }]);
+      setPlanes((ps) => [...ps, { id: Math.max(...ps.map((p) => p.id)) + 1, teqId: form.teqId, descripcion: form.descripcion, periodoMeses: form.periodoMeses, inicioPeriodo: form.inicioPeriodo, activo: true, creadoPor: ADMIN_ACTUAL, creadoEl: "05/10/2026", tareas: form.tareas }]);
     }
     setModalOpen(false);
     setEditingPlan(null);

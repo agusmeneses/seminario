@@ -4,7 +4,7 @@ export interface TareaPlan {
   nombreTarea: string;
   espId: number;
   espNombre?: string;
-  tipo: 'Técnico' | 'Empresa externa';
+  tipo: 'Técnico' | 'Empresa externa' | 'Sin asignar';
   tecLeg?: number | null;
   empexCuit?: number | null;
   asignadoNombre: string;
@@ -19,7 +19,7 @@ export interface PlanPreventivo {
   titulo: string;
   descripcion: string;
   periodoMeses: number;
-  fechaInicio: string; // ISO YYYY-MM-DD
+  fechaInicio?: string; // ISO YYYY-MM-DD
   activo: boolean;
   admLeg?: number | null;
   creadoPor: string;
@@ -33,7 +33,7 @@ export interface LineaTareaFormulario {
   tarId: number;
   nombreTarea: string;
   espId: number;
-  tipo: 'Técnico' | 'Empresa externa';
+  tipo: 'Técnico' | 'Empresa externa' | 'Sin asignar';
   tecLeg?: number | null;
   empexCuit?: number | null;
   asignadoNombre: string;
@@ -44,6 +44,25 @@ export interface FormularioPlanDatos {
   titulo: string;
   descripcion: string;
   periodoMeses: number | '';
-  fechaInicio: string;
+  fechaInicio?: string;
   tareas: LineaTareaFormulario[];
+}
+
+export interface EventoCalendarioPreventivo {
+  id: string;
+  tipo: 'programado' | 'or_generada';
+  fecha: string; // YYYY-MM-DD
+  equipoId: number;
+  equipoNombre: string;
+  equipoCodigo?: string | null;
+  equipoModelo?: string | null;
+  tipoEquipoId: number;
+  tipoEquipoNombre: string;
+  tipoEquipoIcono?: string | null;
+  planId: number;
+  planTitulo: string;
+  planPeriodoMeses: number;
+  orId?: number | null;
+  orEstado?: number | null; // EstadoOR
+  tareas?: string[];
 }

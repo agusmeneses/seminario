@@ -12,6 +12,15 @@ interface PropiedadesTarjetaOR {
   alHacerClic: (orden: OR) => void;
 }
 
+interface PropiedadesAccionesOR {
+  editarDisponible: boolean;
+  inhabilitarDisponible: boolean;
+  tituloEditar: string;
+  tituloInhabilitar: string;
+  alEditar?: () => void;
+  alInhabilitar?: () => void;
+}
+
 const MAPA_PRIORIDAD = {
   0: { etiqueta: "Baja", clase: estilos.prioridadBaja },
   1: { etiqueta: "Media", clase: estilos.prioridadMedia },
@@ -23,7 +32,46 @@ const MAPA_ESTADO = {
   1: { etiqueta: "Cerrada", clase: estilos.estadoCerrada },
   2: { etiqueta: "Suspendida", clase: estilos.estadoSuspendida },
   3: { etiqueta: "Cancelada", clase: estilos.estadoCancelada },
+  4: { etiqueta: "Pendiente", clase: estilos.estadoPendiente },
 };
+
+export const AccionesOR: React.FC<PropiedadesAccionesOR> = ({
+  editarDisponible,
+  inhabilitarDisponible,
+  tituloEditar,
+  tituloInhabilitar,
+  alEditar,
+  alInhabilitar,
+}) => (
+  <div className={estilos.acciones}>
+    <button
+      type="button"
+      className={`${estilos.botonAccion} ${estilos.botonEditar}`}
+      onClick={(evento) => {
+        evento.stopPropagation();
+        if (editarDisponible) alEditar?.();
+      }}
+      title={tituloEditar}
+      aria-label={tituloEditar}
+      disabled={!editarDisponible}
+    >
+      <Edit2 size={14} />
+    </button>
+    <button
+      type="button"
+      className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
+      onClick={(evento) => {
+        evento.stopPropagation();
+        if (inhabilitarDisponible) alInhabilitar?.();
+      }}
+      title={tituloInhabilitar}
+      aria-label={tituloInhabilitar}
+      disabled={!inhabilitarDisponible}
+    >
+      <Trash2 size={14} />
+    </button>
+  </div>
+);
 
 export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   orden,
@@ -39,13 +87,16 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   // Asumimos un icono genérico por ahora, ya que la BDD no guarda tipo de equipo
   const TipoIcon = Monitor;
   
-  // Tipo de mantenimiento
-  const planLabel = orden.plmn_id ? "Preventivo" : "Correctivo";
+  // Plan
+  const esPreventivo = Boolean(orden.plmn_id);
+  const planLabel = esPreventivo ? "Preventivo" : "Correctivo";
+  const estiloStub = esPreventivo ? estilos.stubPreventivo : pMeta.clase;
   
   // Formateo de fechas
   const formatoFecha = (f?: string | null) => {
     if (!f) return null;
-    return new Date(f).toLocaleDateString("es-AR", {
+    const fecha = new Date(f.includes("T") ? f : `${f}T12:00:00`);
+    return fecha.toLocaleDateString("es-AR", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -72,15 +123,16 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
       }
     } else if (t.EMPEX_CUIT) {
       if (!asignadosUnicos.some(a => a.id === `EMP_${t.EMPEX_CUIT}`)) {
-        let empexObj = t.Empresa_Externa as any;
+        const empexObj = t.Empresa_Externa;
         let nombreEmp = `Empresa Externa`;
         if (empexObj) {
-          nombreEmp = Array.isArray(empexObj) ? empexObj[0]?.EMPEX_nombre : empexObj.EMPEX_nombre;
+          const extraido = Array.isArray(empexObj) ? empexObj[0]?.EMPEX_nombre : empexObj.EMPEX_nombre;
+          if (extraido) nombreEmp = extraido;
         }
         
         asignadosUnicos.push({
           id: `EMP_${t.EMPEX_CUIT}`,
-          nombre: nombreEmp || `Empresa Externa`,
+          nombre: nombreEmp,
           tipo: "empresa"
         });
       }
@@ -92,10 +144,13 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     return { ...asig, initials };
   });
 
-// Al estar Cerrada (1) o ya Cancelada (3), la OR no se puede cancelar
-  const puedeCancelar = orden.estado !== 1 && orden.estado !== 3;
+  // Las órdenes de planes preventivos no se pueden cancelar según regla de negocio
+  const esPreventiva = Boolean(orden.plmn_id);
+  const puedeCancelar = !esPreventiva && orden.estado !== 1 && orden.estado !== 3;
   let motivoInhabilitar = "Cancela OR";
-  if (orden.estado === 1) {
+  if (esPreventiva) {
+    motivoInhabilitar = "Las órdenes de planes preventivos no se pueden cancelar";
+  } else if (orden.estado === 1) {
     motivoInhabilitar = "No se puede cancelar una orden cerrada";
   } else if (orden.estado === 3) {
     motivoInhabilitar = "La orden ya está cancelada";
@@ -110,16 +165,20 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
     motivoEditar = "No se puede editar una orden cancelada";
   }
 
-  // HU-49 / HU-50: edición e inhabilitación deshabilitadas por el momento
+  // HU-49 / HU-50: edición e inhabilitación deshabilitadas por el momento, excepto preventivos
   const EDICION_OR_HABILITADA = false;
   const INHABILITACION_OR_HABILITADA = false;
 
-  const editarDisponible = EDICION_OR_HABILITADA && puedeEditar && Boolean(alEditar);
+  const editarDisponible = (esPreventiva || EDICION_OR_HABILITADA) && puedeEditar && Boolean(alEditar);
   const inhabilitarDisponible = INHABILITACION_OR_HABILITADA && puedeCancelar;
 
   const tituloEditar = editarDisponible
-    ? motivoEditar
-    : "La edición de órdenes no está disponible por ahora";
+    ? (esPreventiva ? "Editar orden preventiva (asignar tareas)" : motivoEditar)
+    : (orden.estado === 1
+        ? "No se puede editar una orden cerrada"
+        : orden.estado === 3
+          ? "No se puede editar una orden cancelada"
+          : "La edición de órdenes no está disponible por ahora");
   const tituloInhabilitar = inhabilitarDisponible
     ? motivoInhabilitar
     : "La cancelación de órdenes no está disponible por ahora";
@@ -130,7 +189,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
       onClick={() => alHacerClic(orden)}
     >
       {/* Stub / Sección izquierda */}
-      <div className={`${estilos.stub} ${orden.plmn_id ? estilos.stubPreventivo : pMeta.clase}`}>
+      <div className={`${estilos.stub} ${estiloStub}`}>
         <div className={estilos.stubEtiqueta}>ORDEN N.º</div>
         <div className={estilos.stubNumero}>
           {String(orden.or_id).padStart(3, "0")}
@@ -175,6 +234,12 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             <div className={estilos.etiquetaDetalle}>ALTA</div>
             <div className={estilos.valorMono}>{formatoFecha(orden.fecha_alta) || "-"}</div>
           </div>
+          {orden.fecha_programada && (
+            <div className={estilos.bloqueDetalle}>
+              <div className={estilos.etiquetaDetalle}>PROGRAMADA</div>
+              <div className={estilos.valorMono}>{formatoFecha(orden.fecha_programada)}</div>
+            </div>
+          )}
           <div className={estilos.bloqueDetalle}>
             <div className={estilos.etiquetaDetalle}>FIN</div>
             <div className={`${orden.fecha_fin ? estilos.valorMono : estilos.valorIncompleto}`}>
@@ -198,7 +263,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             {asignadosFull.length > 0 && (
               <div className={estilos.avatarList}>
                 {asignadosFull.map((a, i) => (
-                  <div key={i} className={estilos.avatarWrapper} style={{ zIndex: asignadosFull.length - i }}>
+                  <div key={i} className={estilos.avatarWrapper}>
                     <Avatar initials={a.initials} size={28} tipo={a.tipo} title={a.nombre} />
                   </div>
                 ))}
@@ -206,36 +271,14 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             )}
           </div>
 
-          <div className={estilos.acciones}>
-            <button
-              type="button"
-              className={`${estilos.botonAccion} ${estilos.botonEditar}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (editarDisponible && alEditar) {
-                  alEditar(orden);
-                }
-              }}
-              title={tituloEditar}
-              disabled={!editarDisponible}
-            >
-              <Edit2 size={14} />
-            </button>
-            <button
-              type="button"
-              className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (inhabilitarDisponible) {
-                  alEliminar(orden);
-                }
-              }}
-              title={tituloInhabilitar}
-              disabled={!inhabilitarDisponible}
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
+          <AccionesOR
+            editarDisponible={editarDisponible}
+            inhabilitarDisponible={inhabilitarDisponible}
+            tituloEditar={tituloEditar}
+            tituloInhabilitar={tituloInhabilitar}
+            alEditar={() => alEditar?.(orden)}
+            alInhabilitar={() => alEliminar(orden)}
+          />
         </div>
       </div>
     </div>
