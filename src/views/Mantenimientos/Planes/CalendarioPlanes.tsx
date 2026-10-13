@@ -5,7 +5,6 @@ import {
   Repeat,
   Wrench,
   Clock,
-  FileText,
   X,
   Layers,
 } from 'lucide-react';
@@ -175,12 +174,6 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
       return estilos.marcadorORCerrada;
     }
     return estilos.marcadorORAbierta;
-  };
-
-  const obtenerClaseBadgeModalOR = (estado?: number | null) => {
-    if (estado === 4) return estilos.badgeEstadoORPendiente;
-    if (estado === 1) return estilos.badgeEstadoORCerrada;
-    return estilos.badgeEstadoOR;
   };
 
   const obtenerTituloMarcador = (ev: EventoCalendarioPreventivo) => {
@@ -411,22 +404,10 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
               <div className={estilos.filaInfoModal}>
                 <span className={estilos.etiquetaModal}>Estado</span>
                 <span className={estilos.valorModal}>
-                  {eventoActual.tipo === 'programado' ? (
-                    <span className={estilos.badgeEstadoProgramado}>
-                      <Clock size={12} />
-                      Programado en cronograma
-                    </span>
-                  ) : (
-                    <span className={obtenerClaseBadgeModalOR(eventoActual.orEstado)}>
-                      <FileText size={12} />
-                      {`OR #${eventoActual.orId ?? ''} — ${
-                        eventoActual.orEstado !== undefined &&
-                        eventoActual.orEstado !== null
-                          ? MAPA_ESTADO_OR[eventoActual.orEstado as EstadoOR] || 'Abierta'
-                          : 'Abierta'
-                      }`}
-                    </span>
-                  )}
+                  <span className={estilos.badgeEstadoProgramado}>
+                    <Clock size={12} />
+                    Programado en cronograma
+                  </span>
                 </span>
               </div>
 
@@ -481,20 +462,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
               >
                 Cerrar
               </button>
-              {eventoActual.orId && alSeleccionarOR ? (
-                <button
-                  type="button"
-                  className={estilos.botonAccionModal}
-                  onClick={() => {
-                    const id = eventoActual.orId;
-                    cerrarModal();
-                    if (id) alSeleccionarOR(id);
-                  }}
-                >
-                  <FileText size={13} />
-                  Ver Orden de Reparación
-                </button>
-              ) : planAsociado ? (
+              {planAsociado && (
                 <button
                   type="button"
                   className={estilos.botonAccionModal}
@@ -503,7 +471,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                   <Layers size={13} />
                   Ver Ficha del Plan
                 </button>
-              ) : null}
+              )}
             </div>
           </div>
         </div>
