@@ -6,16 +6,40 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+  max-height: min(88vh, 800px);
   background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
   border-radius: 8px;
   overflow: hidden;
+  gap: 0;
+  padding: 0;
 }
 
 .modalBody {
-  padding: 24px;
+  padding: 20px 24px 28px;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.modalBody::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modalBody::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modalBody::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.modalBody::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #3cc2c2);
 }
 
 .ticketHeader {
@@ -30,6 +54,7 @@
   background-color: #081b1d;
   border-top-left-radius: 8px;
   border-top-right-radius: 8px;
+  flex-shrink: 0;
 }
 
 .ticketHeaderPreventivo {
@@ -702,3 +727,47 @@
     display: none;
   }
 }
+
+/* Sección de Fallas en Modal de Detalle */
+.seccionFallasDetalle {
+  margin-top: 4px;
+}
+
+.fallaBulletIcon {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(230, 153, 53, 0.14);
+  border: 1px solid rgba(230, 153, 53, 0.35);
+  color: #e69935;
+}
+
+.fallaNombre {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.fallaDescripcion {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.48));
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+/* Footer de acciones */
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  background-color: var(--color-fondo-panel, #081b1d);
+  border-top: 1px solid var(--color-borde-sutil, #124549);
+  flex-shrink: 0;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+}

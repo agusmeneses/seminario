@@ -7,6 +7,7 @@ import {
   Pencil,
   X,
   Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import { Modal } from "../../../components/Modal";
 import { BotonAccion } from "../../../components/BotonAccion";
@@ -23,6 +24,21 @@ import estilos from "./ModalTareasOR.module.css";
 
 interface LineaTareaConEmpresa extends LineaTareaTabla {
   Empresa_Externa?: { EMPEX_nombre: string } | { EMPEX_nombre: string }[] | null;
+}
+
+interface FallaORConDetalle {
+  FA_ID: number;
+  detalle_falla: string;
+  FAOR_activo: boolean;
+  Falla?: {
+    FA_ID: number;
+    FA_nombre: string;
+    FA_descripcion: string;
+  } | {
+    FA_ID: number;
+    FA_nombre: string;
+    FA_descripcion: string;
+  }[] | null;
 }
 
 interface PropiedadesModalTareasOR {
@@ -65,6 +81,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 }) => {
   const [listaTareas, setListaTareas] = useState<LineaTareaConEmpresa[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
+  const [listaFallas, setListaFallas] = useState<FallaORConDetalle[]>([]);
+  const [estaCargandoFallas, setEstaCargandoFallas] = useState<boolean>(false);
   const [nombreAdmin, setNombreAdmin] = useState<string>("");
   const [ticketAsociadoTexto, setTicketAsociadoTexto] = useState<string>("Ninguno");
 
@@ -142,11 +160,36 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
     }
   }, [orden]);
 
+  // Cargar fallas asociadas a la orden desde Supabase (solo correctivo)
+  const cargarFallasDeOrden = useCallback(async () => {
+    if (!orden || orden.plmn_id) {
+      setListaFallas([]);
+      return;
+    }
+    setEstaCargandoFallas(true);
+    try {
+      const { data, error } = await supabaseCliente
+        .from("FallaOR")
+        .select("FA_ID, detalle_falla, FAOR_activo, Falla(FA_ID, FA_nombre, FA_descripcion)")
+        .eq("OR_ID", Number(orden.or_id))
+        .eq("FAOR_activo", true);
+
+      if (error) throw new Error(error.message);
+
+      setListaFallas((data as unknown as FallaORConDetalle[]) || []);
+    } catch (err: unknown) {
+      console.error(err instanceof Error ? err.message : "Error al cargar fallas de la orden.");
+    } finally {
+      setEstaCargandoFallas(false);
+    }
+  }, [orden]);
+
   useEffect(() => {
     if (estaAbierto && orden) {
       cargarTareasDeOrden();
+      cargarFallasDeOrden();
     }
-  }, [estaAbierto, orden, cargarTareasDeOrden]);
+  }, [estaAbierto, orden, cargarTareasDeOrden, cargarFallasDeOrden]);
 
   if (!orden) return null;
 
@@ -367,6 +410,53 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               })}
             </div>
           </div>
+
+          {/* Fallas asociadas a la OR (solo para mantenimientos correctivos) */}
+          {!orden.plmn_id && (
+            <div className={estilos.seccionFallasDetalle}>
+              <div className={estilos.tasksHeader}>
+                <AlertTriangle size={12} color="rgba(255,255,255,0.24)" />
+                <span className={estilos.tasksLabel}>FALLAS ASOCIADAS</span>
+                <span className={estilos.tasksCount}>
+                  {listaFallas.length}
+                </span>
+              </div>
+
+              <div className={estilos.tasksList}>
+                {estaCargandoFallas && <div className={estilos.emptyTasks}>Cargando fallas...</div>}
+                {!estaCargandoFallas && listaFallas.length === 0 && (
+                  <div className={estilos.emptyTasks}>No hay fallas asociadas a esta orden.</div>
+                )}
+
+                {!estaCargandoFallas && listaFallas.map((f, i) => {
+                  const fallaObj = Array.isArray(f.Falla) ? f.Falla[0] : f.Falla;
+                  const nombreFalla = fallaObj?.FA_nombre || `Falla #${f.FA_ID}`;
+                  const descFalla = f.detalle_falla || fallaObj?.FA_descripcion;
+
+                  return (
+                    <div key={i} className={estilos.taskItem}>
+                      <div className={estilos.taskColumnaPrincipal}>
+                        <div className={estilos.fallaBulletIcon}>
+                          <AlertTriangle size={12} />
+                        </div>
+
+                        <div className={estilos.taskInfo}>
+                          <div className={estilos.fallaNombre}>
+                            {nombreFalla}
+                          </div>
+                          {descFalla && descFalla !== nombreFalla && (
+                            <div className={estilos.fallaDescripcion}>
+                              {descFalla}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className={estilos.modalFooter}>

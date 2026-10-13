@@ -231,6 +231,21 @@ export interface FallaTabla {
   FA_activo: boolean;
 }
 
+// Definición del modelo de datos de la tabla public."FallaOR"
+export interface FallaORTabla {
+  FA_ID: number;
+  detalle_falla: string;
+  OR_ID: number;
+  FAOR_activo: boolean;
+}
+
+export interface FallaORInsercion {
+  FA_ID: number;
+  detalle_falla: string;
+  OR_ID: number;
+  FAOR_activo?: boolean;
+}
+
 // Tipos para el estado de atención del ticket (diagrama: Abierta, En curso, Resuelto, Anulado)
 export type EstadoTicket = 0 | 1 | 2 | 3;
 

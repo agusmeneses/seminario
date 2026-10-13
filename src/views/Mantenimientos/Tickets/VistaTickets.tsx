@@ -16,7 +16,7 @@ import { useAutenticacion } from '../../../context/ContextoAutenticacion';
 import { supabaseCliente } from '../../../lib/supabaseCliente';
 import { coincideBusqueda } from '../../../lib/utilsBusqueda';
 import { FormularioTicket, EquipoOpcionTicket, UbicacionOpcionTicket } from './FormularioTicket';
-import { FormularioOR, EquipoOpcion, TecnicoOpcion, EmpresaExternaOpcion, TareaGenericaOpcion } from '../OR/FormularioOR';
+import { FormularioOR, EquipoOpcion, TecnicoOpcion, EmpresaExternaOpcion, TareaGenericaOpcion, FallaGenericaOpcion } from '../OR/FormularioOR';
 import type { FormularioNuevoTicket, Ticket, EstadoTicket } from '../../../types/ticket';
 import { MAPA_ESTADO_TICKET } from '../../../types/ticket';
 import type { TicketTabla, LineaTicketTabla, EvidenciaTicketTabla, UbicacionTabla, EdificioTabla } from '../../../types/database';
@@ -104,6 +104,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [tecnicosOR, setTecnicosOR] = useState<TecnicoOpcion[]>([]);
   const [empresasOR, setEmpresasOR] = useState<EmpresaExternaOpcion[]>([]);
   const [tareasOR, setTareasOR] = useState<TareaGenericaOpcion[]>([]);
+  const [fallasOR, setFallasOR] = useState<FallaGenericaOpcion[]>([]);
 
   const esAdmin = modo === 'admin';
 
@@ -488,10 +489,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     }
     // Carga auxiliares para FormularioOR (mismo patrón que VistaOR)
     try {
-      const [resTec, resTar, resEmp] = await Promise.all([
+      const [resTec, resTar, resEmp, resFallas] = await Promise.all([
         supabaseCliente.from('Tecnico').select('TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)').eq('TEC_activo', true),
         supabaseCliente.from('Tarea_Generica').select('TAR_ID, TAR_nombre, ESP_ID, Especialidad(ESP_nombre)').eq('TAR_activo', true),
         supabaseCliente.from('Empresa_Externa').select('EMPEX_CUIT, EMPEX_nombre, Especialidades_EmpresaExterna(ESP_ID)').eq('EMPEX_activo', true),
+        supabaseCliente.from('Falla').select('FA_ID, FA_nombre, FA_descripcion').eq('FA_activo', true).order('FA_nombre', { ascending: true }),
       ]);
       setEquiposOR(
         listaEquipos.map((e) => ({ id: e.id, nombre: e.nombre }))
@@ -517,6 +519,13 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             especialidadNombre: esp?.ESP_nombre,
           };
         })
+      );
+      setFallasOR(
+        ((resFallas.data as { FA_ID: number; FA_nombre: string; FA_descripcion: string }[]) || []).map((f) => ({
+          id: f.FA_ID,
+          nombre: f.FA_nombre,
+          descripcion: f.FA_descripcion,
+        }))
       );
       setEmpresasOR(
         ((resEmp.data as { EMPEX_CUIT: number; EMPEX_nombre: string; Especialidades_EmpresaExterna?: { ESP_ID: number }[] }[]) || []).map(
@@ -576,6 +585,24 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         if (errT) throw new Error(`OR creada pero fallaron tareas: ${errT.message}`);
       }
 
+      // Si se especificaron fallas, insertarlas en FallaOR
+      if (datos.fallas && datos.fallas.length > 0) {
+        const fallasUnicas = Array.from(
+          new Map(datos.fallas.map((f) => [Number(f.fa_id), f])).values()
+        );
+        const filasFallas = fallasUnicas.map((f) => {
+          const fg = fallasOR.find((item) => String(item.id) === String(f.fa_id));
+          return {
+            OR_ID: idOR,
+            FA_ID: Number(f.fa_id),
+            detalle_falla: f.detalle_falla || fg?.descripcion || fg?.nombre || 'Falla reportada',
+            FAOR_activo: true,
+          };
+        });
+        const { error: errFallas } = await supabaseCliente.from('FallaOR').insert(filasFallas);
+        if (errFallas) throw new Error(`OR creada pero fallaron fallas: ${errFallas.message}`);
+      }
+
       const resVinc = await vincularTicketsAOR(ticketsParaOR.map((t) => t.id), idOR, equipoId);
       await cargarTickets();
       setIdsSeleccionados(new Set());
@@ -608,6 +635,18 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       .join('\n')
       .slice(0, 1000);
   }, [ticketsParaOR]);
+
+  const valoresInicialesOR = useMemo(() => {
+    if (ticketsParaOR.length === 0) return null;
+    return {
+      eqp_id: String(ticketsParaOR[0].eqpId),
+      eqp_nombre: ticketsParaOR[0].eqpNombre,
+      descripcion: descripcionInicialOR,
+      prioridad: 1 as PrioridadOR,
+      fallas: [],
+      tareas: [],
+    };
+  }, [ticketsParaOR, descripcionInicialOR]);
 
 
   return (
@@ -918,17 +957,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
           tecnicos={tecnicosOR}
           empresasExternas={empresasOR}
           tareasGenericas={tareasOR}
-          valoresIniciales={
-            ticketsParaOR.length > 0
-              ? {
-                  eqp_id: String(ticketsParaOR[0].eqpId),
-                  eqp_nombre: ticketsParaOR[0].eqpNombre,
-                  descripcion: descripcionInicialOR,
-                  prioridad: 1 as PrioridadOR,
-                  tareas: [],
-                }
-              : null
-          }
+          fallasGenericas={fallasOR}
+          valoresIniciales={valoresInicialesOR}
         />
       )}
       <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />
