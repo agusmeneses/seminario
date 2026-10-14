@@ -13,7 +13,6 @@ import {
   FileText,
 } from 'lucide-react';
 import { ModalFormulario } from '../../../components/ModalFormulario';
-import { SelectorFecha } from '../../../components/SelectorFecha';
 import { Avatar, obtenerIniciales } from '../../../components/Avatar';
 import { PlanPreventivo, LineaTareaFormulario } from '../../../types/planPreventivo';
 import { supabaseCliente } from '../../../lib/supabaseCliente';
@@ -242,28 +241,25 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       return;
     }
 
-    let asignadoNombre = '';
+    let asignadoNombre = 'Sin asignar';
     let tecLeg: number | null = null;
     let empexCuit: number | null = null;
+    let tipoEfectivo: 'Técnico' | 'Empresa externa' | 'Sin asignar' = 'Sin asignar';
 
-    if (tipoAsignacion === 'Técnico') {
-      if (!tecnicoSeleccionadoLeg) {
-        mostrarNotificacion('Seleccioná un técnico con la especialidad requerida.', 'error');
-        return;
-      }
+    if (tipoAsignacion === 'Técnico' && tecnicoSeleccionadoLeg) {
       const tec = tecnicos.find((t) => t.legajo === tecnicoSeleccionadoLeg);
-      if (!tec) return;
-      asignadoNombre = tec.nombre;
-      tecLeg = tec.legajo;
-    } else {
-      if (!empresaSeleccionadaCuit) {
-        mostrarNotificacion('Seleccioná una empresa externa.', 'error');
-        return;
+      if (tec) {
+        asignadoNombre = tec.nombre;
+        tecLeg = tec.legajo;
+        tipoEfectivo = 'Técnico';
       }
+    } else if (tipoAsignacion === 'Empresa externa' && empresaSeleccionadaCuit) {
       const emp = empresasExternas.find((e) => e.cuit === empresaSeleccionadaCuit);
-      if (!emp) return;
-      asignadoNombre = emp.nombre;
-      empexCuit = emp.cuit;
+      if (emp) {
+        asignadoNombre = emp.nombre;
+        empexCuit = emp.cuit;
+        tipoEfectivo = 'Empresa externa';
+      }
     }
 
     const nuevaLinea: LineaTareaFormulario = {
@@ -271,7 +267,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       tarId: tareaObj.id,
       nombreTarea: tareaObj.nombre,
       espId: tareaObj.espId,
-      tipo: tipoAsignacion,
+      tipo: tipoEfectivo,
       tecLeg,
       empexCuit,
       asignadoNombre,
@@ -298,7 +294,6 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
 
     if (!teqId) nuevosErrores.teqId = 'Seleccioná un tipo de equipo.';
     if (!titulo.trim()) nuevosErrores.titulo = 'El nombre del plan es obligatorio.';
-    if (!fechaInicio) nuevosErrores.fechaInicio = 'La fecha de inicio es obligatoria.';
     if (!periodoMeses || Number(periodoMeses) <= 0) {
       nuevosErrores.periodoMeses = 'El período debe ser mayor a 0 meses.';
     }
@@ -458,7 +453,15 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
           .from('Tareas_Generica_Plan')
           .insert(filasInsertar);
 
-        if (errorInsertTareas) throw new Error(errorInsertTareas.message);
+        if (errorInsertTareas) {
+          if (nuevoPlanId) {
+            await supabaseCliente
+              .from('PlanMantPrev')
+              .delete()
+              .eq('PLMNTPR_ID', nuevoPlanId);
+          }
+          throw new Error(errorInsertTareas.message);
+        }
 
         mostrarNotificacion('Plan preventivo registrado con éxito.', 'exito');
       }
@@ -622,59 +625,36 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
         </div>
       </div>
 
-      {/* 3. Fila doble: Inicio del período y Duración */}
-      <div className={estilosModal.fieldRow}>
-        <div className={estilosModal.halfField}>
-          <p className={estilosModal.halfLabel}>
-            <span className={estilosModal.labelText}>Inicio del período </span>
-            <span className={estilosModal.required}>*</span>
-          </p>
-          <SelectorFecha
-            valor={fechaInicio}
-            alCambiar={(nuevaFecha) => {
-              setFechaInicio(nuevaFecha);
-              if (errores.fechaInicio) {
-                setErrores((prev) => ({ ...prev, fechaInicio: '' }));
+      {/* 3. Duración del período */}
+      <div className={estilosModal.field}>
+        <p className={estilosModal.label}>
+          <span className={estilosModal.labelText}>Duración del período (meses) </span>
+          <span className={estilosModal.required}>*</span>
+        </p>
+        <div
+          className={`${estilosModal.input} ${
+            errores.periodoMeses ? estilosModal.inputConError : ''
+          }`}
+        >
+          <Repeat size={14} className={estilosModal.iconoInput} />
+          <input
+            type="number"
+            min="1"
+            placeholder="Ej. 3"
+            value={periodoMeses}
+            onChange={(e) => {
+              setPeriodoMeses(e.target.value ? Number(e.target.value) : '');
+              if (errores.periodoMeses) {
+                setErrores((prev) => ({ ...prev, periodoMeses: '' }));
               }
             }}
-            placeholder="DD/MM/AAAA"
-            conError={Boolean(errores.fechaInicio)}
+            className={estilosModal.inputElemento}
           />
-          {errores.fechaInicio && (
-            <span className={estilosModal.etiquetaErrorFormato}>{errores.fechaInicio}</span>
-          )}
+          <span className={estilos.sufijoTexto}>meses</span>
         </div>
-
-        <div className={estilosModal.halfField}>
-          <p className={estilosModal.halfLabel}>
-            <span className={estilosModal.labelText}>Duración del período (meses) </span>
-            <span className={estilosModal.required}>*</span>
-          </p>
-          <div
-            className={`${estilosModal.input} ${
-              errores.periodoMeses ? estilosModal.inputConError : ''
-            }`}
-          >
-            <Repeat size={14} className={estilosModal.iconoInput} />
-            <input
-              type="number"
-              min="1"
-              placeholder="Ej. 3"
-              value={periodoMeses}
-              onChange={(e) => {
-                setPeriodoMeses(e.target.value ? Number(e.target.value) : '');
-                if (errores.periodoMeses) {
-                  setErrores((prev) => ({ ...prev, periodoMeses: '' }));
-                }
-              }}
-              className={estilosModal.inputElemento}
-            />
-            <span className={estilos.sufijoTexto}>meses</span>
-          </div>
-          {errores.periodoMeses && (
-            <span className={estilosModal.etiquetaErrorFormato}>{errores.periodoMeses}</span>
-          )}
-        </div>
+        {errores.periodoMeses && (
+          <span className={estilosModal.etiquetaErrorFormato}>{errores.periodoMeses}</span>
+        )}
       </div>
 
       {/* 4. Sección Línea de tarea (Compositor inline idéntico a FormularioOR) */}
@@ -795,7 +775,9 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
                   type="text"
                   className={estilosModal.inputElemento}
                   placeholder={
-                    tipoAsignacion === 'Técnico' ? 'Buscar técnico...' : 'Buscar empresa...'
+                    tipoAsignacion === 'Técnico'
+                      ? 'Buscar técnico (opcional)...'
+                      : 'Buscar empresa (opcional)...'
                   }
                   value={asignadoBuscado}
                   onChange={(e) => {
@@ -894,13 +876,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
                 type="button"
                 className={estilos.btnSaveInline}
                 onClick={manejarAgregarLinea}
-                disabled={
-                  !tareaSeleccionadaId ||
-                  (tipoAsignacion === 'Técnico'
-                    ? !tecnicoSeleccionadoLeg
-                    : !empresaSeleccionadaCuit) ||
-                  estaGuardando
-                }
+                disabled={!tareaSeleccionadaId || estaGuardando}
                 title="Agregar línea de tarea"
                 aria-label="Agregar línea de tarea"
               >
@@ -943,13 +919,19 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
                     </div>
 
                     <div className={estilos.taskColumnaAsignado}>
-                      <Avatar
-                        initials={iniciales}
-                        size={20}
-                        tipo={l.tipo === 'Técnico' ? 'tecnico' : 'empresa'}
-                        title={l.asignadoNombre}
-                      />
-                      <span className={estilos.asignadoTexto}>{l.asignadoNombre}</span>
+                      {l.tipo === 'Sin asignar' ? (
+                        <span className={estilos.sinAsignarBadge}>Sin asignar</span>
+                      ) : (
+                        <>
+                          <Avatar
+                            initials={iniciales}
+                            size={20}
+                            tipo={l.tipo === 'Técnico' ? 'tecnico' : 'empresa'}
+                            title={l.asignadoNombre}
+                          />
+                          <span className={estilos.asignadoTexto}>{l.asignadoNombre}</span>
+                        </>
+                      )}
                       <button
                         type="button"
                         onClick={() => borrarLinea(l.tempId)}

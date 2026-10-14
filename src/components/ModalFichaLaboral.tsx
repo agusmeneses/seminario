@@ -80,6 +80,7 @@ const MAPA_ESTADO_CLASE: Record<EstadoOR, string> = {
   1: estilos.estadoCerrada,
   2: estilos.estadoSuspendida,
   3: estilos.estadoCancelada,
+  4: estilos.estadoPendiente,
 };
 
 const MAPA_PRIORIDAD_CLASE: Record<PrioridadOR, string> = {

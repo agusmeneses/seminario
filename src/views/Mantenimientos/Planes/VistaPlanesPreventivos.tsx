@@ -19,6 +19,7 @@ import { useFiltrosSesion } from '../../../lib/cacheFiltrosSesion';
 import {
   PlanPreventivo,
   TareaPlan,
+  EventoCalendarioPreventivo,
 } from '../../../types/planPreventivo';
 import {
   FormularioPlan,
@@ -30,8 +31,40 @@ import {
 import { TarjetaPlan } from './TarjetaPlan';
 import { DetallePlan } from './DetallePlan';
 import { CalendarioPlanes } from './CalendarioPlanes';
+import { ModalTareasOR } from '../OR/ModalTareasOR';
+import type {
+  TecnicoOpcion as TecnicoOpcionOR,
+  TareaGenericaOpcion as TareaGenericaOpcionOR,
+} from '../OR/FormularioOR';
+import type { OR, EstadoOR, PrioridadOR } from '../../../types/or';
 import { MAPA_ICONOS } from '../../Inventario/TabTipos';
 import estilos from './VistaPlanesPreventivos.module.css';
+
+interface RegistroORConsultaDetalle {
+  OR_ID: number;
+  PLMNTPR_ID: number | null;
+  EQUIPO_ID: number;
+  OR_descripcion: string | null;
+  OR_estado: number | null;
+  OR_prioridad: number | null;
+  OR_fecha_alta: string | null;
+  OR_fecha_programada: string | null;
+  OR_fecha_fin: string | null;
+  OR_activo: boolean | null;
+  ADM_LEG: number | null;
+  EMP_CUIT: number | null;
+  Admin?: { ADM_LEG: number; ADM_nya: string } | { ADM_LEG: number; ADM_nya: string }[] | null;
+  Equipo?:
+    | {
+        EQP_nombre: string;
+        Tipo_Equipo?: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
+      }
+    | {
+        EQP_nombre: string;
+        Tipo_Equipo?: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
+      }[]
+    | null;
+}
 
 function obtenerElementoUnico<T>(valor: T | T[] | null | undefined): T | null {
   if (!valor) return null;
@@ -137,6 +170,204 @@ interface FilaTareaGenericaConsulta {
   Especialidad?: { ESP_nombre: string } | { ESP_nombre: string }[] | null;
 }
 
+interface FilaEquipoConsulta {
+  EQP_ID: number;
+  TEQ_ID: number;
+  EQP_nombre: string;
+  EQP_modelo?: string | null;
+  EQP_codigo?: string | null;
+  EQP_fecha_compra?: string | null;
+  EQP_activo: boolean;
+  EQP_estado?: number | null;
+}
+
+interface FilaHistorialMantenimientoPreventivoSupabase {
+  PLMNTPR_ID: number;
+  EQP_ID: number;
+  HMP_fecha_hora?: string | null;
+  HMP_proxima_fecha?: string | null;
+  HMP_activo: boolean;
+}
+
+interface FilaORSupabase {
+  OR_ID: number;
+  EQUIPO_ID: number;
+  PLMNTPR_ID: number;
+  OR_estado: number;
+  OR_fecha_programada?: string | null;
+  OR_fecha_alta?: string;
+  OR_fecha_fin?: string | null;
+  OR_activo: boolean;
+}
+
+function calcularProximaFechaFlotante(fechaBaseStr: string, periodoMeses: number): string {
+  if (!periodoMeses || periodoMeses <= 0) return fechaBaseStr.split('T')[0];
+  const partes = fechaBaseStr.split('T')[0].split('-');
+  if (partes.length !== 3) return fechaBaseStr;
+
+  const anio = parseInt(partes[0], 10);
+  const mes = parseInt(partes[1], 10) - 1;
+  const dia = parseInt(partes[2], 10);
+
+  const mesObjetivoTotal = mes + periodoMeses;
+  const nuevoAnio = anio + Math.floor(mesObjetivoTotal / 12);
+  const nuevoMes = ((mesObjetivoTotal % 12) + 12) % 12;
+
+  const maxDias = new Date(nuevoAnio, nuevoMes + 1, 0).getDate();
+  const nuevoDia = Math.min(dia, maxDias);
+
+  return `${nuevoAnio}-${String(nuevoMes + 1).padStart(2, '0')}-${String(nuevoDia).padStart(2, '0')}`;
+}
+
+function construirEventosCalendario(
+  planes: PlanPreventivo[],
+  equipos: FilaEquipoConsulta[],
+  filasEqPlan: FilaHistorialMantenimientoPreventivoSupabase[],
+  filasOR: FilaORSupabase[]
+): EventoCalendarioPreventivo[] {
+  const eventos: EventoCalendarioPreventivo[] = [];
+
+  const mapaEquipos = new Map<number, FilaEquipoConsulta>();
+  equipos.forEach((eq) => {
+    mapaEquipos.set(eq.EQP_ID, eq);
+  });
+
+  const mapaPlanes = new Map<number, PlanPreventivo>();
+  planes.forEach((pl) => {
+    mapaPlanes.set(pl.id, pl);
+  });
+
+  const planesConORAbierta = new Set<string>();
+  const mapaUltimoCierreOR = new Map<string, string>();
+  const equiposConHitoProgramado = new Set<string>();
+
+  // 1. Procesar ORs preventivas reales no canceladas (OR_estado !== 3)
+  filasOR.forEach((ord) => {
+    if (!ord.OR_activo || ord.OR_estado === 3) return;
+
+    const clave = `${ord.PLMNTPR_ID}-${ord.EQUIPO_ID}`;
+    const plan = mapaPlanes.get(ord.PLMNTPR_ID);
+    const equipo = mapaEquipos.get(ord.EQUIPO_ID);
+
+    if (ord.OR_estado === 0 || ord.OR_estado === 4) {
+      planesConORAbierta.add(clave);
+    } else if (ord.OR_estado === 1 && ord.OR_fecha_fin) {
+      const fechaFin = ord.OR_fecha_fin.split('T')[0];
+      const actual = mapaUltimoCierreOR.get(clave);
+      if (!actual || fechaFin > actual) {
+        mapaUltimoCierreOR.set(clave, fechaFin);
+      }
+    }
+
+    if (!equipo) return;
+
+    const fechaOR = (ord.OR_fecha_programada || ord.OR_fecha_alta || '').split('T')[0];
+    if (!fechaOR) return;
+
+    eventos.push({
+      id: `or-${ord.OR_ID}`,
+      tipo: 'or_generada',
+      fecha: fechaOR,
+      equipoId: equipo.EQP_ID,
+      equipoNombre: equipo.EQP_nombre,
+      equipoCodigo: equipo.EQP_codigo,
+      equipoModelo: equipo.EQP_modelo,
+      tipoEquipoId: plan ? plan.teqId : equipo.TEQ_ID,
+      tipoEquipoNombre: plan ? plan.tipoEquipoNombre : '',
+      tipoEquipoIcono: plan ? plan.tipoEquipoIcono : null,
+      planId: ord.PLMNTPR_ID,
+      planTitulo: plan ? plan.titulo : `Plan #${ord.PLMNTPR_ID}`,
+      planPeriodoMeses: plan ? plan.periodoMeses : 1,
+      orId: ord.OR_ID,
+      orEstado: ord.OR_estado,
+      tareas: plan ? plan.tareas.map((t) => t.nombreTarea) : [],
+    });
+  });
+
+  // 2. Procesar Historial_Mantenimiento_Preventivo (fechas agendadas por trigger)
+  filasEqPlan.forEach((eqp) => {
+    if (!eqp.HMP_proxima_fecha) return;
+
+    const clave = `${eqp.PLMNTPR_ID}-${eqp.EQP_ID}`;
+    equiposConHitoProgramado.add(clave);
+
+    const plan = mapaPlanes.get(eqp.PLMNTPR_ID);
+    const equipo = mapaEquipos.get(eqp.EQP_ID);
+
+    if (!plan || !plan.activo || !equipo || !equipo.EQP_activo) return;
+
+    eventos.push({
+      id: `prog-${eqp.PLMNTPR_ID}-${eqp.EQP_ID}`,
+      tipo: 'programado',
+      fecha: eqp.HMP_proxima_fecha.split('T')[0],
+      equipoId: equipo.EQP_ID,
+      equipoNombre: equipo.EQP_nombre,
+      equipoCodigo: equipo.EQP_codigo,
+      equipoModelo: equipo.EQP_modelo,
+      tipoEquipoId: plan.teqId,
+      tipoEquipoNombre: plan.tipoEquipoNombre,
+      tipoEquipoIcono: plan.tipoEquipoIcono,
+      planId: plan.id,
+      planTitulo: plan.titulo,
+      planPeriodoMeses: plan.periodoMeses,
+      orId: null,
+      orEstado: null,
+      tareas: plan.tareas.map((t) => t.nombreTarea),
+    });
+  });
+
+  // 3. Proyección dinámica preventiva para equipos activos de planes activos
+  // (Garantiza que equipos recién creados o con ORs cerradas se vean en su hito futuro)
+  planes.forEach((plan) => {
+    if (!plan.activo) return;
+
+    equipos.forEach((equipo) => {
+      if (!equipo.EQP_activo || equipo.TEQ_ID !== plan.teqId) return;
+
+      const clave = `${plan.id}-${equipo.EQP_ID}`;
+
+      // Si el equipo no está en estado Funcional (0) (ej: 1 En mantenimiento, 2 Fuera de servicio, 3 Retirado),
+      // o ya tiene órdenes abiertas o hitos registrados, no proyectar preventivo inmediato
+      if (
+        (equipo.EQP_estado !== 0 && equipo.EQP_estado !== null && equipo.EQP_estado !== undefined) ||
+        planesConORAbierta.has(clave) ||
+        equiposConHitoProgramado.has(clave)
+      ) {
+        return;
+      }
+
+      const fechaUltimoCierre = mapaUltimoCierreOR.get(clave);
+      const hoyStr = new Date().toISOString().split('T')[0];
+      const fechaBase = fechaUltimoCierre || equipo.EQP_fecha_compra || hoyStr;
+
+      const proximaFecha = calcularProximaFechaFlotante(fechaBase, plan.periodoMeses);
+
+      eventos.push({
+        id: `proy-${plan.id}-${equipo.EQP_ID}`,
+        tipo: 'programado',
+        fecha: proximaFecha,
+        equipoId: equipo.EQP_ID,
+        equipoNombre: equipo.EQP_nombre,
+        equipoCodigo: equipo.EQP_codigo,
+        equipoModelo: equipo.EQP_modelo,
+        tipoEquipoId: plan.teqId,
+        tipoEquipoNombre: plan.tipoEquipoNombre,
+        tipoEquipoIcono: plan.tipoEquipoIcono,
+        planId: plan.id,
+        planTitulo: plan.titulo,
+        planPeriodoMeses: plan.periodoMeses,
+        orId: null,
+        orEstado: null,
+        tareas: plan.tareas.map((t) => t.nombreTarea),
+      });
+
+      equiposConHitoProgramado.add(clave);
+    });
+  });
+
+  return eventos;
+}
+
 type EstadoFiltro = 'Activos' | 'Inhabilitados' | 'Todos';
 
 export const VistaPlanesPreventivos: React.FC = () => {
@@ -149,6 +380,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
   const [empresasExternas, setEmpresasExternas] = useState<EmpresaExternaOpcion[]>([]);
 
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
+  const [eventosCalendario, setEventosCalendario] = useState<EventoCalendarioPreventivo[]>([]);
   const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>('filtro_planes_busqueda', '');
   const [vistaModo, setVistaModo] = useState<'lista' | 'calendario'>('lista');
 
@@ -174,6 +406,7 @@ interface BloqueoEdicionPlanEstado {
   const [inhabilitacionPlan, setInhabilitacionPlan] = useState<InhabilitacionPlanEstado | null>(null);
   const [bloqueoEdicionPlan, setBloqueoEdicionPlan] = useState<BloqueoEdicionPlanEstado | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
+  const [ordenDetalleSeleccionada, setOrdenDetalleSeleccionada] = useState<OR | null>(null);
 
   // Control de grupos colapsados por Tipo de Equipo
   const [gruposColapsados, setGruposColapsados] = useState<Set<number>>(new Set());
@@ -199,6 +432,8 @@ interface BloqueoEdicionPlanEstado {
         respTareasPlan,
         respTiposEquipo,
         respEquipos,
+        respEquipoPlanPrev,
+        respORPreventivas,
         respTareasGenericas,
         respTecnicos,
         respEmpresas,
@@ -224,8 +459,19 @@ interface BloqueoEdicionPlanEstado {
 
         supabaseCliente
           .from('Equipo')
-          .select('TEQ_ID')
+          .select('EQP_ID, TEQ_ID, EQP_nombre, EQP_modelo, EQP_codigo, EQP_fecha_compra, EQP_activo, EQP_estado')
           .eq('EQP_activo', true),
+
+        supabaseCliente
+          .from('Historial_Mantenimiento_Preventivo')
+          .select('PLMNTPR_ID, EQP_ID, HMP_fecha_hora, HMP_proxima_fecha, HMP_activo')
+          .eq('HMP_activo', true),
+
+        supabaseCliente
+          .from('OR')
+          .select('OR_ID, EQUIPO_ID, PLMNTPR_ID, OR_estado, OR_fecha_programada, OR_fecha_alta, OR_fecha_fin, OR_activo')
+          .not('PLMNTPR_ID', 'is', null)
+          .eq('OR_activo', true),
 
         supabaseCliente
           .from('Tarea_Generica')
@@ -345,6 +591,15 @@ interface BloqueoEdicionPlanEstado {
 
       setPlanes(planesMapeados);
 
+      // Construir eventos de calendario (Agenda por Equipo)
+      const eventosConstruidos = construirEventosCalendario(
+        planesMapeados,
+        (respEquipos.data as unknown as FilaEquipoConsulta[]) || [],
+        (respEquipoPlanPrev.data as unknown as FilaHistorialMantenimientoPreventivoSupabase[]) || [],
+        (respORPreventivas.data as unknown as FilaORSupabase[]) || []
+      );
+      setEventosCalendario(eventosConstruidos);
+
       // Auxiliares
       setTiposEquipo(
         (
@@ -438,6 +693,37 @@ interface BloqueoEdicionPlanEstado {
     });
   }, [planes, terminoBusqueda, tipoFiltro, estadoFiltro]);
 
+  // Filtrado de eventos del calendario según estado, tipo y búsqueda
+  const eventosFiltrados = useMemo(() => {
+    return eventosCalendario.filter((ev) => {
+      // 1. Estado
+      const plan = planes.find((p) => p.id === ev.planId);
+      if (estadoFiltro === 'Activos' && plan && !plan.activo) return false;
+      if (estadoFiltro === 'Inhabilitados' && plan && plan.activo) return false;
+
+      // 2. Tipo de equipo
+      if (tipoFiltro !== 'Todos' && ev.tipoEquipoNombre !== tipoFiltro) {
+        return false;
+      }
+
+      // 3. Búsqueda por texto
+      if (!terminoBusqueda.trim()) return true;
+
+      return coincideBusqueda(
+        [
+          ev.equipoNombre,
+          ev.equipoCodigo,
+          ev.equipoModelo,
+          ev.planTitulo,
+          ev.tipoEquipoNombre,
+          ev.orId ? String(ev.orId) : null,
+          ev.orId ? `OR #${ev.orId}` : null,
+        ],
+        terminoBusqueda
+      );
+    });
+  }, [eventosCalendario, estadoFiltro, tipoFiltro, terminoBusqueda, planes]);
+
   // Agrupamiento por Tipo de Equipo para vista de Lista (según mockup)
   const gruposPorTipo = useMemo(() => {
     const mapaGrupos = new Map<
@@ -473,7 +759,7 @@ interface BloqueoEdicionPlanEstado {
         .select('OR_ID')
         .eq('PLMNTPR_ID', plan.id)
         .eq('OR_activo', true)
-        .in('OR_estado', [0, 2]);
+        .in('OR_estado', [0, 2, 4]);
 
       if (error) throw new Error(error.message);
 
@@ -501,7 +787,7 @@ interface BloqueoEdicionPlanEstado {
         .select('OR_ID')
         .eq('PLMNTPR_ID', plan.id)
         .eq('OR_activo', true)
-        .in('OR_estado', [0, 2]);
+        .in('OR_estado', [0, 2, 4]);
 
       if (error) throw new Error(error.message);
 
@@ -516,51 +802,91 @@ interface BloqueoEdicionPlanEstado {
     }
   };
 
-  // Inhabilitar plan preventivo y cancelar sus ORs abiertas
+  // Inhabilitar plan preventivo y cancelar sus ORs no iniciadas
   const confirmarInhabilitacion = async () => {
     if (!inhabilitacionPlan) return;
 
     const { plan, cantidadOrsAbiertas } = inhabilitacionPlan;
     setEstaInhabilitando(true);
     try {
-      // 1. Si tiene ORs abiertas, cancelarlas (OR_estado = 3)
-      if (cantidadOrsAbiertas > 0) {
-        const fechaFin = new Date().toISOString();
-        const { error: errorORs } = await supabaseCliente
-          .from('OR')
-          .update({
-            OR_estado: 3,
-            OR_fecha_fin: fechaFin,
-          })
-          .eq('PLMNTPR_ID', plan.id)
-          .eq('OR_activo', true)
-          .in('OR_estado', [0, 2]);
-
-        if (errorORs) throw new Error(errorORs.message);
-      }
-
-      // 2. Inhabilitar el plan en PlanMantPrev
-      const { error: errorPlan } = await supabaseCliente
+      // 1. Inhabilitar plan
+      const { error } = await supabaseCliente
         .from('PlanMantPrev')
         .update({ PLMNTPR_activo: false })
         .eq('PLMNTPR_ID', plan.id);
 
-      if (errorPlan) throw new Error(errorPlan.message);
+      if (error) throw new Error(error.message);
 
-      // 3. Actualizar estado local
+      // 2. Cancelar ORs preventivas abiertas o pendientes que no hayan iniciado
+      let ordenesCanceladasCount = 0;
+      if (cantidadOrsAbiertas > 0) {
+        const { data: ordenesPlan } = await supabaseCliente
+          .from('OR')
+          .select('OR_ID, OR_estado, Linea_Tarea(LINTAR_estado, LINTAR_activo)')
+          .eq('PLMNTPR_ID', plan.id)
+          .eq('OR_activo', true)
+          .in('OR_estado', [0, 2, 4]);
+
+        interface FilaORPlan {
+          OR_ID: number;
+          Linea_Tarea?: { LINTAR_estado: number; LINTAR_activo: boolean }[];
+        }
+
+        const ordenesACancelar: number[] = [];
+        ((ordenesPlan as unknown as FilaORPlan[]) || []).forEach((ord) => {
+          const tareasActivas = (ord.Linea_Tarea || []).filter((t) => t.LINTAR_activo);
+          const tieneTareasIniciadas = tareasActivas.some(
+            (t) => t.LINTAR_estado === 1 || t.LINTAR_estado === 3
+          );
+          if (!tieneTareasIniciadas) {
+            ordenesACancelar.push(ord.OR_ID);
+          }
+        });
+
+        if (ordenesACancelar.length > 0) {
+          const ahora = new Date().toISOString();
+          await supabaseCliente
+            .from('OR')
+            .update({ OR_estado: 3, OR_fecha_fin: ahora })
+            .in('OR_ID', ordenesACancelar);
+
+          await supabaseCliente
+            .from('Linea_Tarea')
+            .update({ LINTAR_estado: 2 })
+            .in('OR_ID', ordenesACancelar)
+            .eq('LINTAR_activo', true)
+            .eq('LINTAR_estado', 0);
+
+          ordenesCanceladasCount = ordenesACancelar.length;
+        }
+      }
+
+      // 3. Limpiar cronograma futuro del plan
+      await supabaseCliente
+        .from('Historial_Mantenimiento_Preventivo')
+        .update({
+          HMP_proxima_fecha: null,
+          HMP_activo: false,
+        })
+        .eq('PLMNTPR_ID', plan.id);
+
+      // 4. Actualizar estado local
       setPlanes((prev) =>
         prev.map((p) =>
           p.id === plan.id ? { ...p, activo: false } : p
         )
       );
 
+      const detalleCanceladas =
+        ordenesCanceladasCount > 0
+          ? ` y se cancelaron ${ordenesCanceladasCount} orden${ordenesCanceladasCount !== 1 ? 'es' : ''} de reparación.`
+          : '.';
       mostrarNotificacion(
-        cantidadOrsAbiertas > 0
-          ? `Se inhabilitó el plan #${plan.id} y se cancelaron ${cantidadOrsAbiertas} orden${cantidadOrsAbiertas > 1 ? 'es' : ''} de reparación abierta${cantidadOrsAbiertas > 1 ? 's' : ''}.`
-          : `Se inhabilitó el plan #${plan.id} correctamente.`,
+        `Se inhabilitó el plan #${plan.id}${detalleCanceladas}`,
         'exito'
       );
       setInhabilitacionPlan(null);
+      await cargarDatos();
     } catch (err: unknown) {
       const msg =
         err instanceof Error
@@ -571,6 +897,108 @@ interface BloqueoEdicionPlanEstado {
       setEstaInhabilitando(false);
     }
   };
+
+  // Opciones adaptadas para el modal de detalle de OR (ModalTareasOR)
+  const tecnicosParaModalOR: TecnicoOpcionOR[] = useMemo(() => {
+    return tecnicos.map((t) => ({
+      legajo: t.legajo,
+      nombre: t.nombre,
+      especialidades: t.especialidadesIds,
+      estaDisponible: t.estaDisponible,
+    }));
+  }, [tecnicos]);
+
+  const tareasGenericasParaModalOR: TareaGenericaOpcionOR[] = useMemo(() => {
+    return tareasGenericas.map((tg) => ({
+      id: tg.id,
+      nombre: tg.nombre,
+      especialidadId: tg.espId,
+      especialidadNombre: tg.espNombre,
+    }));
+  }, [tareasGenericas]);
+
+  // HU-53: Abrir modal real de la orden de reparación al hacer clic en un badge del calendario
+  const manejarSeleccionarOR = useCallback(
+    async (orId: number) => {
+      try {
+        const { data, error } = await supabaseCliente
+          .from('OR')
+          .select(`
+            OR_ID,
+            PLMNTPR_ID,
+            EQUIPO_ID,
+            OR_descripcion,
+            OR_estado,
+            OR_prioridad,
+            OR_fecha_alta,
+            OR_fecha_programada,
+            OR_fecha_fin,
+            OR_activo,
+            ADM_LEG,
+            EMP_CUIT,
+            Admin (
+              ADM_LEG,
+              ADM_nya
+            ),
+            Equipo (
+              EQP_nombre,
+              Tipo_Equipo (
+                TEQ_nombre
+              )
+            )
+          `)
+          .eq('OR_ID', orId)
+          .single();
+
+        if (error) throw new Error(error.message);
+        if (!data) return;
+
+        const reg = data as unknown as RegistroORConsultaDetalle;
+        const evento = eventosCalendario.find((e) => e.orId === orId);
+        const plan = planes.find((p) => p.id === reg.PLMNTPR_ID);
+        const adminObj = obtenerElementoUnico(reg.Admin);
+        const eqpObj = obtenerElementoUnico(reg.Equipo);
+        const teqObj = eqpObj ? obtenerElementoUnico(eqpObj.Tipo_Equipo) : null;
+
+        const ordenMapeada: OR = {
+          or_id: String(reg.OR_ID),
+          plmn_id: reg.PLMNTPR_ID
+            ? String(reg.PLMNTPR_ID)
+            : evento?.planId
+            ? String(evento.planId)
+            : '',
+          eqp_id: String(reg.EQUIPO_ID),
+          eqp_nombre:
+            eqpObj?.EQP_nombre || evento?.equipoNombre || `Equipo #${reg.EQUIPO_ID}`,
+          eqp_tipo_nombre:
+            teqObj?.TEQ_nombre ||
+            evento?.tipoEquipoNombre ||
+            plan?.tipoEquipoNombre ||
+            'Equipo',
+          descripcion: reg.OR_descripcion || '',
+          estado: (reg.OR_estado ?? 0) as EstadoOR,
+          prioridad: (reg.OR_prioridad ?? 1) as PrioridadOR,
+          fecha_alta: reg.OR_fecha_alta || '',
+          fecha_programada: reg.OR_fecha_programada || null,
+          fecha_fin: reg.OR_fecha_fin || null,
+          activo: reg.OR_activo ?? true,
+          adm_leg: reg.ADM_LEG ? Number(reg.ADM_LEG) : null,
+          admin_nya: adminObj?.ADM_nya || null,
+          emp_cuit: reg.EMP_CUIT ? Number(reg.EMP_CUIT) : null,
+          Admin: adminObj || null,
+        };
+
+        setOrdenDetalleSeleccionada(ordenMapeada);
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Error al cargar los detalles de la orden de reparación.';
+        mostrarNotificacion(msg, 'error');
+      }
+    },
+    [eventosCalendario, planes, mostrarNotificacion]
+  );
 
   return (
     <div className={estilos.contenedorVista}>
@@ -685,8 +1113,10 @@ interface BloqueoEdicionPlanEstado {
         </div>
       ) : vistaModo === 'calendario' ? (
         <CalendarioPlanes
-          planes={planesFiltrados}
+          eventos={eventosFiltrados}
+          planes={planes}
           alSeleccionarPlan={(plan) => setPlanDetalle(plan)}
+          alSeleccionarOR={manejarSeleccionarOR}
         />
       ) : gruposPorTipo.length === 0 ? (
         <div className={estilos.estadoVacio}>
@@ -815,6 +1245,15 @@ interface BloqueoEdicionPlanEstado {
         estaCargando={estaInhabilitando}
         alConfirmar={confirmarInhabilitacion}
         alCancelar={() => setInhabilitacionPlan(null)}
+      />
+
+      {/* Modal Detalle de OR (modal real de la orden de reparación) */}
+      <ModalTareasOR
+        estaAbierto={ordenDetalleSeleccionada !== null}
+        alCerrar={() => setOrdenDetalleSeleccionada(null)}
+        orden={ordenDetalleSeleccionada}
+        tecnicos={tecnicosParaModalOR}
+        tareasGenericas={tareasGenericasParaModalOR}
       />
     </div>
   );

@@ -54,7 +54,6 @@
   background-color: #081b1d;
   border-top-left-radius: 8px;
   border-top-right-radius: 8px;
-  flex-shrink: 0;
 }
 
 .ticketHeaderPreventivo {
@@ -160,6 +159,28 @@
   gap: 10px;
   flex-shrink: 0;
   margin-left: auto;
+}
+
+.badgePlanPreventivo,
+.badgePlanEquipos {
+  border-radius: 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.7px;
+  padding: 5px 9px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.badgePlanPreventivo {
+  border: 1px solid rgba(79, 168, 159, 0.55);
+  color: #4fa89f;
+  background: rgba(79, 168, 159, 0.1);
+}
+
+.badgePlanEquipos {
+  border: 1px solid var(--color-borde-sutil);
+  color: var(--color-texto-secundario);
 }
 
 .botonCerrarHeader {
@@ -285,7 +306,7 @@
 /* Meta Grid */
 .metaGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
   padding: 16px 0;
   border-top: 1px solid var(--color-borde-sutil);
@@ -381,6 +402,39 @@
   background: linear-gradient(90deg, var(--color-primario), #4fa89f);
 }
 
+.progressBarPlan,
+.progressBarTareaPlan {
+  width: 100%;
+  height: 4px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--color-borde-sutil);
+}
+
+.progressBarPlan {
+  margin-bottom: 14px;
+}
+
+.progressBarPlan::-webkit-progress-bar,
+.progressBarTareaPlan::-webkit-progress-bar {
+  border-radius: 3px;
+  background: var(--color-borde-sutil);
+}
+
+.progressBarPlan::-webkit-progress-value,
+.progressBarTareaPlan::-webkit-progress-value {
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-primario), #4fa89f);
+}
+
+.progressBarPlan::-moz-progress-bar,
+.progressBarTareaPlan::-moz-progress-bar {
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-primario), #4fa89f);
+}
+
 /* Tareas List */
 .tasksList {
   display: flex;
@@ -417,6 +471,129 @@
   border-radius: 7px;
   background: var(--color-fondo-input, #0a2225);
   border: 1px solid var(--color-borde-sutil);
+}
+
+.tareaPlanGrupo {
+  overflow: hidden;
+  border: 1px solid var(--color-borde-sutil);
+  border-radius: 7px;
+  background: var(--color-fondo-input, #0a2225);
+}
+
+.botonTareaPlan {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  color: var(--color-texto-principal);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.botonTareaPlan:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.botonTareaPlan:focus-visible {
+  outline: 2px solid var(--color-primario-brillante);
+  outline-offset: -2px;
+}
+
+.detalleTareaPlan {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.contadorTareaPlan {
+  flex: 0 0 auto;
+  color: var(--color-texto-secundario);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.listaOrdenesTareaPlan {
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 8px 44px;
+}
+
+.filaOrdenTareaPlan {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 7px 0;
+  border: 0;
+  border-top: 1px solid var(--color-borde-sutil);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.filaOrdenTareaPlan:hover {
+  background: var(--color-fondo-superficie-hover);
+}
+
+.filaOrdenTareaPlan:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -2px;
+}
+
+.infoOrdenTareaPlan {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.numeroOrdenTareaPlan {
+  color: var(--color-texto-atenuado);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+}
+
+.estadoEquipoPlan {
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  padding: 3px 8px;
+  font-size: 10px;
+}
+
+.estadoEquipoAbierta {
+  border-color: rgba(79, 168, 159, 0.65);
+  color: #4fa89f;
+}
+
+.estadoEquipoCerrada {
+  border-color: rgba(46, 204, 113, 0.45);
+  color: #6bcf91;
+}
+
+.estadoEquipoSuspendida {
+  border-color: rgba(201, 117, 79, 0.55);
+  color: #c9754f;
+}
+
+.estadoEquipoCancelada {
+  border-color: var(--color-borde-sutil);
+  color: var(--color-texto-atenuado);
 }
 
 .taskCheckbox {
@@ -486,6 +663,38 @@
   white-space: nowrap;
 }
 
+
+
+/* Sección de Fallas en Modal de Detalle */
+.seccionFallasDetalle {
+  margin-top: 4px;
+}
+
+.fallaBulletIcon {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(230, 153, 53, 0.14);
+  border: 1px solid rgba(230, 153, 53, 0.35);
+  color: #e69935;
+}
+
+.fallaNombre {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.fallaDescripcion {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.48));
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
 .emptyTasks {
   text-align: center;
   font-size: 12.5px;
@@ -509,6 +718,10 @@
   border-bottom-left-radius: 8px;
   border-bottom-right-radius: 8px;
   flex-wrap: wrap;
+}
+
+.modalFooterPlan {
+  justify-content: flex-end;
 }
 
 .seccionAvanzarEstado {
@@ -681,6 +894,75 @@
   animation: pulseDotAnim 1.6s ease-in-out infinite;
 }
 
+.sinAsignarBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radio-sm, 6px);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.1));
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  font-size: var(--fuente-tamano-xs, 11px);
+}
+
+.ticketHeaderBaja {
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.26) 0%, #081b1d 60%);
+}
+
+.ticketHeaderMedia {
+  background: linear-gradient(135deg, rgba(201, 176, 79, 0.26) 0%, #081b1d 60%);
+}
+
+.ticketHeaderAlta {
+  background: linear-gradient(135deg, rgba(201, 117, 79, 0.26) 0%, #081b1d 60%);
+}
+
+.prioridadBadgeBaja {
+  color: #3cc2c2;
+  border: 1px solid rgba(60, 194, 194, 0.4);
+}
+
+.prioridadBadgeMedia {
+  color: #c9b04f;
+  border: 1px solid rgba(201, 176, 79, 0.4);
+}
+
+.prioridadBadgeAlta {
+  color: #c9754f;
+  border: 1px solid rgba(201, 117, 79, 0.4);
+}
+
+.estadoBadgeAbierta {
+  border: 1px solid #4fa89f;
+  color: #4fa89f;
+  background: rgba(79, 168, 159, 0.1);
+}
+
+.estadoBadgeCerrada {
+  border: 1px solid #256c66;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-primario), #14413d);
+}
+
+.estadoBadgeSuspendida {
+  border: 1px solid #c9754f;
+  color: #c9754f;
+  background: rgba(201, 117, 79, 0.1);
+}
+
+.estadoBadgeCancelada {
+  border: 1px solid var(--color-borde-sutil);
+  color: rgba(255, 255, 255, 0.46);
+  background: transparent;
+}
+
+.estadoBadgePendiente {
+  border: 1px solid #eab308;
+  color: #eab308;
+  background: rgba(234, 179, 8, 0.1);
+}
+
 @keyframes pulseDotAnim {
 
   0%,
@@ -694,6 +976,10 @@
 }
 
 @media (max-width: 640px) {
+  .metaGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .ticketHeader {
     flex-wrap: wrap;
     gap: 14px;
@@ -727,47 +1013,3 @@
     display: none;
   }
 }
-
-/* Sección de Fallas en Modal de Detalle */
-.seccionFallasDetalle {
-  margin-top: 4px;
-}
-
-.fallaBulletIcon {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: rgba(230, 153, 53, 0.14);
-  border: 1px solid rgba(230, 153, 53, 0.35);
-  color: #e69935;
-}
-
-.fallaNombre {
-  font-size: 12px;
-  color: #ffffff;
-}
-
-.fallaDescripcion {
-  font-size: 11px;
-  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.48));
-  margin-top: 2px;
-  line-height: 1.3;
-}
-
-/* Footer de acciones */
-.modalFooter {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 24px;
-  background-color: var(--color-fondo-panel, #081b1d);
-  border-top: 1px solid var(--color-borde-sutil, #124549);
-  flex-shrink: 0;
-  border-bottom-left-radius: 8px;
-  border-bottom-right-radius: 8px;
-}

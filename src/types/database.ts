@@ -150,6 +150,7 @@ export interface ORTabla {
   OR_estado: EstadoOR;
   OR_prioridad: PrioridadOR;
   OR_fecha_alta: string;
+  OR_fecha_programada?: string | null;
   OR_fecha_fin?: string | null;
   OR_activo: boolean;
 }
@@ -160,9 +161,10 @@ export interface ORInsercion {
   ADM_LEG?: number | null;
   EMP_CUIT?: number | null;
   OR_descripcion: string;
-  OR_estado?: EstadoOR; // 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada
+  OR_estado?: EstadoOR; // 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada, 4: Pendiente
   OR_prioridad: PrioridadOR; // 0: Baja, 1: Media, 2: Alta
   OR_fecha_alta?: string;
+  OR_fecha_programada?: string | null;
   OR_fecha_fin?: string | null;
   OR_activo?: boolean;
 }
@@ -343,4 +345,14 @@ export interface TareaGenericaPlanInsercion {
   TARGENPLAN_activo?: boolean;
   TEC_LEG?: number | null;
   EMPEX_CUIT?: number | null;
+}
+
+// Definición del modelo de datos de la tabla public."Historial_Mantenimiento_Preventivo"
+export interface HistorialMantenimientoPreventivoTabla {
+  HMP_ID: number;
+  EQP_ID: number;
+  PLMNTPR_ID: number;
+  HMP_fecha_hora: string | null; // Fecha y hora de finalización / último service
+  HMP_proxima_fecha: string | null; // Próxima fecha programada para el mantenimiento
+  HMP_activo: boolean;
 }

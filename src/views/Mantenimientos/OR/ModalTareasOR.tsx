@@ -41,34 +41,34 @@ interface FallaORConDetalle {
   }[] | null;
 }
 
-interface PropiedadesModalTareasOR {
+export interface PropiedadesModalTareasOR {
   estaAbierto: boolean;
   alCerrar: () => void;
   orden: OR | null;
   tecnicos: TecnicoOpcion[];
   tareasGenericas: TareaGenericaOpcion[];
   alCancelarOrden?: (orden: OR) => void;
+  alEditarOrden?: (orden: OR) => void;
 }
 
-// Meta info de Prioridad
-const getPriorityMeta = (prioridad: number) => {
-  const meta: Record<number, { color: string; soft: string }> = {
-    0: { color: "#3cc2c2", soft: "rgba(60,194,194,0.14)" }, // Baja
-    1: { color: "#c9b04f", soft: "rgba(201,176,79,0.14)" }, // Media
-    2: { color: "#c9754f", soft: "rgba(201,117,79,0.16)" }, // Alta
-  };
-  return meta[prioridad] || meta[1];
+const CLASE_HEADER_PRIORIDAD: Record<number, string> = {
+  0: estilos.ticketHeaderBaja,
+  1: estilos.ticketHeaderMedia,
+  2: estilos.ticketHeaderAlta,
 };
 
-// Meta info de Estado OR (canónico: 0 Abierta, 1 Cerrada, 2 Suspendida, 3 Cancelada)
-const getEstadoMeta = (estado: number) => {
-  const meta: Record<number, { label: string; color: string; style: "outline" | "filled" | "muted" }> = {
-    0: { label: MAPA_ESTADO_OR[0], color: "#4fa89f", style: "outline" },
-    1: { label: MAPA_ESTADO_OR[1], color: "#256c66", style: "filled" },
-    2: { label: MAPA_ESTADO_OR[2], color: "#c9754f", style: "outline" },
-    3: { label: MAPA_ESTADO_OR[3], color: "rgba(255,255,255,0.46)", style: "muted" },
-  };
-  return meta[estado] || meta[0];
+const CLASE_BADGE_PRIORIDAD: Record<number, string> = {
+  0: estilos.prioridadBadgeBaja,
+  1: estilos.prioridadBadgeMedia,
+  2: estilos.prioridadBadgeAlta,
+};
+
+const CLASE_BADGE_ESTADO: Record<number, string> = {
+  0: estilos.estadoBadgeAbierta,
+  1: estilos.estadoBadgeCerrada,
+  2: estilos.estadoBadgeSuspendida,
+  3: estilos.estadoBadgeCancelada,
+  4: estilos.estadoBadgePendiente,
 };
 
 export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
@@ -78,6 +78,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   tecnicos,
   tareasGenericas,
   alCancelarOrden,
+  alEditarOrden,
 }) => {
   const [listaTareas, setListaTareas] = useState<LineaTareaConEmpresa[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
@@ -86,7 +87,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   const [nombreAdmin, setNombreAdmin] = useState<string>("");
   const [ticketAsociadoTexto, setTicketAsociadoTexto] = useState<string>("Ninguno");
 
-  // Cargar información de autores (administrador que levantó la OR y usuario autorizado que reportó el ticket)
+  // Cargar información de autores (administrador que levantó la OR y tickets asociados)
   useEffect(() => {
     if (!estaAbierto || !orden) return;
 
@@ -193,29 +194,36 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
   if (!orden) return null;
 
-  const pMeta = getPriorityMeta(orden.prioridad);
-  const estadoMeta = getEstadoMeta(orden.estado);
   const prioridadLabel = MAPA_PRIORIDAD_OR[orden.prioridad] || "Media";
+  const referenciaVinculada = orden.plmn_id
+    ? `Plan N.º ${orden.plmn_id}`
+    : ticketAsociadoTexto;
+  const tituloReferenciaVinculada = orden.plmn_id
+    ? `Plan preventivo asociado: #${orden.plmn_id}`
+    : ticketAsociadoTexto !== "Ninguno"
+      ? `Tickets vinculados: ${ticketAsociadoTexto}`
+      : undefined;
 
   const tareasTotal = listaTareas.length;
-  const tareasHechas = listaTareas.filter((t) => t.LINTAR_estado === 3).length; // Asumimos 3 = Completada
+  const tareasHechas = listaTareas.filter((t) => t.LINTAR_estado === 3).length;
   const progressPct = tareasTotal ? Math.round((tareasHechas / tareasTotal) * 100) : 0;
-
-
 
   return (
     <Modal
       estaAbierto={estaAbierto}
       alCerrar={alCerrar}
-      anchoMaximo="720px" // Adaptado al diseño
+      anchoMaximo="720px"
       ariaLabelledby="tituloModalDetalle"
       className={estilos.contenedorModal}
     >
       <>
         {/* Header estilo talón */}
         <div
-          className={`${estilos.ticketHeader} ${orden.plmn_id ? estilos.ticketHeaderPreventivo : ""}`}
-          style={orden.plmn_id ? undefined : { background: `linear-gradient(135deg, ${pMeta.color}44 0%, #081b1d 60%)` }}
+          className={`${estilos.ticketHeader} ${
+            orden.plmn_id
+              ? estilos.ticketHeaderPreventivo
+              : (CLASE_HEADER_PRIORIDAD[orden.prioridad] || estilos.ticketHeaderMedia)
+          }`}
         >
           <div className={estilos.ticketNumberBlock}>
             <div className={estilos.ticketNumberLabel}>ORDEN N.º</div>
@@ -240,14 +248,12 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
           <div className={estilos.columnaDerechaHeader}>
             <div className={estilos.ticketStatusGroup}>
-              {/* Prioridad Badge (al lado izquierdo del badge de estado; solo para órdenes correctivas) */}
+              {/* Prioridad Badge (solo para correctivas) */}
               {!orden.plmn_id && (
                 <div
-                  className={estilos.badgePriority}
-                  style={{
-                    color: pMeta.color,
-                    border: `1px solid ${pMeta.color}55`,
-                  }}
+                  className={`${estilos.badgePriority} ${
+                    CLASE_BADGE_PRIORIDAD[orden.prioridad] || estilos.prioridadBadgeMedia
+                  }`}
                 >
                   PRIORIDAD {prioridadLabel.toUpperCase()}
                 </div>
@@ -255,19 +261,12 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
               {/* Estado Badge */}
               <div
-                className={estilos.badgeStatus}
-                style={{
-                  border: `1px solid ${estadoMeta.style === "muted" ? "var(--color-borde-sutil)" : estadoMeta.color}`,
-                  color: estadoMeta.style === "muted" ? "rgba(255,255,255,0.46)" : (estadoMeta.style === "filled" ? "#ffffff" : estadoMeta.color),
-                  background: estadoMeta.style === "filled"
-                    ? `linear-gradient(135deg, var(--color-primario), #14413d)`
-                    : (estadoMeta.style === "muted" ? "transparent" : `${estadoMeta.color}18`),
-                }}
+                className={`${estilos.badgeStatus} ${
+                  CLASE_BADGE_ESTADO[orden.estado] || estilos.estadoBadgeAbierta
+                }`}
               >
-                {estadoMeta.style === "filled" && (
-                  <span className={estilos.pulseDot} />
-                )}
-                {estadoMeta.label}
+                {orden.estado === 1 && <span className={estilos.pulseDot} />}
+                {MAPA_ESTADO_OR[orden.estado] || "Abierta"}
               </div>
             </div>
             <button
@@ -295,27 +294,17 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             </div>
           </div>
 
-          {/* Meta grid (4 columnas: ticket vinculado, tipo de mantenimiento, fecha alta, fecha fin) */}
+          {/* Meta grid */}
           <div className={estilos.metaGrid}>
             <div>
               <div className={estilos.metaLabel}>
                 {orden.plmn_id ? "PLAN VINCULADO" : "TICKET VINCULADO"}
               </div>
               <div
-                className={`${estilos.metaValue} ${
-                  orden.plmn_id || ticketAsociadoTexto !== "Ninguno"
-                    ? estilos.metaValueMono
-                    : ""
-                }`}
-                title={
-                  orden.plmn_id
-                    ? `Plan preventivo #${orden.plmn_id}`
-                    : ticketAsociadoTexto !== "Ninguno"
-                    ? `Tickets vinculados: ${ticketAsociadoTexto}`
-                    : undefined
-                }
+                className={`${estilos.metaValue} ${referenciaVinculada !== "Ninguno" ? estilos.metaValueMono : ""}`}
+                title={tituloReferenciaVinculada}
               >
-                {orden.plmn_id ? `#${orden.plmn_id}` : ticketAsociadoTexto}
+                {referenciaVinculada}
               </div>
             </div>
             <div>
@@ -330,6 +319,14 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 {orden.fecha_alta ? new Date(orden.fecha_alta).toLocaleDateString("es-AR") : "-"}
               </div>
             </div>
+            {orden.fecha_programada && (
+              <div>
+                <div className={estilos.metaLabel}>FECHA PROGRAMADA</div>
+                <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
+                  {new Date(`${orden.fecha_programada}T12:00:00`).toLocaleDateString("es-AR")}
+                </div>
+              </div>
+            )}
             <div>
               <div className={estilos.metaLabel}>FECHA FIN</div>
               <div className={`${estilos.metaValue} ${orden.fecha_fin ? estilos.metaValueMono : estilos.metaValueFaint}`}>
@@ -339,8 +336,6 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               </div>
             </div>
           </div>
-
-
 
           {/* Líneas de tarea */}
           <div>
@@ -352,9 +347,12 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               </span>
             </div>
 
-            <div className={estilos.progressBarContainer}>
-              <div className={estilos.progressBarFill} style={{ width: `${progressPct}%` }} />
-            </div>
+            <progress
+              className={estilos.progressBarPlan}
+              value={progressPct}
+              max={100}
+              aria-label="Progreso de tareas completadas"
+            />
 
             <div className={estilos.tasksList}>
               {estaCargando && <div className={estilos.emptyTasks}>Cargando...</div>}
@@ -367,18 +365,23 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const nombreTarea = tg?.nombre || `Tarea #${l.TAR_ID}`;
                 const especialidadNombre = tg?.especialidadNombre;
                 const esCompletada = l.LINTAR_estado === 3;
-                let nombreAsignado = `Empresa #${l.EMPEX_CUIT ?? l.EMP_CUIT}`;
+                
+                const sinAsignar = !l.TEC_LEG && !l.EMPEX_CUIT;
+                let nombreAsignado = "Sin asignar";
+                let tipoAsig: "tecnico" | "empresa" = "tecnico";
                 if (l.TEC_LEG) {
                   nombreAsignado = tecnicos.find((t) => t.legajo === l.TEC_LEG)?.nombre || `Técnico #${l.TEC_LEG}`;
-                } else {
+                  tipoAsig = "tecnico";
+                } else if (l.EMPEX_CUIT) {
                   const empexObj = l.Empresa_Externa;
+                  nombreAsignado = `Empresa #${l.EMPEX_CUIT}`;
                   if (empexObj) {
-                    const extracted = Array.isArray(empexObj) ? empexObj[0]?.EMPEX_nombre : empexObj.EMPEX_nombre;
-                    if (extracted) nombreAsignado = extracted;
+                    const extraido = Array.isArray(empexObj) ? empexObj[0]?.EMPEX_nombre : empexObj.EMPEX_nombre;
+                    if (extraido) nombreAsignado = extraido;
                   }
+                  tipoAsig = "empresa";
                 }
                 const inicialesAsig = nombreAsignado.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
-                const tipoAsig = l.TEC_LEG ? "tecnico" : "empresa";
 
                 return (
                   <div key={i} className={estilos.taskItem}>
@@ -400,10 +403,16 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                     </div>
 
                     <div className={estilos.taskColumnaAsignado}>
-                      <Avatar initials={inicialesAsig} size={20} tipo={tipoAsig} title={nombreAsignado} />
-                      <span className={estilos.asignadoTexto} title={nombreAsignado}>
-                        {nombreAsignado}
-                      </span>
+                      {sinAsignar ? (
+                        <span className={estilos.sinAsignarBadge}>Sin asignar</span>
+                      ) : (
+                        <>
+                          <Avatar initials={inicialesAsig} size={20} tipo={tipoAsig} title={nombreAsignado} />
+                          <span className={estilos.asignadoTexto} title={nombreAsignado}>
+                            {nombreAsignado}
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
@@ -460,24 +469,37 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         </div>
 
         <div className={estilos.modalFooter}>
-          <BotonAccion
-            variante="peligro"
-            texto="Cancelar Orden"
-            icono={<Trash2 size={14} />}
-            posicionIcono="derecha"
-            disabled
-            onClick={() => {
-              if (orden && alCancelarOrden) alCancelarOrden(orden);
-            }}
-            title="La cancelación de órdenes de reparación se habilitará próximamente"
-          />
+          {!orden.plmn_id && (
+            <BotonAccion
+              variante="peligro"
+              texto="Cancelar Orden"
+              icono={<Trash2 size={14} />}
+              posicionIcono="derecha"
+              disabled
+              onClick={() => {
+                if (orden && alCancelarOrden) alCancelarOrden(orden);
+              }}
+              title="La cancelación de órdenes de reparación se habilitará próximamente"
+            />
+          )}
           <BotonAccion
             variante="confirmar"
             texto="Editar Orden"
             icono={<Pencil size={14} />}
             posicionIcono="derecha"
-            disabled
-            title="La edición de órdenes de reparación se habilitará próximamente"
+            disabled={orden.estado === 1 || orden.estado === 3 || !alEditarOrden}
+            onClick={() => {
+              if (orden && alEditarOrden) alEditarOrden(orden);
+            }}
+            title={
+              orden.estado === 1
+                ? "No se puede editar una orden cerrada"
+                : orden.estado === 3
+                  ? "No se puede editar una orden cancelada"
+                  : orden.plmn_id
+                    ? "Editar orden preventiva (asignar tareas)"
+                    : "Editar orden de reparación"
+            }
           />
         </div>
       </>

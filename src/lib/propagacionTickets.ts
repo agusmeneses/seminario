@@ -17,6 +17,8 @@ export function mapearEstadoORaTicket(estadoOR: EstadoOR): EstadoTicket {
       return 1;
     case 3:
       return 3; // Al cancelar la OR, sus tickets asociados en curso pasan a Anulado
+    case 4:
+      return 1; // Pendiente de asignación: el ticket permanece En curso (1)
     default:
       return 1;
   }

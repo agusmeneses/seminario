@@ -95,6 +95,12 @@
   border: 1px solid rgba(231, 76, 60, 0.35);
 }
 
+.estadoPendiente {
+  background: rgba(234, 179, 8, 0.12);
+  color: #eab308;
+  border: 1px solid rgba(234, 179, 8, 0.35);
+}
+
 /* Texto de descripción en tabla */
 .descripcionTexto {
   max-width: 320px;

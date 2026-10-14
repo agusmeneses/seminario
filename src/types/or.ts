@@ -1,12 +1,13 @@
 // Estados posibles para una Orden de Reparación
-// 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada
-export type EstadoOR = 0 | 1 | 2 | 3;
+// 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada, 4: Pendiente
+export type EstadoOR = 0 | 1 | 2 | 3 | 4;
 
 export const MAPA_ESTADO_OR: Record<EstadoOR, string> = {
   0: "Abierta",
   1: "Cerrada",
   2: "Suspendida",
   3: "Cancelada",
+  4: "Pendiente",
 };
 
 // Prioridades posibles para una Orden de Reparación
@@ -49,6 +50,7 @@ export interface OR {
   estado: EstadoOR;
   prioridad: PrioridadOR;
   fecha_alta: string;
+  fecha_programada?: string | null;
   fecha_fin: string | null;
   activo: boolean;
   adm_leg?: number | null;
@@ -59,10 +61,12 @@ export interface OR {
     ADM_nya: string;
   } | null;
   Linea_Tarea?: { 
+    TAR_ID?: number;
     LINTAR_estado: EstadoLineaTarea; 
     LINTAR_activo: boolean;
     TEC_LEG?: number | null;
     EMPEX_CUIT?: number | null;
+    Tarea_Generica?: { TAR_nombre: string } | { TAR_nombre: string }[] | null;
     Tecnico?: { TEC_nya: string } | null;
     Empresa_Externa?: { EMPEX_nombre: string } | null;
   }[];
@@ -76,6 +80,14 @@ export interface OR {
       FA_descripcion: string;
     } | null;
   }[];
+}
+
+export interface GrupoORPreventiva {
+  plan_id: string;
+  eqp_tipo_nombre: string;
+  descripcion: string;
+  fecha_programada: string;
+  ordenes: OR[];
 }
 
 export interface LineaTarea {

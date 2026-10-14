@@ -960,3 +960,228 @@
   margin-left: auto;
   flex-shrink: 0;
 }
+
+/* Aviso neutro bajo el selector de equipo bloqueado (HU-49) */
+.notaEquipoBloqueado {
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.6));
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 10px;
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+/* Encabezado adaptado para Mantenimiento Preventivo (HU-53) */
+.headerFilaTitulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badgePlanHeader {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-primario-brillante, #3cc2c2);
+  background: rgba(60, 194, 194, 0.12);
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  border-radius: 4px;
+  padding: 2px 8px;
+}
+
+.subtituloPreventivo {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.55));
+  margin-top: 3px;
+  line-height: 1.3;
+}
+
+/* Reemplazo de estilos en línea en FormularioOR */
+.filaSuperior {
+  position: relative;
+  z-index: 1;
+}
+
+.filaSuperiorElevada {
+  position: relative;
+  z-index: 40;
+}
+
+.columnaEquipo {
+  flex: 7;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 1;
+}
+
+.columnaEquipoElevada {
+  flex: 7;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 45;
+}
+
+.columnaPrioridad {
+  flex: 3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 1;
+}
+
+.columnaPrioridadElevada {
+  flex: 3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 45;
+}
+
+.inputConIcono {
+  padding-left: 34px;
+  padding-right: 10px;
+}
+
+.inputConIconoYClear {
+  padding-left: 34px;
+  padding-right: 28px;
+}
+
+.selectorPrioridad {
+  cursor: pointer;
+}
+
+.selectorPrioridadBloqueado {
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.iconoPrioridad {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.iconoPrioridadBaja {
+  color: #4fa89f;
+}
+
+.iconoPrioridadMedia {
+  color: #b38914;
+}
+
+.iconoPrioridadAlta {
+  color: #b94545;
+}
+
+.textoPrioridad {
+  flex: 1;
+  padding-left: 34px;
+  font-size: 11px;
+  color: #ffffff;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+}
+
+.chevronPrioridad {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #65b6b0;
+}
+
+.seccionFormulario {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notaCampoBloqueado {
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.6));
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 10px;
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+.textareaBloqueado {
+  opacity: 0.85;
+  cursor: not-allowed;
+  background: rgba(8, 23, 25, 0.5);
+}
+
+.sinAsignarBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radio-sm, 6px);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.1));
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  font-size: var(--fuente-tamano-xs, 11px);
+}
+
+.btnEditarAsignacion {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: rgba(60, 194, 194, 0.1);
+  border: 1px solid rgba(60, 194, 194, 0.3);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin-left: 6px;
+}
+
+.btnEditarAsignacion:hover {
+  background: rgba(60, 194, 194, 0.22);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  color: #ffffff;
+}
+
+.btnEditarAsignacionActivo {
+  background: rgba(60, 194, 194, 0.3);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  color: #ffffff;
+}
+
+.taskItemEditando {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  box-shadow: 0 0 0 1px rgba(60, 194, 194, 0.35);
+  background: rgba(14, 38, 41, 0.9);
+}
+
+.avisoComposerPreventivo {
+  font-size: 11px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+
+.tagEspecialidadItem {
+  font-size: 10px;
+  color: var(--color-primario-brillante, #4fa89f);
+  margin-left: 6px;
+}
+
+.subtextoTareaItem {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  margin-top: 2px;
+}
