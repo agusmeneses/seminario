@@ -113,12 +113,18 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
           </div>
         </div>
 
-        {/* Grilla de metadatos (3 columnas: período con fecha inicio integrada, equipos afectados, próximo equipo afectado) */}
+        {/* Grilla de metadatos (4 columnas: fecha de alta, periodicidad, equipos afectados, próximo equipo afectado) */}
         <div className={estilos.metaGrid}>
+          <div className={estilos.metaColumna}>
+            <div className={estilos.metaLabel}>FECHA DE ALTA</div>
+            <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
+              {formatearFechaCorta(plan.fechaInicio || plan.creadoEl)}
+            </div>
+          </div>
           <div className={estilos.metaColumna}>
             <div className={estilos.metaLabel}>PERIODICIDAD</div>
             <div className={estilos.metaValue}>
-              {formatearPeriodo(plan.periodoMeses)}, desde el {formatearFechaCorta(plan.fechaInicio)}
+              {formatearPeriodo(plan.periodoMeses)}
             </div>
           </div>
           <div className={estilos.metaColumna}>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { PlanPreventivo } from '../../../types/planPreventivo';
-import { formatearPeriodo } from './utilsPlanes';
+import { formatearPeriodo, formatearFechaCorta } from './utilsPlanes';
 import estilos from './TarjetaPlan.module.css';
 
 interface TarjetaPlanProps {
@@ -50,6 +50,13 @@ export const TarjetaPlan: React.FC<TarjetaPlanProps> = ({
 
         <div className={estilos.filaInferior}>
           <div className={estilos.detalles}>
+            <div className={estilos.bloqueDetalle}>
+              <span className={estilos.etiquetaDetalle}>FECHA DE ALTA</span>
+              <span className={estilos.valorDetalle}>
+                {formatearFechaCorta(plan.fechaInicio || plan.creadoEl)}
+              </span>
+            </div>
+
             <div className={estilos.bloqueDetalle}>
               <span className={estilos.etiquetaDetalle}>PERIODICIDAD</span>
               <span className={estilos.valorDetalle}>
