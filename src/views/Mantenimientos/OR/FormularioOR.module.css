@@ -6,10 +6,9 @@
   width: 100%;
   max-width: 680px;
   box-sizing: border-box;
-  max-height: min(88vh, 800px);
   background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
   border-radius: 8px;
-  overflow: hidden;
+  overflow: visible;
   gap: 0;
   padding: 0;
 }
@@ -19,7 +18,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 /* Header */
@@ -31,6 +30,9 @@
   border-bottom: 1px solid var(--color-secundario, #226d70);
   flex-shrink: 0;
   background-color: var(--color-fondo-panel, #081b1d);
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  position: relative;
   z-index: 10;
 }
 
@@ -55,8 +57,7 @@
   gap: 12px;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: visible;
 }
 
 .modalBody::-webkit-scrollbar {
@@ -196,10 +197,27 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  max-height: 220px;
+  max-height: 130px;
   overflow-y: auto;
   border-bottom-left-radius: 5px;
   border-bottom-right-radius: 5px;
+}
+
+.tareasList::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tareasList::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tareasList::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.tareasList::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #3cc2c2);
 }
 
 .tareasListEmpty {
@@ -574,6 +592,7 @@
   border-bottom-left-radius: 8px;
   border-bottom-right-radius: 8px;
   flex-shrink: 0;
+  position: relative;
   z-index: 10;
 }
 
@@ -979,7 +998,7 @@
 
 .filaSuperiorElevada {
   position: relative;
-  z-index: 40;
+  z-index: 60;
 }
 
 .columnaEquipo {
@@ -997,7 +1016,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  z-index: 45;
+  z-index: 65;
 }
 
 .columnaPrioridad {
@@ -1015,7 +1034,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  z-index: 45;
+  z-index: 65;
 }
 
 .inputConIcono {
