@@ -79,10 +79,10 @@ const formatearFechaCorta = (fechaISO?: string | null): string => {
     return isNaN(fecha.getTime())
       ? '-'
       : fecha.toLocaleDateString('es-AR', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-        });
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
   } catch {
     return '-';
   }
@@ -405,7 +405,7 @@ export const VistaTareasTecnico: React.FC = () => {
         renderCelda: (t) => {
           const IconoEsp =
             t.especialidadIcono &&
-            MAPA_ICONOS_ESPECIALIDADES[t.especialidadIcono]
+              MAPA_ICONOS_ESPECIALIDADES[t.especialidadIcono]
               ? MAPA_ICONOS_ESPECIALIDADES[t.especialidadIcono]
               : Layers;
 
@@ -448,8 +448,8 @@ export const VistaTareasTecnico: React.FC = () => {
             t.orPrioridad === 2
               ? estilos.prioridadAlta
               : t.orPrioridad === 1
-              ? estilos.prioridadMedia
-              : estilos.prioridadBaja;
+                ? estilos.prioridadMedia
+                : estilos.prioridadBaja;
 
           return (
             <span className={`${estilos.badgePrioridad} ${clasePrioridad}`}>
@@ -459,19 +459,16 @@ export const VistaTareasTecnico: React.FC = () => {
         },
       },
       {
-        id: 'fechas',
-        cabecera: 'Fechas (Est. / Real)',
-        ancho: '150px',
+        id: 'fechaReal',
+        cabecera: 'Fecha de Inicio',
+        ancho: '140px',
         ordenable: true,
-        obtenerValorOrden: (t) => t.fechaInicioEstimada || t.fechaInicioReal || '',
+        obtenerValorOrden: (t) => t.fechaInicioReal || '',
         renderCelda: (t) => (
           <div className={estilos.celdaFechas}>
-            <span className={estilos.fechaEstimada} title="Fecha estimada">
-              Est: {formatearFechaCorta(t.fechaInicioEstimada)}
-            </span>
             {t.fechaInicioReal ? (
-              <span className={estilos.fechaReal} title="Fecha real de inicio">
-                Real: {formatearFechaCorta(t.fechaInicioReal)}
+              <span className={estilos.fechaReal} title="Fecha de inicio">
+                {formatearFechaCorta(t.fechaInicioReal)}
               </span>
             ) : (
               <span className={estilos.fechaSinRegistro}>Sin inicio real</span>
@@ -490,10 +487,10 @@ export const VistaTareasTecnico: React.FC = () => {
             t.lintarEstado === 3
               ? estilos.estadoCompletada
               : t.lintarEstado === 2
-              ? estilos.estadoSuspendida
-              : t.lintarEstado === 1
-              ? estilos.estadoEnCurso
-              : estilos.estadoPendiente;
+                ? estilos.estadoSuspendida
+                : t.lintarEstado === 1
+                  ? estilos.estadoEnCurso
+                  : estilos.estadoPendiente;
 
           return (
             <div className={`${estilos.badgeEstado} ${claseEstado}`}>

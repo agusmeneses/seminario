@@ -387,31 +387,114 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     }
   };
 
+  // HU-83: Solicitud de anulación de ticket con validación de OR asociada (Escenario 3)
+  const solicitarAnularTicket = async (ticket: Ticket) => {
+    // Escenario 3: Si el ticket tiene OR creada (con estado distinto a Cancelada) -> error de anulación interrumpida
+    if (ticket.orId) {
+      try {
+        const { data: orData, error: orError } = await supabaseCliente
+          .from('OR')
+          .select('OR_ID, OR_estado')
+          .eq('OR_ID', ticket.orId)
+          .maybeSingle();
+
+        if (!orError && orData && orData.OR_estado !== 3) {
+          mostrarNotificacion(
+            'Error de anulación interrumpida: no es posible anular un ticket vinculado a una orden de reparación activa.',
+            'error'
+          );
+          return;
+        }
+      } catch (errCheck: unknown) {
+        console.error('Error al verificar estado de la OR asociada:', errCheck);
+      }
+    } else if (ticket.estado === 1) {
+      // Si el ticket está En curso (1) y no tiene orId directo (unión por equipo)
+      try {
+        const { data: orData, error: orError } = await supabaseCliente
+          .from('OR')
+          .select('OR_ID, OR_estado')
+          .eq('EQUIPO_ID', ticket.eqpId)
+          .neq('OR_estado', 3)
+          .maybeSingle();
+
+        if (!orError && orData) {
+          mostrarNotificacion(
+            'Error de anulación interrumpida: no es posible anular un ticket vinculado a una orden de reparación activa.',
+            'error'
+          );
+          return;
+        }
+      } catch (errCheck: unknown) {
+        console.error('Error al verificar estado de la OR asociada:', errCheck);
+      }
+    }
+
+    if (ticket.estado === 3) {
+      mostrarNotificacion('El ticket ya se encuentra anulado.', 'info');
+      return;
+    }
+
+    setTicketAAnular(ticket);
+  };
+
   const confirmarAnular = async () => {
     if (!ticketAAnular) return;
-    // Solo se pueden anular manualmente tickets que están en "Abierto" (0)
-    if (ticketAAnular.estado !== 0) {
-      mostrarNotificacion('Solo se pueden anular manualmente tickets que están en Abierto.', 'error');
+    if (ticketAAnular.estado === 3) {
+      mostrarNotificacion('El ticket ya se encuentra anulado.', 'info');
       setTicketAAnular(null);
       return;
     }
+
     setEstaAnulando(true);
+    const idTicket = ticketAAnular.id;
+    const estadoPrevio = ticketAAnular.estado;
+
     try {
       const { error } = await supabaseCliente
         .from('Ticket')
         .update({ TCK_estado: 3 })
-        .eq('TCK_ID', ticketAAnular.id);
+        .eq('TCK_ID', idTicket);
+
       if (error) throw new Error(error.message);
-      setListaTickets((prev) => prev.map((t) => (t.id === ticketAAnular.id ? { ...t, estado: 3 as EstadoTicket } : t)));
+
+      setListaTickets((prev) =>
+        prev.map((t) => (t.id === idTicket ? { ...t, estado: 3 as EstadoTicket } : t))
+      );
+
+      if (ticketDetalle && ticketDetalle.id === idTicket) {
+        setTicketDetalle((prev) => (prev ? { ...prev, estado: 3 as EstadoTicket } : null));
+      }
+
       setTicketAAnular(null);
-      mostrarNotificacion(`Se anuló el ticket #${ticketAAnular.id}`, 'exito', {
+
+      mostrarNotificacion(`Se anuló el ticket #${idTicket}`, 'exito', {
         textoBoton: 'Deshacer cambios',
         varianteBoton: 'cancelar',
         iconoBoton: <RotateCcw size={13} />,
         duracionMs: 10000,
         alHacerClicBoton: async () => {
-          await supabaseCliente.from('Ticket').update({ TCK_estado: 0 }).eq('TCK_ID', ticketAAnular.id);
-          cargarTickets();
+          try {
+            await supabaseCliente
+              .from('Ticket')
+              .update({ TCK_estado: estadoPrevio })
+              .eq('TCK_ID', idTicket);
+
+            setListaTickets((prev) =>
+              prev.map((t) => (t.id === idTicket ? { ...t, estado: estadoPrevio } : t))
+            );
+
+            if (ticketDetalle && ticketDetalle.id === idTicket) {
+              setTicketDetalle((prev) => (prev ? { ...prev, estado: estadoPrevio } : null));
+            }
+
+            mostrarNotificacion(`Se restauró el ticket #${idTicket} con éxito`, 'exito');
+          } catch (errRestaurar: unknown) {
+            mostrarNotificacion(
+              errRestaurar instanceof Error ? errRestaurar.message : 'Error al restaurar el ticket.',
+              'error'
+            );
+          }
         },
       });
     } catch (err: unknown) {
@@ -735,7 +818,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               key={ticket.id}
               ticket={ticket}
               esAdmin={esAdmin}
-              alEliminar={(t) => setTicketAAnular(t)}
+              alEliminar={(t) => solicitarAnularTicket(t)}
               alCrearOR={(t) => abrirCrearOR([t])}
               alHacerClic={(t) => setTicketDetalle(t)}
               modoSeleccion={modoSeleccion && esAdmin}
@@ -905,17 +988,18 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               ) : <div />}
 
               <div className={estilosVista.grupoAccionesFooter}>
-                {(esAdmin
-                  ? ticketDetalle.estado !== 2 && ticketDetalle.estado !== 3
-                  : ticketDetalle.estado === 0 && (usuario?.legajo === ticketDetalle.usrautLeg || !ticketDetalle.usrautLeg)) && (
+                {ticketDetalle.estado === 0 && (esAdmin || (usuario?.legajo === ticketDetalle.usrautLeg || !ticketDetalle.usrautLeg)) && (
                   <BotonAccion
                     variante="peligro"
                     type="button"
                     texto="Anular Ticket"
                     icono={<Trash2 size={14} />}
                     posicionIcono="derecha"
-                    disabled
-                    title="La anulación de tickets se habilitará próximamente"
+                    onClick={() => {
+                      setTicketDetalle(null);
+                      solicitarAnularTicket(ticketDetalle);
+                    }}
+                    title="Anular este ticket"
                   />
                 )}
                 {esAdmin && ticketDetalle.estado === 0 && !modoSeleccion && (
