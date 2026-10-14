@@ -53,8 +53,6 @@ export interface LineaTareaConRelaciones {
   TAR_ID: number | null;
   TEC_LEG?: number | null;
   EMPEX_CUIT?: number | null;
-  LINTAR_fecha_hr_ini_estimada?: string | null;
-  LINTAR_fecha_hr_fin_estimada?: string | null;
   LINTAR_fecha_hr_ini_real?: string | null;
   LINTAR_fecha_hr_fin_real?: string | null;
   LINTAR_estado: EstadoLineaTarea;
@@ -84,8 +82,6 @@ export interface TareaTecnico {
   orPrioridad: PrioridadOR;
   orEstado: EstadoOR;
   lintarEstado: EstadoLineaTarea;
-  fechaInicioEstimada?: string | null;
-  fechaFinEstimada?: string | null;
   fechaInicioReal?: string | null;
   fechaFinReal?: string | null;
   activo: boolean;

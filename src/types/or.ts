@@ -98,8 +98,6 @@ export interface LineaTarea {
   tec_leg: string;
   tec_nombre: string;
   emp_cuit: string;
-  lintar_fecha_hr_ini_estimada: string;
-  lintar_fecha_hr_fin_estimada: string;
   lintar_fecha_hr_ini_real: string | null;
   lintar_fecha_hr_fin_real: string | null;
   lintar_estado: EstadoLineaTarea;

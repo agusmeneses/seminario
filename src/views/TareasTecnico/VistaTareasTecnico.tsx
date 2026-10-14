@@ -125,8 +125,6 @@ export const VistaTareasTecnico: React.FC = () => {
           TAR_ID,
           TEC_LEG,
           EMPEX_CUIT,
-          LINTAR_fecha_hr_ini_estimada,
-          LINTAR_fecha_hr_fin_estimada,
           LINTAR_fecha_hr_ini_real,
           LINTAR_fecha_hr_fin_real,
           LINTAR_estado,
@@ -243,8 +241,6 @@ export const VistaTareasTecnico: React.FC = () => {
           orPrioridad: orData.OR_prioridad ?? 1,
           orEstado: orData.OR_estado ?? 0,
           lintarEstado: fila.LINTAR_estado,
-          fechaInicioEstimada: fila.LINTAR_fecha_hr_ini_estimada,
-          fechaFinEstimada: fila.LINTAR_fecha_hr_fin_estimada,
           fechaInicioReal: fila.LINTAR_fecha_hr_ini_real,
           fechaFinReal: fila.LINTAR_fecha_hr_fin_real,
           activo: fila.LINTAR_activo,
@@ -431,7 +427,7 @@ export const VistaTareasTecnico: React.FC = () => {
           <div className={estilos.celdaEquipo}>
             <span className={estilos.nombreEquipo}>{t.equipoNombre}</span>
             <span className={estilos.subtextoEquipo}>
-              {t.equipoCodigo ? `[${t.equipoCodigo}] ` : ''}
+              {t.equipoModelo ? `[${t.equipoModelo}] ` : ''}
               {t.ubicacionTexto}
             </span>
           </div>

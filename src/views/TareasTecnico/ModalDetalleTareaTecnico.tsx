@@ -153,9 +153,9 @@ export const ModalDetalleTareaTecnico: React.FC<
                 <span className={estilos.valorMetadato}>{tarea.equipoNombre}</span>
               </div>
               <div className={estilos.itemMetadato}>
-                <span className={estilos.etiquetaMetadato}>Código / Modelo</span>
+                <span className={estilos.etiquetaMetadato}>Modelo</span>
                 <span className={estilos.valorMetadato}>
-                  {tarea.equipoCodigo || tarea.equipoModelo || 'No especificado'}
+                  {tarea.equipoModelo || 'No especificado'}
                 </span>
               </div>
               <div className={estilos.itemMetadato}>

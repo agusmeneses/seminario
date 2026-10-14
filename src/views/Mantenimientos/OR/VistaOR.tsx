@@ -422,8 +422,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
             TEC_LEG: tarea.tec_leg ? Number(tarea.tec_leg) : null,
             EMPEX_CUIT: tarea.empex_cuit ? Number(tarea.empex_cuit) : null,
             EMP_CUIT: tecEncontrado?.cuitEmpresa || 20429945284, // CUIT de la empresa interna por defecto
-            LINTAR_fecha_hr_ini_estimada: null,
-            LINTAR_fecha_hr_fin_estimada: null,
             LINTAR_estado: (tarea.estado ?? 0) as EstadoLineaTarea, // 0: Pendiente
             LINTAR_activo: true,
           };
