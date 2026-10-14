@@ -382,7 +382,8 @@
 .tareaItemModal {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 10px;
   padding: 6px 10px;
   background: var(--color-fondo-input);
   border: 1px solid var(--color-borde-input);
@@ -391,12 +392,53 @@
   color: var(--color-texto-principal);
 }
 
+.tareaInfoModal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tareaNombreModal {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tareaBulletModal {
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: var(--color-primario-brillante);
   flex-shrink: 0;
+}
+
+.tareaAsignadoModal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.asignadoTextoModal {
+  font-size: 11px;
+  color: var(--color-texto-secundario);
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sinAsignarBadgeModal {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radio-sm);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--color-texto-secundario);
+  font-size: 10.5px;
 }
 
 @keyframes fadeIn {

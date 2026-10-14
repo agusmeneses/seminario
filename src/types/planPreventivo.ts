@@ -64,5 +64,5 @@ export interface EventoCalendarioPreventivo {
   planPeriodoMeses: number;
   orId?: number | null;
   orEstado?: number | null; // EstadoOR
-  tareas?: string[];
+  tareas?: TareaPlan[];
 }

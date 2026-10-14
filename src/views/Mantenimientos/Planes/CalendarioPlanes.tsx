@@ -13,6 +13,7 @@ import {
 } from '../../../types/planPreventivo';
 import { MAPA_ESTADO_OR, EstadoOR } from '../../../types/or';
 import { MAPA_ICONOS } from '../../Inventario/TabTipos';
+import { Avatar, obtenerIniciales } from '../../../components/Avatar';
 import { formatearPeriodo } from './utilsPlanes';
 import estilos from './CalendarioPlanes.module.css';
 
@@ -436,12 +437,44 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                 </div>
                 {eventoActual.tareas && eventoActual.tareas.length > 0 ? (
                   <ul className={estilos.listaTareasModal}>
-                    {eventoActual.tareas.map((tarea, i) => (
-                      <li key={i} className={estilos.tareaItemModal}>
-                        <span className={estilos.tareaBulletModal} />
-                        <span>{tarea}</span>
-                      </li>
-                    ))}
+                    {eventoActual.tareas.map((tarea, i) => {
+                      const esTecnico = tarea.tipo === 'Técnico';
+                      const tieneAsignado =
+                        tarea.tipo !== 'Sin asignar' &&
+                        Boolean(tarea.asignadoNombre) &&
+                        tarea.asignadoNombre !== 'Sin asignar' &&
+                        (Boolean(tarea.tecLeg) || Boolean(tarea.empexCuit));
+
+                      return (
+                        <li key={tarea.targenplanId || i} className={estilos.tareaItemModal}>
+                          <div className={estilos.tareaInfoModal}>
+                            <span className={estilos.tareaBulletModal} />
+                            <span className={estilos.tareaNombreModal}>{tarea.nombreTarea}</span>
+                          </div>
+
+                          <div className={estilos.tareaAsignadoModal}>
+                            {tieneAsignado ? (
+                              <>
+                                <Avatar
+                                  initials={obtenerIniciales(tarea.asignadoNombre)}
+                                  size={18}
+                                  tipo={esTecnico ? 'tecnico' : 'empresa'}
+                                  title={tarea.asignadoNombre}
+                                />
+                                <span
+                                  className={estilos.asignadoTextoModal}
+                                  title={tarea.asignadoNombre}
+                                >
+                                  {tarea.asignadoNombre}
+                                </span>
+                              </>
+                            ) : (
+                              <span className={estilos.sinAsignarBadgeModal}>Sin asignar</span>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <div className={estilos.subtituloModalTexto}>
