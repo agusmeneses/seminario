@@ -58,6 +58,13 @@ export const TarjetaPlan: React.FC<TarjetaPlanProps> = ({
             </div>
 
             <div className={estilos.bloqueDetalle}>
+              <span className={estilos.etiquetaDetalle}>EQUIPOS AFECTADOS</span>
+              <span className={estilos.valorDetalle}>
+                {plan.equiposAfectadosCount ?? 0} equipo{(plan.equiposAfectadosCount ?? 0) === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            <div className={estilos.bloqueDetalle}>
               <span className={estilos.etiquetaDetalle}>PRÓXIMO EQUIPO AFECTADO</span>
               <span
                 className={estilos.valorDetalle}
@@ -70,13 +77,6 @@ export const TarjetaPlan: React.FC<TarjetaPlanProps> = ({
                 {plan.proximoEquipoAfectado
                   ? `${plan.proximoEquipoAfectado.equipoNombre} (${plan.proximoEquipoAfectado.fechaFormateada})`
                   : '-'}
-              </span>
-            </div>
-
-            <div className={estilos.bloqueDetalle}>
-              <span className={estilos.etiquetaDetalle}>EQUIPOS AFECTADOS</span>
-              <span className={estilos.valorDetalle}>
-                {plan.equiposAfectadosCount ?? 0} equipo{(plan.equiposAfectadosCount ?? 0) === 1 ? '' : 's'}
               </span>
             </div>
           </div>

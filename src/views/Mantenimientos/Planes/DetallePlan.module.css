@@ -220,12 +220,19 @@
 
 /* Grilla de metadatos */
 .metaGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--espacio-lg, 16px);
   padding: 16px 0;
   border-top: 1px solid var(--color-borde-sutil, #124549);
   border-bottom: 1px solid var(--color-borde-sutil, #124549);
+}
+
+.metaColumna {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .metaLabel {
@@ -239,6 +246,10 @@
   font-size: 12px;
   color: rgba(255, 255, 255, 0.75);
   margin-top: 4px;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .metaValueMono {
@@ -424,6 +435,7 @@
   }
 
   .metaGrid {
-    grid-template-columns: repeat(2, 1fr);
+    flex-direction: column;
+    gap: var(--espacio-md, 12px);
   }
 }
