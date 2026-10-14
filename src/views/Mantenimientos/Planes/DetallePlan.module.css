@@ -6,9 +6,12 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+  max-height: min(88vh, 800px);
   background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
   border-radius: var(--radio-md, 8px);
   overflow: hidden;
+  gap: 0;
+  padding: 0;
 }
 
 /* Header estilo talón */
@@ -22,6 +25,7 @@
   background: linear-gradient(135deg, rgba(60, 194, 194, 0.16) 0%, #081b1d 60%);
   border-top-left-radius: var(--radio-md, 8px);
   border-top-right-radius: var(--radio-md, 8px);
+  flex-shrink: 0;
 }
 
 .ticketNumberBlock {
@@ -154,10 +158,31 @@
 
 /* Cuerpo del modal */
 .modalBody {
-  padding: 24px;
+  padding: 20px 24px 28px;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.modalBody::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modalBody::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modalBody::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.modalBody::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #3cc2c2);
 }
 
 .seccionDescripcionFila {

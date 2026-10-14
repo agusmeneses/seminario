@@ -70,6 +70,16 @@ export interface OR {
     Tecnico?: { TEC_nya: string } | null;
     Empresa_Externa?: { EMPEX_nombre: string } | null;
   }[];
+  FallaOR?: {
+    FA_ID: number;
+    detalle_falla: string;
+    FAOR_activo: boolean;
+    Falla?: {
+      FA_ID: number;
+      FA_nombre: string;
+      FA_descripcion: string;
+    } | null;
+  }[];
 }
 
 export interface GrupoORPreventiva {
@@ -96,11 +106,18 @@ export interface LineaTarea {
   activo: boolean;
 }
 
+export interface FormularioFallaOR {
+  fa_id: string;
+  nombre?: string;
+  detalle_falla?: string;
+}
+
 export interface FormularioOR {
   eqp_id: string;
   eqp_nombre?: string;
   descripcion: string;
   prioridad: PrioridadOR;
+  fallas?: FormularioFallaOR[];
   tareas: {
     tar_id: string;
     tec_leg?: string;
