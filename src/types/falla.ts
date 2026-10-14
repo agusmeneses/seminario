@@ -11,3 +11,5 @@ export interface FormularioNuevaFalla {
   nombre: string;
   descripcion: string;
 }
+
+export type FallaGenericaOpcion = Falla;

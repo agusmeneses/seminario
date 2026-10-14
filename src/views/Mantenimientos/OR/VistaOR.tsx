@@ -8,7 +8,7 @@ import {
 import { BarraFiltros } from "../../../components/BarraFiltros";
 import { ModalConfirmacion } from "../../../components/ModalConfirmacion";
 import { CuboAnimado } from "../../../components/CuboAnimado";
-import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion, LineaTareaInicial } from "./FormularioOR";
+import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion, LineaTareaInicial, FallaGenericaOpcion, FallaInicial } from "./FormularioOR";
 import { ModalTareasOR } from "./ModalTareasOR";
 import { TarjetaOR } from "./TarjetaOR";
 import { useNotificacion } from "../../../context/ContextoNotificacion";
@@ -72,6 +72,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [listaTecnicos, setListaTecnicos] = useState<TecnicoOpcion[]>([]);
   const [listaEmpresas, setListaEmpresas] = useState<EmpresaExternaOpcion[]>([]);
   const [listaTareasGenericas, setListaTareasGenericas] = useState<TareaGenericaOpcion[]>([]);
+  const [listaFallasGenericas, setListaFallasGenericas] = useState<FallaGenericaOpcion[]>([]);
 
   // Estados de carga y error
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -100,6 +101,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [modalEditarAbierto, setModalEditarAbierto] = useState<boolean>(false);
   const [ordenAEditar, setOrdenAEditar] = useState<OR | null>(null);
   const [lineasAEditar, setLineasAEditar] = useState<LineaTareaInicial[]>([]);
+  const [fallasAEditar, setFallasAEditar] = useState<FallaInicial[]>([]);
   const [equipoBloqueadoEdicion, setEquipoBloqueadoEdicion] = useState<boolean>(false);
   const [estaGuardandoEdicion, setEstaGuardandoEdicion] = useState<boolean>(false);
 
@@ -109,7 +111,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
     setMensajeError(null);
 
     try {
-      const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo] = await Promise.all([
+      const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo, resFallas] = await Promise.all([
         supabaseCliente
           .from("OR")
           .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
@@ -138,6 +140,11 @@ export const VistaOR: React.FC<VistaORProps> = ({
           .from("Tipo_Equipo")
           .select("TEQ_ID, TEQ_nombre")
           .eq("TEQ_activo", true),
+        supabaseCliente
+          .from("Falla")
+          .select("FA_ID, FA_nombre, FA_descripcion")
+          .eq("FA_activo", true)
+          .order("FA_nombre", { ascending: true }),
       ]);
 
       if (resOR.error) {
@@ -210,6 +217,16 @@ export const VistaOR: React.FC<VistaORProps> = ({
         };
       });
       setListaTareasGenericas(tareasMapeadas);
+
+      // Mapear fallas genéricas
+      const fallasMapeadas: FallaGenericaOpcion[] = (
+        (resFallas.data as { FA_ID: number; FA_nombre: string; FA_descripcion: string }[]) || []
+      ).map((f) => ({
+        id: f.FA_ID,
+        nombre: f.FA_nombre,
+        descripcion: f.FA_descripcion,
+      }));
+      setListaFallasGenericas(fallasMapeadas);
 
       // Mapear empresas externas
       interface EmpresaExternaRaw {
@@ -421,6 +438,30 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }
       }
 
+      // Si se especificaron fallas, insertarlas en FallaOR
+      if (datos.fallas && datos.fallas.length > 0) {
+        const fallasUnicas = Array.from(
+          new Map(datos.fallas.map((f) => [Number(f.fa_id), f])).values()
+        );
+        const filasFallas = fallasUnicas.map((f) => {
+          const fg = listaFallasGenericas.find((item) => String(item.id) === String(f.fa_id));
+          return {
+            OR_ID: idNuevaOrden,
+            FA_ID: Number(f.fa_id),
+            detalle_falla: f.detalle_falla || fg?.descripcion || fg?.nombre || "Falla reportada",
+            FAOR_activo: true,
+          };
+        });
+
+        const { error: errorFallas } = await supabaseCliente
+          .from("FallaOR")
+          .insert(filasFallas);
+
+        if (errorFallas) {
+          throw new Error(`Error al registrar fallas asociadas: ${errorFallas.message}`);
+        }
+      }
+
       await cargarDatos();
       setModalCrearAbierto(false);
       mostrarNotificacion("Se creó la orden de reparación con éxito", "exito");
@@ -452,7 +493,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       return;
     }
     try {
-      const [resLineas, resTickets] = await Promise.all([
+      const [resLineas, resTickets, resFallas] = await Promise.all([
         supabaseCliente
           .from('Linea_Tarea')
           .select('LINTAR_NRO, TAR_ID, TEC_LEG, EMPEX_CUIT')
@@ -463,9 +504,16 @@ export const VistaOR: React.FC<VistaORProps> = ({
           .select('TCK_ID', { count: 'exact', head: true })
           .eq('OR_ID', Number(orden.or_id))
           .eq('TCK_activo', true),
+        supabaseCliente
+          .from('FallaOR')
+          .select('FA_ID, detalle_falla')
+          .eq('OR_ID', Number(orden.or_id))
+          .eq('FAOR_activo', true),
       ]);
       if (resLineas.error) throw new Error(resLineas.error.message);
       if (resTickets.error) throw new Error(resTickets.error.message);
+      if (resFallas.error) throw new Error(resFallas.error.message);
+
       const filas = (resLineas.data as unknown as FilaLineaRaw[]) || [];
       setLineasAEditar(
         filas.map((l) => {
@@ -480,6 +528,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
             empex_cuit: empexCuit !== null && empexCuit !== undefined ? String(empexCuit) : undefined,
           };
         })
+      );
+      setFallasAEditar(
+        ((resFallas.data as { FA_ID: number; detalle_falla: string }[]) || []).map((f) => ({
+          fa_id: String(f.FA_ID),
+          detalle_falla: f.detalle_falla,
+        }))
       );
       const tieneTickets = ((resTickets as unknown as { count: number | null }).count || 0) > 0;
       setEquipoBloqueadoEdicion(tieneTickets || Boolean(orden.plmn_id));
@@ -511,6 +565,40 @@ export const VistaOR: React.FC<VistaORProps> = ({
       }
       const { error: errOR } = await supabaseCliente.from('OR').update(actualizacion).eq('OR_ID', idOR);
       if (errOR) throw new Error(`Error al actualizar la orden: ${errOR.message}`);
+
+      // Sincronizar fallas en FallaOR
+      const originalesFallas = new Map(fallasAEditar.map((f) => [f.fa_id, f]));
+      const recibidasFallas = new Map((datos.fallas || []).map((f) => [f.fa_id, f]));
+
+      // Fallas a quitar (baja lógica)
+      const fallasAQuitar = [...originalesFallas.keys()].filter((id) => !recibidasFallas.has(id));
+      if (fallasAQuitar.length > 0) {
+        const { error: errQuitar } = await supabaseCliente
+          .from('FallaOR')
+          .update({ FAOR_activo: false })
+          .eq('OR_ID', idOR)
+          .in('FA_ID', fallasAQuitar.map(Number));
+        if (errQuitar) throw new Error(`Error al actualizar fallas: ${errQuitar.message}`);
+      }
+
+      // Fallas a agregar
+      const fallasAAgregar = [...recibidasFallas.keys()].filter((id) => !originalesFallas.has(id));
+      if (fallasAAgregar.length > 0) {
+        const filasNuevasFallas = fallasAAgregar.map((id) => {
+          const item = recibidasFallas.get(id);
+          const fg = listaFallasGenericas.find((g) => String(g.id) === id);
+          return {
+            OR_ID: idOR,
+            FA_ID: Number(id),
+            detalle_falla: item?.detalle_falla || fg?.descripcion || fg?.nombre || "Falla reportada",
+            FAOR_activo: true,
+          };
+        });
+        const { error: errAgregar } = await supabaseCliente
+          .from('FallaOR')
+          .upsert(filasNuevasFallas);
+        if (errAgregar) throw new Error(`Error al registrar fallas: ${errAgregar.message}`);
+      }
 
       const originales = new Map(lineasAEditar.map((l) => [l.lintarNro, l]));
       const recibidas = new Map(
@@ -627,6 +715,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
       await cargarDatos();
       setModalEditarAbierto(false);
       setOrdenAEditar(null);
+      setLineasAEditar([]);
+      setFallasAEditar([]);
       mostrarNotificacion(`Se actualizó la OR #${ordenAEditar.or_id} con éxito.${avisoCierre}`, 'exito');
     } catch (err: unknown) {
       mostrarNotificacion(err instanceof Error ? err.message : 'Error al guardar cambios.', 'error');
@@ -806,6 +896,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         tecnicos={listaTecnicos}
         empresasExternas={listaEmpresas}
         tareasGenericas={listaTareasGenericas}
+        fallasGenericas={listaFallasGenericas}
       />
 
       {/* HU-49 / HU-53: editor de OR. Para preventivos: solo asignación de tareas con campos bloqueados. */}
@@ -815,6 +906,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
           if (!estaGuardandoEdicion) {
             setModalEditarAbierto(false);
             setOrdenAEditar(null);
+            setLineasAEditar([]);
+            setFallasAEditar([]);
           }
         }}
         alGuardar={manejarGuardarEdicion}
@@ -823,6 +916,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
         tecnicos={listaTecnicos}
         empresasExternas={listaEmpresas}
         tareasGenericas={listaTareasGenericas}
+        fallasGenericas={listaFallasGenericas}
+        fallasIniciales={fallasAEditar}
         esEdicion
         esPreventivo={Boolean(ordenAEditar?.plmn_id)}
         planId={ordenAEditar?.plmn_id ? String(ordenAEditar.plmn_id) : undefined}
@@ -835,6 +930,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
                 eqp_nombre: ordenAEditar.eqp_nombre,
                 descripcion: ordenAEditar.descripcion,
                 prioridad: ordenAEditar.prioridad,
+                fallas: fallasAEditar,
                 tareas: [],
               }
             : null

@@ -319,6 +319,23 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
         : tituloLimpio;
 
       if (planAEditar) {
+        // Salvaguarda: Verificar si el plan tiene órdenes de reparación abiertas
+        const { data: orsAbiertas, error: errorVerif } = await supabaseCliente
+          .from('OR')
+          .select('OR_ID')
+          .eq('PLMNTPR_ID', planAEditar.id)
+          .eq('OR_activo', true)
+          .in('OR_estado', [0, 2]);
+
+        if (!errorVerif && orsAbiertas && orsAbiertas.length > 0) {
+          mostrarNotificacion(
+            `No se puede editar el plan porque tiene ${orsAbiertas.length} orden${orsAbiertas.length > 1 ? 'es' : ''} de reparación abierta${orsAbiertas.length > 1 ? 's' : ''} asociada${orsAbiertas.length > 1 ? 's' : ''}.`,
+            'error'
+          );
+          setEstaGuardando(false);
+          return;
+        }
+
         // Actualizar plan existente (HU-56)
         const datosActualizarBase: Record<string, unknown> = {
           TEQ_ID: Number(teqId),

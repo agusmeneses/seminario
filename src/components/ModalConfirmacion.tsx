@@ -15,6 +15,7 @@ export interface PropiedadesModalConfirmacion {
   estaCargando?: boolean;
   variante?: "peligro" | "advertencia";
   iconoConfirmar?: React.ReactNode;
+  ocultarCancelar?: boolean;
 }
 
 export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
@@ -28,6 +29,7 @@ export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
   estaCargando = false,
   variante = "peligro",
   iconoConfirmar,
+  ocultarCancelar = false,
 }) => {
   const iconoPorDefecto =
     variante === "peligro" ? <Trash2 size={14} /> : undefined;
@@ -62,13 +64,15 @@ export const ModalConfirmacion: React.FC<PropiedadesModalConfirmacion> = ({
 
       {/* Pie con botones de acción */}
       <div className={estilos.pie}>
-        <BotonAccion
-          variante="cancelar"
-          type="button"
-          texto={textoCancelar}
-          onClick={alCancelar}
-          disabled={estaCargando}
-        />
+        {!ocultarCancelar && (
+          <BotonAccion
+            variante="cancelar"
+            type="button"
+            texto={textoCancelar}
+            onClick={alCancelar}
+            disabled={estaCargando}
+          />
+        )}
         <BotonAccion
           variante="confirmar"
           type="button"
