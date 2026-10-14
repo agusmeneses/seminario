@@ -4,7 +4,7 @@ import { Modal } from '../../../components/Modal';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Avatar, obtenerIniciales } from '../../../components/Avatar';
 import { PlanPreventivo } from '../../../types/planPreventivo';
-import { calcularProximaFechaPlan, formatearPeriodo } from './utilsPlanes';
+import { formatearPeriodo } from './utilsPlanes';
 import { MAPA_ICONOS } from '../../Inventario/TabTipos';
 import estilos from './DetallePlan.module.css';
 
@@ -129,9 +129,18 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
             </div>
           </div>
           <div>
-            <div className={estilos.metaLabel}>PRÓXIMA FECHA</div>
-            <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
-              {calcularProximaFechaPlan(plan.fechaInicio, plan.periodoMeses)}
+            <div className={estilos.metaLabel}>PRÓXIMO EQUIPO AFECTADO</div>
+            <div
+              className={`${estilos.metaValue} ${estilos.metaValueMono}`}
+              title={
+                plan.proximoEquipoAfectado
+                  ? `${plan.proximoEquipoAfectado.equipoNombre} (${plan.proximoEquipoAfectado.fechaFormateada})`
+                  : undefined
+              }
+            >
+              {plan.proximoEquipoAfectado
+                ? `${plan.proximoEquipoAfectado.equipoNombre} (${plan.proximoEquipoAfectado.fechaFormateada})`
+                : '-'}
             </div>
           </div>
         </div>

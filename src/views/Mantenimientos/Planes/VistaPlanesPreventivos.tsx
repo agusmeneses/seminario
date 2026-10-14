@@ -31,6 +31,7 @@ import {
 import { TarjetaPlan } from './TarjetaPlan';
 import { DetallePlan } from './DetallePlan';
 import { CalendarioPlanes } from './CalendarioPlanes';
+import { calcularProximoEquipoPlan } from './utilsPlanes';
 import { ModalTareasOR } from '../OR/ModalTareasOR';
 import type {
   TecnicoOpcion as TecnicoOpcionOR,
@@ -572,12 +573,25 @@ interface BloqueoEdicionPlanEstado {
 
       // Mapear planes
       const planesData = respPlanes.data as unknown as FilaPlanMantPrevSupabase[];
+      const equiposData = (respEquipos.data as unknown as FilaEquipoConsulta[]) || [];
+      const hmpData =
+        (respEquipoPlanPrev.data as unknown as FilaHistorialMantenimientoPreventivoSupabase[]) || [];
+      const orsData = (respORPreventivas.data as unknown as FilaORSupabase[]) || [];
+
       const planesMapeados: PlanPreventivo[] = (planesData || []).map((p) => {
         const teq = obtenerElementoUnico(p.Tipo_Equipo);
         const nombreAdmin = p.ADM_LEG ? mapaAdmins.get(p.ADM_LEG) : null;
         const { titulo, descripcion } = extraerTituloYDescripcion(
           p.PLMNTPR_descripcion,
           p.PLMNTPR_titulo
+        );
+        const proximoEquipoAfectado = calcularProximoEquipoPlan(
+          p.PLMNTPR_ID,
+          p.TEQ_ID,
+          p.PLMNTPR_periodo || 1,
+          equiposData,
+          hmpData,
+          orsData
         );
         return {
           id: p.PLMNTPR_ID,
@@ -595,10 +609,15 @@ interface BloqueoEdicionPlanEstado {
           creadoEl: p.PLMNTPR_creado_el || new Date().toISOString(),
           tareas: tareasPorPlan[p.PLMNTPR_ID] || [],
           equiposAfectadosCount: equiposPorTipo[p.TEQ_ID] ?? 0,
+          proximoEquipoAfectado,
         };
       });
 
       setPlanes(planesMapeados);
+      setPlanDetalle((prev) => {
+        if (!prev) return null;
+        return planesMapeados.find((p) => p.id === prev.id) || prev;
+      });
 
       // Construir eventos de calendario (Agenda por Equipo)
       const eventosConstruidos = construirEventosCalendario(
