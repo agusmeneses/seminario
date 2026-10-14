@@ -51,7 +51,7 @@ export const TarjetaPlan: React.FC<TarjetaPlanProps> = ({
         <div className={estilos.filaInferior}>
           <div className={estilos.detalles}>
             <div className={estilos.bloqueDetalle}>
-              <span className={estilos.etiquetaDetalle}>FECHA DE ALTA</span>
+              <span className={estilos.etiquetaDetalle}>ALTA</span>
               <span className={estilos.valorDetalle}>
                 {formatearFechaCorta(plan.fechaInicio || plan.creadoEl)}
               </span>
