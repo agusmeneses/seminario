@@ -50,11 +50,11 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
     ? ticket.usrautNombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase()
     : "US";
 
-  // Solo se pueden anular manualmente tickets que están en "Abierto" (0)
+  // HU-83: solo se puede anular un ticket que está en "Abierto" (0)
   const puedeAnular = ticket.estado === 0;
-  let motivoAnular = "Anula ticket";
+  let motivoAnular = "Anular ticket";
   if (ticket.estado === 1) {
-    motivoAnular = "No se puede anular un ticket en curso directamente (se anula al cancelar su OR)";
+    motivoAnular = "No se puede anular un ticket en curso (cancelar su OR lo anula automáticamente)";
   } else if (ticket.estado === 2) {
     motivoAnular = "No se puede anular un ticket resuelto";
   } else if (ticket.estado === 3) {
@@ -79,13 +79,8 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
     tituloCrearOR = "No se puede generar una orden de reparación para un ticket anulado";
   }
 
-  // Funcionalidad de anulación inhabilitada por regla de negocio
-  const ANULACION_TICKET_HABILITADA = false;
-  const anularDisponible = ANULACION_TICKET_HABILITADA && puedeAnular;
-
-  const tituloAnular = anularDisponible
-    ? motivoAnular
-    : "La anulación de tickets no está disponible por ahora";
+  const anularDisponible = puedeAnular;
+  const tituloAnular = motivoAnular;
 
   const textoFin = (ticket.estado === 2 || ticket.estado === 3) ? MAPA_ESTADO_TICKET[ticket.estado] : "En curso";
   const claseFin = (ticket.estado === 2 || ticket.estado === 3) ? estilos.valorDetalle : estilos.valorIncompleto;
