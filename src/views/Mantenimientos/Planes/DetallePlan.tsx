@@ -4,7 +4,7 @@ import { Modal } from '../../../components/Modal';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Avatar, obtenerIniciales } from '../../../components/Avatar';
 import { PlanPreventivo } from '../../../types/planPreventivo';
-import { calcularProximaFechaPlan } from './utilsPlanes';
+import { formatearPeriodo } from './utilsPlanes';
 import { MAPA_ICONOS } from '../../Inventario/TabTipos';
 import estilos from './DetallePlan.module.css';
 
@@ -14,14 +14,6 @@ interface DetallePlanProps {
   alEditar: (plan: PlanPreventivo) => void;
   alInhabilitar?: (plan: PlanPreventivo) => void;
 }
-
-const formatearPeriodo = (meses: number): string => {
-  if (meses % 12 === 0 && meses >= 12) {
-    const anios = meses / 12;
-    return `Cada ${anios} año${anios > 1 ? 's' : ''}`;
-  }
-  return `Cada ${meses} mes${meses > 1 ? 'es' : ''}`;
-};
 
 const formatearFechaCorta = (fechaIso?: string): string => {
   if (!fechaIso) return '-';
@@ -121,25 +113,40 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
           </div>
         </div>
 
-        {/* Grilla de metadatos (3 columnas: período con fecha inicio integrada, equipos afectados, fecha creación) */}
+        {/* Grilla de metadatos (4 columnas: fecha de alta, periodicidad, equipos afectados, próximo equipo afectado) */}
         <div className={estilos.metaGrid}>
-          <div>
-            <div className={estilos.metaLabel}>PERÍODO</div>
-            <div className={estilos.metaValue}>
-              {formatearPeriodo(plan.periodoMeses)}, desde el {formatearFechaCorta(plan.fechaInicio)}
+          <div className={estilos.metaColumna}>
+            <div className={estilos.metaLabel}>FECHA DE ALTA</div>
+            <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
+              {formatearFechaCorta(plan.fechaInicio || plan.creadoEl)}
             </div>
           </div>
-          <div>
+          <div className={estilos.metaColumna}>
+            <div className={estilos.metaLabel}>PERIODICIDAD</div>
+            <div className={estilos.metaValue}>
+              {formatearPeriodo(plan.periodoMeses)}
+            </div>
+          </div>
+          <div className={estilos.metaColumna}>
             <div className={estilos.metaLabel}>EQUIPOS AFECTADOS</div>
             <div className={estilos.metaValue}>
               {plan.equiposAfectadosCount ?? 0}{' '}
               {plan.equiposAfectadosCount === 1 ? 'equipo' : 'equipos'}
             </div>
           </div>
-          <div>
-            <div className={estilos.metaLabel}>PRÓXIMA FECHA</div>
-            <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
-              {calcularProximaFechaPlan(plan.fechaInicio, plan.periodoMeses)}
+          <div className={estilos.metaColumna}>
+            <div className={estilos.metaLabel}>PRÓXIMO EQUIPO AFECTADO</div>
+            <div
+              className={`${estilos.metaValue} ${estilos.metaValueMono}`}
+              title={
+                plan.proximoEquipoAfectado
+                  ? `${plan.proximoEquipoAfectado.equipoNombre} (${plan.proximoEquipoAfectado.fechaFormateada})`
+                  : undefined
+              }
+            >
+              {plan.proximoEquipoAfectado
+                ? `${plan.proximoEquipoAfectado.equipoNombre} (${plan.proximoEquipoAfectado.fechaFormateada})`
+                : '-'}
             </div>
           </div>
         </div>

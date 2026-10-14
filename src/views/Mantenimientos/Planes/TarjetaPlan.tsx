@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { PlanPreventivo } from '../../../types/planPreventivo';
-import { calcularProximaFechaPlan } from './utilsPlanes';
+import { formatearPeriodo, formatearFechaCorta } from './utilsPlanes';
 import estilos from './TarjetaPlan.module.css';
 
 interface TarjetaPlanProps {
@@ -10,14 +10,6 @@ interface TarjetaPlanProps {
   alEditar: (plan: PlanPreventivo) => void;
   alInhabilitar: (plan: PlanPreventivo) => void;
 }
-
-const formatearPeriodo = (meses: number): string => {
-  if (meses % 12 === 0 && meses >= 12) {
-    const anios = meses / 12;
-    return `Cada ${anios} año${anios > 1 ? 's' : ''}`;
-  }
-  return `Cada ${meses} mes${meses > 1 ? 'es' : ''}`;
-};
 
 export const TarjetaPlan: React.FC<TarjetaPlanProps> = ({
   plan,
@@ -59,6 +51,13 @@ export const TarjetaPlan: React.FC<TarjetaPlanProps> = ({
         <div className={estilos.filaInferior}>
           <div className={estilos.detalles}>
             <div className={estilos.bloqueDetalle}>
+              <span className={estilos.etiquetaDetalle}>ALTA</span>
+              <span className={estilos.valorDetalle}>
+                {formatearFechaCorta(plan.fechaInicio || plan.creadoEl)}
+              </span>
+            </div>
+
+            <div className={estilos.bloqueDetalle}>
               <span className={estilos.etiquetaDetalle}>PERIODICIDAD</span>
               <span className={estilos.valorDetalle}>
                 {formatearPeriodo(plan.periodoMeses)}
@@ -66,16 +65,25 @@ export const TarjetaPlan: React.FC<TarjetaPlanProps> = ({
             </div>
 
             <div className={estilos.bloqueDetalle}>
-              <span className={estilos.etiquetaDetalle}>PRÓXIMA FECHA</span>
+              <span className={estilos.etiquetaDetalle}>EQUIPOS AFECTADOS</span>
               <span className={estilos.valorDetalle}>
-                {calcularProximaFechaPlan(plan.fechaInicio, plan.periodoMeses)}
+                {plan.equiposAfectadosCount ?? 0} equipo{(plan.equiposAfectadosCount ?? 0) === 1 ? '' : 's'}
               </span>
             </div>
 
             <div className={estilos.bloqueDetalle}>
-              <span className={estilos.etiquetaDetalle}>EQUIPOS AFECTADOS</span>
-              <span className={estilos.valorDetalle}>
-                {plan.equiposAfectadosCount ?? 0} equipo{(plan.equiposAfectadosCount ?? 0) === 1 ? '' : 's'}
+              <span className={estilos.etiquetaDetalle}>PRÓXIMO EQUIPO AFECTADO</span>
+              <span
+                className={estilos.valorDetalle}
+                title={
+                  plan.proximoEquipoAfectado
+                    ? `${plan.proximoEquipoAfectado.equipoNombre} (${plan.proximoEquipoAfectado.fechaFormateada})`
+                    : undefined
+                }
+              >
+                {plan.proximoEquipoAfectado
+                  ? `${plan.proximoEquipoAfectado.equipoNombre} (${plan.proximoEquipoAfectado.fechaFormateada})`
+                  : '-'}
               </span>
             </div>
           </div>

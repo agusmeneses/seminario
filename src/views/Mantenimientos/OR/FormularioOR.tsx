@@ -105,6 +105,7 @@ interface PropiedadesFormularioOR {
   // HU-53: modo orden preventiva (creada por un plan)
   esPreventivo?: boolean;
   planId?: string;
+  ordenId?: string | number;
 }
 
 
@@ -126,7 +127,9 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
   lineasIniciales = [],
   esPreventivo = false,
   planId,
+  ordenId,
 }) => {
+  const numeroOR = ordenId ? String(ordenId).padStart(3, "0") : "";
   // --- Estados de Formulario Base ---
   const [equipoBuscado, setEquipoBuscado] = useState("");
   const [equipoSeleccionadoId, setEquipoSeleccionadoId] = useState<number | null>(null);
@@ -571,37 +574,19 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
     >
       <div className={estilos.modalHeader}>
         <div className={estilos.modalHeaderLeft}>
-          {esPreventivo ? (
-            <>
-              <div className={estilos.headerFilaTitulo}>
-                <h2 className={estilos.modalTitle} id="tituloModalOR">
-                  Editar orden de reparación preventiva
-                </h2>
-                {planId && (
-                  <span className={estilos.badgePlanHeader} title={`Plan preventivo asociado #${planId}`}>
-                    Plan #{planId}
-                  </span>
-                )}
-              </div>
-              <span className={estilos.subtituloPreventivo}>
-                Mantenimiento programado: podés asignar o modificar los técnicos o empresas externas de cada tarea del plan.
-              </span>
-            </>
-          ) : (
+          <div className={estilos.headerFilaTitulo}>
             <h2 className={estilos.modalTitle} id="tituloModalOR">
-              {esEdicion ? "Editar orden de reparación" : "Nueva orden de reparación"}
+              {esEdicion
+                ? (numeroOR ? `Orden de reparación N.º ${numeroOR}` : "Editar orden de reparación")
+                : "Nueva orden de reparación"}
             </h2>
-          )}
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={alCerrar}
-          className={estilos.closeIconBtn}
-          title="Cerrar modal"
-          aria-label="Cerrar modal"
-        >
-          <X size={16} />
-        </button>
+        {planId && (
+          <span className={estilos.badgePlanHeader} title={`Plan preventivo asociado #${planId}`}>
+            Plan #{planId}
+          </span>
+        )}
       </div>
 
       <form onSubmit={handleSubmit} className={estilos.formularioModal}>
@@ -655,15 +640,11 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   )}
                 </div>
                 {errores.equipo && <span className={estilosModal.etiquetaErrorFormato}>{errores.equipo}</span>}
-                {esPreventivo ? (
-                  <span className={estilos.notaCampoBloqueado}>
-                    Equipo asignado por el plan de mantenimiento preventivo.
-                  </span>
-                ) : equipoBloqueado ? (
+                {equipoBloqueado && !esPreventivo && (
                   <span className={estilos.notaEquipoBloqueado}>
                     El equipo no se puede cambiar porque la OR tiene tickets vinculados.
                   </span>
-                ) : null}
+                )}
                 {dropdownEquipoAbierto && !equipoBloqueado && !esPreventivo && (
                   <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
                     {equiposFiltrados.length > 0 ? (
@@ -703,11 +684,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                     <ChevronDown size={14} className={estilos.chevronPrioridad} />
                   </div>
                 )}
-                {esPreventivo && (
-                  <span className={estilos.notaCampoBloqueado}>
-                    Prioridad fija de mantenimiento preventivo.
-                  </span>
-                )}
                 {dropdownPrioridadAbierta && !esPreventivo && (
                   <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
                     {[0, 1, 2].map((val) => (
@@ -738,11 +714,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   disabled={esPreventivo}
                 />
               </div>
-              {esPreventivo && (
-                <span className={estilos.notaCampoBloqueado}>
-                  Descripción establecida por el plan de mantenimiento preventivo.
-                </span>
-              )}
             </div>
 
             {/* SECCIÓN 1 (Colapsable): Fallas genéricas identificadas (solo correctivo) */}
@@ -1116,9 +1087,9 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                                     const initials = t.nombre.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
                                     const noDisponible = t.estaDisponible === false;
                                     return (
-                                      <div 
-                                        key={t.legajo} 
-                                        className={`${estilosModal.opcionPersonalizada} ${estilos.opcionConAvatar} ${noDisponible ? estilos.opcionInhabilitada : ""}`} 
+                                      <div
+                                        key={t.legajo}
+                                        className={`${estilosModal.opcionPersonalizada} ${estilos.opcionConAvatar} ${noDisponible ? estilos.opcionInhabilitada : ""}`}
                                         onClick={(e) => { e.stopPropagation(); if (!noDisponible) seleccionarTecnico(t); }}
                                       >
                                         <Avatar initials={initials} size={20} tipo="tecnico" title={t.nombre} />
@@ -1300,7 +1271,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
             <BotonAccion
               variante="cancelar"
               type="button"
-              texto={esEdicion ? "Cerrar" : "Cancelar"}
+              texto="Cancelar"
               onClick={alCerrar}
               disabled={estaGuardando}
             />

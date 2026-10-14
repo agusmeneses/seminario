@@ -31,6 +31,7 @@ import {
 import { TarjetaPlan } from './TarjetaPlan';
 import { DetallePlan } from './DetallePlan';
 import { CalendarioPlanes } from './CalendarioPlanes';
+import { calcularProximoEquipoPlan } from './utilsPlanes';
 import { ModalTareasOR } from '../OR/ModalTareasOR';
 import type {
   TecnicoOpcion as TecnicoOpcionOR,
@@ -280,7 +281,7 @@ function construirEventosCalendario(
       planPeriodoMeses: plan ? plan.periodoMeses : 1,
       orId: ord.OR_ID,
       orEstado: ord.OR_estado,
-      tareas: plan ? plan.tareas.map((t) => t.nombreTarea) : [],
+      tareas: plan ? plan.tareas : [],
     });
   });
 
@@ -312,7 +313,7 @@ function construirEventosCalendario(
       planPeriodoMeses: plan.periodoMeses,
       orId: null,
       orEstado: null,
-      tareas: plan.tareas.map((t) => t.nombreTarea),
+      tareas: plan.tareas,
     });
   });
 
@@ -358,7 +359,7 @@ function construirEventosCalendario(
         planPeriodoMeses: plan.periodoMeses,
         orId: null,
         orEstado: null,
-        tareas: plan.tareas.map((t) => t.nombreTarea),
+        tareas: plan.tareas,
       });
 
       equiposConHitoProgramado.add(clave);
@@ -541,10 +542,19 @@ interface BloqueoEdicionPlanEstado {
           const tgObj = obtenerElementoUnico(tp.Tarea_Generica);
           const espObj = tgObj ? obtenerElementoUnico(tgObj.Especialidad) : null;
 
-          const esTecnico = Boolean(tp.TEC_LEG);
-          const asignadoNombre = esTecnico
+          const tieneTecnico = Boolean(tp.TEC_LEG);
+          const tieneEmpresa = Boolean(tp.EMPEX_CUIT);
+          const tipoAsignacion: 'Técnico' | 'Empresa externa' | 'Sin asignar' = tieneTecnico
+            ? 'Técnico'
+            : tieneEmpresa
+            ? 'Empresa externa'
+            : 'Sin asignar';
+
+          const asignadoNombre = tieneTecnico
             ? (tp.TEC_LEG ? mapaTecnicos.get(tp.TEC_LEG) : null) || `Técnico #${tp.TEC_LEG}`
-            : (tp.EMPEX_CUIT ? mapaEmpresas.get(tp.EMPEX_CUIT) : null) || `Empresa #${tp.EMPEX_CUIT}`;
+            : tieneEmpresa
+            ? (tp.EMPEX_CUIT ? mapaEmpresas.get(tp.EMPEX_CUIT) : null) || `Empresa #${tp.EMPEX_CUIT}`
+            : 'Sin asignar';
 
           tareasPorPlan[planId].push({
             targenplanId: tp.TARGENPLAN_ID,
@@ -552,7 +562,7 @@ interface BloqueoEdicionPlanEstado {
             nombreTarea: tgObj?.TAR_nombre || tp.TARGENPLAN_nombre,
             espId: tgObj?.ESP_ID || 0,
             espNombre: espObj?.ESP_nombre,
-            tipo: esTecnico ? 'Técnico' : 'Empresa externa',
+            tipo: tipoAsignacion,
             tecLeg: tp.TEC_LEG,
             empexCuit: tp.EMPEX_CUIT,
             asignadoNombre,
@@ -563,12 +573,25 @@ interface BloqueoEdicionPlanEstado {
 
       // Mapear planes
       const planesData = respPlanes.data as unknown as FilaPlanMantPrevSupabase[];
+      const equiposData = (respEquipos.data as unknown as FilaEquipoConsulta[]) || [];
+      const hmpData =
+        (respEquipoPlanPrev.data as unknown as FilaHistorialMantenimientoPreventivoSupabase[]) || [];
+      const orsData = (respORPreventivas.data as unknown as FilaORSupabase[]) || [];
+
       const planesMapeados: PlanPreventivo[] = (planesData || []).map((p) => {
         const teq = obtenerElementoUnico(p.Tipo_Equipo);
         const nombreAdmin = p.ADM_LEG ? mapaAdmins.get(p.ADM_LEG) : null;
         const { titulo, descripcion } = extraerTituloYDescripcion(
           p.PLMNTPR_descripcion,
           p.PLMNTPR_titulo
+        );
+        const proximoEquipoAfectado = calcularProximoEquipoPlan(
+          p.PLMNTPR_ID,
+          p.TEQ_ID,
+          p.PLMNTPR_periodo || 1,
+          equiposData,
+          hmpData,
+          orsData
         );
         return {
           id: p.PLMNTPR_ID,
@@ -586,10 +609,15 @@ interface BloqueoEdicionPlanEstado {
           creadoEl: p.PLMNTPR_creado_el || new Date().toISOString(),
           tareas: tareasPorPlan[p.PLMNTPR_ID] || [],
           equiposAfectadosCount: equiposPorTipo[p.TEQ_ID] ?? 0,
+          proximoEquipoAfectado,
         };
       });
 
       setPlanes(planesMapeados);
+      setPlanDetalle((prev) => {
+        if (!prev) return null;
+        return planesMapeados.find((p) => p.id === prev.id) || prev;
+      });
 
       // Construir eventos de calendario (Agenda por Equipo)
       const eventosConstruidos = construirEventosCalendario(

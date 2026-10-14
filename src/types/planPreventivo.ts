@@ -11,6 +11,14 @@ export interface TareaPlan {
   activo: boolean;
 }
 
+export interface ProximoEquipoPlanInfo {
+  equipoId: number;
+  equipoNombre: string;
+  fecha: string;
+  fechaFormateada: string;
+  esORAbierta?: boolean;
+}
+
 export interface PlanPreventivo {
   id: number;
   teqId: number;
@@ -26,6 +34,7 @@ export interface PlanPreventivo {
   creadoEl: string;
   tareas: TareaPlan[];
   equiposAfectadosCount?: number;
+  proximoEquipoAfectado?: ProximoEquipoPlanInfo | null;
 }
 
 export interface LineaTareaFormulario {
@@ -64,5 +73,5 @@ export interface EventoCalendarioPreventivo {
   planPeriodoMeses: number;
   orId?: number | null;
   orEstado?: number | null; // EstadoOR
-  tareas?: string[];
+  tareas?: TareaPlan[];
 }

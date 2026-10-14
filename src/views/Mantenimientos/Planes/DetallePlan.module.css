@@ -220,12 +220,25 @@
 
 /* Grilla de metadatos */
 .metaGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--espacio-lg, 16px);
   padding: 16px 0;
   border-top: 1px solid var(--color-borde-sutil, #124549);
   border-bottom: 1px solid var(--color-borde-sutil, #124549);
+}
+
+.metaColumna {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.metaColumna:last-child {
+  flex-shrink: 1;
+  max-width: 250px;
 }
 
 .metaLabel {
@@ -239,6 +252,10 @@
   font-size: 12px;
   color: rgba(255, 255, 255, 0.75);
   margin-top: 4px;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .metaValueMono {
@@ -424,6 +441,8 @@
   }
 
   .metaGrid {
+    display: grid;
     grid-template-columns: repeat(2, 1fr);
+    gap: var(--espacio-md, 12px);
   }
 }

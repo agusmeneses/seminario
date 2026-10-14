@@ -6,7 +6,6 @@ import {
   Wrench,
   Clock,
   X,
-  Layers,
 } from 'lucide-react';
 import {
   PlanPreventivo,
@@ -14,12 +13,14 @@ import {
 } from '../../../types/planPreventivo';
 import { MAPA_ESTADO_OR, EstadoOR } from '../../../types/or';
 import { MAPA_ICONOS } from '../../Inventario/TabTipos';
+import { Avatar, obtenerIniciales } from '../../../components/Avatar';
+import { formatearPeriodo } from './utilsPlanes';
 import estilos from './CalendarioPlanes.module.css';
 
 interface CalendarioPlanesProps {
   eventos: EventoCalendarioPreventivo[];
-  planes: PlanPreventivo[];
-  alSeleccionarPlan: (plan: PlanPreventivo) => void;
+  planes?: PlanPreventivo[];
+  alSeleccionarPlan?: (plan: PlanPreventivo) => void;
   alSeleccionarOR?: (orId: number) => void;
 }
 
@@ -45,8 +46,6 @@ const formatearFechaCompleta = (fechaIso: string): string => {
 
 export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
   eventos,
-  planes,
-  alSeleccionarPlan,
   alSeleccionarOR,
 }) => {
   const [mesActual, setMesActual] = useState<Date>(() => {
@@ -153,16 +152,6 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
   };
 
   const eventoActual = eventosModal ? eventosModal[indiceEventoModal] : null;
-  const planAsociado = eventoActual
-    ? planes.find((p) => p.id === eventoActual.planId)
-    : null;
-
-  const manejarVerPlan = () => {
-    if (planAsociado) {
-      cerrarModal();
-      alSeleccionarPlan(planAsociado);
-    }
-  };
 
   const obtenerClaseMarcador = (ev: EventoCalendarioPreventivo) => {
     if (ev.tipo === 'programado') {
@@ -424,8 +413,14 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
               <div className={estilos.filaInfoModal}>
                 <span className={estilos.etiquetaModal}>Plan preventivo</span>
                 <span className={estilos.valorModal}>
-                  {eventoActual.planTitulo} (cada {eventoActual.planPeriodoMeses}{' '}
-                  {eventoActual.planPeriodoMeses === 1 ? 'mes' : 'meses'})
+                  Plan #{eventoActual.planId} - {eventoActual.planTitulo}
+                </span>
+              </div>
+
+              <div className={estilos.filaInfoModal}>
+                <span className={estilos.etiquetaModal}>Periodicidad</span>
+                <span className={estilos.valorModal}>
+                  {formatearPeriodo(eventoActual.planPeriodoMeses)}
                 </span>
               </div>
 
@@ -442,12 +437,44 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                 </div>
                 {eventoActual.tareas && eventoActual.tareas.length > 0 ? (
                   <ul className={estilos.listaTareasModal}>
-                    {eventoActual.tareas.map((tarea, i) => (
-                      <li key={i} className={estilos.tareaItemModal}>
-                        <span className={estilos.tareaBulletModal} />
-                        <span>{tarea}</span>
-                      </li>
-                    ))}
+                    {eventoActual.tareas.map((tarea, i) => {
+                      const esTecnico = tarea.tipo === 'Técnico';
+                      const tieneAsignado =
+                        tarea.tipo !== 'Sin asignar' &&
+                        Boolean(tarea.asignadoNombre) &&
+                        tarea.asignadoNombre !== 'Sin asignar' &&
+                        (Boolean(tarea.tecLeg) || Boolean(tarea.empexCuit));
+
+                      return (
+                        <li key={tarea.targenplanId || i} className={estilos.tareaItemModal}>
+                          <div className={estilos.tareaInfoModal}>
+                            <span className={estilos.tareaBulletModal} />
+                            <span className={estilos.tareaNombreModal}>{tarea.nombreTarea}</span>
+                          </div>
+
+                          <div className={estilos.tareaAsignadoModal}>
+                            {tieneAsignado ? (
+                              <>
+                                <Avatar
+                                  initials={obtenerIniciales(tarea.asignadoNombre)}
+                                  size={18}
+                                  tipo={esTecnico ? 'tecnico' : 'empresa'}
+                                  title={tarea.asignadoNombre}
+                                />
+                                <span
+                                  className={estilos.asignadoTextoModal}
+                                  title={tarea.asignadoNombre}
+                                >
+                                  {tarea.asignadoNombre}
+                                </span>
+                              </>
+                            ) : (
+                              <span className={estilos.sinAsignarBadgeModal}>Sin asignar</span>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <div className={estilos.subtituloModalTexto}>
@@ -455,26 +482,6 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                   </div>
                 )}
               </div>
-            </div>
-
-            <div className={estilos.pieModal}>
-              <button
-                type="button"
-                className={estilos.botonSecundarioModal}
-                onClick={cerrarModal}
-              >
-                Cerrar
-              </button>
-              {planAsociado && (
-                <button
-                  type="button"
-                  className={estilos.botonAccionModal}
-                  onClick={manejarVerPlan}
-                >
-                  <Layers size={13} />
-                  Ver Ficha del Plan
-                </button>
-              )}
             </div>
           </div>
         </div>
