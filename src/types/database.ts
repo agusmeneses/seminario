@@ -176,8 +176,6 @@ export interface LineaTareaTabla {
   TAR_ID: number | null;
   TEC_LEG?: number | null;
   EMPEX_CUIT: number;
-  LINTAR_fecha_hr_ini_estimada: string | null;
-  LINTAR_fecha_hr_fin_estimada: string | null;
   LINTAR_fecha_hr_ini_real: string | null;
   LINTAR_fecha_hr_fin_real: string | null;
   LINTAR_estado: EstadoLineaTarea; // 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada
@@ -191,8 +189,6 @@ export interface LineaTareaInsercion {
   TAR_ID: number | null;
   TEC_LEG?: number | null;
   EMPEX_CUIT?: number | null;
-  LINTAR_fecha_hr_ini_estimada?: string | null;
-  LINTAR_fecha_hr_fin_estimada?: string | null;
   LINTAR_fecha_hr_ini_real?: string | null;
   LINTAR_fecha_hr_fin_real?: string | null;
   LINTAR_estado?: EstadoLineaTarea;
