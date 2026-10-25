@@ -212,10 +212,8 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
   };
 
   const manejarNavegarAORDemoradas = () => {
-    const hace7Dias = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     guardarFiltroSesion('filtro_or_valores', {
       estado: ['0'], // Abiertas
-      periodo: [hace7Dias, hoyISO],
     });
     alCambiarSeccion?.('ordenes_reparacion');
   };
@@ -433,6 +431,56 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     setModalCalendarioAbierto(false);
   };
 
+  const { resumen, seriesMensuales } = datosProcesados;
+
+  // Sparkline data adaptada: cuando el período seleccionado tiene 1 solo mes,
+  // Recharts colapsa porque no puede trazar un Area SVG con 1 solo punto horizontal.
+  // Duplicamos el punto con claves de extremo inicio y fin para trazar una línea horizontal continua perfecta.
+  const seriesSparklines = useMemo(() => {
+    if (seriesMensuales.length === 1) {
+      const u = seriesMensuales[0];
+      return [
+        { ...u, claveMes: `${u.claveMes}_ini` },
+        { ...u, claveMes: `${u.claveMes}_fin` },
+      ];
+    }
+    if (seriesMensuales.length === 0) {
+      return [
+        {
+          claveMes: 'vacio_ini',
+          etiquetaMes: '',
+          esParcial: false,
+          ticketsCreados: 0,
+          orFinalizadas: 0,
+          orCorrectivasFinalizadas: 0,
+          orPreventivasFinalizadas: 0,
+          tiempoPromedioResolucionDias: 0,
+          tiempoPromedioEjecucionHoras: 0,
+          tareasTecnicosInternos: 0,
+          tareasEmpresasExternas: 0,
+          porcentajeExternas: 0,
+          cierreVsDemandaPorcentaje: 0,
+        },
+        {
+          claveMes: 'vacio_fin',
+          etiquetaMes: '',
+          esParcial: false,
+          ticketsCreados: 0,
+          orFinalizadas: 0,
+          orCorrectivasFinalizadas: 0,
+          orPreventivasFinalizadas: 0,
+          tiempoPromedioResolucionDias: 0,
+          tiempoPromedioEjecucionHoras: 0,
+          tareasTecnicosInternos: 0,
+          tareasEmpresasExternas: 0,
+          porcentajeExternas: 0,
+          cierreVsDemandaPorcentaje: 0,
+        },
+      ];
+    }
+    return seriesMensuales;
+  }, [seriesMensuales]);
+
   if (estaCargando) {
     return (
       <div className={estilos.contenedorCargando}>
@@ -441,8 +489,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
       </div>
     );
   }
-
-  const { resumen, seriesMensuales } = datosProcesados;
 
   return (
     <main className={estilos.areaContenido}>
@@ -655,7 +701,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           </div>
           <div className={estilos.kpiSparkline}>
             <ResponsiveContainer width="100%" height={38}>
-              <AreaChart data={seriesMensuales} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+              <AreaChart data={seriesSparklines} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="sparkResol" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={COLOR_PRIMARIO_BRILLANTE} stopOpacity={0.4} />
@@ -705,7 +751,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           </div>
           <div className={estilos.kpiSparkline}>
             <ResponsiveContainer width="100%" height={38}>
-              <AreaChart data={seriesMensuales} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+              <AreaChart data={seriesSparklines} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="sparkEjec" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={COLOR_PRIMARIO_BRILLANTE} stopOpacity={0.4} />
@@ -755,7 +801,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           </div>
           <div className={estilos.kpiSparkline}>
             <ResponsiveContainer width="100%" height={38}>
-              <AreaChart data={seriesMensuales} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+              <AreaChart data={seriesSparklines} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="sparkOr" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={COLOR_PRIMARIO_BRILLANTE} stopOpacity={0.4} />
@@ -799,7 +845,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           </div>
           <div className={estilos.kpiSparkline}>
             <ResponsiveContainer width="100%" height={38}>
-              <AreaChart data={seriesMensuales} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+              <AreaChart data={seriesSparklines} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="sparkTck" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={COLOR_PRIMARIO_BRILLANTE} stopOpacity={0.4} />
@@ -849,7 +895,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           </div>
           <div className={estilos.kpiSparkline}>
             <ResponsiveContainer width="100%" height={38}>
-              <AreaChart data={seriesMensuales} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+              <AreaChart data={seriesSparklines} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="sparkCierre" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={COLOR_PRIMARIO_BRILLANTE} stopOpacity={0.4} />

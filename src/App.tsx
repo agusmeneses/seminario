@@ -21,6 +21,7 @@ import { VistaTareasTecnico } from './views/TareasTecnico/VistaTareasTecnico';
 import { BarraSuperiorMovil, PieMovilUsuario } from './components/BarraMovilUsuario';
 import { useEsMovil } from './hooks/useEsMovil';
 import { TipoFiltroRol } from './types/usuario';
+import { LimiteError } from './components/LimiteError';
 import estilos from './App.module.css';
 import estilosMovil from './components/BarraMovilUsuario.module.css';
 
@@ -217,7 +218,11 @@ const ContenidoPrincipal: React.FC = () => {
         seccionActiva={seccionActual}
         alCambiarSeccion={setSeccionActiva}
       />
-      <div className={estilos.areaContenidoPrincipal}>{renderizarVista()}</div>
+      <div className={estilos.areaContenidoPrincipal}>
+        <LimiteError key={seccionActual}>
+          {renderizarVista()}
+        </LimiteError>
+      </div>
     </div>
   );
 };

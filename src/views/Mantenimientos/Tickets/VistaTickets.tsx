@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2 } from 'lucide-react';
+import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, ChevronDown, Layers } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
-import { BarraFiltros } from '../../../components/BarraFiltros';
+import { BarraFiltros, OpcionOrden } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Modal } from '../../../components/Modal';
 import { ModalConfirmacion } from '../../../components/ModalConfirmacion';
@@ -34,6 +34,15 @@ const filtrosInicialesTickets: ValoresFiltro = {
   estado: ['0', '1'], // Por defecto no muestra "Resueltos" ('2') ni "Anulados" ('3')
 };
 
+const OPCIONES_ORDEN_TICKETS: OpcionOrden[] = [
+  { id: 'fecha_desc', etiqueta: 'Fecha (Más recientes)' },
+  { id: 'fecha_asc', etiqueta: 'Fecha (Más antiguos)' },
+  { id: 'id_desc', etiqueta: 'ID (Mayor a menor)' },
+  { id: 'id_asc', etiqueta: 'ID (Menor a mayor)' },
+  { id: 'nombre_asc', etiqueta: 'Equipo (A - Z)' },
+  { id: 'nombre_desc', etiqueta: 'Equipo (Z - A)' },
+];
+
 export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const { mostrarNotificacion } = useNotificacion();
   const { usuario } = useAutenticacion();
@@ -48,7 +57,18 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
   const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>('filtro_tickets_busqueda', '');
   const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>('filtro_tickets_valores', { ...filtrosInicialesTickets });
+  const [criterioOrden, setCriterioOrden] = useFiltrosSesion<string>('filtro_tickets_orden', 'fecha_desc');
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
+  const [gruposColapsadosTickets, setGruposColapsadosTickets] = useState<Set<string>>(new Set());
+
+  const alternarColapsoGrupoTicket = (nombreTipo: string) => {
+    setGruposColapsadosTickets((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(nombreTipo)) nuevo.delete(nombreTipo);
+      else nuevo.add(nombreTipo);
+      return nuevo;
+    });
+  };
 
   // HU-43: el filtro de Equipo es solo para admin (en Mis tickets no aparece)
   const gruposFiltros = useMemo<GrupoFiltro[]>(
@@ -276,7 +296,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
 
   const ticketsFiltrados = useMemo(() => {
-    return listaTickets.filter((t) => {
+    const filtrados = listaTickets.filter((t) => {
       // En modo selección para nueva OR, SOLO mostrar tickets Abiertos (estado 0)
       if (modoSeleccion && t.estado !== 0) {
         return false;
@@ -303,7 +323,49 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
       return coincideBusqueda([t.id, String(t.id).padStart(3, '0'), t.eqpNombre], terminoBusqueda);
     });
-  }, [listaTickets, valoresFiltros, terminoBusqueda, modoSeleccion]);
+
+    switch (criterioOrden) {
+      case 'fecha_asc':
+        filtrados.sort((a, b) => new Date(a.fechaCreado).getTime() - new Date(b.fechaCreado).getTime());
+        break;
+      case 'fecha_desc':
+        filtrados.sort((a, b) => new Date(b.fechaCreado).getTime() - new Date(a.fechaCreado).getTime());
+        break;
+      case 'id_asc':
+        filtrados.sort((a, b) => a.id - b.id);
+        break;
+      case 'id_desc':
+        filtrados.sort((a, b) => b.id - a.id);
+        break;
+      case 'nombre_asc':
+        filtrados.sort((a, b) => (a.eqpNombre || '').localeCompare(b.eqpNombre || ''));
+        break;
+      case 'nombre_desc':
+        filtrados.sort((a, b) => (b.eqpNombre || '').localeCompare(a.eqpNombre || ''));
+        break;
+      default:
+        break;
+    }
+
+    return filtrados;
+  }, [listaTickets, valoresFiltros, terminoBusqueda, modoSeleccion, criterioOrden]);
+
+  // Agrupamiento de tickets por tipo de equipo para modo selección de OR
+  const gruposTicketsPorTipo = useMemo(() => {
+    const mapa = new Map<string, Ticket[]>();
+    ticketsFiltrados.forEach((t) => {
+      const tipo = t.eqpTipoNombre || 'Otros equipos';
+      if (!mapa.has(tipo)) {
+        mapa.set(tipo, []);
+      }
+      mapa.get(tipo)!.push(t);
+    });
+    return Array.from(mapa.entries()).map(([tipoNombre, tickets]) => ({
+      tipoNombre,
+      tickets,
+    }));
+  }, [ticketsFiltrados]);
+
 
   // HU-42: solo el Usuario autorizado registra tickets
   const esUsuarioAutorizado = usuario?.rol === 'Usuario autorizado';
@@ -745,6 +807,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         tooltipFiltrar="Filtrar tickets"
         cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
         estaFiltrosAbierto={modalFiltrosAbierto}
+        opcionesOrden={OPCIONES_ORDEN_TICKETS}
+        ordenActivo={criterioOrden}
+        alCambiarOrden={setCriterioOrden}
+        tooltipOrdenar="Ordenar tickets"
         accionesDerecha={
           esAdmin && (
             !modoSeleccion ? (
@@ -812,28 +878,87 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         iconoVacio={<IconoTicket size={32} />}
         variante="transparente"
       >
-        <div className={estilosVista.listaTickets}>
-          {ticketsFiltrados.map((ticket) => (
-            <TarjetaTicket
-              key={ticket.id}
-              ticket={ticket}
-              esAdmin={esAdmin}
-              alEliminar={(t) => solicitarAnularTicket(t)}
-              alCrearOR={(t) => abrirCrearOR([t])}
-              alHacerClic={(t) => setTicketDetalle(t)}
-              modoSeleccion={modoSeleccion && esAdmin}
-              estaSeleccionado={idsSeleccionados.has(ticket.id)}
-              deshabilitadoSeleccion={
-                modoSeleccion &&
-                esAdmin &&
-                equipoSeleccionadoId !== null &&
-                ticket.eqpId !== equipoSeleccionadoId
-              }
-              alAlternarSeleccion={alternarSeleccion}
-              motivoDeshabilitarEliminar={undefined}
-            />
-          ))}
-        </div>
+        {modoSeleccion && esAdmin ? (
+          <div className={estilosVista.listaGruposTickets}>
+            {gruposTicketsPorTipo.map((grupo) => {
+              const estaColapsado = gruposColapsadosTickets.has(grupo.tipoNombre);
+              return (
+                <div key={grupo.tipoNombre} className={estilosVista.seccionGrupoTicket}>
+                  <button
+                    type="button"
+                    className={estilosVista.cabeceraGrupoTicket}
+                    onClick={() => alternarColapsoGrupoTicket(grupo.tipoNombre)}
+                    aria-expanded={!estaColapsado}
+                    title={estaColapsado ? `Expandir ${grupo.tipoNombre}` : `Colapsar ${grupo.tipoNombre}`}
+                  >
+                    <div className={estilosVista.iconoGrupoWrapper}>
+                      <Layers size={13} strokeWidth={2} />
+                    </div>
+                    <span className={estilosVista.tituloGrupoTicket}>{grupo.tipoNombre}</span>
+                    <span className={estilosVista.conteoGrupoTicket}>
+                      {grupo.tickets.length} ticket{grupo.tickets.length !== 1 ? 's' : ''}
+                    </span>
+                    <div className={estilosVista.lineaSeparadoraGrupo} />
+                    <ChevronDown
+                      size={16}
+                      className={`${estilosVista.chevronIcono} ${
+                        estaColapsado ? estilosVista.chevronColapsado : ''
+                      }`}
+                    />
+                  </button>
+
+                  {!estaColapsado && (
+                    <div className={estilosVista.listaTickets}>
+                      {grupo.tickets.map((ticket) => (
+                        <TarjetaTicket
+                          key={ticket.id}
+                          ticket={ticket}
+                          esAdmin={esAdmin}
+                          alEliminar={(t) => solicitarAnularTicket(t)}
+                          alCrearOR={(t) => abrirCrearOR([t])}
+                          alHacerClic={(t) => setTicketDetalle(t)}
+                          modoSeleccion={modoSeleccion && esAdmin}
+                          estaSeleccionado={idsSeleccionados.has(ticket.id)}
+                          deshabilitadoSeleccion={
+                            modoSeleccion &&
+                            esAdmin &&
+                            equipoSeleccionadoId !== null &&
+                            ticket.eqpId !== equipoSeleccionadoId
+                          }
+                          alAlternarSeleccion={alternarSeleccion}
+                          motivoDeshabilitarEliminar={undefined}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className={estilosVista.listaTickets}>
+            {ticketsFiltrados.map((ticket) => (
+              <TarjetaTicket
+                key={ticket.id}
+                ticket={ticket}
+                esAdmin={esAdmin}
+                alEliminar={(t) => solicitarAnularTicket(t)}
+                alCrearOR={(t) => abrirCrearOR([t])}
+                alHacerClic={(t) => setTicketDetalle(t)}
+                modoSeleccion={modoSeleccion && esAdmin}
+                estaSeleccionado={idsSeleccionados.has(ticket.id)}
+                deshabilitadoSeleccion={
+                  modoSeleccion &&
+                  esAdmin &&
+                  equipoSeleccionadoId !== null &&
+                  ticket.eqpId !== equipoSeleccionadoId
+                }
+                alAlternarSeleccion={alternarSeleccion}
+                motivoDeshabilitarEliminar={undefined}
+              />
+            ))}
+          </div>
+        )}
       </ListaGenerica>
 
       <FormularioTicket

@@ -8,10 +8,17 @@ import {
   Repeat,
   ChevronDown,
 } from 'lucide-react';
-import { BarraFiltros } from '../../../components/BarraFiltros';
+import { BarraFiltros, OpcionOrden } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { ModalConfirmacion } from '../../../components/ModalConfirmacion';
 import { CuboAnimado } from '../../../components/CuboAnimado';
+
+const OPCIONES_ORDEN_PLANES: OpcionOrden[] = [
+  { id: 'nombre_asc', etiqueta: 'Nombre (A - Z)' },
+  { id: 'nombre_desc', etiqueta: 'Nombre (Z - A)' },
+  { id: 'id_asc', etiqueta: 'ID (Menor a mayor)' },
+  { id: 'id_desc', etiqueta: 'ID (Mayor a menor)' },
+];
 import { ModalFiltros } from '../../../components/ModalFiltros';
 import {
   GrupoFiltro,
@@ -400,6 +407,7 @@ export const VistaPlanesPreventivos: React.FC = () => {
     'filtro_planes_valores',
     { ...filtrosIniciales }
   );
+  const [criterioOrden, setCriterioOrden] = useFiltrosSesion<string>('filtro_planes_orden', 'nombre_asc');
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
 interface InhabilitacionPlanEstado {
@@ -829,8 +837,28 @@ interface BloqueoEdicionPlanEstado {
       mapaGrupos.get(plan.teqId)?.planes.push(plan);
     });
 
-    return Array.from(mapaGrupos.values());
-  }, [planesFiltrados]);
+    const resultado = Array.from(mapaGrupos.values());
+    resultado.forEach((grupo) => {
+      switch (criterioOrden) {
+        case 'nombre_asc':
+          grupo.planes.sort((a, b) => a.titulo.localeCompare(b.titulo));
+          break;
+        case 'nombre_desc':
+          grupo.planes.sort((a, b) => b.titulo.localeCompare(a.titulo));
+          break;
+        case 'id_asc':
+          grupo.planes.sort((a, b) => a.id - b.id);
+          break;
+        case 'id_desc':
+          grupo.planes.sort((a, b) => b.id - a.id);
+          break;
+        default:
+          break;
+      }
+    });
+
+    return resultado;
+  }, [planesFiltrados, criterioOrden]);
 
   // Solicitar edición de plan: verificar si tiene ORs abiertas
   const solicitarEditarPlan = async (plan: PlanPreventivo) => {
@@ -1092,6 +1120,10 @@ interface BloqueoEdicionPlanEstado {
         estaFiltrosAbierto={modalFiltrosAbierto}
         cantidadFiltrosAplicados={cantidadFiltrosAplicados}
         tooltipFiltrar="Filtrar planes preventivos"
+        opcionesOrden={OPCIONES_ORDEN_PLANES}
+        ordenActivo={criterioOrden}
+        alCambiarOrden={setCriterioOrden}
+        tooltipOrdenar="Ordenar planes"
         accionesIzquierda={
           <button
             type="button"

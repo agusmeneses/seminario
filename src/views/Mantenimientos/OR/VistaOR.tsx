@@ -5,12 +5,21 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
-import { BarraFiltros } from "../../../components/BarraFiltros";
+import { BarraFiltros, OpcionOrden } from "../../../components/BarraFiltros";
 import { ModalConfirmacion } from "../../../components/ModalConfirmacion";
 import { CuboAnimado } from "../../../components/CuboAnimado";
 import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion, LineaTareaInicial, FallaGenericaOpcion, FallaInicial } from "./FormularioOR";
 import { ModalTareasOR } from "./ModalTareasOR";
 import { TarjetaOR } from "./TarjetaOR";
+
+const OPCIONES_ORDEN_OR: OpcionOrden[] = [
+  { id: "id_desc", etiqueta: "ID (Mayor a menor)" },
+  { id: "id_asc", etiqueta: "ID (Menor a mayor)" },
+  { id: "nombre_asc", etiqueta: "Equipo (A - Z)" },
+  { id: "nombre_desc", etiqueta: "Equipo (Z - A)" },
+  { id: "criticidad_desc", etiqueta: "Criticidad (Mayor a menor)" },
+  { id: "criticidad_asc", etiqueta: "Criticidad (Menor a mayor)" },
+];
 import { useNotificacion } from "../../../context/ContextoNotificacion";
 import { useAutenticacion } from "../../../context/ContextoAutenticacion";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
@@ -89,6 +98,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_or_valores", {
     estado: ["0", "2", "4"],
   });
+  const [criterioOrden, setCriterioOrden] = useFiltrosSesion<string>("filtro_or_orden", "id_desc");
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
   // Control de modales y selección
@@ -353,7 +363,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
   );
 
   const ordenesFiltradas = useMemo(() => {
-    return listaOR.filter((orden) => {
+    const filtradas = listaOR.filter((orden) => {
       const tipoMantenimiento = orden.plmn_id ? "preventivo" : "correctivo";
 
       return (
@@ -368,7 +378,32 @@ export const VistaOR: React.FC<VistaORProps> = ({
         coincideBusqueda([orden.or_id, String(orden.or_id).padStart(3, "0"), orden.eqp_nombre], terminoBusqueda)
       );
     });
-  }, [listaOR, terminoBusqueda, valoresFiltros]);
+
+    switch (criterioOrden) {
+      case "id_asc":
+        filtradas.sort((a, b) => Number(a.or_id) - Number(b.or_id));
+        break;
+      case "id_desc":
+        filtradas.sort((a, b) => Number(b.or_id) - Number(a.or_id));
+        break;
+      case "nombre_asc":
+        filtradas.sort((a, b) => (a.eqp_nombre || "").localeCompare(b.eqp_nombre || ""));
+        break;
+      case "nombre_desc":
+        filtradas.sort((a, b) => (b.eqp_nombre || "").localeCompare(a.eqp_nombre || ""));
+        break;
+      case "criticidad_asc":
+        filtradas.sort((a, b) => a.prioridad - b.prioridad);
+        break;
+      case "criticidad_desc":
+        filtradas.sort((a, b) => b.prioridad - a.prioridad);
+        break;
+      default:
+        break;
+    }
+
+    return filtradas;
+  }, [listaOR, terminoBusqueda, valoresFiltros, criterioOrden]);
 
   // Registrar nueva orden de reparación en Supabase
   const manejarGuardarOR = async (datos: TipoFormularioOR) => {
@@ -838,6 +873,10 @@ export const VistaOR: React.FC<VistaORProps> = ({
             tooltipFiltrar="Filtrar órdenes de reparación"
             cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
             estaFiltrosAbierto={modalFiltrosAbierto}
+            opcionesOrden={OPCIONES_ORDEN_OR}
+            ordenActivo={criterioOrden}
+            alCambiarOrden={setCriterioOrden}
+            tooltipOrdenar="Ordenar órdenes"
           />
 
           <ModalFiltros
