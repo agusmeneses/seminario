@@ -14,7 +14,9 @@ import {
   Trash2,
   ChevronDown,
   Check,
+  ScanBarcode,
 } from 'lucide-react';
+import { ModalCodigoBarrasEquipo } from './ModalCodigoBarrasEquipo';
 import { Modal } from '../../components/Modal';
 import { BotonAccion } from '../../components/BotonAccion';
 import { Equipo } from '../../types/equipo';
@@ -160,6 +162,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   const [errorOR, setErrorOR] = useState<string | null>(null);
   const [filtroEstadoOR, setFiltroEstadoOR] = useState<string>('0');
   const [menuFiltroAbierto, setMenuFiltroAbierto] = useState<boolean>(false);
+  const [modalCodigoBarrasAbierto, setModalCodigoBarrasAbierto] = useState<boolean>(false);
   const menuFiltroRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -665,38 +668,53 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
           </div>
         </div>
 
-        {/* Pie con acciones (Inhabilitar primero, Editar segundo; sin botón Cerrar) */}
-        {(alInhabilitar || alEditar) && (
-          <div className={estilos.pie}>
-            {alInhabilitar && (
-              <BotonAccion
-                variante="peligro"
-                texto="Inhabilitar Equipo"
-                icono={<Trash2 size={14} />}
-                posicionIcono="derecha"
-                disabled={equipo?.activo === false}
-                onClick={() => {
-                  if (equipo && alInhabilitar) alInhabilitar(equipo);
-                }}
-                title={equipo?.activo === false ? "El equipo ya está inhabilitado" : "Inhabilitar equipo"}
-              />
-            )}
-            {alEditar && (
-              <BotonAccion
-                variante="confirmar"
-                texto="Editar Equipo"
-                icono={<Pencil size={14} />}
-                posicionIcono="derecha"
-                disabled={equipo?.activo === false}
-                onClick={() => {
-                  if (equipo && alEditar) alEditar(equipo);
-                }}
-                title={equipo?.activo === false ? "No se puede editar un equipo inhabilitado" : "Editar equipo"}
-              />
-            )}
-          </div>
-        )}
+        {/* Pie con acciones (Inhabilitar, Código de barras, Editar) */}
+        <div className={estilos.pie}>
+          {alInhabilitar && (
+            <BotonAccion
+              variante="peligro"
+              texto="Inhabilitar Equipo"
+              icono={<Trash2 size={14} />}
+              posicionIcono="derecha"
+              disabled={equipo?.activo === false}
+              onClick={() => {
+                if (equipo && alInhabilitar) alInhabilitar(equipo);
+              }}
+              title={equipo?.activo === false ? "El equipo ya está inhabilitado" : "Inhabilitar equipo"}
+            />
+          )}
+          {alEditar && (
+            <BotonAccion
+              variante="confirmar"
+              texto="Editar Equipo"
+              icono={<Pencil size={14} />}
+              posicionIcono="derecha"
+              disabled={equipo?.activo === false}
+              onClick={() => {
+                if (equipo && alEditar) alEditar(equipo);
+              }}
+              title={equipo?.activo === false ? "No se puede editar un equipo inhabilitado" : "Editar equipo"}
+            />
+          )}
+          <BotonAccion
+            variante="cancelar"
+            texto="Código de barras"
+            icono={<ScanBarcode size={14} />}
+            posicionIcono="derecha"
+            onClick={() => setModalCodigoBarrasAbierto(true)}
+            title="Mostrar código de barras del equipo"
+          />
+        </div>
       </Modal>
+
+      {/* Modal de código de barras del equipo */}
+      <ModalCodigoBarrasEquipo
+        estaAbierto={modalCodigoBarrasAbierto}
+        alCerrar={() => setModalCodigoBarrasAbierto(false)}
+        equipo={equipo}
+        nombreTipo={nombreTipo}
+        nombreUbicacion={nombreUbicacion}
+      />
 
       {/* Modal de detalle de orden de reparación: solo vista (HU-49: el avance va por el lápiz en OR) */}
       <ModalTareasOR

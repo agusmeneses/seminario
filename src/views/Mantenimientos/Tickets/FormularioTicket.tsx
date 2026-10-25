@@ -58,7 +58,7 @@ const nombreUbicacion = (u: UbicacionOpcionTicket) =>
   u.oficina ? `Oficina ${u.oficina}` : u.descripcion;
 
 const textoEquipo = (eq: EquipoOpcionTicket) =>
-  `${eq.nombre}${eq.codigo ? ` · ${eq.codigo}` : ''}`;
+  `#${String(eq.id).padStart(3, '0')} · ${eq.nombre}${eq.tipoNombre ? ` (${eq.tipoNombre})` : ''}`;
 
 /** Agrupa las ubicaciones por piso, ordenando los pisos numéricamente. */
 const agruparPorPiso = (
@@ -177,10 +177,15 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       if (ubiId && String(eq.ubiId) !== ubiId) return false;
       if (!ubiId && edificioId && eq.edificioId !== null && String(eq.edificioId) !== edificioId) return false;
       if (!texto) return true;
+      const idStr = String(eq.id);
+      const idPadded = idStr.padStart(3, '0');
       return (
         normalizarTexto(eq.nombre).includes(texto) ||
-        String(eq.id).includes(texto) ||
-        normalizarTexto(eq.codigo || '').includes(texto)
+        idStr.includes(texto) ||
+        idPadded.includes(texto) ||
+        normalizarTexto(eq.codigo || '').includes(texto) ||
+        normalizarTexto(eq.tipoNombre || '').includes(texto) ||
+        normalizarTexto(eq.modelo || '').includes(texto)
       );
     });
   }, [equipos, ubiId, edificioId, busquedas.equipoId]);
@@ -225,22 +230,30 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
   const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
 
-  // Código leído con el escáner: busca el equipo por código o ID y lo selecciona
+  // Código leído con el escáner: busca el equipo por ID (o código) y lo selecciona con sus datos
   const aplicarEquipoEscaneado = (codigo: string) => {
     const texto = codigo.trim();
+    const soloNumeros = texto.replace(/\D/g, '');
+    const numId = soloNumeros ? parseInt(soloNumeros, 10) : NaN;
+
     const encontrado = equipos.find(
       (eq) =>
-        (eq.codigo || '').trim().toLowerCase() === texto.toLowerCase() ||
-        String(eq.id) === texto
+        String(eq.id) === texto ||
+        String(eq.id).padStart(3, '0') === texto ||
+        (!isNaN(numId) && eq.id === numId) ||
+        (eq.codigo || '').trim().toLowerCase() === texto.toLowerCase()
     );
+
     setEscanerAbierto(false);
     if (!encontrado) {
-      setErrores((prev) => ({ ...prev, equipo: `Código "${texto}" no registrado.` }));
+      setErrores((prev) => ({ ...prev, equipo: `Equipo con código/ID "${texto}" no registrado.` }));
       return;
     }
+
     setEquipoId(String(encontrado.id));
     setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo(encontrado) }));
-    if (encontrado.ubiId && !ubiId) {
+
+    if (encontrado.ubiId) {
       setUbiId(String(encontrado.ubiId));
       const ubiObj = ubicaciones.find((u) => u.id === encontrado.ubiId);
       if (ubiObj) {
@@ -254,6 +267,16 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         if (ubiObj.edificioId) {
           setEdificioId(String(ubiObj.edificioId));
         }
+      }
+    } else if (encontrado.edificioId) {
+      setEdificioId(String(encontrado.edificioId));
+      const edObj = edificios.find((e) => e.id === encontrado.edificioId);
+      if (edObj) {
+        setBusquedas((prev) => ({
+          ...prev,
+          equipoId: textoEquipo(encontrado),
+          edificioId: edObj.nombre,
+        }));
       }
     }
     limpiarError('equipo');
@@ -582,7 +605,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                         onClick={() => {
                           setEquipoId(String(eq.id));
                           setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo(eq) }));
-                          if (eq.ubiId && !ubiId) {
+                          if (eq.ubiId) {
                             setUbiId(String(eq.ubiId));
                             const ubiObj = ubicaciones.find((u) => u.id === eq.ubiId);
                             if (ubiObj) {
@@ -596,6 +619,16 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                               if (ubiObj.edificioId) {
                                 setEdificioId(String(ubiObj.edificioId));
                               }
+                            }
+                          } else if (eq.edificioId) {
+                            setEdificioId(String(eq.edificioId));
+                            const edObj = edificios.find((e) => e.id === eq.edificioId);
+                            if (edObj) {
+                              setBusquedas((prev) => ({
+                                ...prev,
+                                equipoId: textoEquipo(eq),
+                                edificioId: edObj.nombre,
+                              }));
                             }
                           }
                           setMenuAbierto(null);
@@ -617,7 +650,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
           {equipoSeleccionado && (
             <span className={estilosTicket.infoEquipo}>
               <MapPin size={12} /> {equipoSeleccionado.edificioNombre} · {equipoSeleccionado.ubiDescripcion}
-              {equipoSeleccionado.codigo ? ` · ${equipoSeleccionado.codigo}` : ''}
+              {equipoSeleccionado.tipoNombre ? ` · ${equipoSeleccionado.tipoNombre}` : ''}
             </span>
           )}
         </div>

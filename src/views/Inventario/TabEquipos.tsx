@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, Pencil, Trash2, Layers, ChevronDown } from "lucide-react";
+import { RotateCcw, Pencil, Trash2, Layers, ChevronDown, FileDown, ScanBarcode } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
+import { BotonAccion } from "../../components/BotonAccion";
 import { FormularioEquipo } from "./FormularioEquipo";
 import { ModalDetallesEquipo } from "./ModalDetallesEquipo";
+import { ModalExportarCodigosBarra } from "./ModalExportarCodigosBarra";
+import { ModalCodigoBarrasEquipo } from "./ModalCodigoBarrasEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { CuboAnimado } from "../../components/CuboAnimado";
 import { useNotificacion } from "../../context/ContextoNotificacion";
@@ -41,6 +44,13 @@ const MAPA_ESTADO_EQUIPO: Record<number, string> = {
   3: "Retirado",
 };
 
+const OPCIONES_ORDEN_EQUIPOS = [
+  { id: 'id-asc', etiqueta: 'ID (menor a mayor)' },
+  { id: 'id-desc', etiqueta: 'ID (mayor a menor)' },
+  { id: 'nombre-asc', etiqueta: 'Nombre (A - Z)' },
+  { id: 'nombre-desc', etiqueta: 'Nombre (Z - A)' },
+];
+
 const obtenerTextoEstado = (estado: number | null): string => {
   if (estado !== null && estado in MAPA_ESTADO_EQUIPO) {
     return MAPA_ESTADO_EQUIPO[estado];
@@ -61,16 +71,17 @@ interface TarjetaEquipoProps {
   alEditar: (e: Equipo) => void;
   alEliminar: (e: Equipo) => void;
   alRestaurar: (e: Equipo) => void;
+  alVerCodigoBarras: (e: Equipo) => void;
 }
 
 const TarjetaEquipo: React.FC<TarjetaEquipoProps> = ({ 
   equipo, 
-  iconoTipo,
   esTecnico = false,
   alVerDetalles,
   alEditar, 
   alEliminar,
   alRestaurar,
+  alVerCodigoBarras,
 }) => {
   const estaInhabilitado = equipo.activo === false;
   const estadoTexto = estaInhabilitado ? "Inhabilitado" : obtenerTextoEstado(equipo.estado);
@@ -85,8 +96,6 @@ const TarjetaEquipo: React.FC<TarjetaEquipoProps> = ({
           : equipo.estado === 3
             ? estilos.estadoRetirado
             : estilos.estadoFuncional;
-
-  const IconoComponente = iconoTipo && MAPA_ICONOS[iconoTipo] ? MAPA_ICONOS[iconoTipo] : Layers;
 
   const claseFondo =
     estaInhabilitado
@@ -111,9 +120,10 @@ const TarjetaEquipo: React.FC<TarjetaEquipoProps> = ({
       title={`Ver detalles de ${equipo.nombre}`}
     >
       <div className={estilos.ladoIzquierdo}>
-        <div className={estilos.iconoWrapper}>
-          <IconoComponente size={20} strokeWidth={1.8} />
+        <div className={estilos.idWrapper} title={`Equipo #${equipo.id}`}>
+          <span className={estilos.idNumero}>{String(equipo.id).padStart(3, '0')}</span>
         </div>
+        <div className={estilos.separadorId} />
         <div className={estilos.infoPrincipal}>
           <h3 className={estilos.tituloEquipo}>{equipo.nombre}</h3>
           <span className={estilos.subtituloEquipo}>
@@ -129,6 +139,18 @@ const TarjetaEquipo: React.FC<TarjetaEquipoProps> = ({
 
         {!esTecnico && (
           <div className={estilos.acciones}>
+            <button
+              type="button"
+              className={estilos.botonAccion}
+              onClick={(e) => {
+                e.stopPropagation();
+                alVerCodigoBarras(equipo);
+              }}
+              title="Código de barras e imprimir etiqueta"
+              aria-label="Código de barras del equipo"
+            >
+              <ScanBarcode size={14} />
+            </button>
             <button
               type="button"
               className={estilos.botonAccion}
@@ -209,9 +231,12 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
   const [equipoAEliminar, setEquipoAEliminar] = useState<Equipo | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
-  // Estado para la ventana emergente de detalles
+  // Estado para la ventana emergente de detalles y exportación
   const [equipoDetalle, setEquipoDetalle] = useState<Equipo | null>(null);
   const [modalDetallesAbierto, setModalDetallesAbierto] = useState<boolean>(false);
+  const [modalExportarAbierto, setModalExportarAbierto] = useState<boolean>(false);
+  const [equipoCodigoBarras, setEquipoCodigoBarras] = useState<Equipo | null>(null);
+  const [criterioOrden, setCriterioOrden] = useState<string>('id-asc');
 
   const manejarAbrirModalDetalles = (equipo: Equipo) => {
     setEquipoDetalle(equipo);
@@ -548,8 +573,19 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
       mapaGrupos.get(teqId)?.equipos.push(equipo);
     });
 
-    return Array.from(mapaGrupos.values());
-  }, [equiposFiltrados, tiposEquipo]);
+    const resultado = Array.from(mapaGrupos.values());
+    resultado.forEach((grupo) => {
+      grupo.equipos.sort((a, b) => {
+        if (criterioOrden === 'id-asc') return a.id - b.id;
+        if (criterioOrden === 'id-desc') return b.id - a.id;
+        if (criterioOrden === 'nombre-asc') return a.nombre.localeCompare(b.nombre);
+        if (criterioOrden === 'nombre-desc') return b.nombre.localeCompare(a.nombre);
+        return 0;
+      });
+    });
+
+    return resultado;
+  }, [equiposFiltrados, tiposEquipo, criterioOrden]);
 
   const manejarGuardarEquipo = async (datos: FormularioNuevoEquipo) => {
     setEstaGuardando(true);
@@ -743,6 +779,20 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           tooltipFiltrar="Filtrar equipos"
           cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
           estaFiltrosAbierto={modalFiltrosAbierto}
+          opcionesOrden={OPCIONES_ORDEN_EQUIPOS}
+          ordenActivo={criterioOrden}
+          alCambiarOrden={setCriterioOrden}
+          tooltipOrdenar="Ordenar dentro de los grupos"
+          accionesIzquierda={
+            <BotonAccion
+              type="button"
+              variante="cancelar"
+              icono={<FileDown size={17} strokeWidth={1.5} />}
+              onClick={() => setModalExportarAbierto(true)}
+              title="Exportar códigos de barra en PDF"
+              aria-label="Exportar códigos de barra en PDF"
+            />
+          }
         />
 
         <ModalFiltros
@@ -822,6 +872,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
                           alEditar={abrirModalEditar}
                           alEliminar={(e) => setEquipoAEliminar(e)}
                           alRestaurar={restaurarEquipo}
+                          alVerCodigoBarras={(eq) => setEquipoCodigoBarras(eq)}
                         />
                       ))}
                     </div>
@@ -874,6 +925,26 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           manejarCerrarModalDetalles();
           setEquipoAEliminar(eq);
         }}
+      />
+
+      <ModalExportarCodigosBarra
+        estaAbierto={modalExportarAbierto}
+        alCerrar={() => setModalExportarAbierto(false)}
+        equipos={equiposFiltrados}
+        tiposEquipo={tiposEquipo}
+        ubicaciones={ubicaciones}
+      />
+
+      <ModalCodigoBarrasEquipo
+        estaAbierto={equipoCodigoBarras !== null}
+        alCerrar={() => setEquipoCodigoBarras(null)}
+        equipo={equipoCodigoBarras}
+        nombreTipo={tiposEquipo.find((t) => t.id === equipoCodigoBarras?.teqId)?.nombre || 'Equipo'}
+        nombreUbicacion={(() => {
+          const ubi = ubicaciones.find((u) => u.id === equipoCodigoBarras?.ubiId);
+          if (!ubi) return 'Sin ubicación asignada';
+          return [ubi.nombreEdificio, ubi.piso ? `Piso ${ubi.piso}` : null, ubi.oficina ? `Of. ${ubi.oficina}` : null].filter(Boolean).join(' · ');
+        })()}
       />
     </>
   );
