@@ -97,7 +97,7 @@
 
 .tituloCalendario {
   color: var(--color-texto-principal, #ffffff);
-  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
   font-size: 11.5px;
   font-weight: 500;
   text-transform: capitalize;
@@ -132,7 +132,7 @@
 
 .indicadorGuiaRango {
   color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.6));
-  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
   font-size: 10.5px;
   text-align: center;
 }
@@ -145,7 +145,7 @@
 
 .celdaDiaSemana {
   color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
-  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
   font-size: 10px;
   font-weight: 500;
   padding: 3px 0;
@@ -160,7 +160,7 @@
   color: var(--color-texto-principal, #ffffff);
   cursor: pointer;
   display: flex;
-  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
   font-size: 11px;
   height: 26px;
   justify-content: center;
@@ -215,7 +215,7 @@
   border: none;
   color: var(--color-primario-brillante, #3cc2c2);
   cursor: pointer;
-  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
   font-size: 10.5px;
   padding: 2px 4px;
   transition: opacity 0.15s ease;
@@ -235,16 +235,17 @@
   height: 36px;
   border-radius: var(--radio-redondo);
   border: 1px solid var(--color-primario);
-  color: var(--color-primario-brillante);
-  background: transparent;
+  color: white;
+  background: rgba(36, 101, 102, 0.12);
   font-size: 13px;
   font-weight: 500;
+  cursor: pointer;
   transition: all var(--transicion-rapida);
 }
 
 .botonExportar:hover {
-  background: var(--color-borde-sutil);
-  border-color: var(--color-primario-brillante);
+  background: rgba(72, 166, 139, 0.18);
+  border-color: var(--color-primario-opaco, #48a68b);
   color: var(--color-texto-principal);
 }
 
@@ -258,7 +259,11 @@
 .tarjetaKpi {
   border: 1px solid var(--color-borde-principal);
   border-radius: var(--radio-md);
-  background: linear-gradient(180deg, var(--color-fondo-superficie), var(--color-fondo-principal));
+  background: linear-gradient(
+    180deg,
+    var(--color-fondo-superficie),
+    var(--color-fondo-principal)
+  );
   padding: 16px 16px 8px;
   display: flex;
   flex-direction: column;
@@ -276,7 +281,7 @@
 .kpiEtiqueta {
   font-size: 11px;
   color: var(--color-texto-atenuado);
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   letter-spacing: 0.8px;
   text-transform: uppercase;
 }
@@ -323,7 +328,7 @@
   border: 1px solid rgba(60, 194, 194, 0.35);
   border-radius: var(--radio-redondo);
   padding: 2px 8px;
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
 }
 
 .badgeDeltaNegativo {
@@ -335,7 +340,7 @@
   border: 1px solid rgba(201, 117, 79, 0.35);
   border-radius: var(--radio-redondo);
   padding: 2px 8px;
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
 }
 
 .badgeDeltaNeutro {
@@ -347,7 +352,7 @@
   border: 1px solid var(--color-borde-principal);
   border-radius: var(--radio-redondo);
   padding: 2px 8px;
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
 }
 
 .deltaSufijo {
@@ -398,7 +403,11 @@
 .tarjetaGrafico {
   border: 1px solid var(--color-borde-principal);
   border-radius: var(--radio-md);
-  background: linear-gradient(180deg, var(--color-fondo-superficie), var(--color-fondo-principal));
+  background: linear-gradient(
+    180deg,
+    var(--color-fondo-superficie),
+    var(--color-fondo-principal)
+  );
   padding: 20px 20px 18px;
   display: flex;
   flex-direction: column;
@@ -641,7 +650,7 @@
 }
 
 .conteoAlertaAlerta {
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   font-size: 14px;
   color: #c9754f;
   min-width: 20px;
@@ -650,7 +659,7 @@
 }
 
 .conteoAlertaOk {
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   font-size: 14px;
   color: var(--color-primario-brillante);
   min-width: 20px;
@@ -659,7 +668,7 @@
 }
 
 .conteoAlertaInfo {
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   font-size: 14px;
   color: var(--color-texto-secundario);
   min-width: 20px;
@@ -755,7 +764,7 @@
 }
 
 .pctDesglose {
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   color: var(--color-texto-principal);
   font-weight: 500;
 }
@@ -775,7 +784,7 @@
 .miniTendenciaTitulo {
   font-size: 10.5px;
   color: var(--color-texto-atenuado);
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   letter-spacing: 0.8px;
   text-transform: uppercase;
   margin-bottom: 2px;
@@ -859,13 +868,13 @@
 }
 
 .tareasEspecialidad {
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   font-size: 11.5px;
   color: var(--color-texto-atenuado);
 }
 
 .pctEspecialidad {
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   font-size: 12.5px;
   color: var(--color-texto-principal);
   min-width: 44px;
@@ -884,7 +893,7 @@
 }
 
 .tooltipTitulo {
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   font-size: 10.5px;
   color: var(--color-texto-atenuado);
   letter-spacing: 0.8px;
@@ -936,7 +945,7 @@
 }
 
 .tooltipValor {
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   font-weight: 500;
 }
 

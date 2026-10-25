@@ -185,15 +185,8 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
     });
   }, []);
 
-  const [gruposAbiertos, setGruposAbiertos] = useState<Record<string, boolean>>(() => {
-    const inicial: Record<string, boolean> = {};
-    todosElementos.forEach((el) => {
-      if (el.tipo === 'grupo') {
-        inicial[el.idGrupo] = el.items.some((i) => i.id === seccionActiva);
-      }
-    });
-    return inicial;
-  });
+  // Los grupos de navegación inician cerrados al cargar la página
+  const [gruposAbiertos, setGruposAbiertos] = useState<Record<string, boolean>>({});
 
   const toggleGrupo = (idGrupo: string) => {
     setGruposAbiertos((prev) => ({ ...prev, [idGrupo]: !prev[idGrupo] }));
@@ -252,7 +245,7 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
               }
 
               // Es un grupo
-              const estaAbierto = gruposAbiertos[elemento.idGrupo];
+              const estaAbierto = Boolean(gruposAbiertos[elemento.idGrupo]);
               const GrupoIcono = elemento.Icono;
               const tieneHijoActivo = elemento.items.some(i => i.id === seccionActiva);
 

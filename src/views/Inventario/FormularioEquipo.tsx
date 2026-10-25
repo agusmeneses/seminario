@@ -7,15 +7,12 @@ import {
   MapPin,
   ShieldCheck,
   ChevronDown,
-  ScanBarcode,
 } from "lucide-react";
 import { Equipo, FormularioNuevoEquipo } from "../../types/equipo";
 import { TipoEquipo } from "../../types/tipoEquipo";
 import { Proveedor } from "../../types/proveedor";
 import { Ubicacion } from "../../types/ubicacion";
 import { ModalFormulario } from "../../components/ModalFormulario";
-import { BotonAccion } from "../../components/BotonAccion";
-import { EscanerCodigo } from "../../components/EscanerCodigo";
 import { SelectorFecha } from "../../components/SelectorFecha";
 import { MAPA_ICONOS } from "./TabTipos";
 import { sonTextosIguales, normalizarTexto } from "../../lib/utilsBusqueda";
@@ -75,7 +72,6 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
   const [menuAbierto, setMenuAbierto] = useState<string | null>(null);
   const [busquedas, setBusquedas] = useState<Record<string, string>>({});
   const [edificioId, setEdificioId] = useState<string>("");
-  const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
 
   const refSelectTeqId = useRef<HTMLDivElement>(null);
   const refSelectProvCuit = useRef<HTMLDivElement>(null);
@@ -208,20 +204,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     )
       errores.nombre = "Ya existe ese nombre.";
 
-    const codigoTrim = (datosFormulario.codigo || "").trim();
-    if (codigoTrim) {
-      if (codigoTrim.length > 60) errores.codigo = "Max 60 carac.";
-      else if (!/^[A-Za-z0-9_-]+$/.test(codigoTrim))
-        errores.codigo = "Solo letras, números, guion y guion bajo.";
-      else if (
-        equiposExistentes.some(
-          (eq) =>
-            eq.id !== equipoAEditar?.id &&
-            sonTextosIguales(eq.codigo, codigoTrim),
-        )
-      )
-        errores.codigo = "Ya existe ese código.";
-    }
+
 
     if (!datosFormulario.modelo.trim()) errores.modelo = "Campo obligatorio.";
     else if (datosFormulario.modelo.trim().length > 80)
@@ -268,18 +251,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
     return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
   };
 
-  // Código leído con el escáner: solo carga el campo código, no valida ni envía
-  const manejarCodigoEscaneado = (codigo: string) => {
-    const limpio = codigo.trim();
-    setDatosFormulario((prev) => ({ ...prev, codigo: limpio }));
-    setErroresValidacion((prev) => {
-      if (!prev.codigo) return prev;
-      const n = { ...prev };
-      delete n.codigo;
-      return n;
-    });
-    setEscanerAbierto(false);
-  };
+
 
   const edificios = React.useMemo(() => {
     const map = new Map();
@@ -292,7 +264,6 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
   }, [ubicaciones]);
 
   return (
-    <>
     <ModalFormulario
       estaAbierto={estaAbierto}
       alCerrar={alCerrar}
@@ -831,55 +802,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         </div>
       </div>
 
-      {/* Código de inventario (opcional) con escáner */}
-      <div className={estilos.fieldRow}>
-        <div className={estilos.halfField}>
-          <p className={estilos.halfLabel}>
-            <span className={estilos.labelText}>Código de inventario (opcional)</span>
-          </p>
-          <div
-            className={`${estilos.input} ${erroresValidacion.codigo ? estilos.inputConError : ""}`}
-          >
-            <Tag size={14} className={estilos.iconoInput} />
-            <input
-              name="codigo"
-              type="text"
-              maxLength={60}
-              className={estilos.inputElemento}
-              placeholder="Ej: EQ-PC-001"
-              value={datosFormulario.codigo || ""}
-              onChange={manejarCambio}
-              disabled={estaGuardando}
-            />
-          </div>
-          {renderizarErrorCampo("codigo")}
-        </div>
-        <div className={estilos.halfField}>
-          <p className={estilos.halfLabel}>
-            <span className={estilos.labelText}> </span>
-          </p>
-          <BotonAccion
-            type="button"
-            variante="cancelar"
-            icono={<ScanBarcode size={14} />}
-            texto="Escanear"
-            onClick={() => setEscanerAbierto(true)}
-            disabled={estaGuardando}
-            title="Escanear código de barras o número"
-          />
-        </div>
-      </div>
-
     </ModalFormulario>
-
-      {/* Escáner fuera del formulario: solo carga el campo código, no valida ni envía */}
-      <EscanerCodigo
-        estaAbierto={escanerAbierto}
-        alCerrar={() => setEscanerAbierto(false)}
-        alDetectar={manejarCodigoEscaneado}
-        alCargaManual={() => setEscanerAbierto(false)}
-      />
-    </>
   );
 };
 

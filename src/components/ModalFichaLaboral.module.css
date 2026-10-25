@@ -1,292 +1,305 @@
-/* ModalFichaLaboral — Estilos de la ventana emergente de ficha laboral */
+/* ModalFichaLaboral.module.css — Rediseño ficha laboral / detalle de técnicos y usuarios (estilo PRISMA) */
 
-.cabecera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--color-borde-principal, #1b383c);
-}
-
-.titulo {
-  font-family: var(--fuente-titular, 'Chillax', sans-serif);
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--color-texto-principal, #ffffff);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.botonCerrar {
-  background: transparent;
-  border: none;
-  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px;
-  border-radius: var(--radio-sm, 4px);
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.botonCerrar:hover {
-  color: var(--color-texto-principal, #ffffff);
-  background-color: var(--color-fondo-superficie-hover, rgba(255, 255, 255, 0.08));
-}
-
-.cuerpoModal {
+.contenedorModal {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 18px 20px;
-  max-height: 75vh;
-  overflow-y: auto;
-}
-
-/* Scrollbar estilizada para el cuerpo */
-.cuerpoModal::-webkit-scrollbar {
-  width: 6px;
-}
-
-.cuerpoModal::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 4px;
-}
-
-.cuerpoModal::-webkit-scrollbar-thumb {
-  background: var(--color-borde-principal, #1b383c);
-  border-radius: 4px;
-}
-
-.cuerpoModal::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primario, #2d7a7b);
-}
-
-/* Tarjeta principal de la Ficha (Identificación) */
-.tarjetaFicha {
-  background: linear-gradient(135deg,
-      rgba(11, 23, 25, 0.95) 0%,
-      rgba(16, 44, 47, 0.7) 100%);
-  border: 1px solid var(--color-borde-activo, #2d7a7b);
-  border-radius: var(--radio-lg, 12px);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  position: relative;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
+  border-radius: var(--radio-md, 8px);
   overflow: hidden;
 }
 
-.tarjetaFicha::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 4px;
-  height: 100%;
-  background: linear-gradient(180deg,
-      var(--color-primario-brillante, #3cc2c2) 0%,
-      var(--color-primario, #2d7a7b) 100%);
-}
-
-.filaSuperiorFicha {
+/* ==========================================================================
+   Header estilo talón (Idéntico a ModalDetallesEquipo / DetallePlan)
+   ========================================================================== */
+.ticketHeader {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--color-borde-sutil, #124549);
+  position: relative;
+  border-top-left-radius: var(--radio-md, 8px);
+  border-top-right-radius: var(--radio-md, 8px);
+  flex-shrink: 0;
 }
 
-.perfilInfo {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.ticketHeaderActivo {
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.16) 0%, #081b1d 60%);
 }
 
-.avatarContenedor {
+.ticketHeaderInactivo {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.22) 0%, #081b1d 60%);
+}
+
+.ticketHeaderNoDisponible {
+  background: linear-gradient(135deg, rgba(139, 163, 166, 0.22) 0%, #081b1d 60%);
+}
+
+.ticketNumberBlock {
+  text-align: center;
+  flex-shrink: 0;
+  min-width: 52px;
+}
+
+.ticketNumberLabel {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  text-transform: uppercase;
+}
+
+.ticketNumberValue {
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.ticketDivider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-borde-sutil, #124549);
+  flex-shrink: 0;
+}
+
+.ticketAvatarWrapper {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.detallesPrincipales {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.ticketInfo {
+  flex: 1;
+  min-width: 0;
 }
 
-.nombrePrincipal {
+.ticketType {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.ticketTitle {
+  margin: 0;
   font-family: var(--fuente-titular, 'Chillax', sans-serif);
-  font-size: 17px;
   font-weight: 600;
+  font-size: 17px;
   color: var(--color-texto-principal, #ffffff);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   line-height: 1.2;
 }
 
-.filaBadges {
+.columnaDerechaHeader {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.ticketStatusGroup {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
 
-.badgeRol {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  padding: 2px 8px;
-  border-radius: var(--radio-redondo, 9999px);
-  background: rgba(60, 194, 194, 0.15);
-  color: var(--color-primario-brillante, #3cc2c2);
-  border: 1px solid rgba(60, 194, 194, 0.35);
-}
-
 .badgeActivo {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
   font-size: 10.5px;
-  padding: 2px 8px;
+  font-weight: 500;
+  padding: 3px 10px;
   border-radius: var(--radio-redondo, 9999px);
   background: rgba(34, 197, 94, 0.12);
   color: #4ade80;
-  border: 1px solid rgba(34, 197, 94, 0.3);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
 .badgeInactivo {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
   font-size: 10.5px;
-  padding: 2px 8px;
+  font-weight: 500;
+  padding: 3px 10px;
   border-radius: var(--radio-redondo, 9999px);
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(239, 68, 68, 0.14);
   color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
 .badgeDisponible {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
   font-size: 10.5px;
-  padding: 2px 8px;
+  font-weight: 500;
+  padding: 3px 10px;
   border-radius: var(--radio-redondo, 9999px);
   background: rgba(60, 194, 194, 0.12);
   color: var(--color-primario-brillante, #3cc2c2);
-  border: 1px solid rgba(60, 194, 194, 0.3);
+  border: 1px solid rgba(60, 194, 194, 0.35);
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
 .badgeNoDisponible {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
   font-size: 10.5px;
-  padding: 2px 8px;
+  font-weight: 500;
+  padding: 3px 10px;
   border-radius: var(--radio-redondo, 9999px);
-  background: rgba(234, 179, 8, 0.12);
-  color: #facc15;
-  border: 1px solid rgba(234, 179, 8, 0.3);
+  background: rgba(139, 163, 166, 0.14);
+  color: var(--color-texto-secundario, #8ba3a6);
+  border: 1px solid rgba(139, 163, 166, 0.35);
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
-.cajaIdentificador {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  background: rgba(7, 14, 16, 0.6);
-  padding: 6px 12px;
-  border-radius: var(--radio-md, 8px);
-  border: 1px solid var(--color-borde-principal, #1b383c);
-  margin-left: auto;
-}
-
-.etiquetaIdentificador {
-  font-size: 9.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: var(--color-primario-brillante, #3cc2c2);
-}
-
-.valorIdentificador {
-  font-family: monospace, var(--fuente-cuerpo);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-texto-principal, #ffffff);
-}
-
-/* Datos de contacto */
-.gridContacto {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(45, 122, 122, 0.2);
-}
-
-.itemContacto {
+.botonCerrarHeader {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radio-sm, 6px);
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  background: rgba(7, 14, 16, 0.5);
-  border-radius: var(--radio-sm, 4px);
-  border: 1px solid var(--color-borde-sutil, rgba(45, 122, 122, 0.2));
-  font-size: 12.5px;
+  justify-content: center;
+  transition: color var(--transicion-rapida, 0.15s ease), background-color var(--transicion-rapida, 0.15s ease);
+}
+
+.botonCerrarHeader:hover {
   color: var(--color-texto-principal, #ffffff);
-  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
 }
 
-.iconoContacto {
+.botonCerrarHeader:focus-visible {
+  outline: 2px solid var(--color-primario-brillante, #3cc2c2);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Cuerpo del Modal y Grillas de Datos
+   ========================================================================== */
+.modalBody {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(88vh - 160px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.modalBody::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modalBody::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+}
+
+.modalBody::-webkit-scrollbar-thumb {
+  background: var(--color-borde-principal, #1b383c);
+  border-radius: 4px;
+}
+
+.modalBody::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario, #2d7a7b);
+}
+
+/* Grilla de Metadatos de Contacto */
+.metaGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.metaGridFila {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px 20px;
+}
+
+.itemMetadato {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.etiquetaMetadato {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1.2px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.etiquetaMetadato svg {
   color: var(--color-primario-brillante, #3cc2c2);
-  flex-shrink: 0;
 }
 
-.textoContacto {
+.valorMetadato {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-/* Sección de Especialidades */
+.lineaSeparadoraMeta {
+  height: 1px;
+  background: var(--color-borde-sutil, #124549);
+  width: 100%;
+}
+
+/* ==========================================================================
+   Sección de Especialidades
+   ========================================================================== */
 .seccionEspecialidades {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 16px;
-  background-color: var(--color-fondo-superficie, #0b1719);
-  border: 1px solid var(--color-borde-principal, #1b383c);
-  border-radius: var(--radio-md, 8px);
 }
 
-.cabeceraSeccion {
+.seccionEspecialidadesCabecera {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.subtituloSeccion {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--fuente-titular, 'Chillax', sans-serif);
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--color-texto-principal, #ffffff);
-  margin: 0;
-}
-
-.contadorBadge {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 12px;
-  background: rgba(60, 194, 194, 0.15);
-  color: var(--color-primario-brillante, #3cc2c2);
-  border: 1px solid rgba(60, 194, 194, 0.3);
 }
 
 .listaEspecialidades {
@@ -299,14 +312,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  background: rgba(45, 122, 122, 0.15);
-  border: 1px solid var(--color-borde-activo, #2d7a7b);
+  padding: 4px 12px;
+  background: rgba(60, 194, 194, 0.08);
+  border: 1px solid rgba(60, 194, 194, 0.35);
   border-radius: var(--radio-redondo, 9999px);
   font-size: 12px;
   font-weight: 500;
   color: var(--color-texto-principal, #ffffff);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .iconoEspecialidad {
@@ -315,24 +327,215 @@
 }
 
 .sinEspecialidades {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--color-texto-secundario, #8ba3a6);
   font-style: italic;
+  padding: 2px 0;
+}
+
+/* ==========================================================================
+   Sección de Métricas / KPI Stats
+   ========================================================================== */
+.seccionStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
   padding: 4px 0;
 }
 
-/* Sección de Historial de Órdenes */
-.seccionHistorial {
+.itemStat {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 5px;
 }
 
+.etiquetaStat {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1.2px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  text-transform: uppercase;
+}
+
+.valorStat {
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.statTeal {
+  color: var(--color-primario-brillante, #3cc2c2);
+}
+
+/* ==========================================================================
+   Sección Historial (Órdenes de Reparación / Tickets)
+   ========================================================================== */
+.seccionMedia {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.seccionMediaCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.seccionMediaTitulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  font-weight: 500;
+}
+
+.iconoHistorial {
+  color: var(--color-primario-brillante, #3cc2c2);
+  flex-shrink: 0;
+}
+
+.accionesCabeceraOR {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.contadorOrdenes {
+  font-size: 10.5px;
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-family: 'JetBrains Mono', monospace;
+  white-space: nowrap;
+}
+
+/* Dropdown de Filtro */
+.contenedorMiniSelect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.botonDisparadorMiniFiltro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--color-fondo-superficie, #0b1719);
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 6px);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  outline: none;
+  cursor: pointer;
+  transition: all var(--transicion-rapida, 0.15s ease);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  user-select: none;
+}
+
+.botonDisparadorMiniFiltro:hover {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  background-color: var(--color-fondo-superficie-hover, #102124);
+  color: #ffffff;
+}
+
+.botonDisparadorMiniFiltroActivo {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  background-color: var(--color-fondo-superficie-hover, #102124);
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.18);
+  color: #ffffff;
+}
+
+.miniSelectChevron {
+  color: var(--color-primario-brillante, #3cc2c2);
+  transition: transform var(--transicion-rapida, 0.2s ease), color var(--transicion-rapida, 0.15s ease);
+  flex-shrink: 0;
+}
+
+.miniSelectChevronRotado {
+  transform: rotate(180deg);
+  color: #ffffff;
+}
+
+.miniFiltroDropdown {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 50;
+  min-width: 145px;
+  background: var(--color-fondo-panel, #081b1d);
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  backdrop-filter: blur(10px);
+}
+
+.tituloMiniFiltroDropdown {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  padding: 4px 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--color-borde-sutil, rgba(27, 56, 60, 0.5));
+  user-select: none;
+}
+
+.opcionMiniFiltro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: var(--radio-sm, 5px);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  text-align: left;
+  transition: background 0.12s ease, color 0.12s ease;
+  user-select: none;
+}
+
+.opcionMiniFiltro:hover {
+  background: rgba(60, 194, 194, 0.1);
+  color: #ffffff;
+}
+
+.opcionMiniFiltroActiva {
+  background: rgba(60, 194, 194, 0.16);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-weight: 600;
+}
+
+.iconoCheckMiniFiltro {
+  color: var(--color-primario-brillante, #3cc2c2);
+  flex-shrink: 0;
+}
+
+/* Lista de Tarjetas del Historial */
 .contenedorListaOR {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 270px;
+  gap: 10px;
+  max-height: 280px;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -355,15 +558,19 @@
   background: var(--color-primario, #2d7a7b);
 }
 
-/* Tarjeta OR estilo Ticket */
+/* Tarjeta individual estilo ticket */
 .tarjetaOR {
   display: flex;
+  flex-shrink: 0;
   border: 1px solid var(--color-borde-principal, #1b383c);
-  border-radius: var(--radio-md, 8px);
+  border-radius: 8px;
   overflow: hidden;
   background: var(--color-fondo-superficie, #0b1719);
   transition: border-color 0.15s ease, transform 0.15s ease;
-  min-height: 76px;
+  min-height: 72px;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .tarjetaOR:hover {
@@ -371,16 +578,25 @@
   transform: translateY(-1px);
 }
 
+.tarjetaORPreventivo {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0%, var(--color-fondo-superficie, #0b1719) 35%);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.tarjetaORPreventivo:hover {
+  border-color: #38bdf8;
+}
+
 /* Stub izquierdo con número y prioridad */
 .stubOR {
-  width: 92px;
+  width: 82px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 8px 4px;
+  padding: 10px 4px;
   position: relative;
 }
 
@@ -396,29 +612,39 @@
   background: linear-gradient(160deg, rgba(201, 117, 79, 0.16), var(--color-fondo-principal, #070e10));
 }
 
+.stubORPreventivo {
+  background: linear-gradient(160deg, rgba(56, 189, 248, 0.28) 0%, rgba(14, 165, 233, 0.12) 55%, var(--color-fondo-principal, #070e10) 100%);
+}
+
+.stubTicket {
+  background: linear-gradient(160deg, rgba(60, 194, 194, 0.16) 0%, rgba(30, 90, 120, 0.12) 55%, var(--color-fondo-principal, #070e10) 100%);
+}
+
 .stubEtiqueta {
-  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
-  letter-spacing: 1px;
+  letter-spacing: 1.2px;
   color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+  text-transform: uppercase;
 }
 
 .stubNumero {
   font-family: var(--fuente-titular, 'Chillax', sans-serif);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--color-texto-principal, #ffffff);
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .stubPrioridad {
   margin-top: 3px;
-  font-size: 8px;
+  font-size: 7.5px;
   font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
   letter-spacing: 0.8px;
-  border-radius: 10px;
-  padding: 2px 6px;
+  border-radius: 12px;
+  padding: 2px 7px;
   text-transform: uppercase;
+  font-weight: 500;
 }
 
 .prioridadBaja .stubPrioridad {
@@ -436,20 +662,49 @@
   border: 1px solid rgba(201, 117, 79, 0.55);
 }
 
+.stubPlan {
+  margin-top: 3px;
+  font-size: 7.5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  letter-spacing: 0.6px;
+  border-radius: 12px;
+  padding: 2px 7px;
+  text-transform: uppercase;
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  background: rgba(56, 189, 248, 0.12);
+  white-space: nowrap;
+}
+
+.stubFalla {
+  margin-top: 3px;
+  font-size: 7.5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  letter-spacing: 0.8px;
+  border-radius: 10px;
+  padding: 2px 6px;
+  text-transform: uppercase;
+  color: var(--color-primario-brillante, #3cc2c2);
+  border: 1px solid rgba(60, 194, 194, 0.55);
+  font-weight: 500;
+}
+
+/* Perforación visual del ticket */
 .perforacionContenedor {
   position: relative;
   width: 0;
+  flex-shrink: 0;
 }
 
 .perforacionContenedor::before {
   content: "";
   position: absolute;
-  top: -6px;
-  left: -6px;
-  width: 12px;
-  height: 12px;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: var(--color-fondo-modal, #0b1719);
+  background: var(--color-fondo-panel, #081b1d);
   border: 1px solid var(--color-borde-principal, #1b383c);
   z-index: 1;
 }
@@ -457,32 +712,37 @@
 .perforacionContenedor::after {
   content: "";
   position: absolute;
-  bottom: -6px;
-  left: -6px;
-  width: 12px;
-  height: 12px;
+  bottom: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: var(--color-fondo-modal, #0b1719);
+  background: var(--color-fondo-panel, #081b1d);
   border: 1px solid var(--color-borde-principal, #1b383c);
   z-index: 1;
 }
 
 .perforacionLinea {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 2px dashed var(--color-borde-principal, #1b383c);
+  width: 1px;
+  height: 100%;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 2px,
+    var(--color-borde-principal, #1b383c) 2px,
+    var(--color-borde-principal, #1b383c) 5px
+  );
 }
 
-/* Cuerpo central de la tarjeta OR */
+/* Cuerpo central de la tarjeta */
 .cuerpoOR {
   flex: 1;
-  padding: 10px 14px;
-  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 5px;
+  padding: 10px 14px;
+  min-width: 0;
+  gap: 4px;
 }
 
 .cabeceraOR {
@@ -490,35 +750,48 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
 }
 
-.equipoOR {
+.tagPreventivo {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-primario-brillante, #3cc2c2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.8px;
+  color: #4fa89f;
+  font-weight: 500;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 
-.badgeEstado {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 10.5px;
+.tagCorrectivo {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.8px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.badgeEstadoOR,
+.badgeEstadoTicket {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+  line-height: 1.2;
   flex-shrink: 0;
 }
 
 .estadoAbierta {
-  border: 1px solid var(--color-primario-brillante, #3cc2c2);
-  color: var(--color-primario-brillante, #3cc2c2);
-  background: rgba(60, 194, 194, 0.1);
+  border: 1px solid #4fa89f;
+  color: #4fa89f;
+  background: rgba(79, 168, 159, 0.1);
 }
 
 .estadoCerrada {
@@ -534,8 +807,8 @@
 }
 
 .estadoCancelada {
-  border: 1px solid var(--color-texto-error, #ef4444);
-  color: var(--color-texto-error, #ef4444);
+  border: 1px solid #ef4444;
+  color: #ef4444;
   background: rgba(239, 68, 68, 0.1);
 }
 
@@ -546,9 +819,9 @@
 }
 
 .estadoTicketAbierto {
-  border: 1px solid var(--color-primario-brillante, #3cc2c2);
-  color: var(--color-primario-brillante, #3cc2c2);
-  background: rgba(60, 194, 194, 0.1);
+  border: 1px solid #4fa89f;
+  color: #4fa89f;
+  background: rgba(79, 168, 159, 0.1);
 }
 
 .estadoTicketEnCurso {
@@ -564,54 +837,45 @@
 }
 
 .estadoTicketAnulado {
-  border: 1px solid var(--color-texto-error, #ef4444);
-  color: var(--color-texto-error, #ef4444);
+  border: 1px solid #ef4444;
+  color: #ef4444;
   background: rgba(239, 68, 68, 0.1);
 }
 
-.stubTicket {
-  background: linear-gradient(160deg, rgba(30, 90, 120, 0.22), var(--color-fondo-principal, #070e10));
-}
-
-.stubFalla {
-  margin-top: 3px;
-  font-size: 8px;
-  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
-  letter-spacing: 0.8px;
-  border-radius: 10px;
-  padding: 2px 6px;
-  text-transform: uppercase;
-  color: var(--color-primario-brillante, #3cc2c2);
-  border: 1px solid rgba(60, 194, 194, 0.55);
-}
-
-.chipORAsociada {
+.equipoOR {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 10px;
-  font-weight: 500;
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: rgba(60, 194, 194, 0.12);
-  border: 1px solid rgba(60, 194, 194, 0.3);
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-texto-principal, #ffffff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.equipoOR svg {
   color: var(--color-primario-brillante, #3cc2c2);
+  flex-shrink: 0;
 }
 
 .descripcionOR {
   font-size: 12px;
-  color: var(--color-texto-principal, #ffffff);
+  font-weight: 400;
+  color: var(--color-texto-secundario, #8ba3a6);
   font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.3;
 }
 
 .filaPieOR {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   font-size: 10.5px;
   color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
   flex-wrap: wrap;
@@ -620,24 +884,25 @@
 .fechaOR {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
 }
 
 .tareasOR {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
 .chipTarea {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   font-size: 9.5px;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--color-borde-sutil, rgba(45, 122, 122, 0.25));
   color: var(--color-texto-secundario, #8ba3a6);
 }
@@ -661,52 +926,99 @@
   border-color: rgba(34, 197, 94, 0.4);
 }
 
-/* Estados de carga y vacío */
-.cargandoContenedor,
+.chipORAsociada {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: rgba(60, 194, 194, 0.12);
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  color: var(--color-primario-brillante, #3cc2c2);
+}
+
+/* ==========================================================================
+   Estados de Carga y Vacío
+   ========================================================================== */
 .listaVacia {
+  padding: 24px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 24px 16px;
-  background: var(--color-fondo-superficie, #0b1719);
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+  font-size: 12.5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
   border: 1px dashed var(--color-borde-principal, #1b383c);
   border-radius: var(--radio-md, 8px);
-  color: var(--color-texto-secundario, #8ba3a6);
-  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.02);
   text-align: center;
 }
 
-.iconoVacio {
-  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.3));
-}
-
-.pie {
+.cargandoContenedor {
+  padding: 24px 16px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding: 14px 20px;
-  border-top: 1px solid var(--color-borde-principal, #1b383c);
+  justify-content: center;
+  gap: 8px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.5));
+  font-size: 12.5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
 }
 
+.iconoVacio {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+}
+
+/* ==========================================================================
+   Pie del Modal
+   ========================================================================== */
+.pie {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--color-borde-sutil, #124549);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Responsividad
+   ========================================================================== */
 @media (max-width: 640px) {
-  .filaSuperiorFicha {
-    flex-direction: column;
-    align-items: flex-start;
+  .ticketHeader {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
   }
 
-  .cajaIdentificador {
-    margin-left: 0;
-    align-items: flex-start;
+  .columnaDerechaHeader {
     width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+    order: 5;
   }
 
-  .gridContacto {
+  .metaGridFila {
     grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .seccionStats {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .modalBody {
+    padding: 16px;
+    gap: 14px;
   }
 
   .stubOR {
-    width: 78px;
+    width: 72px;
   }
 }

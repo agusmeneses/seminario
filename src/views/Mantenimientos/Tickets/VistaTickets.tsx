@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, ChevronDown, Layers } from 'lucide-react';
+import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, ChevronDown, Layers, ScanBarcode } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
 import { BarraFiltros, OpcionOrden } from '../../../components/BarraFiltros';
@@ -7,6 +7,8 @@ import { BotonAccion } from '../../../components/BotonAccion';
 import { Modal } from '../../../components/Modal';
 import { ModalConfirmacion } from '../../../components/ModalConfirmacion';
 import { ModalFiltros } from '../../../components/ModalFiltros';
+import { EscanerCodigo } from '../../../components/EscanerCodigo';
+import { ModalDetallesEquipo } from '../../Inventario/ModalDetallesEquipo';
 import { GrupoFiltro, ValoresFiltro, contarFiltros, coincideRangoFecha } from '../../../lib/utilsFiltros';
 import { useFiltrosSesion } from '../../../lib/cacheFiltrosSesion';
 import estilosVista from './VistaTickets.module.css';
@@ -19,12 +21,20 @@ import { FormularioTicket, EquipoOpcionTicket, UbicacionOpcionTicket } from './F
 import { FormularioOR, EquipoOpcion, TecnicoOpcion, EmpresaExternaOpcion, TareaGenericaOpcion, FallaGenericaOpcion } from '../OR/FormularioOR';
 import type { FormularioNuevoTicket, Ticket, EstadoTicket } from '../../../types/ticket';
 import { MAPA_ESTADO_TICKET } from '../../../types/ticket';
-import type { TicketTabla, LineaTicketTabla, EvidenciaTicketTabla, UbicacionTabla, EdificioTabla } from '../../../types/database';
+import type { TicketTabla, LineaTicketTabla, EvidenciaTicketTabla, UbicacionTabla, EdificioTabla, EquipoTabla, TipoEquipoTabla, ProveedorTabla } from '../../../types/database';
+import type { Equipo } from '../../../types/equipo';
+import type { TipoEquipo } from '../../../types/tipoEquipo';
+import type { Proveedor } from '../../../types/proveedor';
+import type { Ubicacion } from '../../../types/ubicacion';
 import type { FormularioOR as DatosFormularioOR, EstadoOR, PrioridadOR, EstadoLineaTarea } from '../../../types/or';
 import { MAPA_ESTADO_OR } from '../../../types/or';
 import { vincularTicketsAOR } from '../../../lib/propagacionTickets';
 import { subirEvidencias } from '../../../lib/evidencias';
 import { VisorImagen } from '../../../components/VisorImagen';
+
+interface UbicacionConEdificioBD extends UbicacionTabla {
+  Edificio?: { ED_nombre: string } | { ED_nombre: string }[] | null;
+}
 
 interface PropiedadesVistaTickets {
   modo: 'usuario' | 'admin';
@@ -108,11 +118,20 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   );
 
   const [modalCrearAbierto, setModalCrearAbierto] = useState<boolean>(false);
+  const [equipoSeleccionadoParaTicket, setEquipoSeleccionadoParaTicket] = useState<number | null>(null);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [ticketDetalle, setTicketDetalle] = useState<Ticket | null>(null);
   const [estadoOrVinculada, setEstadoOrVinculada] = useState<string | null>(null);
   const [ticketAAnular, setTicketAAnular] = useState<Ticket | null>(null);
   const [estaAnulando, setEstaAnulando] = useState<boolean>(false);
+
+  // Escáner de equipo desde la barra de herramientas para usuario autorizado
+  const [escanerEquipoBarraAbierto, setEscanerEquipoBarraAbierto] = useState<boolean>(false);
+  const [equipoDetalleEscaneado, setEquipoDetalleEscaneado] = useState<Equipo | null>(null);
+  const [modalEquipoDetalleAbierto, setModalEquipoDetalleAbierto] = useState<boolean>(false);
+  const [tiposEquipoDetalle, setTiposEquipoDetalle] = useState<TipoEquipo[]>([]);
+  const [proveedoresDetalle, setProveedoresDetalle] = useState<Proveedor[]>([]);
+  const [ubicacionesDetalle, setUbicacionesDetalle] = useState<Ubicacion[]>([]);
 
   // Selección múltiple solo en modo admin para crear OR (se activa con el botón especial)
   const [idsSeleccionados, setIdsSeleccionados] = useState<Set<number>>(new Set());
@@ -135,7 +154,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       let consulta = supabaseCliente
         .from('Ticket')
         .select('*, Linea_Ticket(LT_nro_linea, LT_fechaHora, LT_descripcion, LT_activo)')
-        .eq('TCK_activo', true)
         .order('TCK_ID', { ascending: false });
 
       // Usuario solo ve los suyos; admin ve todos
@@ -492,6 +510,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       }
     }
 
+    if (ticket.estado === 1) {
+      mostrarNotificacion('No se puede anular un ticket que ya está en curso.', 'error');
+      return;
+    }
+
     if (ticket.estado === 3) {
       mostrarNotificacion('El ticket ya se encuentra anulado.', 'info');
       return;
@@ -502,6 +525,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   const confirmarAnular = async () => {
     if (!ticketAAnular) return;
+    if (ticketAAnular.estado === 1) {
+      mostrarNotificacion('No se puede anular un ticket que ya está en curso.', 'error');
+      setTicketAAnular(null);
+      return;
+    }
     if (ticketAAnular.estado === 3) {
       mostrarNotificacion('El ticket ya se encuentra anulado.', 'info');
       setTicketAAnular(null);
@@ -515,17 +543,17 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     try {
       const { error } = await supabaseCliente
         .from('Ticket')
-        .update({ TCK_estado: 3 })
+        .update({ TCK_estado: 3, TCK_activo: false })
         .eq('TCK_ID', idTicket);
 
       if (error) throw new Error(error.message);
 
       setListaTickets((prev) =>
-        prev.map((t) => (t.id === idTicket ? { ...t, estado: 3 as EstadoTicket } : t))
+        prev.map((t) => (t.id === idTicket ? { ...t, estado: 3 as EstadoTicket, activo: false } : t))
       );
 
       if (ticketDetalle && ticketDetalle.id === idTicket) {
-        setTicketDetalle((prev) => (prev ? { ...prev, estado: 3 as EstadoTicket } : null));
+        setTicketDetalle((prev) => (prev ? { ...prev, estado: 3 as EstadoTicket, activo: false } : null));
       }
 
       setTicketAAnular(null);
@@ -539,15 +567,15 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
           try {
             await supabaseCliente
               .from('Ticket')
-              .update({ TCK_estado: estadoPrevio })
+              .update({ TCK_estado: estadoPrevio, TCK_activo: true })
               .eq('TCK_ID', idTicket);
 
             setListaTickets((prev) =>
-              prev.map((t) => (t.id === idTicket ? { ...t, estado: estadoPrevio } : t))
+              prev.map((t) => (t.id === idTicket ? { ...t, estado: estadoPrevio, activo: true } : t))
             );
 
             if (ticketDetalle && ticketDetalle.id === idTicket) {
-              setTicketDetalle((prev) => (prev ? { ...prev, estado: estadoPrevio } : null));
+              setTicketDetalle((prev) => (prev ? { ...prev, estado: estadoPrevio, activo: true } : null));
             }
 
             mostrarNotificacion(`Se restauró el ticket #${idTicket} con éxito`, 'exito');
@@ -565,6 +593,120 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     } finally {
       setEstaAnulando(false);
     }
+  };
+
+  // Manejador para el escáner de equipo situado al lado del botón de ordenar (vista de usuario autorizado)
+  const manejarEscanearEquipoBarra = async (codigo: string) => {
+    setEscanerEquipoBarraAbierto(false);
+    const texto = codigo.trim();
+    if (!texto) return;
+
+    const soloNumeros = texto.replace(/\D/g, '');
+    const numId = soloNumeros ? parseInt(soloNumeros, 10) : NaN;
+
+    try {
+      let consulta = supabaseCliente.from('Equipo').select('*');
+      if (!isNaN(numId)) {
+        consulta = consulta.or(`EQP_ID.eq.${numId},EQP_codigo.eq.${texto}`);
+      } else {
+        consulta = consulta.eq('EQP_codigo', texto);
+      }
+
+      const { data: equipoData, error: errEquipo } = await consulta.maybeSingle();
+
+      if (errEquipo) throw new Error(errEquipo.message);
+      if (!equipoData) {
+        mostrarNotificacion(`No se encontró ningún equipo con código/ID "${texto}".`, 'info');
+        return;
+      }
+
+      const eqData = equipoData as EquipoTabla;
+      const equipoMapeado: Equipo = {
+        id: eqData.EQP_ID,
+        ubiId: eqData.UBI_ID,
+        teqId: eqData.TEQ_ID,
+        provCuit: eqData.PROV_CUIT,
+        codigo: eqData.EQP_codigo || null,
+        nombre: eqData.EQP_nombre,
+        modelo: eqData.EQP_modelo,
+        marca: eqData.EQP_marca || '',
+        prioridad: eqData.EQP_prioridad,
+        estado: eqData.EQP_estado,
+        tipoGarantia: eqData.EQP_tipo_garantia,
+        fechaCompra: eqData.EQP_fecha_compra,
+        fechaVencGarantia: eqData.EQP_fecha_venc_garantia || '',
+        activo: eqData.EQP_activo ?? true,
+      };
+
+      if (tiposEquipoDetalle.length === 0 || proveedoresDetalle.length === 0 || ubicacionesDetalle.length === 0) {
+        const [resTipos, resProv, resUbi] = await Promise.all([
+          supabaseCliente
+            .from('Tipo_Equipo')
+            .select('TEQ_ID, TEQ_nombre, TEQ_icono, TEQ_descripcion')
+            .eq('TEQ_activo', true),
+          supabaseCliente
+            .from('Proveedor')
+            .select('PROV_CUIT, PROV_nombre, PROV_correo, PROV_telefono, PROV_direccion')
+            .eq('PROV_activo', true),
+          supabaseCliente
+            .from('Ubicacion')
+            .select('UBI_ID, UBI_piso, UBI_oficina, ED_ID, Edificio(ED_nombre)')
+            .eq('UBI_activo', true),
+        ]);
+
+        if (resTipos.data) {
+          setTiposEquipoDetalle(
+            (resTipos.data as TipoEquipoTabla[]).map((t) => ({
+              id: t.TEQ_ID,
+              nombre: t.TEQ_nombre,
+              descripcion: t.TEQ_descripcion || '',
+              icono: t.TEQ_icono || undefined,
+            }))
+          );
+        }
+        if (resProv.data) {
+          setProveedoresDetalle(
+            (resProv.data as ProveedorTabla[]).map((p) => ({
+              cuit: p.PROV_CUIT,
+              nombre: p.PROV_nombre,
+              correo: p.PROV_correo,
+              telefono: p.PROV_telefono || '',
+              direccion: p.PROV_direccion || '',
+            }))
+          );
+        }
+        if (resUbi.data) {
+          setUbicacionesDetalle(
+            (resUbi.data as UbicacionConEdificioBD[]).map((u) => {
+              const edificioNombre = Array.isArray(u.Edificio)
+                ? u.Edificio[0]?.ED_nombre
+                : u.Edificio?.ED_nombre;
+              return {
+                id: u.UBI_ID,
+                piso: u.UBI_piso,
+                oficina: u.UBI_oficina,
+                idEdificio: u.ED_ID,
+                nombreEdificio: edificioNombre || undefined,
+              };
+            })
+          );
+        }
+      }
+
+      setEquipoDetalleEscaneado(equipoMapeado);
+      setModalEquipoDetalleAbierto(true);
+    } catch (err: unknown) {
+      mostrarNotificacion(
+        err instanceof Error ? err.message : 'Error al buscar el equipo escaneado.',
+        'error'
+      );
+    }
+  };
+
+  const manejarLevantarTicketParaEquipo = (equipo: Equipo) => {
+    setModalEquipoDetalleAbierto(false);
+    setEquipoSeleccionadoParaTicket(equipo.id);
+    setModalCrearAbierto(true);
   };
 
 
@@ -811,6 +953,18 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         ordenActivo={criterioOrden}
         alCambiarOrden={setCriterioOrden}
         tooltipOrdenar="Ordenar tickets"
+        accionesIzquierda={
+          modo === 'usuario' ? (
+            <BotonAccion
+              type="button"
+              onClick={() => setEscanerEquipoBarraAbierto(true)}
+              aria-label="Escanear equipo"
+              title="Escanear equipo para consultar detalles y órdenes en curso"
+              variante="cancelar"
+              icono={<ScanBarcode size={17} strokeWidth={1.5} />}
+            />
+          ) : undefined
+        }
         accionesDerecha={
           esAdmin && (
             !modoSeleccion ? (
@@ -964,11 +1118,19 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       <FormularioTicket
         estaAbierto={modalCrearAbierto}
         estaGuardando={estaGuardando}
-        alCerrar={() => setModalCrearAbierto(false)}
-        alGuardar={manejarGuardarTicket}
+        alCerrar={() => {
+          setModalCrearAbierto(false);
+          setEquipoSeleccionadoParaTicket(null);
+        }}
+        alGuardar={async (datos) => {
+          await manejarGuardarTicket(datos);
+          setEquipoSeleccionadoParaTicket(null);
+        }}
         equipos={listaEquipos}
         edificios={listaEdificios}
         ubicaciones={listaUbicaciones}
+        equipoFijoId={equipoSeleccionadoParaTicket}
+        modoUsuario={modo === 'usuario'}
       />
 
       <Modal
@@ -1097,52 +1259,81 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               </div>
             </div>
 
-            {/* Footer */}
-            <div className={estilosVista.modalFooter}>
-              {esAdmin && modoSeleccion ? (
-                <label className={estilosVista.opcionSeleccionDetalleFooter}>
-                  <input
-                    type="checkbox"
-                    className={estilosModal.checkboxPersonalizado}
-                    checked={idsSeleccionados.has(ticketDetalle.id)}
-                    onChange={() => alternarSeleccion(ticketDetalle.id)}
-                    disabled={ticketDetalle.estado !== 0 || (equipoSeleccionadoId !== null && ticketDetalle.eqpId !== equipoSeleccionadoId)}
-                  />
-                  Seleccionar para Orden de Reparación
-                </label>
-              ) : <div />}
+            {/* Footer — se oculta si no tiene botones de acción para mostrar */}
+            {Boolean(
+              (esAdmin && modoSeleccion) ||
+              (ticketDetalle.estado === 0 && (esAdmin || (usuario?.legajo === ticketDetalle.usrautLeg || !ticketDetalle.usrautLeg))) ||
+              (esAdmin && ticketDetalle.estado === 0 && !modoSeleccion)
+            ) && (
+              <div className={estilosVista.modalFooter}>
+                {esAdmin && modoSeleccion ? (
+                  <label className={estilosVista.opcionSeleccionDetalleFooter}>
+                    <input
+                      type="checkbox"
+                      className={estilosModal.checkboxPersonalizado}
+                      checked={idsSeleccionados.has(ticketDetalle.id)}
+                      onChange={() => alternarSeleccion(ticketDetalle.id)}
+                      disabled={ticketDetalle.estado !== 0 || (equipoSeleccionadoId !== null && ticketDetalle.eqpId !== equipoSeleccionadoId)}
+                    />
+                    Seleccionar para Orden de Reparación
+                  </label>
+                ) : <div />}
 
-              <div className={estilosVista.grupoAccionesFooter}>
-                {ticketDetalle.estado === 0 && (esAdmin || (usuario?.legajo === ticketDetalle.usrautLeg || !ticketDetalle.usrautLeg)) && (
-                  <BotonAccion
-                    variante="peligro"
-                    type="button"
-                    texto="Anular Ticket"
-                    icono={<Trash2 size={14} />}
-                    posicionIcono="derecha"
-                    onClick={() => {
-                      setTicketDetalle(null);
-                      solicitarAnularTicket(ticketDetalle);
-                    }}
-                    title="Anular este ticket"
-                  />
-                )}
-                {esAdmin && ticketDetalle.estado === 0 && !modoSeleccion && (
-                  <BotonAccion
-                    variante="confirmar"
-                    type="button"
-                    texto="Crear Orden de Reparación"
-                    icono={<Plus size={14} />}
-                    posicionIcono="derecha"
-                    onClick={() => crearORdesdeDetalle(ticketDetalle)}
-                    title="Crear Orden de Reparación con este ticket"
-                  />
-                )}
+                <div className={estilosVista.grupoAccionesFooter}>
+                  {ticketDetalle.estado === 0 && (esAdmin || (usuario?.legajo === ticketDetalle.usrautLeg || !ticketDetalle.usrautLeg)) && (
+                    <BotonAccion
+                      variante="peligro"
+                      type="button"
+                      texto="Anular Ticket"
+                      icono={<Trash2 size={14} />}
+                      posicionIcono="derecha"
+                      onClick={() => {
+                        setTicketDetalle(null);
+                        solicitarAnularTicket(ticketDetalle);
+                      }}
+                      title="Anular este ticket"
+                    />
+                  )}
+                  {esAdmin && ticketDetalle.estado === 0 && !modoSeleccion && (
+                    <BotonAccion
+                      variante="confirmar"
+                      type="button"
+                      texto="Crear Orden de Reparación"
+                      icono={<Plus size={14} />}
+                      posicionIcono="derecha"
+                      onClick={() => crearORdesdeDetalle(ticketDetalle)}
+                      title="Crear Orden de Reparación con este ticket"
+                    />
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
       </Modal>
+
+      {/* Escáner de código para consulta rápida de equipo desde la barra de herramientas */}
+      <EscanerCodigo
+        estaAbierto={escanerEquipoBarraAbierto}
+        alCerrar={() => setEscanerEquipoBarraAbierto(false)}
+        alDetectar={manejarEscanearEquipoBarra}
+        alCargaManual={() => setEscanerEquipoBarraAbierto(false)}
+      />
+
+      {/* Modal de detalles de equipo al escanear desde la vista de usuario autorizado */}
+      <ModalDetallesEquipo
+        estaAbierto={modalEquipoDetalleAbierto}
+        equipo={equipoDetalleEscaneado}
+        tiposEquipo={tiposEquipoDetalle}
+        proveedores={proveedoresDetalle}
+        ubicaciones={ubicacionesDetalle}
+        alCerrar={() => {
+          setModalEquipoDetalleAbierto(false);
+          setEquipoDetalleEscaneado(null);
+        }}
+        modoUsuarioAutorizado={true}
+        alLevantarTicket={manejarLevantarTicketParaEquipo}
+      />
 
       <ModalConfirmacion
         estaAbierto={ticketAAnular !== null}
