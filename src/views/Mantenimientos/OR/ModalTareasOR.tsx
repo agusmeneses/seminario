@@ -280,14 +280,27 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
     try {
       const idOR = Number(orden.or_id);
       const nrosAReabrir = Array.from(tareasDestildadas);
+      const ahora = new Date();
+      const fechaHoraStr = `${ahora.toLocaleDateString("es-AR", {
+        day: "2-digit",
+        month: "2-digit",
+      })} ${ahora.toLocaleTimeString("es-AR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })}`;
+      const nuevaEntrada = `[${fechaHoraStr}] ${motivoLimpio}`;
 
       for (const nro of nrosAReabrir) {
+        const tareaActual = listaTareas.find((t) => String(t.LINTAR_NRO) === nro);
+        const motivoPrevio = tareaActual?.LINTAR_motivo_reapertura;
+        const motivoFinal = motivoPrevio ? `${motivoPrevio}\n${nuevaEntrada}` : nuevaEntrada;
+
         const { error: errTarea } = await supabaseCliente
           .from("Linea_Tarea")
           .update({
             LINTAR_estado: 1,
             LINTAR_fecha_hr_fin_real: null,
-            LINTAR_motivo_reapertura: motivoLimpio,
+            LINTAR_motivo_reapertura: motivoFinal,
           })
           .eq("OR_ID", idOR)
           .eq("LINTAR_NRO", nro);

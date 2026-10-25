@@ -235,7 +235,7 @@ export const ModalDetalleTareaTecnico: React.FC<
                 <RotateCcw size={15} className={estilos.iconoSeccion} />
                 <span>Motivo de Reapertura</span>
               </div>
-              <p className={estilos.textoDescripcion}>{tarea.motivoReapertura}</p>
+              <p className={estilos.textoDescripcionReapertura}>{tarea.motivoReapertura}</p>
             </div>
           )}
         </section>

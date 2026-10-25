@@ -124,6 +124,13 @@
   color: var(--color-texto-principal);
 }
 
+.textoDescripcionReapertura {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-texto-principal);
+  white-space: pre-line;
+}
+
 .textoDescripcionAtenuado {
   font-size: 13px;
   color: var(--color-texto-atenuado);
