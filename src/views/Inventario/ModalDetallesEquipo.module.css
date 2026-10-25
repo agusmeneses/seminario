@@ -288,13 +288,144 @@
 }
 
 .contadorOrdenes {
-  margin-left: auto;
   font-size: 10.5px;
   color: var(--color-primario-brillante, #3cc2c2);
   font-family: 'JetBrains Mono', monospace;
   background: transparent;
   border: none;
   padding: 0;
+  white-space: nowrap;
+}
+
+.accionesCabeceraOR {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.contenedorMiniSelect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.botonDisparadorMiniFiltro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--color-fondo-superficie, #0b1719);
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 6px);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  outline: none;
+  cursor: pointer;
+  transition: all var(--transicion-rapida, 0.15s ease);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  user-select: none;
+}
+
+.botonDisparadorMiniFiltro:hover {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  background-color: var(--color-fondo-superficie-hover, #102124);
+  color: #ffffff;
+}
+
+.botonDisparadorMiniFiltroActivo {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  background-color: var(--color-fondo-superficie-hover, #102124);
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.18);
+  color: #ffffff;
+}
+
+.miniSelectChevron {
+  color: var(--color-primario-brillante, #3cc2c2);
+  transition: transform var(--transicion-rapida, 0.2s ease), color var(--transicion-rapida, 0.15s ease);
+  flex-shrink: 0;
+}
+
+.miniSelectChevronRotado {
+  transform: rotate(180deg);
+  color: #ffffff;
+}
+
+.miniFiltroDropdown {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 50;
+  min-width: 155px;
+  background: var(--color-fondo-panel, #081b1d);
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  backdrop-filter: blur(10px);
+  animation: aparecerMiniDropdown 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes aparecerMiniDropdown {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tituloMiniFiltroDropdown {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  padding: 4px 8px 4px 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--color-borde-sutil, rgba(27, 56, 60, 0.5));
+  user-select: none;
+}
+
+.opcionMiniFiltro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: var(--radio-sm, 5px);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  text-align: left;
+  transition: background 0.12s ease, color 0.12s ease;
+  user-select: none;
+}
+
+.opcionMiniFiltro:hover {
+  background: rgba(60, 194, 194, 0.1);
+  color: #ffffff;
+}
+
+.opcionMiniFiltroActiva {
+  background: rgba(60, 194, 194, 0.16);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-weight: 600;
+}
+
+.iconoCheckMiniFiltro {
+  color: var(--color-primario-brillante, #3cc2c2);
+  flex-shrink: 0;
 }
 
 .contenedorListaOR {

@@ -1,0 +1,55 @@
+.contenedorError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-3xl);
+  min-height: 380px;
+  background-color: var(--color-fondo-superficie);
+  border: 1px solid var(--color-borde-principal);
+  border-radius: var(--radio-lg);
+  margin: var(--espacio-2xl);
+  text-align: center;
+}
+
+.iconoError {
+  color: var(--color-texto-error);
+  margin-bottom: var(--espacio-lg);
+}
+
+.tituloError {
+  font-family: var(--fuente-titular);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-texto-principal);
+  margin: 0 0 var(--espacio-sm) 0;
+}
+
+.mensajeError {
+  font-family: var(--fuente-cuerpo);
+  font-size: 13px;
+  color: var(--color-texto-secundario);
+  max-width: 520px;
+  margin: 0 0 var(--espacio-xl) 0;
+  line-height: 1.5;
+}
+
+.botonReintentar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+  padding: 8px 18px;
+  background-color: var(--color-primario);
+  color: var(--color-texto-principal);
+  border: none;
+  border-radius: var(--radio-md);
+  font-family: var(--fuente-cuerpo);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--transicion-rapida);
+}
+
+.botonReintentar:hover {
+  background-color: var(--color-primario-hover);
+}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Wrench,
   MapPin,
@@ -12,6 +12,8 @@ import {
   X,
   Pencil,
   Trash2,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { BotonAccion } from '../../components/BotonAccion';
@@ -134,6 +136,15 @@ const formatoFecha = (f?: string | null): string => {
   });
 };
 
+const OPCIONES_MINI_FILTRO_OR = [
+  { valor: '0', etiqueta: 'Abiertas' },
+  { valor: '4', etiqueta: 'Pendientes' },
+  { valor: '1', etiqueta: 'Cerradas' },
+  { valor: '2', etiqueta: 'Suspendidas' },
+  { valor: '3', etiqueta: 'Canceladas' },
+  { valor: 'todos', etiqueta: 'Todos los estados' },
+];
+
 export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   estaAbierto,
   equipo,
@@ -147,11 +158,30 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   const [listaOR, setListaOR] = useState<OR[]>([]);
   const [estaCargandoOR, setEstaCargandoOR] = useState<boolean>(false);
   const [errorOR, setErrorOR] = useState<string | null>(null);
+  const [filtroEstadoOR, setFiltroEstadoOR] = useState<string>('0');
+  const [menuFiltroAbierto, setMenuFiltroAbierto] = useState<boolean>(false);
+  const menuFiltroRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuFiltroAbierto) return;
+    const manejarClickFuera = (e: MouseEvent) => {
+      if (menuFiltroRef.current && !menuFiltroRef.current.contains(e.target as Node)) {
+        setMenuFiltroAbierto(false);
+      }
+    };
+    document.addEventListener('mousedown', manejarClickFuera);
+    return () => document.removeEventListener('mousedown', manejarClickFuera);
+  }, [menuFiltroAbierto]);
 
   // Estados para modal secundario de visualización de detalles de OR sin salir del modal actual
   const [ordenDetalleSeleccionada, setOrdenDetalleSeleccionada] = useState<OR | null>(null);
   const [listaTecnicos, setListaTecnicos] = useState<TecnicoOpcion[]>([]);
   const [listaTareasGenericas, setListaTareasGenericas] = useState<TareaGenericaOpcion[]>([]);
+
+  const listaORFiltrada = useMemo(() => {
+    if (filtroEstadoOR === 'todos') return listaOR;
+    return listaOR.filter((o) => String(o.estado) === filtroEstadoOR);
+  }, [listaOR, filtroEstadoOR]);
 
   const tipoEncontrado = useMemo(
     () => tiposEquipo.find((t) => t.id === equipo?.teqId),
@@ -210,6 +240,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
       return;
     }
 
+    setFiltroEstadoOR('0');
     let cancelado = false;
     const cargarDatos = async () => {
       setEstaCargandoOR(true);
@@ -491,9 +522,53 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                 <Wrench size={12} className={estilos.iconoWrench} />
                 <span>HISTORIAL DE ÓRDENES DE REPARACIÓN</span>
               </div>
-              <span className={estilos.contadorOrdenes}>
-                {listaOR.length} {listaOR.length === 1 ? 'orden' : 'órdenes'}
-              </span>
+              <div className={estilos.accionesCabeceraOR}>
+                <span className={estilos.contadorOrdenes}>
+                  {filtroEstadoOR === 'todos'
+                    ? `${listaOR.length} ${listaOR.length === 1 ? 'orden' : 'órdenes'}`
+                    : `${listaORFiltrada.length} de ${listaOR.length} ${listaOR.length === 1 ? 'orden' : 'órdenes'}`}
+                </span>
+                <div className={estilos.contenedorMiniSelect} ref={menuFiltroRef}>
+                  <button
+                    type="button"
+                    className={`${estilos.botonDisparadorMiniFiltro} ${menuFiltroAbierto ? estilos.botonDisparadorMiniFiltroActivo : ''}`}
+                    onClick={() => setMenuFiltroAbierto((prev) => !prev)}
+                    aria-haspopup="menu"
+                    aria-expanded={menuFiltroAbierto}
+                    title="Filtrar historial por estado de OR"
+                  >
+                    <span>{OPCIONES_MINI_FILTRO_OR.find((o) => o.valor === filtroEstadoOR)?.etiqueta || 'Estado'}</span>
+                    <ChevronDown
+                      size={13}
+                      className={`${estilos.miniSelectChevron} ${menuFiltroAbierto ? estilos.miniSelectChevronRotado : ''}`}
+                    />
+                  </button>
+
+                  {menuFiltroAbierto && (
+                    <div className={estilos.miniFiltroDropdown} role="menu">
+                      <div className={estilos.tituloMiniFiltroDropdown}>Filtrar por estado</div>
+                      {OPCIONES_MINI_FILTRO_OR.map((opcion) => {
+                        const estaSeleccionada = filtroEstadoOR === opcion.valor;
+                        return (
+                          <button
+                            key={opcion.valor}
+                            type="button"
+                            role="menuitem"
+                            className={`${estilos.opcionMiniFiltro} ${estaSeleccionada ? estilos.opcionMiniFiltroActiva : ''}`}
+                            onClick={() => {
+                              setFiltroEstadoOR(opcion.valor);
+                              setMenuFiltroAbierto(false);
+                            }}
+                          >
+                            <span>{opcion.etiqueta}</span>
+                            {estaSeleccionada && <Check size={13} className={estilos.iconoCheckMiniFiltro} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
             {estaCargandoOR ? (
@@ -509,9 +584,14 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                 <Wrench size={22} />
                 <span>Este equipo no tiene órdenes de reparación registradas.</span>
               </div>
+            ) : listaORFiltrada.length === 0 ? (
+              <div className={estilos.listaVacia}>
+                <Wrench size={22} />
+                <span>No hay órdenes de reparación con el estado seleccionado.</span>
+              </div>
             ) : (
               <div className={estilos.contenedorListaOR}>
-                {listaOR.map((orden) => {
+                {listaORFiltrada.map((orden) => {
                   const pClase = MAPA_PRIORIDAD_CLASE[orden.prioridad] || estilos.prioridadMedia;
                   const pEtiqueta = MAPA_PRIORIDAD_OR[orden.prioridad] || 'Media';
                   const eClase = MAPA_ESTADO_CLASE[orden.estado] || estilos.estadoAbierta;

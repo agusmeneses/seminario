@@ -20,6 +20,7 @@ import {
   LucideIcon,
   Ticket,
   Repeat,
+  LayoutDashboard,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import { BotonInstalarApp } from './BotonInstalarApp';
@@ -27,6 +28,7 @@ import { useAutenticacion } from '../context/ContextoAutenticacion';
 import estilos from './BarraLateral.module.css';
 
 export type TipoSeccionBarraLateral =
+  | 'analitica'
   | 'usuarios'
   | 'usuarios_administradores'
   | 'usuarios_tecnicos'
@@ -85,6 +87,12 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
   type ElementoNav = ItemNav | GrupoNav;
 
   const todosElementos: ElementoNav[] = [
+    {
+      tipo: 'simple',
+      id: 'analitica',
+      etiqueta: 'Panel de Análisis',
+      Icono: LayoutDashboard,
+    },
     {
       tipo: 'grupo',
       idGrupo: 'mantenimientos',
