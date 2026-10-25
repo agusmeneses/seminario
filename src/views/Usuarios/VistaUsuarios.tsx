@@ -143,11 +143,20 @@ export const VistaUsuarios: React.FC<{
         `)
         .eq("ESPTEC_activo", true);
 
+      interface FilaEspecialidadTecnico {
+        TEC_LEG: number;
+        ESP_ID: number;
+        Especialidad: {
+          ESP_nombre: string;
+          ESP_icono: string | null;
+        } | null;
+      }
+
       const especialidadesPorTecnico: Record<number, string[]> = {};
       const especialidadesIdsPorTecnico: Record<number, string[]> = {};
       const especialidadesIconosPorTecnico: Record<number, string[]> = {};
       if (respuestaEspecialidadesTecnicos.data) {
-        respuestaEspecialidadesTecnicos.data.forEach((registro: any) => {
+        (respuestaEspecialidadesTecnicos.data as unknown as FilaEspecialidadTecnico[]).forEach((registro) => {
           const legajo = registro.TEC_LEG;
           const nombreEspecialidad = registro.Especialidad?.ESP_nombre;
           const iconoEspecialidad = registro.Especialidad?.ESP_icono;
@@ -278,10 +287,11 @@ export const VistaUsuarios: React.FC<{
         usuarioActual.activo,
         valoresFiltros,
       );
+      const filtroEspecialidad = valoresFiltros["especialidad"];
       const coincideEspecialidad =
-        usuarioActual.tipo === "Técnico"
+        usuarioActual.tipo === "Técnico" && filtroEspecialidad && filtroEspecialidad.length > 0
           ? (usuarioActual.especialidadesIds || []).some((id) =>
-              coincideMultiseleccion(valoresFiltros["especialidad"], id),
+              filtroEspecialidad.includes(String(id)),
             )
           : true;
       const coincideDisponibilidad =
@@ -348,7 +358,7 @@ export const VistaUsuarios: React.FC<{
                 .eq("LINTAR_activo", true);
                 
              if (resLineas.data && resLineas.data.length > 0) {
-                const orIds = Array.from(new Set(resLineas.data.map((d: any) => d.OR_ID)));
+                const orIds = Array.from(new Set(resLineas.data.map((d: { OR_ID: number }) => d.OR_ID)));
                 const resUpdate = await supabaseCliente
                    .from("OR")
                    .update({ OR_estado: 2 }) // 2 = Suspendida / Pausado
@@ -365,26 +375,62 @@ export const VistaUsuarios: React.FC<{
           const especialidadesOriginales = usuarioEditando.especialidadesIds || [];
           const especialidadesNuevas = datos.especialidadesIds || [];
 
-          // Compare arrays to see if they changed
-          const arrayEquals = (a: string[], b: string[]) => a.length === b.length && a.every((v) => b.includes(v));
-          
-          if (!arrayEquals(especialidadesOriginales, especialidadesNuevas)) {
-             await supabaseCliente
+          // Comparamos arrays para ver si cambiaron
+          const sonArraysIguales = (a: string[], b: string[]) =>
+            a.length === b.length && a.every((v) => b.includes(v));
+
+          if (!sonArraysIguales(especialidadesOriginales, especialidadesNuevas)) {
+            // Consultar las especialidades existentes para este legajo (activas o inactivas)
+            const { data: registrosExistentes, error: errConsulta } = await supabaseCliente
+              .from("Especialidades_Tecnicos")
+              .select("ESP_ID")
+              .eq("TEC_LEG", legajoOriginalNum);
+
+            if (errConsulta) throw new Error(errConsulta.message);
+
+            const idsExistentes = new Set(
+              (registrosExistentes || []).map((r: { ESP_ID: number }) => Number(r.ESP_ID))
+            );
+            const idsNuevos = especialidadesNuevas.map((id) => Number(id));
+
+            // 1. Desactivar las existentes que ya no están seleccionadas
+            const idsParaDesactivar = Array.from(idsExistentes).filter(
+              (id) => !idsNuevos.includes(id)
+            );
+            if (idsParaDesactivar.length > 0) {
+              const { error: errDesactivar } = await supabaseCliente
                 .from("Especialidades_Tecnicos")
                 .update({ ESPTEC_activo: false })
-                .eq("TEC_LEG", legajoOriginalNum);
-             
-             if (especialidadesNuevas.length > 0) {
-               const inserciones = especialidadesNuevas.map(idEsp => ({
-                 TEC_LEG: legajoOriginalNum,
-                 EMP_CUIT: cuitDestino,
-                 ESP_ID: Number(idEsp),
-                 ESPTEC_activo: true,
-               }));
-               await supabaseCliente
-                  .from("Especialidades_Tecnicos")
-                  .insert(inserciones);
-             }
+                .eq("TEC_LEG", legajoOriginalNum)
+                .in("ESP_ID", idsParaDesactivar);
+              if (errDesactivar) throw new Error(errDesactivar.message);
+            }
+
+            // 2. Reactivar las existentes que están seleccionadas
+            const idsParaReactivar = idsNuevos.filter((id) => idsExistentes.has(id));
+            if (idsParaReactivar.length > 0) {
+              const { error: errReactivar } = await supabaseCliente
+                .from("Especialidades_Tecnicos")
+                .update({ ESPTEC_activo: true })
+                .eq("TEC_LEG", legajoOriginalNum)
+                .in("ESP_ID", idsParaReactivar);
+              if (errReactivar) throw new Error(errReactivar.message);
+            }
+
+            // 3. Insertar las que nunca antes existieron para este técnico
+            const idsParaInsertar = idsNuevos.filter((id) => !idsExistentes.has(id));
+            if (idsParaInsertar.length > 0) {
+              const inserciones = idsParaInsertar.map((idEsp) => ({
+                TEC_LEG: legajoOriginalNum,
+                EMP_CUIT: cuitDestino,
+                ESP_ID: idEsp,
+                ESPTEC_activo: true,
+              }));
+              const { error: errInsert } = await supabaseCliente
+                .from("Especialidades_Tecnicos")
+                .insert(inserciones);
+              if (errInsert) throw new Error(errInsert.message);
+            }
           }
         } else {
           const resp = await supabaseCliente
