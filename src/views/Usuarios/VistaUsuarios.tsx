@@ -935,6 +935,20 @@ export const VistaUsuarios: React.FC<{
         alCerrar={() => setUsuarioFichaLaboral(null)}
         tipo={usuarioFichaLaboral?.tipo === 'Usuario autorizado' ? 'autorizado' : 'tecnico'}
         usuario={usuarioFichaLaboral}
+        alEditar={(u) => {
+          const usr = u as Usuario;
+          setUsuarioFichaLaboral(null);
+          abrirModalEditar(usr);
+        }}
+        alInhabilitar={
+          usuarioFichaLaboral?.correo !== usuario?.email
+            ? (u) => {
+                const usr = u as Usuario;
+                setUsuarioFichaLaboral(null);
+                abrirModalEliminar(usr);
+              }
+            : undefined
+        }
       />
     </>
   );
