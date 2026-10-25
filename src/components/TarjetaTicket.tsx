@@ -146,7 +146,9 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
           </div>
 
           <div className={estilos.grupoReporteroAcciones}>
-            <Avatar initials={initials} size={28} tipo="autorizado" title={`Reportado por: ${ticket.usrautNombre}`} />
+            {esAdmin && (
+              <Avatar initials={initials} size={28} tipo="autorizado" title={`Reportado por: ${ticket.usrautNombre}`} />
+            )}
 
             <div className={`${estilos.acciones} ${estilos.accionesTicket}`}>
               {modoSeleccion && esAdmin && (
@@ -176,22 +178,24 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
               )}
               {!modoSeleccion && (
                 <>
-                  <button
-                    type="button"
-                    className={`${estilos.botonAccion} ${estilos.botonCrearORCard}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (puedeCrearOR && alCrearOR) alCrearOR(ticket);
-                    }}
-                    title={tituloCrearOR}
-                    disabled={!puedeCrearOR}
-                    aria-label="Crear Orden de Reparación para este ticket"
-                  >
-                    <div className={estilos.contenedorIconoWrenchPlus}>
-                      <Wrench size={13} strokeWidth={2} className={estilos.iconoBlanco} />
-                      <Plus size={11} strokeWidth={2.5} className={estilos.iconoBlanco} />
-                    </div>
-                  </button>
+                  {esAdmin && (
+                    <button
+                      type="button"
+                      className={`${estilos.botonAccion} ${estilos.botonCrearORCard}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (puedeCrearOR && alCrearOR) alCrearOR(ticket);
+                      }}
+                      title={tituloCrearOR}
+                      disabled={!puedeCrearOR}
+                      aria-label="Crear Orden de Reparación para este ticket"
+                    >
+                      <div className={estilos.contenedorIconoWrenchPlus}>
+                        <Wrench size={13} strokeWidth={2} className={estilos.iconoBlanco} />
+                        <Plus size={11} strokeWidth={2.5} className={estilos.iconoBlanco} />
+                      </div>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
