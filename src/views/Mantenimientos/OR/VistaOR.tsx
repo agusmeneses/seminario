@@ -86,11 +86,11 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>("filtro_or_busqueda", "");
 
   const filtrosInicialesOR = useMemo<ValoresFiltro>(() => ({
-    estado: ["0", "2", "4"], // Muestra "Abiertas" ('0'), "Suspendidas" ('2') y "Pendientes" ('4')
+    estado: ["0", "2", "4", "5"], // Muestra "Abiertas" ('0'), "Suspendidas" ('2'), "Pendientes" ('4') y "Revisión" ('5')
   }), []);
 
-  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_or_valores", {
-    estado: ["0", "2", "4"],
+  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_or_valores_v2", {
+    estado: ["0", "2", "4", "5"],
   });
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
@@ -315,6 +315,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         opciones: [
           { valor: "0", etiqueta: "Abierta" },
           { valor: "4", etiqueta: "Pendiente" },
+          { valor: "5", etiqueta: "Revisión" },
           { valor: "1", etiqueta: "Cerrada" },
           { valor: "2", etiqueta: "Suspendida" },
           { valor: "3", etiqueta: "Cancelada" },
@@ -696,7 +697,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }
       }
 
-      // Cierre automático del diagrama OR: sin tareas restantes se cierra sola (+ HU-44)
+      // Si todas las tareas restantes están completadas, pasa a Revisión (5) esperando visto bueno del Admin
       let avisoCierre = '';
       const { data: restantes } = await supabaseCliente
         .from('Linea_Tarea')
@@ -705,14 +706,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
         .eq('LINTAR_activo', true);
       const listaRestantes = ((restantes as { LINTAR_estado: number }[]) || []);
       if (listaRestantes.length > 0 && listaRestantes.every((l) => l.LINTAR_estado === 3) && ordenAEditar.estado === 0) {
-        const fechaFin = new Date().toISOString();
-        await supabaseCliente.from('OR').update({ OR_estado: 1, OR_fecha_fin: fechaFin }).eq('OR_ID', idOR);
-        try {
-          await propagarEstadoTicketsDeOR(idOR, Number(actualizacion.EQUIPO_ID ?? ordenAEditar.eqp_id), 1 as EstadoOR);
-        } catch (errProp: unknown) {
-          console.error(errProp instanceof Error ? errProp.message : 'No se pudo propagar a tickets.');
-        }
-        avisoCierre = ' La OR se cerró automáticamente (tareas completadas).';
+        await supabaseCliente.from('OR').update({ OR_estado: 5 }).eq('OR_ID', idOR);
+        avisoCierre = ' La OR pasó a estado Revisión (tareas completadas).';
       }
 
       await cargarDatos();
@@ -1150,6 +1145,9 @@ export const VistaOR: React.FC<VistaORProps> = ({
         alCancelarOrden={(ord) => {
           setOrdenSeleccionada(null);
           solicitarCancelarOR(ord);
+        }}
+        alActualizarOrden={() => {
+          cargarDatos();
         }}
       />
 

@@ -250,7 +250,7 @@ function construirEventosCalendario(
     const plan = mapaPlanes.get(ord.PLMNTPR_ID);
     const equipo = mapaEquipos.get(ord.EQUIPO_ID);
 
-    if (ord.OR_estado === 0 || ord.OR_estado === 4) {
+    if (ord.OR_estado === 0 || ord.OR_estado === 4 || ord.OR_estado === 5) {
       planesConORAbierta.add(clave);
     } else if (ord.OR_estado === 1 && ord.OR_fecha_fin) {
       const fechaFin = ord.OR_fecha_fin.split('T')[0];
@@ -1282,6 +1282,9 @@ interface BloqueoEdicionPlanEstado {
         orden={ordenDetalleSeleccionada}
         tecnicos={tecnicosParaModalOR}
         tareasGenericas={tareasGenericasParaModalOR}
+        alActualizarOrden={() => {
+          cargarDatos();
+        }}
       />
     </div>
   );

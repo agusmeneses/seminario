@@ -120,16 +120,7 @@ export const VistaTareasTecnico: React.FC = () => {
       const { data, error } = await supabaseCliente
         .from('Linea_Tarea')
         .select(`
-          OR_ID,
-          LINTAR_NRO,
-          TAR_ID,
-          TEC_LEG,
-          EMPEX_CUIT,
-          LINTAR_fecha_hr_ini_real,
-          LINTAR_fecha_hr_fin_real,
-          LINTAR_estado,
-          EMP_CUIT,
-          LINTAR_activo,
+          *,
           OR:OR_ID (
             OR_ID,
             OR_descripcion,
@@ -243,6 +234,7 @@ export const VistaTareasTecnico: React.FC = () => {
           lintarEstado: fila.LINTAR_estado,
           fechaInicioReal: fila.LINTAR_fecha_hr_ini_real,
           fechaFinReal: fila.LINTAR_fecha_hr_fin_real,
+          motivoReapertura: fila.LINTAR_motivo_reapertura ?? null,
           activo: fila.LINTAR_activo,
         };
       });
@@ -291,8 +283,28 @@ export const VistaTareasTecnico: React.FC = () => {
         throw new Error(error.message);
       }
 
+      let nuevoEstadoOR = tarea.orEstado;
+      if (nuevoEstado === 3) {
+        const { data: tareasDeOR } = await supabaseCliente
+          .from('Linea_Tarea')
+          .select('LINTAR_estado')
+          .eq('OR_ID', tarea.orId)
+          .eq('LINTAR_activo', true);
+
+        const listaORActivas = (tareasDeOR as { LINTAR_estado: number }[]) || [];
+        if (listaORActivas.length > 0 && listaORActivas.every((t) => t.LINTAR_estado === 3)) {
+          await supabaseCliente
+            .from('OR')
+            .update({ OR_estado: 5 })
+            .eq('OR_ID', tarea.orId)
+            .in('OR_estado', [0, 2]);
+          nuevoEstadoOR = 5;
+        }
+      }
+
       const tareaActualizada: TareaTecnico = {
         ...tarea,
+        orEstado: nuevoEstadoOR,
         lintarEstado: nuevoEstado,
         fechaInicioReal:
           (camposActualizar.LINTAR_fecha_hr_ini_real as string) ||
@@ -303,11 +315,15 @@ export const VistaTareasTecnico: React.FC = () => {
       };
 
       setListaTareas((prev) =>
-        prev.map((t) =>
-          t.orId === tarea.orId && t.lintarNro === tarea.lintarNro
-            ? tareaActualizada
-            : t
-        )
+        prev.map((t) => {
+          if (t.orId === tarea.orId && t.lintarNro === tarea.lintarNro) {
+            return tareaActualizada;
+          }
+          if (t.orId === tarea.orId && nuevoEstadoOR !== tarea.orEstado) {
+            return { ...t, orEstado: nuevoEstadoOR };
+          }
+          return t;
+        })
       );
 
       if (

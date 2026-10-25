@@ -8,17 +8,21 @@ import {
   X,
   Trash2,
   AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 import { Modal } from "../../../components/Modal";
 import { BotonAccion } from "../../../components/BotonAccion";
 import {
   OR,
+  EstadoOR,
   MAPA_PRIORIDAD_OR,
   MAPA_ESTADO_OR,
 } from "../../../types/or";
 import { LineaTareaTabla } from "../../../types/database";
 import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
+import { propagarEstadoTicketsDeOR } from "../../../lib/propagacionTickets";
+import { useNotificacion } from "../../../context/ContextoNotificacion";
 import { Avatar } from "../../../components/Avatar";
 import estilos from "./ModalTareasOR.module.css";
 
@@ -49,6 +53,7 @@ export interface PropiedadesModalTareasOR {
   tareasGenericas: TareaGenericaOpcion[];
   alCancelarOrden?: (orden: OR) => void;
   alEditarOrden?: (orden: OR) => void;
+  alActualizarOrden?: (ordenActualizada: OR) => void;
 }
 
 const CLASE_HEADER_PRIORIDAD: Record<number, string> = {
@@ -69,6 +74,7 @@ const CLASE_BADGE_ESTADO: Record<number, string> = {
   2: estilos.estadoBadgeSuspendida,
   3: estilos.estadoBadgeCancelada,
   4: estilos.estadoBadgePendiente,
+  5: estilos.estadoBadgeRevision,
 };
 
 export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
@@ -79,13 +85,21 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   tareasGenericas,
   alCancelarOrden,
   alEditarOrden,
+  alActualizarOrden,
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
   const [listaTareas, setListaTareas] = useState<LineaTareaConEmpresa[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const [listaFallas, setListaFallas] = useState<FallaORConDetalle[]>([]);
   const [estaCargandoFallas, setEstaCargandoFallas] = useState<boolean>(false);
   const [nombreAdmin, setNombreAdmin] = useState<string>("");
   const [ticketAsociadoTexto, setTicketAsociadoTexto] = useState<string>("Ninguno");
+
+  const [modoReapertura, setModoReapertura] = useState<boolean>(false);
+  const [tareasDestildadas, setTareasDestildadas] = useState<Set<string>>(new Set());
+  const [motivoReapertura, setMotivoReapertura] = useState<string>("");
+  const [errorReapertura, setErrorReapertura] = useState<string>("");
+  const [estaProcesandoRevision, setEstaProcesandoRevision] = useState<boolean>(false);
 
   // Cargar información de autores (administrador que levantó la OR y tickets asociados)
   useEffect(() => {
@@ -187,12 +201,128 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
   useEffect(() => {
     if (estaAbierto && orden) {
+      setModoReapertura(false);
+      setTareasDestildadas(new Set());
+      setMotivoReapertura("");
+      setErrorReapertura("");
+      setEstaProcesandoRevision(false);
       cargarTareasDeOrden();
       cargarFallasDeOrden();
     }
   }, [estaAbierto, orden, cargarTareasDeOrden, cargarFallasDeOrden]);
 
   if (!orden) return null;
+
+  const alternarTareaReapertura = (lintarNro: string) => {
+    if (estaProcesandoRevision) return;
+    setTareasDestildadas((prev) => {
+      const copia = new Set(prev);
+      if (copia.has(lintarNro)) {
+        copia.delete(lintarNro);
+      } else {
+        copia.add(lintarNro);
+      }
+      return copia;
+    });
+    if (errorReapertura) setErrorReapertura("");
+  };
+
+  const manejarFinalizarOrden = async () => {
+    if (!orden || estaProcesandoRevision) return;
+    setEstaProcesandoRevision(true);
+    try {
+      const fechaFin = new Date().toISOString();
+      const idOR = Number(orden.or_id);
+      const { error } = await supabaseCliente
+        .from("OR")
+        .update({ OR_estado: 1, OR_fecha_fin: fechaFin })
+        .eq("OR_ID", idOR);
+
+      if (error) throw new Error(error.message);
+
+      try {
+        await propagarEstadoTicketsDeOR(idOR, Number(orden.eqp_id), 1 as EstadoOR);
+      } catch (errProp: unknown) {
+        console.error(errProp instanceof Error ? errProp.message : "No se pudo propagar a tickets.");
+      }
+
+      const ordenActualizada: OR = {
+        ...orden,
+        estado: 1 as EstadoOR,
+        fecha_fin: fechaFin,
+      };
+      alActualizarOrden?.(ordenActualizada);
+      mostrarNotificacion(`Se finalizó y cerró la OR #${orden.or_id} con éxito.`, "exito");
+      alCerrar();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error al finalizar la orden.";
+      mostrarNotificacion(msg, "error");
+    } finally {
+      setEstaProcesandoRevision(false);
+    }
+  };
+
+  const manejarConfirmarReapertura = async () => {
+    if (!orden || estaProcesandoRevision) return;
+
+    if (tareasDestildadas.size === 0) {
+      setErrorReapertura("Debés destildar al menos una tarea para que vuelva a estado En curso.");
+      return;
+    }
+
+    const motivoLimpio = motivoReapertura.trim();
+    if (!motivoLimpio) {
+      setErrorReapertura("Debés ingresar el motivo por el cual se reabren las tareas.");
+      return;
+    }
+
+    setEstaProcesandoRevision(true);
+    try {
+      const idOR = Number(orden.or_id);
+      const nrosAReabrir = Array.from(tareasDestildadas);
+
+      for (const nro of nrosAReabrir) {
+        const { error: errTarea } = await supabaseCliente
+          .from("Linea_Tarea")
+          .update({
+            LINTAR_estado: 1,
+            LINTAR_fecha_hr_fin_real: null,
+            LINTAR_motivo_reapertura: motivoLimpio,
+          })
+          .eq("OR_ID", idOR)
+          .eq("LINTAR_NRO", nro);
+
+        if (errTarea) throw new Error(errTarea.message);
+      }
+
+      const { error: errOR } = await supabaseCliente
+        .from("OR")
+        .update({ OR_estado: 0, OR_fecha_fin: null })
+        .eq("OR_ID", idOR);
+
+      if (errOR) throw new Error(errOR.message);
+
+      const ordenActualizada: OR = {
+        ...orden,
+        estado: 0 as EstadoOR,
+        fecha_fin: null,
+        Linea_Tarea: orden.Linea_Tarea?.map((lt) => {
+          return lt;
+        }),
+      };
+      alActualizarOrden?.(ordenActualizada);
+      mostrarNotificacion(
+        `Se reabrieron ${nrosAReabrir.length} tarea(s) y la OR #${orden.or_id} volvió a estado Abierta.`,
+        "exito"
+      );
+      alCerrar();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error al reabrir las tareas.";
+      mostrarNotificacion(msg, "error");
+    } finally {
+      setEstaProcesandoRevision(false);
+    }
+  };
 
   const prioridadLabel = MAPA_PRIORIDAD_OR[orden.prioridad] || "Media";
   const referenciaVinculada = orden.plmn_id
@@ -205,7 +335,9 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
       : undefined;
 
   const tareasTotal = listaTareas.length;
-  const tareasHechas = listaTareas.filter((t) => t.LINTAR_estado === 3).length;
+  const tareasHechas = listaTareas.filter(
+    (t) => t.LINTAR_estado === 3 && !(modoReapertura && tareasDestildadas.has(String(t.LINTAR_NRO)))
+  ).length;
   const progressPct = tareasTotal ? Math.round((tareasHechas / tareasTotal) * 100) : 0;
 
   return (
@@ -354,6 +486,12 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               aria-label="Progreso de tareas completadas"
             />
 
+            {modoReapertura && (
+              <p className={estilos.ayudaReapertura}>
+                Destildá las tareas que querés reabrir para que vuelvan a estado En curso:
+              </p>
+            )}
+
             <div className={estilos.tasksList}>
               {estaCargando && <div className={estilos.emptyTasks}>Cargando...</div>}
               {!estaCargando && listaTareas.length === 0 && (
@@ -364,7 +502,9 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const tg = tareasGenericas.find((t) => t.id === l.TAR_ID);
                 const nombreTarea = tg?.nombre || `Tarea #${l.TAR_ID}`;
                 const especialidadNombre = tg?.especialidadNombre;
-                const esCompletada = l.LINTAR_estado === 3;
+                const nroStr = String(l.LINTAR_NRO);
+                const estaDestildada = modoReapertura && tareasDestildadas.has(nroStr);
+                const esCompletada = l.LINTAR_estado === 3 && !estaDestildada;
                 
                 const sinAsignar = !l.TEC_LEG && !l.EMPEX_CUIT;
                 let nombreAsignado = "Sin asignar";
@@ -384,7 +524,11 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const inicialesAsig = nombreAsignado.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
 
                 return (
-                  <div key={i} className={estilos.taskItem}>
+                  <div
+                    key={i}
+                    className={`${estilos.taskItem} ${modoReapertura ? estilos.taskItemSeleccionable : ""}`}
+                    onClick={modoReapertura ? () => alternarTareaReapertura(nroStr) : undefined}
+                  >
                     <div className={estilos.taskColumnaPrincipal}>
                       <div className={`${estilos.taskCheckbox} ${esCompletada ? estilos.taskCheckboxDone : estilos.taskCheckboxPending}`}>
                         {esCompletada && <Check size={11} color="#ffffff" />}
@@ -419,6 +563,30 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               })}
             </div>
           </div>
+
+          {modoReapertura && (
+            <div className={estilos.seccionReapertura}>
+              <div className={estilos.sectionHeader}>
+                <FileText size={12} /> MOTIVO DE REAPERTURA
+                <span className={estilos.asteriscoObligatorio}>*</span>
+              </div>
+              <textarea
+                rows={3}
+                maxLength={500}
+                className={`${estilos.textareaReapertura} ${errorReapertura ? estilos.textareaReaperturaError : ""}`}
+                placeholder="Explicá por qué se reabren las tareas seleccionadas..."
+                value={motivoReapertura}
+                onChange={(e) => {
+                  setMotivoReapertura(e.target.value);
+                  if (errorReapertura) setErrorReapertura("");
+                }}
+                disabled={estaProcesandoRevision}
+              />
+              {errorReapertura && (
+                <span className={estilos.mensajeErrorReapertura}>{errorReapertura}</span>
+              )}
+            </div>
+          )}
 
           {/* Fallas asociadas a la OR (solo para mantenimientos correctivos) */}
           {!orden.plmn_id && (
@@ -469,42 +637,93 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         </div>
 
         <div className={estilos.modalFooter}>
-          {!orden.plmn_id && (
-            <BotonAccion
-              variante="peligro"
-              texto="Cancelar Orden"
-              icono={<Trash2 size={14} />}
-              posicionIcono="derecha"
-              disabled={orden.estado === 3}
-              onClick={() => {
-                if (orden && alCancelarOrden) alCancelarOrden(orden);
-              }}
-              title={
-                orden.estado === 3
-                  ? "La orden ya está cancelada"
-                  : "Cancelar orden de reparación"
-              }
-            />
+          {orden.estado === 5 ? (
+            modoReapertura ? (
+              <>
+                <BotonAccion
+                  variante="cancelar"
+                  texto="Volver"
+                  disabled={estaProcesandoRevision}
+                  onClick={() => {
+                    setModoReapertura(false);
+                    setTareasDestildadas(new Set());
+                    setMotivoReapertura("");
+                    setErrorReapertura("");
+                  }}
+                />
+                <BotonAccion
+                  variante="confirmar"
+                  texto={estaProcesandoRevision ? "Reabriendo..." : "Reabrir tareas"}
+                  icono={<RotateCcw size={14} />}
+                  posicionIcono="derecha"
+                  disabled={estaProcesandoRevision}
+                  onClick={manejarConfirmarReapertura}
+                />
+              </>
+            ) : (
+              <>
+                <BotonAccion
+                  variante="peligro"
+                  texto="Cancelar finalización"
+                  icono={<RotateCcw size={14} />}
+                  posicionIcono="derecha"
+                  disabled={estaProcesandoRevision}
+                  onClick={() => setModoReapertura(true)}
+                  title="Destildar tareas para que vuelvan a estado En curso"
+                />
+                <BotonAccion
+                  variante="confirmar"
+                  texto={estaProcesandoRevision ? "Finalizando..." : "Finalizar Orden"}
+                  icono={<Check size={14} />}
+                  posicionIcono="derecha"
+                  disabled={estaProcesandoRevision}
+                  onClick={manejarFinalizarOrden}
+                  title="Aceptar finalización y cerrar la orden"
+                />
+              </>
+            )
+          ) : (
+            <>
+              {!orden.plmn_id && (
+                <BotonAccion
+                  variante="peligro"
+                  texto="Cancelar Orden"
+                  icono={<Trash2 size={14} />}
+                  posicionIcono="derecha"
+                  disabled={orden.estado === 3 || orden.estado === 1}
+                  onClick={() => {
+                    if (orden && alCancelarOrden) alCancelarOrden(orden);
+                  }}
+                  title={
+                    orden.estado === 3
+                      ? "La orden ya está cancelada"
+                      : orden.estado === 1
+                        ? "No se puede cancelar una orden cerrada"
+                        : "Cancelar orden de reparación"
+                  }
+                />
+              )}
+              <BotonAccion
+                variante="confirmar"
+                texto="Editar Orden"
+                icono={<Pencil size={14} />}
+                posicionIcono="derecha"
+                disabled={orden.estado === 1 || orden.estado === 3 || !alEditarOrden}
+                onClick={() => {
+                  if (orden && alEditarOrden) alEditarOrden(orden);
+                }}
+                title={
+                  orden.estado === 1
+                    ? "No se puede editar una orden cerrada"
+                    : orden.estado === 3
+                      ? "No se puede editar una orden cancelada"
+                      : orden.plmn_id
+                        ? "Editar orden preventiva (asignar tareas)"
+                        : "Editar orden de reparación"
+                }
+              />
+            </>
           )}
-          <BotonAccion
-            variante="confirmar"
-            texto="Editar Orden"
-            icono={<Pencil size={14} />}
-            posicionIcono="derecha"
-            disabled={orden.estado === 1 || orden.estado === 3 || !alEditarOrden}
-            onClick={() => {
-              if (orden && alEditarOrden) alEditarOrden(orden);
-            }}
-            title={
-              orden.estado === 1
-                ? "No se puede editar una orden cerrada"
-                : orden.estado === 3
-                  ? "No se puede editar una orden cancelada"
-                  : orden.plmn_id
-                    ? "Editar orden preventiva (asignar tareas)"
-                    : "Editar orden de reparación"
-            }
-          />
         </div>
       </>
     </Modal>

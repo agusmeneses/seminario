@@ -156,7 +156,7 @@ export const calcularProximoEquipoPlan = (
     if (!ord.OR_activo || ord.PLMNTPR_ID !== planId || ord.OR_estado === 3) return;
     if (!mapaEquipos.has(ord.EQUIPO_ID)) return;
 
-    if (ord.OR_estado === 0 || ord.OR_estado === 4 || ord.OR_estado === 2) {
+    if (ord.OR_estado === 0 || ord.OR_estado === 4 || ord.OR_estado === 2 || ord.OR_estado === 5) {
       equiposConORAbierta.add(ord.EQUIPO_ID);
       const fecha = (ord.OR_fecha_programada || ord.OR_fecha_alta || '').split('T')[0];
       if (fecha) {

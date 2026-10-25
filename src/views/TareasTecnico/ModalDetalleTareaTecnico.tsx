@@ -10,6 +10,7 @@ import {
   Loader2,
   Layers,
   FileText,
+  RotateCcw,
 } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { TareaTecnico } from '../../types/tareaTecnico';
@@ -226,6 +227,17 @@ export const ModalDetalleTareaTecnico: React.FC<
               </div>
             </div>
           </div>
+
+          {/* Motivo de reapertura */}
+          {tarea.motivoReapertura && (
+            <div className={estilos.tarjetaSeccion}>
+              <div className={estilos.cabeceraSeccionInterna}>
+                <RotateCcw size={15} className={estilos.iconoSeccion} />
+                <span>Motivo de Reapertura</span>
+              </div>
+              <p className={estilos.textoDescripcion}>{tarea.motivoReapertura}</p>
+            </div>
+          )}
         </section>
 
         <footer className={estilos.pieModal}>

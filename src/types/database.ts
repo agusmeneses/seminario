@@ -172,7 +172,7 @@ export interface ORInsercion {
 // Definición del modelo de datos de la tabla public."Linea_Tarea"
 export interface LineaTareaTabla {
   OR_ID: number;
-  LINTAR_NRO: number;
+  LINTAR_NRO: number | string;
   TAR_ID: number | null;
   TEC_LEG?: number | null;
   EMPEX_CUIT: number;
@@ -181,6 +181,7 @@ export interface LineaTareaTabla {
   LINTAR_estado: EstadoLineaTarea; // 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada
   EMP_CUIT: number;
   LINTAR_activo: boolean;
+  LINTAR_motivo_reapertura?: string | null;
 }
 
 // Interfaz para la inserción de registros en la tabla "Linea_Tarea"
@@ -194,6 +195,7 @@ export interface LineaTareaInsercion {
   LINTAR_estado?: EstadoLineaTarea;
   EMP_CUIT: number;
   LINTAR_activo?: boolean;
+  LINTAR_motivo_reapertura?: string | null;
 }
 
 // Definición del modelo de datos de la tabla public."Empresa_Externa"
