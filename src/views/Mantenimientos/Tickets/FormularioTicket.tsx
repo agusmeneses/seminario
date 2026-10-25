@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Monitor, FileText, ChevronDown, MapPin, Camera, X, Building2, ScanBarcode } from 'lucide-react';
-import type { FormularioNuevoTicket } from '../../../types/ticket';
+import { Monitor, FileText, ChevronDown, MapPin, Camera, X, Building2, ScanBarcode, AlertTriangle } from 'lucide-react';
+import type { FormularioNuevoTicket, Ticket } from '../../../types/ticket';
 import { ModalFormulario } from '../../../components/ModalFormulario';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { EscanerCodigo } from '../../../components/EscanerCodigo';
@@ -41,15 +41,21 @@ interface FotoPrevia {
   vistaPrevia: string;
 }
 
-interface PropiedadesFormularioTicket {
+export interface PropiedadesFormularioTicket {
   estaAbierto: boolean;
   estaGuardando?: boolean;
   alCerrar: () => void;
-  alGuardar: (datos: FormularioNuevoTicket) => Promise<void> | void;
-  equipos: EquipoOpcionTicket[];
-  edificios: EdificioOpcionTicket[];
-  ubicaciones: UbicacionOpcionTicket[];
+  alGuardar?: (datos: FormularioNuevoTicket) => Promise<void> | void;
+  equipos?: EquipoOpcionTicket[];
+  edificios?: EdificioOpcionTicket[];
+  ubicaciones?: UbicacionOpcionTicket[];
   equipoFijoId?: number | null;
+  ticket?: Ticket | null;
+  tickets?: Ticket[];
+  modoDesestimacion?: boolean;
+  alConfirmarDesestimacion?: (motivo: string) => Promise<void> | void;
+  titulo?: string;
+  textoBotonConfirmar?: string;
 }
 
 type SelectorAbierto = 'edificioId' | 'ubiId' | 'equipoId' | null;
@@ -87,11 +93,22 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   estaGuardando = false,
   alCerrar,
   alGuardar,
-  equipos,
-  edificios,
-  ubicaciones,
+  equipos = [],
+  edificios = [],
+  ubicaciones = [],
   equipoFijoId = null,
+  ticket = null,
+  tickets = [],
+  modoDesestimacion = false,
+  alConfirmarDesestimacion,
+  titulo: tituloProp,
+  textoBotonConfirmar: textoBotonConfirmarProp,
 }) => {
+  const [motivoDesestimacion, setMotivoDesestimacion] = useState<string>('');
+
+  const listaTickets = tickets.length > 0 ? tickets : ticket ? [ticket] : [];
+  const esSoloLectura = Boolean(listaTickets.length > 0 || modoDesestimacion);
+  const todasLasEvidencias = useMemo(() => listaTickets.flatMap((t) => t.evidencias), [listaTickets]);
   const [edificioId, setEdificioId] = useState<string>('');
   const [ubiId, setUbiId] = useState<string>('');
   const [equipoId, setEquipoId] = useState<string>('');
@@ -115,33 +132,56 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   useEffect(() => {
     if (estaAbierto) {
       fotos.forEach((f) => URL.revokeObjectURL(f.vistaPrevia));
-      setEdificioId('');
-      setUbiId('');
-      setEquipoId(equipoFijoId ? String(equipoFijoId) : '');
-      setBusquedas({});
-      setDescripcion('');
-      setFotos([]);
-      setFotoAmpliada(null);
+      setMotivoDesestimacion('');
       setErrores({});
       setMenuAbierto(null);
+      setFotoAmpliada(null);
 
-      if (equipoFijoId) {
-        const eqFijo = equipos.find((eq) => eq.id === equipoFijoId);
-        if (eqFijo) {
-          setBusquedas({ equipoId: `${eqFijo.nombre}${eqFijo.codigo ? ` · ${eqFijo.codigo}` : ''}` });
-          if (eqFijo.ubiId) {
-            setUbiId(String(eqFijo.ubiId));
-            const ubiObj = ubicaciones.find((u) => u.id === eqFijo.ubiId);
-            if (ubiObj) {
-              const textoUbi = ubiObj.oficina ? `Oficina ${ubiObj.oficina}` : ubiObj.descripcion;
-              const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
-              setBusquedas((prev) => ({
-                ...prev,
-                ubiId: textoUbi,
-                edificioId: edObj ? edObj.nombre : '',
-              }));
-              if (ubiObj.edificioId) {
-                setEdificioId(String(ubiObj.edificioId));
+      if (listaTickets.length > 0) {
+        const primerTicket = listaTickets[0];
+        setEdificioId(primerTicket.edificioNombre);
+        setUbiId(primerTicket.ubiDescripcion);
+        setEquipoId(String(primerTicket.eqpId));
+        setBusquedas({
+          edificioId: primerTicket.edificioNombre,
+          ubiId: primerTicket.ubiDescripcion,
+          equipoId: `${primerTicket.eqpNombre}${primerTicket.eqpCodigo ? ` · ${primerTicket.eqpCodigo}` : ''}`,
+        });
+        if (listaTickets.length > 1) {
+          const descripciones = listaTickets
+            .map((t) => `Ticket #${String(t.id).padStart(3, '0')}: ${t.lineas.map((l) => l.descripcion).join(' / ') || 'Sin descripción'}`)
+            .join('\n');
+          setDescripcion(descripciones);
+        } else {
+          setDescripcion(primerTicket.lineas.map((l) => l.descripcion).join(' / ') || 'Sin descripción');
+        }
+        setFotos([]);
+      } else {
+        setEdificioId('');
+        setUbiId('');
+        setEquipoId(equipoFijoId ? String(equipoFijoId) : '');
+        setBusquedas({});
+        setDescripcion('');
+        setFotos([]);
+
+        if (equipoFijoId) {
+          const eqFijo = equipos.find((eq) => eq.id === equipoFijoId);
+          if (eqFijo) {
+            setBusquedas({ equipoId: `${eqFijo.nombre}${eqFijo.codigo ? ` · ${eqFijo.codigo}` : ''}` });
+            if (eqFijo.ubiId) {
+              setUbiId(String(eqFijo.ubiId));
+              const ubiObj = ubicaciones.find((u) => u.id === eqFijo.ubiId);
+              if (ubiObj) {
+                const textoUbi = ubiObj.oficina ? `Oficina ${ubiObj.oficina}` : ubiObj.descripcion;
+                const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
+                setBusquedas((prev) => ({
+                  ...prev,
+                  ubiId: textoUbi,
+                  edificioId: edObj ? edObj.nombre : '',
+                }));
+                if (ubiObj.edificioId) {
+                  setEdificioId(String(ubiObj.edificioId));
+                }
               }
             }
           }
@@ -149,7 +189,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estaAbierto, equipoFijoId]);
+  }, [estaAbierto, equipoFijoId, ticket, tickets]);
 
   // Cierra los menús al hacer clic fuera
   useEffect(() => {
@@ -295,6 +335,20 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
   const manejarEnvio = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (modoDesestimacion) {
+      if (!motivoDesestimacion.trim()) {
+        setErrores({ motivoDesestimacion: 'La razón de desestimación es obligatoria.' });
+        return;
+      }
+      if (alConfirmarDesestimacion) {
+        await alConfirmarDesestimacion(motivoDesestimacion.trim());
+      }
+      return;
+    }
+
+    if (!alGuardar) return;
+
     const nuevosErrores: Record<string, string> = {};
     if (!equipoId) {
       nuevosErrores.equipo = 'Debe seleccionar un equipo.';
@@ -322,7 +376,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   const equipoSeleccionado = equipos.find((eq) => String(eq.id) === equipoId);
   const ubicacionSeleccionada = ubicaciones.find((u) => String(u.id) === ubiId);
 
-  const equipoBloqueado = estaGuardando || equipoFijoId !== null;
+  const equipoBloqueado = estaGuardando || equipoFijoId !== null || esSoloLectura;
   const hayValorEdificio = Boolean(busquedas.edificioId ?? edificioId);
   const hayValorUbi = Boolean(busquedas.ubiId ?? ubiId);
   const hayValorEquipo = Boolean(busquedas.equipoId ?? equipoId);
@@ -332,14 +386,29 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       <ModalFormulario
         estaAbierto={estaAbierto}
         alCerrar={alCerrar}
-        titulo="Nuevo ticket de falla"
+        titulo={
+          tituloProp ||
+          (modoDesestimacion
+            ? 'Razón de desestimación'
+            : esSoloLectura
+            ? 'Detalle del Ticket'
+            : 'Nuevo ticket de falla')
+        }
         alEnviar={manejarEnvio}
         estaGuardando={estaGuardando}
-        textoBotonConfirmar="Crear"
+        textoBotonConfirmar={
+          textoBotonConfirmarProp ||
+          (modoDesestimacion
+            ? 'Cancelar OR'
+            : 'Crear')
+        }
+        varianteBotonConfirmar={modoDesestimacion ? 'peligro' : 'confirmar'}
+        iconoBotonConfirmar={modoDesestimacion ? <AlertTriangle size={14} /> : undefined}
+        textoBotonCancelar="Volver"
         anchoMaximo="520px"
       >
         {/* Escáner primero: si lee bien rellena edificio, ubicación y equipo solo */}
-        {equipoFijoId === null && (
+        {equipoFijoId === null && !esSoloLectura && (
           <BotonAccion
             type="button"
             variante="cancelar"
@@ -358,9 +427,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             </p>
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEdificio}>
               <div
-                className={`${estilos.input} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
+                className={`${estilos.input} ${estaGuardando || esSoloLectura ? estilos.inputDeshabilitado : ''}`}
                 onClick={() => {
-                  if (!estaGuardando && menuAbierto !== 'edificioId') setMenuAbierto('edificioId');
+                  if (!estaGuardando && !esSoloLectura && menuAbierto !== 'edificioId') setMenuAbierto('edificioId');
                 }}
               >
                 <Building2
@@ -383,7 +452,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                     }
                   }}
                   onFocus={() => setMenuAbierto('edificioId')}
-                  disabled={estaGuardando}
+                  disabled={estaGuardando || esSoloLectura}
                 />
                 <ChevronDown
                   size={14}
@@ -392,7 +461,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   }`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!estaGuardando) {
+                    if (!estaGuardando && !esSoloLectura) {
                       setMenuAbierto((prev) => (prev === 'edificioId' ? null : 'edificioId'));
                     }
                   }}
@@ -439,9 +508,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             </p>
             <div className={estilos.contenedorSelectPersonalizado} ref={refSelectUbi}>
               <div
-                className={`${estilos.input} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
+                className={`${estilos.input} ${estaGuardando || esSoloLectura ? estilos.inputDeshabilitado : ''}`}
                 onClick={() => {
-                  if (!estaGuardando && menuAbierto !== 'ubiId') setMenuAbierto('ubiId');
+                  if (!estaGuardando && !esSoloLectura && menuAbierto !== 'ubiId') setMenuAbierto('ubiId');
                 }}
               >
                 <MapPin
@@ -462,7 +531,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                     }
                   }}
                   onFocus={() => setMenuAbierto('ubiId')}
-                  disabled={estaGuardando}
+                  disabled={estaGuardando || esSoloLectura}
                 />
                 <ChevronDown
                   size={14}
@@ -471,7 +540,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   }`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!estaGuardando) {
+                    if (!estaGuardando && !esSoloLectura) {
                       setMenuAbierto((prev) => (prev === 'ubiId' ? null : 'ubiId'));
                     }
                   }}
@@ -637,7 +706,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
               placeholder="Describa la falla detalladamente..."
               value={descripcion}
               onChange={(ev) => manejarCambioDescripcion(ev.target.value)}
-              disabled={estaGuardando}
+              disabled={estaGuardando || esSoloLectura}
             />
           </div>
           {errores.descripcion && <span className={estilos.etiquetaErrorFormato}>{errores.descripcion}</span>}
@@ -646,64 +715,123 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         {/* Capturas de la falla */}
         <div className={estilos.field}>
           <p className={estilos.label}>
-            <span className={estilos.labelText}>Capturas de la falla ({fotos.length})</span>
+            <span className={estilos.labelText}>
+              Capturas de la falla ({esSoloLectura ? todasLasEvidencias.length : fotos.length})
+            </span>
           </p>
           <div className={estilosTicket.contenedorGaleria}>
             <div className={estilosTicket.galeriaScrolleable}>
-              {fotos.map((f) => (
-                <div key={f.id} className={estilosTicket.marcoFoto}>
-                  <img
-                    src={f.vistaPrevia}
-                    alt="Captura de la falla"
-                    className={estilosTicket.miniatura}
-                    onClick={() => setFotoAmpliada(f.vistaPrevia)}
-                  />
-                  <button
-                    type="button"
-                    className={estilosTicket.botonQuitarFoto}
-                    onClick={() => quitarFoto(f.id)}
+              {esSoloLectura ? (
+                todasLasEvidencias.length > 0 ? (
+                  todasLasEvidencias.map((ev) => (
+                    <div key={ev.id} className={estilosTicket.marcoFoto}>
+                      <img
+                        src={ev.url}
+                        alt={`Captura del ticket #${ev.tckId}`}
+                        className={estilosTicket.miniatura}
+                        onClick={() => setFotoAmpliada(ev.url)}
+                      />
+                    </div>
+                  ))
+                ) : (
+                  <span className={estilosTicket.textoSinFotos}>
+                    No se adjuntaron capturas
+                  </span>
+                )
+              ) : (
+                fotos.map((f) => (
+                  <div key={f.id} className={estilosTicket.marcoFoto}>
+                    <img
+                      src={f.vistaPrevia}
+                      alt="Captura de la falla"
+                      className={estilosTicket.miniatura}
+                      onClick={() => setFotoAmpliada(f.vistaPrevia)}
+                    />
+                    <button
+                      type="button"
+                      className={estilosTicket.botonQuitarFoto}
+                      onClick={() => quitarFoto(f.id)}
+                      disabled={estaGuardando}
+                      title="Quitar foto"
+                      aria-label="Quitar foto"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ))
+              )}
+
+              {!esSoloLectura && (
+                <>
+                  <input
+                    ref={refInputFotos}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    multiple
+                    hidden
+                    onChange={manejarElegirFotos}
                     disabled={estaGuardando}
-                    title="Quitar foto"
-                    aria-label="Quitar foto"
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-              ))}
+                  />
 
-              <input
-                ref={refInputFotos}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                multiple
-                hidden
-                onChange={manejarElegirFotos}
-                disabled={estaGuardando}
-              />
-
-              {fotos.length < MAX_FOTOS_POR_TICKET && (
-                <div
-                  className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
-                  onClick={() => !estaGuardando && refInputFotos.current?.click()}
-                  onKeyDown={(e) => {
-                    if ((e.key === 'Enter' || e.key === ' ') && !estaGuardando) {
-                      e.preventDefault();
-                      refInputFotos.current?.click();
-                    }
-                  }}
-                  role="button"
-                  tabIndex={estaGuardando ? -1 : 0}
-                  title="Sacar foto o subir imágenes"
-                  aria-label="Agregar capturas con la cámara o desde archivos"
-                >
-                  <Camera size={18} strokeWidth={1.5} />
-                  <span>Agregar</span>
-                </div>
+                  {fotos.length < MAX_FOTOS_POR_TICKET && (
+                    <div
+                      className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
+                      onClick={() => !estaGuardando && refInputFotos.current?.click()}
+                      onKeyDown={(e) => {
+                        if ((e.key === 'Enter' || e.key === ' ') && !estaGuardando) {
+                          e.preventDefault();
+                          refInputFotos.current?.click();
+                        }
+                      }}
+                      role="button"
+                      tabIndex={estaGuardando ? -1 : 0}
+                      title="Sacar foto o subir imágenes"
+                      aria-label="Agregar capturas con la cámara o desde archivos"
+                    >
+                      <Camera size={18} strokeWidth={1.5} />
+                      <span>Agregar</span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
           {errores.fotos && <span className={estilos.etiquetaErrorFormato}>{errores.fotos}</span>}
         </div>
+
+        {/* Razón de desestimación (solo en modo desestimación) */}
+        {modoDesestimacion && (
+          <div className={estilos.field}>
+            <p className={estilos.label}>
+              <span className={estilos.labelText}>Razón de desestimación</span>
+              <span className={estilos.required}>*</span>
+            </p>
+            <div className={`${estilos.textareaContenedor} ${errores.motivoDesestimacion ? estilos.inputConError : ''}`}>
+              <FileText size={14} className={estilos.iconoInputTextarea} />
+              <textarea
+                rows={3}
+                maxLength={500}
+                className={estilos.textareaElemento}
+                placeholder="Explicá el motivo por el cual se desestima el ticket..."
+                value={motivoDesestimacion}
+                onChange={(ev) => {
+                  setMotivoDesestimacion(ev.target.value);
+                  if (errores.motivoDesestimacion) {
+                    setErrores((prev) => {
+                      const copia = { ...prev };
+                      delete copia.motivoDesestimacion;
+                      return copia;
+                    });
+                  }
+                }}
+                disabled={estaGuardando}
+              />
+            </div>
+            {errores.motivoDesestimacion && (
+              <span className={estilos.etiquetaErrorFormato}>{errores.motivoDesestimacion}</span>
+            )}
+          </div>
+        )}
       </ModalFormulario>
 
       <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />

@@ -258,6 +258,7 @@ export interface TicketTabla {
   EMP_CUIT: number;
   TCK_activo: boolean;
   OR_ID?: number | null;
+  TCK_motivo_desestimacion?: string | null;
 }
 
 export interface TicketInsercion {
@@ -268,6 +269,7 @@ export interface TicketInsercion {
   EMP_CUIT: number;
   TCK_activo?: boolean;
   OR_ID?: number | null;
+  TCK_motivo_desestimacion?: string | null;
 }
 
 // Definición del modelo de datos de la tabla public."Linea_Ticket"

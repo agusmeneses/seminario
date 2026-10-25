@@ -47,15 +47,25 @@ export async function soportaUnionTicketOR(): Promise<boolean> {
 export async function propagarEstadoTicketsDeOR(
   orId: number,
   equipoId: number,
-  nuevoEstadoOR: EstadoOR
+  nuevoEstadoOR: EstadoOR,
+  motivoDesestimacion?: string | null
 ): Promise<{ actualizados: number; modo: 'or_id' | 'equipo' }> {
   const nuevoEstadoTicket = mapearEstadoORaTicket(nuevoEstadoOR);
   const usaOR = await soportaUnionTicketOR();
 
+  const datosActualizacion: { TCK_estado: EstadoTicket; TCK_motivo_desestimacion?: string | null } = {
+    TCK_estado: nuevoEstadoTicket,
+  };
+  if (nuevoEstadoOR === 3) {
+    datosActualizacion.TCK_motivo_desestimacion = motivoDesestimacion ?? null;
+  } else if (motivoDesestimacion === null) {
+    datosActualizacion.TCK_motivo_desestimacion = null;
+  }
+
   if (usaOR) {
     let query = supabaseCliente
       .from('Ticket')
-      .update({ TCK_estado: nuevoEstadoTicket })
+      .update(datosActualizacion)
       .eq('OR_ID', orId)
       .eq('TCK_activo', true);
 
@@ -80,7 +90,7 @@ export async function propagarEstadoTicketsDeOR(
   }
   const { data, error } = await supabaseCliente
     .from('Ticket')
-    .update({ TCK_estado: nuevoEstadoTicket })
+    .update(datosActualizacion)
     .eq('EQP_ID', equipoId)
     .in('TCK_estado', estadosOrigen)
     .eq('TCK_activo', true)

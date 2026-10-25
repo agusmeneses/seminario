@@ -154,3 +154,10 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.textoSinFotos {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  font-style: italic;
+  padding: 8px 0;
+}

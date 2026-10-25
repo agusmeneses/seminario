@@ -7,6 +7,9 @@ import {
 } from "lucide-react";
 import { BarraFiltros } from "../../../components/BarraFiltros";
 import { ModalConfirmacion } from "../../../components/ModalConfirmacion";
+import { FormularioTicket } from "../Tickets/FormularioTicket";
+import type { Ticket } from "../../../types/ticket";
+import type { TicketTabla, LineaTicketTabla, EvidenciaTicketTabla } from "../../../types/database";
 import { CuboAnimado } from "../../../components/CuboAnimado";
 import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion, LineaTareaInicial, FallaGenericaOpcion, FallaInicial } from "./FormularioOR";
 import { ModalTareasOR } from "./ModalTareasOR";
@@ -96,6 +99,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [ordenSeleccionada, setOrdenSeleccionada] = useState<OR | null>(null);
   const [orAInhabilitar, setOrAInhabilitar] = useState<OR | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
+  const [orParaDesestimar, setOrParaDesestimar] = useState<OR | null>(null);
+  const [ticketsParaDesestimar, setTicketsParaDesestimar] = useState<Ticket[]>([]);
 
   // HU-49: edición de OR (el lápiz abre el formulario, el clic abre solo vista)
   const [modalEditarAbierto, setModalEditarAbierto] = useState<boolean>(false);
@@ -739,7 +744,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
         await propagarEstadoTicketsDeOR(
           Number(ordenRecuperar.or_id),
           Number(ordenRecuperar.eqp_id),
-          ordenRecuperar.estado
+          ordenRecuperar.estado,
+          null
         );
       } catch (errProp: unknown) {
         console.error(errProp instanceof Error ? errProp.message : 'No se pudo restaurar tickets asociados.');
@@ -767,11 +773,23 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   };
 
-  // Confirmar inhabilitación de la orden de reparación (pasa a Cancelada)
-  const confirmarInhabilitarOR = async () => {
-    if (!orAInhabilitar) return;
+  // HU-Ticket: Al cancelar una OR, primero se solicita confirmación con el cartel estándar
+  const solicitarCancelarOR = (orden: OR) => {
+    if (orden.estado === 3) {
+      mostrarNotificacion("La orden ya se encuentra cancelada.", "info");
+      return;
+    }
+    if (orden.estado === 1) {
+      mostrarNotificacion("No se puede inhabilitar una orden ya cerrada.", "error");
+      return;
+    }
+    setOrAInhabilitar(orden);
+  };
 
-    const ordenCopia = { ...orAInhabilitar };
+  const confirmarCancelarConDesestimacion = async (motivo: string) => {
+    if (!orParaDesestimar) return;
+
+    const ordenCopia = { ...orParaDesestimar };
     setEstaInhabilitando(true);
 
     try {
@@ -789,7 +807,179 @@ export const VistaOR: React.FC<VistaORProps> = ({
         .update({ LINTAR_estado: 2 })
         .eq("OR_ID", Number(ordenCopia.or_id));
 
-      // Propagar a los tickets asociados (diagrama Ticket: Cerrada o Cancelada -> Resuelto)
+      // Propagar a los tickets asociados pasando el motivo de desestimación
+      try {
+        await propagarEstadoTicketsDeOR(
+          Number(ordenCopia.or_id),
+          Number(ordenCopia.eqp_id),
+          3 as EstadoOR,
+          motivo
+        );
+      } catch (errProp: unknown) {
+        console.error(errProp instanceof Error ? errProp.message : 'No se pudo actualizar tickets asociados.');
+      }
+
+      setListaOR((prev) =>
+        prev.map((o) =>
+          o.or_id === ordenCopia.or_id ? { ...o, estado: 3 as EstadoOR, fecha_fin: fechaFin } : o
+        )
+      );
+      setOrParaDesestimar(null);
+      setTicketsParaDesestimar([]);
+
+      mostrarNotificacion(
+        `Se canceló la orden #${ordenCopia.or_id} y se desestimaron sus tickets con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarOR(ordenCopia),
+        }
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error al cancelar la orden.";
+      console.error(msg);
+      mostrarNotificacion(msg, "error");
+    } finally {
+      setEstaInhabilitando(false);
+    }
+  };
+
+  // Confirmar en el cartelito de confirmación: si tiene tickets vinculados abre el modal de desestimación; si no, cancela directo
+  const confirmarInhabilitarOR = async () => {
+    if (!orAInhabilitar) return;
+
+    const ordenCopia = { ...orAInhabilitar };
+    setEstaInhabilitando(true);
+
+    try {
+      // 1. Verificamos si tiene tickets vinculados
+      const { data: ticketsData, error: errTickets } = await supabaseCliente
+        .from('Ticket')
+        .select('*, Linea_Ticket(*)')
+        .eq('OR_ID', Number(ordenCopia.or_id))
+        .eq('TCK_activo', true);
+
+      if (errTickets) throw new Error(errTickets.message);
+
+      const listaTicketsRaw = (ticketsData as (TicketTabla & { Linea_Ticket: LineaTicketTabla[] })[]) || [];
+
+      // Si tiene tickets, cerramos el cartel de confirmación y abrimos el formulario para añadir la razón
+      if (listaTicketsRaw.length > 0) {
+        const eqpIds = [...new Set(listaTicketsRaw.map((t) => t.EQP_ID))];
+        const usrLegs = [...new Set(listaTicketsRaw.map((t) => t.USRAUT_LEG))];
+        const tckIds = listaTicketsRaw.map((t) => t.TCK_ID);
+
+        const [resEquipos, resUsuarios, resEvidencias] = await Promise.all([
+          supabaseCliente
+            .from('Equipo')
+            .select('EQP_ID, EQP_nombre, EQP_codigo, Tipo_Equipo(TEQ_nombre), Ubicacion(UBI_piso, UBI_oficina, Edificio(ED_nombre, ED_direccion))')
+            .in('EQP_ID', eqpIds),
+          supabaseCliente
+            .from('Usuario_Autorizado')
+            .select('USRAUT_LEG, USRAUT_nya')
+            .in('USRAUT_LEG', usrLegs),
+          supabaseCliente
+            .from('Evidencia_Ticket')
+            .select('EVT_ID, TCK_ID, EVT_url')
+            .in('TCK_ID', tckIds)
+            .eq('EVT_activo', true),
+        ]);
+
+        type EquipoAux = {
+          EQP_ID: number;
+          EQP_nombre: string;
+          EQP_codigo: string | null;
+          Tipo_Equipo?: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
+          Ubicacion?: {
+            UBI_piso: number;
+            UBI_oficina: string;
+            Edificio?: { ED_nombre: string; ED_direccion: string } | { ED_nombre: string; ED_direccion: string }[] | null;
+          } | null;
+        };
+
+        const mapaEquipos = new Map<number, EquipoAux>();
+        ((resEquipos.data as unknown as EquipoAux[]) || []).forEach((eq) => mapaEquipos.set(eq.EQP_ID, eq));
+
+        const mapaUsuarios = new Map<number, string>();
+        ((resUsuarios.data as { USRAUT_LEG: number; USRAUT_nya: string }[]) || []).forEach((u) => {
+          mapaUsuarios.set(u.USRAUT_LEG, u.USRAUT_nya);
+        });
+
+        const mapaEvidencias = new Map<number, { id: number; tckId: number; url: string }[]>();
+        ((resEvidencias.data as EvidenciaTicketTabla[]) || []).forEach((ev) => {
+          const lista = mapaEvidencias.get(ev.TCK_ID) || [];
+          lista.push({ id: ev.EVT_ID, tckId: ev.TCK_ID, url: ev.EVT_url });
+          mapaEvidencias.set(ev.TCK_ID, lista);
+        });
+
+        const mapeados: Ticket[] = listaTicketsRaw.map((reg) => {
+          const eq = mapaEquipos.get(reg.EQP_ID);
+          const tipoEq = Array.isArray(eq?.Tipo_Equipo) ? eq.Tipo_Equipo[0]?.TEQ_nombre : eq?.Tipo_Equipo?.TEQ_nombre;
+          const ubi = eq?.Ubicacion;
+          const edif = Array.isArray(ubi?.Edificio) ? ubi.Edificio[0] : ubi?.Edificio;
+          const ubiDesc = ubi ? `Piso ${ubi.UBI_piso} - Of ${ubi.UBI_oficina}` : '—';
+
+          return {
+            id: reg.TCK_ID,
+            eqpId: reg.EQP_ID,
+            eqpNombre: eq?.EQP_nombre || ordenCopia.eqp_nombre || `Equipo #${reg.EQP_ID}`,
+            eqpTipoNombre: tipoEq || ordenCopia.eqp_tipo_nombre || 'Equipo',
+            eqpCodigo: eq?.EQP_codigo || null,
+            ubiDescripcion: ubiDesc,
+            edificioNombre: edif?.ED_nombre || '—',
+            edificioDireccion: edif?.ED_direccion || '',
+            usrautLeg: reg.USRAUT_LEG,
+            usrautNombre: mapaUsuarios.get(reg.USRAUT_LEG) || `Legajo ${reg.USRAUT_LEG}`,
+            empCuit: reg.EMP_CUIT,
+            fechaCreado: reg.TCK_fecha_Hora_creado,
+            estado: reg.TCK_estado,
+            activo: reg.TCK_activo,
+            orId: Number(ordenCopia.or_id),
+            motivoDesestimacion: reg.TCK_motivo_desestimacion ?? null,
+            lineas: (reg.Linea_Ticket || [])
+              .filter((l) => l.LT_activo)
+              .map((l) => ({
+                nroLinea: l.LT_nro_linea,
+                tckId: l.TCK_ID,
+                descripcion: l.LT_descripcion,
+                fechaHora: l.LT_fechaHora,
+                activo: l.LT_activo,
+              })),
+            evidencias: (mapaEvidencias.get(reg.TCK_ID) || []).map((ev) => ({
+              id: ev.id,
+              tckId: ev.tckId,
+              url: ev.url,
+              activo: true,
+            })),
+          };
+        });
+
+        setEstaInhabilitando(false);
+        setOrAInhabilitar(null);
+        setOrParaDesestimar(ordenCopia);
+        setTicketsParaDesestimar(mapeados);
+        return;
+      }
+
+      // 2. Si no tiene tickets vinculados, cancela directamente
+      const fechaFin = new Date().toISOString();
+      const { error } = await supabaseCliente
+        .from("OR")
+        .update({ OR_estado: 3, OR_fecha_fin: fechaFin })
+        .eq("OR_ID", Number(ordenCopia.or_id));
+
+      if (error) throw new Error(error.message);
+
+      // Inhabilitar/suspender sus líneas de tarea asociadas
+      await supabaseCliente
+        .from("Linea_Tarea")
+        .update({ LINTAR_estado: 2 })
+        .eq("OR_ID", Number(ordenCopia.or_id));
+
+      // Propagar a los tickets asociados
       try {
         await propagarEstadoTicketsDeOR(Number(ordenCopia.or_id), Number(ordenCopia.eqp_id), 3 as EstadoOR);
       } catch (errProp: unknown) {
@@ -824,7 +1014,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
       setEstaInhabilitando(false);
     }
   };
-
 
   return (
     <>
@@ -878,7 +1067,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
                   key={orden.or_id}
                   orden={orden}
                   tarjetaInactiva={orden.activo === false}
-                  alEliminar={(o) => setOrAInhabilitar(o)}
+                  alEliminar={(o) => solicitarCancelarOR(o)}
                   alEditar={(o) => abrirEdicion(o)}
                   alHacerClic={(o) => setOrdenSeleccionada(o)}
                 />
@@ -960,11 +1149,11 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }}
         alCancelarOrden={(ord) => {
           setOrdenSeleccionada(null);
-          setOrAInhabilitar(ord);
+          solicitarCancelarOR(ord);
         }}
       />
 
-      {/* Modal de confirmación para cancelar OR */}
+      {/* Modal de confirmación para cancelar OR sin tickets */}
       <ModalConfirmacion
         estaAbierto={orAInhabilitar !== null}
         titulo="Cancelar orden de reparación"
@@ -977,6 +1166,24 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }}
         estaCargando={estaInhabilitando}
         variante="peligro"
+      />
+
+      {/* Modal de formulario de ticket en modo desestimación para cancelar OR con tickets */}
+      <FormularioTicket
+        estaAbierto={orParaDesestimar !== null && ticketsParaDesestimar.length > 0}
+        alCerrar={() => {
+          if (!estaInhabilitando) {
+            setOrParaDesestimar(null);
+            setTicketsParaDesestimar([]);
+          }
+        }}
+        ticket={ticketsParaDesestimar[0] || null}
+        tickets={ticketsParaDesestimar}
+        modoDesestimacion={true}
+        alConfirmarDesestimacion={confirmarCancelarConDesestimacion}
+        estaGuardando={estaInhabilitando}
+        titulo="Razón de desestimación"
+        textoBotonConfirmar="Cancelar OR"
       />
 
     </>

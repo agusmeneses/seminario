@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2 } from 'lucide-react';
+import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, AlertCircle } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
 import { BarraFiltros } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Modal } from '../../../components/Modal';
-import { ModalConfirmacion } from '../../../components/ModalConfirmacion';
 import { ModalFiltros } from '../../../components/ModalFiltros';
 import { GrupoFiltro, ValoresFiltro, contarFiltros, coincideRangoFecha } from '../../../lib/utilsFiltros';
 import { useFiltrosSesion } from '../../../lib/cacheFiltrosSesion';
@@ -228,6 +227,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               url: ev.url,
               activo: true,
             })),
+            motivoDesestimacion: reg.TCK_motivo_desestimacion ?? null,
           };
         }
       );
@@ -438,7 +438,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     setTicketAAnular(ticket);
   };
 
-  const confirmarAnular = async () => {
+  const confirmarAnular = async (motivo: string) => {
     if (!ticketAAnular) return;
     if (ticketAAnular.estado === 3) {
       mostrarNotificacion('El ticket ya se encuentra anulado.', 'info');
@@ -453,17 +453,25 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     try {
       const { error } = await supabaseCliente
         .from('Ticket')
-        .update({ TCK_estado: 3 })
+        .update({ TCK_estado: 3, TCK_motivo_desestimacion: motivo })
         .eq('TCK_ID', idTicket);
 
       if (error) throw new Error(error.message);
 
       setListaTickets((prev) =>
-        prev.map((t) => (t.id === idTicket ? { ...t, estado: 3 as EstadoTicket } : t))
+        prev.map((t) =>
+          t.id === idTicket
+            ? { ...t, estado: 3 as EstadoTicket, motivoDesestimacion: motivo }
+            : t
+        )
       );
 
       if (ticketDetalle && ticketDetalle.id === idTicket) {
-        setTicketDetalle((prev) => (prev ? { ...prev, estado: 3 as EstadoTicket } : null));
+        setTicketDetalle((prev) =>
+          prev
+            ? { ...prev, estado: 3 as EstadoTicket, motivoDesestimacion: motivo }
+            : null
+        );
       }
 
       setTicketAAnular(null);
@@ -477,15 +485,23 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
           try {
             await supabaseCliente
               .from('Ticket')
-              .update({ TCK_estado: estadoPrevio })
+              .update({ TCK_estado: estadoPrevio, TCK_motivo_desestimacion: null })
               .eq('TCK_ID', idTicket);
 
             setListaTickets((prev) =>
-              prev.map((t) => (t.id === idTicket ? { ...t, estado: estadoPrevio } : t))
+              prev.map((t) =>
+                t.id === idTicket
+                  ? { ...t, estado: estadoPrevio, motivoDesestimacion: null }
+                  : t
+              )
             );
 
             if (ticketDetalle && ticketDetalle.id === idTicket) {
-              setTicketDetalle((prev) => (prev ? { ...prev, estado: estadoPrevio } : null));
+              setTicketDetalle((prev) =>
+                prev
+                  ? { ...prev, estado: estadoPrevio, motivoDesestimacion: null }
+                  : null
+              );
             }
 
             mostrarNotificacion(`Se restauró el ticket #${idTicket} con éxito`, 'exito');
@@ -970,6 +986,22 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                   )}
                 </div>
               </div>
+
+              {/* Razón de desestimación (si el ticket fue anulado o tiene motivo) */}
+              {(ticketDetalle.estado === 3 || Boolean(ticketDetalle.motivoDesestimacion)) && (
+                <div className={estilosVista.seccionDescripcionFila}>
+                  <div className={estilosVista.columnaDescripcion}>
+                    <div className={estilosVista.sectionHeader}>
+                      <AlertCircle size={12} /> RAZÓN DE DESESTIMACIÓN
+                    </div>
+                    <div className={estilosVista.tarjetaMotivoLectura}>
+                      <p className={estilosVista.descriptionText}>
+                        {ticketDetalle.motivoDesestimacion || 'El ticket fue anulado sin un motivo registrado.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Footer */}
@@ -1019,16 +1051,15 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         )}
       </Modal>
 
-      <ModalConfirmacion
+      <FormularioTicket
         estaAbierto={ticketAAnular !== null}
-        titulo="Anular ticket"
-        mensaje="¿Estás seguro de anular este ticket?"
-        textoConfirmar="Anular"
-        textoCancelar="Volver"
-        alConfirmar={confirmarAnular}
-        alCancelar={() => setTicketAAnular(null)}
-        estaCargando={estaAnulando}
-        variante="peligro"
+        alCerrar={() => setTicketAAnular(null)}
+        ticket={ticketAAnular}
+        modoDesestimacion={true}
+        alConfirmarDesestimacion={confirmarAnular}
+        estaGuardando={estaAnulando}
+        titulo="Anular Ticket"
+        textoBotonConfirmar="Anular Ticket"
       />
 
       {esAdmin && (
