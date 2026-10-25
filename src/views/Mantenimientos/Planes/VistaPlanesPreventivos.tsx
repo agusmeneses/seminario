@@ -14,6 +14,8 @@ import { ModalConfirmacion } from '../../../components/ModalConfirmacion';
 import { CuboAnimado } from '../../../components/CuboAnimado';
 
 const OPCIONES_ORDEN_PLANES: OpcionOrden[] = [
+  { id: 'fecha_prog_asc', etiqueta: 'Fecha programada (Ascendente)' },
+  { id: 'fecha_prog_desc', etiqueta: 'Fecha programada (Descendente)' },
   { id: 'nombre_asc', etiqueta: 'Nombre (A - Z)' },
   { id: 'nombre_desc', etiqueta: 'Nombre (Z - A)' },
   { id: 'id_asc', etiqueta: 'ID (Menor a mayor)' },
@@ -840,6 +842,27 @@ interface BloqueoEdicionPlanEstado {
     const resultado = Array.from(mapaGrupos.values());
     resultado.forEach((grupo) => {
       switch (criterioOrden) {
+        case 'fecha_prog_asc':
+        case 'proximo_asc':
+          grupo.planes.sort((a, b) => {
+            const fechaA = a.proximoEquipoAfectado?.fecha;
+            const fechaB = b.proximoEquipoAfectado?.fecha;
+            if (!fechaA && !fechaB) return 0;
+            if (!fechaA) return 1;
+            if (!fechaB) return -1;
+            return new Date(fechaA).getTime() - new Date(fechaB).getTime();
+          });
+          break;
+        case 'fecha_prog_desc':
+          grupo.planes.sort((a, b) => {
+            const fechaA = a.proximoEquipoAfectado?.fecha;
+            const fechaB = b.proximoEquipoAfectado?.fecha;
+            if (!fechaA && !fechaB) return 0;
+            if (!fechaA) return 1;
+            if (!fechaB) return -1;
+            return new Date(fechaB).getTime() - new Date(fechaA).getTime();
+          });
+          break;
         case 'nombre_asc':
           grupo.planes.sort((a, b) => a.titulo.localeCompare(b.titulo));
           break;

@@ -161,7 +161,7 @@ const ContenidoPrincipal: React.FC = () => {
             fallback={
               <div className={estilos.contenedorCargando}>
                 <CuboAnimado size={48} modo="cargando" />
-                <span className={estilos.textoCargando}>Cargando analítica...</span>
+                <span className={estilos.textoCargando}>Cargando panel de análisis...</span>
               </div>
             }
           >

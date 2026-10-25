@@ -17,9 +17,26 @@ const OPCIONES_ORDEN_OR: OpcionOrden[] = [
   { id: "id_asc", etiqueta: "ID (Menor a mayor)" },
   { id: "nombre_asc", etiqueta: "Equipo (A - Z)" },
   { id: "nombre_desc", etiqueta: "Equipo (Z - A)" },
-  { id: "criticidad_desc", etiqueta: "Criticidad (Mayor a menor)" },
-  { id: "criticidad_asc", etiqueta: "Criticidad (Menor a mayor)" },
+  { id: "prioridad_asc", etiqueta: "Prioridad (Ascendente)" },
+  { id: "prioridad_desc", etiqueta: "Prioridad (Descendente)" },
 ];
+
+const obtenerPesoPrioridadOR = (orden: OR): number => {
+  // Las órdenes preventivas no tienen prioridad y quedan como las menos críticas (peso 0)
+  if (orden.plmn_id) {
+    return 0;
+  }
+  // Correctivas: 0 (Baja) -> 1, 1 (Media) -> 2, 2 (Alta) -> 3
+  switch (orden.prioridad) {
+    case 2:
+      return 3;
+    case 1:
+      return 2;
+    case 0:
+    default:
+      return 1;
+  }
+};
 import { useNotificacion } from "../../../context/ContextoNotificacion";
 import { useAutenticacion } from "../../../context/ContextoAutenticacion";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
@@ -392,11 +409,17 @@ export const VistaOR: React.FC<VistaORProps> = ({
       case "nombre_desc":
         filtradas.sort((a, b) => (b.eqp_nombre || "").localeCompare(a.eqp_nombre || ""));
         break;
-      case "criticidad_asc":
-        filtradas.sort((a, b) => a.prioridad - b.prioridad);
+      case "prioridad_asc":
+        filtradas.sort((a, b) => {
+          const diff = obtenerPesoPrioridadOR(a) - obtenerPesoPrioridadOR(b);
+          return diff !== 0 ? diff : Number(b.or_id) - Number(a.or_id);
+        });
         break;
-      case "criticidad_desc":
-        filtradas.sort((a, b) => b.prioridad - a.prioridad);
+      case "prioridad_desc":
+        filtradas.sort((a, b) => {
+          const diff = obtenerPesoPrioridadOR(b) - obtenerPesoPrioridadOR(a);
+          return diff !== 0 ? diff : Number(b.or_id) - Number(a.or_id);
+        });
         break;
       default:
         break;

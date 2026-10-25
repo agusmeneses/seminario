@@ -494,7 +494,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     <main className={estilos.areaContenido}>
       <div className={estilos.envoltorioContenido}>
         {/* Cabecera unificada con la card de usuario oficial */}
-        <SeccionCabecera titulo="Analítica" />
+        <SeccionCabecera titulo="Panel de Análisis" />
 
         {/* 2. Controles de Período y Exportación a PDF */}
         <div className={estilos.filaControles}>
@@ -1444,7 +1444,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               <div className={estilos.graficoTitulosTexto}>
                 <h3 className={estilos.graficoTitulo}>Fallas más frecuentes</h3>
                 <span className={estilos.graficoSubtitulo}>
-                  Pareto: las barras cian explican el 80% de los incidentes
+                  Identificación de las fallas críticas que concentran el 80% de las incidencias
                 </span>
               </div>
             </div>

@@ -90,7 +90,7 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
     {
       tipo: 'simple',
       id: 'analitica',
-      etiqueta: 'Analítica',
+      etiqueta: 'Panel de Análisis',
       Icono: LayoutDashboard,
     },
     {

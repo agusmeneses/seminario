@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Wrench,
   MapPin,
@@ -12,6 +12,8 @@ import {
   X,
   Pencil,
   Trash2,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { BotonAccion } from '../../components/BotonAccion';
@@ -134,6 +136,15 @@ const formatoFecha = (f?: string | null): string => {
   });
 };
 
+const OPCIONES_MINI_FILTRO_OR = [
+  { valor: '0', etiqueta: 'Abiertas' },
+  { valor: '4', etiqueta: 'Pendientes' },
+  { valor: '1', etiqueta: 'Cerradas' },
+  { valor: '2', etiqueta: 'Suspendidas' },
+  { valor: '3', etiqueta: 'Canceladas' },
+  { valor: 'todos', etiqueta: 'Todos los estados' },
+];
+
 export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   estaAbierto,
   equipo,
@@ -147,7 +158,20 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   const [listaOR, setListaOR] = useState<OR[]>([]);
   const [estaCargandoOR, setEstaCargandoOR] = useState<boolean>(false);
   const [errorOR, setErrorOR] = useState<string | null>(null);
-  const [filtroEstadoOR, setFiltroEstadoOR] = useState<string>('todos');
+  const [filtroEstadoOR, setFiltroEstadoOR] = useState<string>('0');
+  const [menuFiltroAbierto, setMenuFiltroAbierto] = useState<boolean>(false);
+  const menuFiltroRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuFiltroAbierto) return;
+    const manejarClickFuera = (e: MouseEvent) => {
+      if (menuFiltroRef.current && !menuFiltroRef.current.contains(e.target as Node)) {
+        setMenuFiltroAbierto(false);
+      }
+    };
+    document.addEventListener('mousedown', manejarClickFuera);
+    return () => document.removeEventListener('mousedown', manejarClickFuera);
+  }, [menuFiltroAbierto]);
 
   // Estados para modal secundario de visualización de detalles de OR sin salir del modal actual
   const [ordenDetalleSeleccionada, setOrdenDetalleSeleccionada] = useState<OR | null>(null);
@@ -216,6 +240,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
       return;
     }
 
+    setFiltroEstadoOR('0');
     let cancelado = false;
     const cargarDatos = async () => {
       setEstaCargandoOR(true);
@@ -503,21 +528,45 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                     ? `${listaOR.length} ${listaOR.length === 1 ? 'orden' : 'órdenes'}`
                     : `${listaORFiltrada.length} de ${listaOR.length} ${listaOR.length === 1 ? 'orden' : 'órdenes'}`}
                 </span>
-                <div className={estilos.contenedorMiniSelect}>
-                  <select
-                    className={estilos.miniSelectFiltroEstado}
-                    value={filtroEstadoOR}
-                    onChange={(e) => setFiltroEstadoOR(e.target.value)}
-                    aria-label="Filtrar historial por estado"
+                <div className={estilos.contenedorMiniSelect} ref={menuFiltroRef}>
+                  <button
+                    type="button"
+                    className={`${estilos.botonDisparadorMiniFiltro} ${menuFiltroAbierto ? estilos.botonDisparadorMiniFiltroActivo : ''}`}
+                    onClick={() => setMenuFiltroAbierto((prev) => !prev)}
+                    aria-haspopup="menu"
+                    aria-expanded={menuFiltroAbierto}
                     title="Filtrar historial por estado de OR"
                   >
-                    <option value="todos">Todos los estados</option>
-                    <option value="0">Abiertas</option>
-                    <option value="4">Pendientes</option>
-                    <option value="1">Cerradas</option>
-                    <option value="2">Suspendidas</option>
-                    <option value="3">Canceladas</option>
-                  </select>
+                    <span>{OPCIONES_MINI_FILTRO_OR.find((o) => o.valor === filtroEstadoOR)?.etiqueta || 'Estado'}</span>
+                    <ChevronDown
+                      size={13}
+                      className={`${estilos.miniSelectChevron} ${menuFiltroAbierto ? estilos.miniSelectChevronRotado : ''}`}
+                    />
+                  </button>
+
+                  {menuFiltroAbierto && (
+                    <div className={estilos.miniFiltroDropdown} role="menu">
+                      <div className={estilos.tituloMiniFiltroDropdown}>Filtrar por estado</div>
+                      {OPCIONES_MINI_FILTRO_OR.map((opcion) => {
+                        const estaSeleccionada = filtroEstadoOR === opcion.valor;
+                        return (
+                          <button
+                            key={opcion.valor}
+                            type="button"
+                            role="menuitem"
+                            className={`${estilos.opcionMiniFiltro} ${estaSeleccionada ? estilos.opcionMiniFiltroActiva : ''}`}
+                            onClick={() => {
+                              setFiltroEstadoOR(opcion.valor);
+                              setMenuFiltroAbierto(false);
+                            }}
+                          >
+                            <span>{opcion.etiqueta}</span>
+                            {estaSeleccionada && <Check size={13} className={estilos.iconoCheckMiniFiltro} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
