@@ -381,6 +381,19 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
     cargarDatos();
   }, [cargarDatos]);
 
+  // Apertura automática de detalle de equipo desde accesos directos (ej. Analítica)
+  useEffect(() => {
+    const idParaAbrir = sessionStorage.getItem('prisma_equipo_abrir');
+    if (idParaAbrir && listaEquipos.length > 0) {
+      const eq = listaEquipos.find((e) => String(e.id) === idParaAbrir);
+      if (eq) {
+        setEquipoDetalle(eq);
+        setModalDetallesAbierto(true);
+      }
+      sessionStorage.removeItem('prisma_equipo_abrir');
+    }
+  }, [listaEquipos]);
+
   const opcionesEstado: { valor: string; etiqueta: string }[] = Object.entries(
     MAPA_ESTADO_EQUIPO,
   ).map(([valor, etiqueta]) => ({ valor, etiqueta }));
@@ -405,6 +418,16 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         etiqueta: "Estado",
         tipo: "select",
         opciones: opcionesEstado,
+      },
+      {
+        id: "garantia",
+        etiqueta: "Garantía",
+        tipo: "select",
+        opciones: [
+          { valor: "vencida", etiqueta: "Garantía vencida" },
+          { valor: "vigente", etiqueta: "Garantía vigente" },
+          { valor: "sin_garantia", etiqueta: "Sin garantía" },
+        ],
       },
       {
         id: "tipo",
@@ -444,12 +467,21 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
   }, [tiposEquipo, proveedores, ubicaciones]);
 
   const equiposFiltrados = useMemo(() => {
+    const hoyMs = new Date().setHours(0, 0, 0, 0);
+
     return listaEquipos.filter((item) => {
       const ubicacion = ubicaciones.find((u) => u.id === item.ubiId);
+      const fechaVencMs = item.fechaVencGarantia ? new Date(item.fechaVencGarantia).getTime() : null;
+      const estadoGarantia = !fechaVencMs
+        ? "sin_garantia"
+        : fechaVencMs < hoyMs
+          ? "vencida"
+          : "vigente";
 
       return (
         coincideRegistro(item.activo, valoresFiltros) &&
         coincideMultiseleccion(valoresFiltros["estado"], item.estado) &&
+        coincideMultiseleccion(valoresFiltros["garantia"], estadoGarantia) &&
         coincideMultiseleccion(valoresFiltros["tipo"], item.teqId) &&
         coincideMultiseleccion(valoresFiltros["proveedor"], item.provCuit) &&
         coincideMultiseleccion(

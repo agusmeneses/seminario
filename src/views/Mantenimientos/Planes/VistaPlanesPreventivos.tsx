@@ -12,6 +12,18 @@ import { BarraFiltros } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { ModalConfirmacion } from '../../../components/ModalConfirmacion';
 import { CuboAnimado } from '../../../components/CuboAnimado';
+import { ModalFiltros } from '../../../components/ModalFiltros';
+import {
+  GrupoFiltro,
+  ValoresFiltro,
+  GRUPO_REGISTRO,
+  opcionesRegistro,
+  filtrosIniciales,
+  coincideRegistro,
+  coincideMultiseleccion,
+  coincideRangoFecha,
+  contarFiltros,
+} from '../../../lib/utilsFiltros';
 import { coincideBusqueda } from '../../../lib/utilsBusqueda';
 import { supabaseCliente } from '../../../lib/supabaseCliente';
 import { useNotificacion } from '../../../context/ContextoNotificacion';
@@ -369,8 +381,6 @@ function construirEventosCalendario(
   return eventos;
 }
 
-type EstadoFiltro = 'Activos' | 'Inhabilitados' | 'Todos';
-
 export const VistaPlanesPreventivos: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
 
@@ -385,10 +395,12 @@ export const VistaPlanesPreventivos: React.FC = () => {
   const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>('filtro_planes_busqueda', '');
   const [vistaModo, setVistaModo] = useState<'lista' | 'calendario'>('lista');
 
-  // Filtros interactivos del mockup
-  const [tipoFiltro, setTipoFiltro] = useFiltrosSesion<string>('filtro_planes_tipo', 'Todos');
-  const [estadoFiltro, setEstadoFiltro] = useFiltrosSesion<EstadoFiltro>('filtro_planes_estado', 'Activos');
-  const [panelFiltrosAbierto, setPanelFiltrosAbierto] = useState<boolean>(false);
+  // Filtros interactivos estándar
+  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>(
+    'filtro_planes_valores',
+    { ...filtrosIniciales }
+  );
+  const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
 
 interface InhabilitacionPlanEstado {
   plan: PlanPreventivo;
@@ -689,23 +701,60 @@ interface BloqueoEdicionPlanEstado {
     cargarDatos();
   }, [cargarDatos]);
 
-  // Cantidad de filtros aplicados
-  const cantidadFiltrosAplicados =
-    (tipoFiltro !== 'Todos' ? 1 : 0) + (estadoFiltro !== 'Activos' ? 1 : 0);
+  // Grupos de filtros para el modal estándar (idéntico a la vista de ORs)
+  const gruposFiltros = useMemo<GrupoFiltro[]>(
+    () => [
+      {
+        id: GRUPO_REGISTRO,
+        etiqueta: 'Registro',
+        tipo: 'select',
+        opciones: opcionesRegistro,
+      },
+      {
+        id: 'tipo',
+        etiqueta: 'Tipo de equipo',
+        tipo: 'select',
+        opciones: tiposEquipo.map((t) => ({
+          valor: String(t.id),
+          etiqueta: t.nombre,
+        })),
+      },
+      {
+        id: 'periodo',
+        etiqueta: 'Período',
+        tipo: 'rangoFecha',
+        placeholder: 'Período',
+      },
+    ],
+    [tiposEquipo]
+  );
 
-  // Filtrado de planes según búsqueda y panel de filtros
+  const cantidadFiltrosAplicados = useMemo(
+    () => contarFiltros(gruposFiltros, valoresFiltros),
+    [gruposFiltros, valoresFiltros]
+  );
+
+  // Filtrado de planes según búsqueda y modal de filtros
   const planesFiltrados = useMemo(() => {
     return planes.filter((plan) => {
-      // 1. Estado
-      if (estadoFiltro === 'Activos' && !plan.activo) return false;
-      if (estadoFiltro === 'Inhabilitados' && plan.activo) return false;
+      // 1. Registro (Habilitados / Inhabilitados)
+      if (!coincideRegistro(plan.activo, valoresFiltros)) return false;
 
       // 2. Tipo de equipo
-      if (tipoFiltro !== 'Todos' && plan.tipoEquipoNombre !== tipoFiltro) {
+      if (!coincideMultiseleccion(valoresFiltros['tipo'], plan.teqId)) {
         return false;
       }
 
-      // 3. Búsqueda por texto (título, descripción, nombre de tipo o ID de plan)
+      // 3. Período (compara fecha de ejecución programada, de inicio o de creación)
+      const fechaReferencia =
+        plan.proximoEquipoAfectado?.fecha ||
+        plan.fechaInicio ||
+        plan.creadoEl;
+      if (!coincideRangoFecha(fechaReferencia, valoresFiltros['periodo'])) {
+        return false;
+      }
+
+      // 4. Búsqueda por texto (título, descripción, nombre de tipo o ID de plan)
       if (!terminoBusqueda.trim()) return true;
 
       return coincideBusqueda(
@@ -719,18 +768,22 @@ interface BloqueoEdicionPlanEstado {
         terminoBusqueda
       );
     });
-  }, [planes, terminoBusqueda, tipoFiltro, estadoFiltro]);
+  }, [planes, terminoBusqueda, valoresFiltros]);
 
-  // Filtrado de eventos del calendario según estado, tipo y búsqueda
+  // Filtrado de eventos del calendario según estado, tipo, período y búsqueda
   const eventosFiltrados = useMemo(() => {
     return eventosCalendario.filter((ev) => {
-      // 1. Estado
+      // 1. Registro según el plan al que pertenece el evento
       const plan = planes.find((p) => p.id === ev.planId);
-      if (estadoFiltro === 'Activos' && plan && !plan.activo) return false;
-      if (estadoFiltro === 'Inhabilitados' && plan && plan.activo) return false;
+      if (plan && !coincideRegistro(plan.activo, valoresFiltros)) return false;
 
       // 2. Tipo de equipo
-      if (tipoFiltro !== 'Todos' && ev.tipoEquipoNombre !== tipoFiltro) {
+      if (!coincideMultiseleccion(valoresFiltros['tipo'], ev.tipoEquipoId)) {
+        return false;
+      }
+
+      // 3. Período
+      if (!coincideRangoFecha(ev.fecha, valoresFiltros['periodo'])) {
         return false;
       }
 
@@ -750,7 +803,7 @@ interface BloqueoEdicionPlanEstado {
         terminoBusqueda
       );
     });
-  }, [eventosCalendario, estadoFiltro, tipoFiltro, terminoBusqueda, planes]);
+  }, [eventosCalendario, planes, valoresFiltros, terminoBusqueda]);
 
   // Agrupamiento por Tipo de Equipo para vista de Lista (según mockup)
   const gruposPorTipo = useMemo(() => {
@@ -1035,10 +1088,10 @@ interface BloqueoEdicionPlanEstado {
         terminoBusqueda={terminoBusqueda}
         alCambiarBusqueda={setTerminoBusqueda}
         placeholderBusqueda="Buscar por descripción, tipo o ID..."
-        alHacerClicFiltrar={() => setPanelFiltrosAbierto((prev) => !prev)}
-        estaFiltrosAbierto={panelFiltrosAbierto}
+        alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
+        estaFiltrosAbierto={modalFiltrosAbierto}
         cantidadFiltrosAplicados={cantidadFiltrosAplicados}
-        tooltipFiltrar="Filtrar planes"
+        tooltipFiltrar="Filtrar planes preventivos"
         accionesIzquierda={
           <button
             type="button"
@@ -1080,58 +1133,14 @@ interface BloqueoEdicionPlanEstado {
         }
       />
 
-      {/* Panel desplegable de filtros interactivos integrado bajo la barra */}
-      <div
-        className={`${estilos.panelFiltros} ${
-          panelFiltrosAbierto ? estilos.panelFiltrosAbierto : ''
-        }`}
-      >
-        <div className={estilos.contenidoFiltros}>
-          <div className={estilos.bloqueFiltro}>
-            <span className={estilos.etiquetaFiltro}>TIPO DE EQUIPO</span>
-            <div className={estilos.chipsContenedor}>
-              {['Todos', ...tiposEquipo.map((t) => t.nombre)].map((tipoNom) => {
-                const activo = tipoFiltro === tipoNom;
-                return (
-                  <button
-                    key={tipoNom}
-                    type="button"
-                    className={`${estilos.chip} ${
-                      activo ? estilos.chipActivo : ''
-                    }`}
-                    onClick={() => setTipoFiltro(tipoNom)}
-                  >
-                    {tipoNom}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className={estilos.bloqueFiltro}>
-            <span className={estilos.etiquetaFiltro}>ESTADO</span>
-            <div className={estilos.grupoSegmentado}>
-              {(['Activos', 'Inhabilitados', 'Todos'] as const).map(
-                (estado) => {
-                  const activo = estadoFiltro === estado;
-                  return (
-                    <button
-                      key={estado}
-                      type="button"
-                      className={`${estilos.botonSegmentado} ${
-                        activo ? estilos.botonSegmentadoActivo : ''
-                      }`}
-                      onClick={() => setEstadoFiltro(estado)}
-                    >
-                      {estado}
-                    </button>
-                  );
-                }
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <ModalFiltros
+        estaAbierto={modalFiltrosAbierto}
+        grupos={gruposFiltros}
+        valores={valoresFiltros}
+        valoresIniciales={filtrosIniciales}
+        alCerrar={() => setModalFiltrosAbierto(false)}
+        alAplicar={setValoresFiltros}
+      />
 
       {/* Contenido principal: Cargando / Lista agrupada con tickets / Calendario / Vacío */}
       {estaCargando ? (

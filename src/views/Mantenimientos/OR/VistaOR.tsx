@@ -962,6 +962,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
           setOrdenSeleccionada(null);
           setOrAInhabilitar(ord);
         }}
+        alActualizarTareas={cargarDatos}
       />
 
       {/* Modal de confirmación para cancelar OR */}

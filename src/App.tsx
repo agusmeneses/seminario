@@ -24,11 +24,15 @@ import { TipoFiltroRol } from './types/usuario';
 import estilos from './App.module.css';
 import estilosMovil from './components/BarraMovilUsuario.module.css';
 
+const VistaAnalitica = React.lazy(() =>
+  import('./views/Analitica/VistaAnalitica').then((mod) => ({ default: mod.VistaAnalitica }))
+);
+
 const ContenidoPrincipal: React.FC = () => {
   const { usuario, sesion, estaCargando } = useAutenticacion();
   const esMovil = useEsMovil();
   const [seccionActiva, setSeccionActiva] =
-    useState<TipoSeccionBarraLateral>('ordenes_reparacion');
+    useState<TipoSeccionBarraLateral>('analitica');
   const [esInvitacion, setEsInvitacion] = useState<boolean>(false);
   const [idORInicial, setIdORInicial] = useState<string | null>(null);
 
@@ -58,7 +62,7 @@ const ContenidoPrincipal: React.FC = () => {
   useEffect(() => {
     if (!usuario) return;
     if (usuario.rol === 'Administrador') {
-      setSeccionActiva('ordenes_reparacion');
+      setSeccionActiva('analitica');
     } else if (usuario.rol === 'Técnico') {
       setSeccionActiva('tareas_tecnico');
     } else if (usuario.rol === 'Usuario autorizado') {
@@ -150,6 +154,19 @@ const ContenidoPrincipal: React.FC = () => {
     };
 
     switch (seccionActual) {
+      case 'analitica':
+        return (
+          <React.Suspense
+            fallback={
+              <div className={estilos.contenedorCargando}>
+                <CuboAnimado size={48} modo="cargando" />
+                <span className={estilos.textoCargando}>Cargando analítica...</span>
+              </div>
+            }
+          >
+            <VistaAnalitica alCambiarSeccion={setSeccionActiva} alNavegarAOR={manejarNavegarAOR} />
+          </React.Suspense>
+        );
       case 'equipos':
       case 'equipos_gestion':
       case 'proveedores':
