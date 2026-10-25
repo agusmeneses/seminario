@@ -182,6 +182,7 @@ export interface LineaTareaTabla {
   EMP_CUIT: number;
   LINTAR_activo: boolean;
   LINTAR_motivo_reapertura?: string | null;
+  LINTAR_motivo_suspension?: string | null;
 }
 
 // Interfaz para la inserción de registros en la tabla "Linea_Tarea"
@@ -196,6 +197,7 @@ export interface LineaTareaInsercion {
   EMP_CUIT: number;
   LINTAR_activo?: boolean;
   LINTAR_motivo_reapertura?: string | null;
+  LINTAR_motivo_suspension?: string | null;
 }
 
 // Definición del modelo de datos de la tabla public."Empresa_Externa"

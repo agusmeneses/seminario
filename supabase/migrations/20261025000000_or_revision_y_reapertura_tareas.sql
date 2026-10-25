@@ -8,14 +8,18 @@
 --    en lugar de 1 ("Cerrada"), esperando la aceptación del Administrador.
 -- ============================================================================
 
--- 1. Columna para el motivo de reapertura de la línea de tarea
+-- 1. Columnas para el motivo de reapertura y motivo de suspensión de la línea de tarea
 ALTER TABLE public."Linea_Tarea"
-ADD COLUMN IF NOT EXISTS "LINTAR_motivo_reapertura" text NULL;
+ADD COLUMN IF NOT EXISTS "LINTAR_motivo_reapertura" text NULL,
+ADD COLUMN IF NOT EXISTS "LINTAR_motivo_suspension" text NULL;
 
 COMMENT ON COLUMN public."Linea_Tarea"."LINTAR_motivo_reapertura" IS
 'Motivo indicado por el administrador al cancelar la finalización de la OR y reabrir la tarea.';
 
--- 2. Trigger: Al completar todas las tareas de una OR -> pasar a Revisión (5)
+COMMENT ON COLUMN public."Linea_Tarea"."LINTAR_motivo_suspension" IS
+'Justificativo ingresado por el técnico al suspender la línea de tarea.';
+
+-- 2. Trigger: Sincronizar OR_estado al completar, suspender o reanudar tareas
 CREATE OR REPLACE FUNCTION public.fn_cerrar_or_al_completar_tareas()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -25,37 +29,43 @@ AS $$
 DECLARE
   v_or_id bigint := NEW."OR_ID";
   v_total_activas integer;
-  v_pendientes integer;
+  v_no_completadas integer;
+  v_suspendidas integer;
+  v_en_curso_o_pendientes integer;
   v_estado_actual integer;
 BEGIN
   SELECT "OR_estado" INTO v_estado_actual
   FROM public."OR"
   WHERE "OR_ID" = v_or_id;
 
-  -- Si la OR está Abierta (0) o Suspendida (2), verificar si todas las tareas están completadas
-  IF v_estado_actual IN (0, 2) THEN
-    SELECT
-      COUNT(*),
-      COUNT(*) FILTER (WHERE "LINTAR_estado" <> 3)
-    INTO v_total_activas, v_pendientes
-    FROM public."Linea_Tarea"
-    WHERE "OR_ID" = v_or_id
-      AND "LINTAR_activo" = true;
+  SELECT
+    COUNT(*),
+    COUNT(*) FILTER (WHERE "LINTAR_estado" <> 3),
+    COUNT(*) FILTER (WHERE "LINTAR_estado" = 2),
+    COUNT(*) FILTER (WHERE "LINTAR_estado" IN (0, 1))
+  INTO v_total_activas, v_no_completadas, v_suspendidas, v_en_curso_o_pendientes
+  FROM public."Linea_Tarea"
+  WHERE "OR_ID" = v_or_id
+    AND "LINTAR_activo" = true;
 
-    IF v_total_activas > 0 AND v_pendientes = 0 THEN
+  -- Si la OR está Abierta (0) o Suspendida (2)
+  IF v_estado_actual IN (0, 2) THEN
+    IF v_total_activas > 0 AND v_no_completadas = 0 THEN
       UPDATE public."OR"
       SET "OR_estado" = 5
+      WHERE "OR_ID" = v_or_id;
+    ELSIF v_total_activas > 0 AND v_suspendidas > 0 AND v_en_curso_o_pendientes = 0 AND v_estado_actual <> 2 THEN
+      UPDATE public."OR"
+      SET "OR_estado" = 2
+      WHERE "OR_ID" = v_or_id;
+    ELSIF v_estado_actual = 2 AND v_en_curso_o_pendientes > 0 THEN
+      UPDATE public."OR"
+      SET "OR_estado" = 0
       WHERE "OR_ID" = v_or_id;
     END IF;
   -- Si la OR estaba en Revisión (5) y alguna tarea dejó de estar completada (3), vuelve a Abierta (0)
   ELSIF v_estado_actual = 5 THEN
-    SELECT COUNT(*) INTO v_pendientes
-    FROM public."Linea_Tarea"
-    WHERE "OR_ID" = v_or_id
-      AND "LINTAR_activo" = true
-      AND "LINTAR_estado" <> 3;
-
-    IF v_pendientes > 0 THEN
+    IF v_no_completadas > 0 THEN
       UPDATE public."OR"
       SET "OR_estado" = 0
       WHERE "OR_ID" = v_or_id;

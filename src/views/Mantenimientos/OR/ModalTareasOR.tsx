@@ -4,6 +4,7 @@ import {
   ListChecks,
   Monitor,
   Check,
+  Minus,
   Pencil,
   X,
   Trash2,
@@ -100,6 +101,10 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   const [motivoReapertura, setMotivoReapertura] = useState<string>("");
   const [errorReapertura, setErrorReapertura] = useState<string>("");
   const [estaProcesandoRevision, setEstaProcesandoRevision] = useState<boolean>(false);
+  const [tareaMotivoSuspension, setTareaMotivoSuspension] = useState<{
+    nombre: string;
+    motivo: string;
+  } | null>(null);
 
   // Cargar información de autores (administrador que levantó la OR y tickets asociados)
   useEffect(() => {
@@ -206,6 +211,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
       setMotivoReapertura("");
       setErrorReapertura("");
       setEstaProcesandoRevision(false);
+      setTareaMotivoSuspension(null);
       cargarTareasDeOrden();
       cargarFallasDeOrden();
     }
@@ -354,13 +360,14 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   const progressPct = tareasTotal ? Math.round((tareasHechas / tareasTotal) * 100) : 0;
 
   return (
-    <Modal
-      estaAbierto={estaAbierto}
-      alCerrar={alCerrar}
-      anchoMaximo="720px"
-      ariaLabelledby="tituloModalDetalle"
-      className={estilos.contenedorModal}
-    >
+    <>
+      <Modal
+        estaAbierto={estaAbierto}
+        alCerrar={alCerrar}
+        anchoMaximo="720px"
+        ariaLabelledby="tituloModalDetalle"
+        className={estilos.contenedorModal}
+      >
       <>
         {/* Header estilo talón */}
         <div
@@ -518,6 +525,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const nroStr = String(l.LINTAR_NRO);
                 const estaDestildada = modoReapertura && tareasDestildadas.has(nroStr);
                 const esCompletada = l.LINTAR_estado === 3 && !estaDestildada;
+                const esSuspendida = l.LINTAR_estado === 2;
                 
                 const sinAsignar = !l.TEC_LEG && !l.EMPEX_CUIT;
                 let nombreAsignado = "Sin asignar";
@@ -536,6 +544,12 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 }
                 const inicialesAsig = nombreAsignado.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
 
+                const claseCheckbox = esCompletada
+                  ? estilos.taskCheckboxDone
+                  : esSuspendida
+                    ? estilos.taskCheckboxSuspended
+                    : estilos.taskCheckboxPending;
+
                 return (
                   <div
                     key={i}
@@ -543,13 +557,33 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                     onClick={modoReapertura ? () => alternarTareaReapertura(nroStr) : undefined}
                   >
                     <div className={estilos.taskColumnaPrincipal}>
-                      <div className={`${estilos.taskCheckbox} ${esCompletada ? estilos.taskCheckboxDone : estilos.taskCheckboxPending}`}>
+                      <div className={`${estilos.taskCheckbox} ${claseCheckbox}`}>
                         {esCompletada && <Check size={11} color="#ffffff" />}
+                        {esSuspendida && <Minus size={11} color="#ffffff" />}
                       </div>
 
                       <div className={estilos.taskInfo}>
-                        <div className={esCompletada ? estilos.taskNameDone : estilos.taskNamePending}>
-                          {nombreTarea}
+                        <div className={estilos.filaNombreTarea}>
+                          <div className={esCompletada ? estilos.taskNameDone : estilos.taskNamePending}>
+                            {nombreTarea}
+                          </div>
+                          {esSuspendida && (
+                            <button
+                              type="button"
+                              className={estilos.botonVerMotivo}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setTareaMotivoSuspension({
+                                  nombre: nombreTarea,
+                                  motivo:
+                                    l.LINTAR_motivo_suspension ||
+                                    "No se registró justificativo de suspensión.",
+                                });
+                              }}
+                            >
+                              Ver motivo
+                            </button>
+                          )}
                         </div>
                         {especialidadNombre && (
                           <div className={estilos.especialidadTextoGris}>
@@ -738,8 +772,39 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
             </>
           )}
         </div>
-      </>
-    </Modal>
+        </>
+      </Modal>
+
+      <Modal
+        estaAbierto={tareaMotivoSuspension !== null}
+        alCerrar={() => setTareaMotivoSuspension(null)}
+        anchoMaximo="420px"
+        ariaLabelledby="tituloModalMotivoSuspension"
+        className={estilos.contenedorModal}
+      >
+        {tareaMotivoSuspension && (
+          <>
+            <div className={estilos.cabeceraModalMotivo}>
+              <h3 id="tituloModalMotivoSuspension" className={estilos.tituloModalMotivo}>
+                Motivo de suspensión — {tareaMotivoSuspension.nombre}
+              </h3>
+              <button
+                type="button"
+                className={estilos.botonCerrarHeader}
+                onClick={() => setTareaMotivoSuspension(null)}
+                title="Cerrar"
+                aria-label="Cerrar motivo de suspensión"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className={estilos.cuerpoModalMotivo}>
+              <p className={estilos.textoModalMotivo}>{tareaMotivoSuspension.motivo}</p>
+            </div>
+          </>
+        )}
+      </Modal>
+    </>
   );
 };
 

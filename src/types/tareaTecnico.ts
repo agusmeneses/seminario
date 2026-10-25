@@ -59,6 +59,7 @@ export interface LineaTareaConRelaciones {
   EMP_CUIT: number;
   LINTAR_activo: boolean;
   LINTAR_motivo_reapertura?: string | null;
+  LINTAR_motivo_suspension?: string | null;
   OR?: ORItemLineaTarea | ORItemLineaTarea[] | null;
   Tarea_Generica?: TareaGenericaItemLineaTarea | TareaGenericaItemLineaTarea[] | null;
 }
@@ -86,5 +87,6 @@ export interface TareaTecnico {
   fechaInicioReal?: string | null;
   fechaFinReal?: string | null;
   motivoReapertura?: string | null;
+  motivoSuspension?: string | null;
   activo: boolean;
 }

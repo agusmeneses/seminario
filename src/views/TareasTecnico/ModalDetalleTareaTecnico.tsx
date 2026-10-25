@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Play,
@@ -29,7 +29,8 @@ interface PropiedadesModalDetalleTareaTecnico {
   alCerrar: () => void;
   alActualizarEstado: (
     tarea: TareaTecnico,
-    nuevoEstado: EstadoLineaTarea
+    nuevoEstado: EstadoLineaTarea,
+    motivoSuspension?: string
   ) => Promise<void>;
   estaActualizando: boolean;
 }
@@ -61,7 +62,39 @@ export const ModalDetalleTareaTecnico: React.FC<
   alActualizarEstado,
   estaActualizando,
 }) => {
+    const [modoSuspension, setModoSuspension] = useState<boolean>(false);
+    const [motivoSuspensionTexto, setMotivoSuspensionTexto] = useState<string>('');
+    const [errorSuspension, setErrorSuspension] = useState<string>('');
+    const refTextareaSuspension = useRef<HTMLTextAreaElement>(null);
+
+    useEffect(() => {
+      if (estaAbierto) {
+        setModoSuspension(false);
+        setMotivoSuspensionTexto('');
+        setErrorSuspension('');
+      }
+    }, [estaAbierto, tarea?.orId, tarea?.lintarNro]);
+
+    useEffect(() => {
+      if (modoSuspension && refTextareaSuspension.current) {
+        refTextareaSuspension.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        refTextareaSuspension.current.focus();
+      }
+    }, [modoSuspension]);
+
     if (!tarea) return null;
+
+    const manejarConfirmarSuspension = async () => {
+      const limpio = motivoSuspensionTexto.trim();
+      if (!limpio) {
+        setErrorSuspension('Debés ingresar el justificativo de la suspensión.');
+        return;
+      }
+      await alActualizarEstado(tarea, 2, limpio);
+      setModoSuspension(false);
+      setMotivoSuspensionTexto('');
+      setErrorSuspension('');
+    };
 
     const IconoEspecialidad =
       tarea.especialidadIcono &&
@@ -228,6 +261,17 @@ export const ModalDetalleTareaTecnico: React.FC<
             </div>
           </div>
 
+          {/* Motivo de suspensión registrado (cuando la tarea está suspendida) */}
+          {tarea.lintarEstado === 2 && tarea.motivoSuspension && !modoSuspension && (
+            <div className={estilos.tarjetaSeccion}>
+              <div className={estilos.cabeceraSeccionInterna}>
+                <PauseCircle size={15} className={estilos.iconoSeccion} />
+                <span>Motivo de Suspensión</span>
+              </div>
+              <p className={estilos.textoDescripcionReapertura}>{tarea.motivoSuspension}</p>
+            </div>
+          )}
+
           {/* Motivo de reapertura */}
           {tarea.motivoReapertura && (
             <div className={estilos.tarjetaSeccion}>
@@ -238,47 +282,44 @@ export const ModalDetalleTareaTecnico: React.FC<
               <p className={estilos.textoDescripcionReapertura}>{tarea.motivoReapertura}</p>
             </div>
           )}
+
+          {/* Campo editable de Justificar Suspensión cuando el técnico toca Suspender Tarea */}
+          {modoSuspension && (
+            <div className={estilos.tarjetaSeccion}>
+              <div className={estilos.cabeceraSeccionInterna}>
+                <PauseCircle size={15} className={estilos.iconoSeccion} />
+                <span>
+                  Justificar Suspensión
+                  <span className={estilos.asteriscoObligatorio}>*</span>
+                </span>
+              </div>
+              <textarea
+                ref={refTextareaSuspension}
+                rows={3}
+                maxLength={500}
+                className={`${estilos.textareaSuspension} ${errorSuspension ? estilos.textareaSuspensionError : ''}`}
+                placeholder="Explicá el motivo por el cual se suspende esta tarea..."
+                value={motivoSuspensionTexto}
+                onChange={(e) => {
+                  setMotivoSuspensionTexto(e.target.value);
+                  if (errorSuspension) setErrorSuspension('');
+                }}
+                disabled={estaActualizando}
+              />
+              {errorSuspension && (
+                <span className={estilos.mensajeErrorSuspension}>{errorSuspension}</span>
+              )}
+            </div>
+          )}
         </section>
 
         <footer className={estilos.pieModal}>
           <div className={estilos.grupoAccionesEstado}>
-            {puedeIniciar && (
-              <button
-                type="button"
-                className={estilos.botonComenzar}
-                onClick={() => alActualizarEstado(tarea, 1)}
-                disabled={estaActualizando}
-              >
-                {estaActualizando ? (
-                  <Loader2 size={15} className={estilos.spinnerActualizando} />
-                ) : (
-                  <Play size={15} />
-                )}
-                <span>{tarea.lintarEstado === 2 ? 'Reanudar tarea' : 'Comenzar tarea'}</span>
-              </button>
-            )}
-
-            {puedeCompletar && (
-              <button
-                type="button"
-                className={estilos.botonCompletar}
-                onClick={() => alActualizarEstado(tarea, 3)}
-                disabled={estaActualizando}
-              >
-                {estaActualizando ? (
-                  <Loader2 size={15} className={estilos.spinnerActualizando} />
-                ) : (
-                  <CheckCircle2 size={15} />
-                )}
-                <span>Completar tarea</span>
-              </button>
-            )}
-
-            {puedeSuspender && (
+            {modoSuspension ? (
               <button
                 type="button"
                 className={estilos.botonSuspender}
-                onClick={() => alActualizarEstado(tarea, 2)}
+                onClick={manejarConfirmarSuspension}
                 disabled={estaActualizando}
               >
                 {estaActualizando ? (
@@ -288,15 +329,70 @@ export const ModalDetalleTareaTecnico: React.FC<
                 )}
                 <span>Suspender Tarea</span>
               </button>
+            ) : (
+              <>
+                {puedeIniciar && (
+                  <button
+                    type="button"
+                    className={estilos.botonComenzar}
+                    onClick={() => alActualizarEstado(tarea, 1)}
+                    disabled={estaActualizando}
+                  >
+                    {estaActualizando ? (
+                      <Loader2 size={15} className={estilos.spinnerActualizando} />
+                    ) : (
+                      <Play size={15} />
+                    )}
+                    <span>{tarea.lintarEstado === 2 ? 'Reanudar tarea' : 'Comenzar tarea'}</span>
+                  </button>
+                )}
+
+                {puedeCompletar && (
+                  <button
+                    type="button"
+                    className={estilos.botonCompletar}
+                    onClick={() => alActualizarEstado(tarea, 3)}
+                    disabled={estaActualizando}
+                  >
+                    {estaActualizando ? (
+                      <Loader2 size={15} className={estilos.spinnerActualizando} />
+                    ) : (
+                      <CheckCircle2 size={15} />
+                    )}
+                    <span>Completar tarea</span>
+                  </button>
+                )}
+
+                {puedeSuspender && (
+                  <button
+                    type="button"
+                    className={estilos.botonSuspender}
+                    onClick={() => setModoSuspension(true)}
+                    disabled={estaActualizando}
+                  >
+                    <PauseCircle size={14} />
+                    <span>Suspender Tarea</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
 
           <button
             type="button"
-            onClick={alCerrar}
+            onClick={() => {
+              if (modoSuspension) {
+                setModoSuspension(false);
+                setMotivoSuspensionTexto('');
+                setErrorSuspension('');
+              } else {
+                alCerrar();
+              }
+            }}
             className={estilos.botonCerrar}
+            disabled={estaActualizando}
           >
-            Cerrar
+            {modoSuspension ? 'Volver' : 'Cerrar'}
           </button>
         </footer>
       </Modal>

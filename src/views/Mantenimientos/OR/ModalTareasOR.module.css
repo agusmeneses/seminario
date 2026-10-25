@@ -616,6 +616,67 @@
   background: transparent;
 }
 
+.taskCheckboxSuspended {
+  border: 1.5px solid #e6a835;
+  background: linear-gradient(135deg, #e6a835, #8a5a10);
+}
+
+.filaNombreTarea {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.botonVerMotivo {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.botonVerMotivo:hover {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #fbbf24;
+}
+
+.cabeceraModalMotivo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-borde-sutil);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, #081b1d 70%);
+}
+
+.tituloModalMotivo {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.cuerpoModalMotivo {
+  padding: 18px 20px;
+}
+
+.textoModalMotivo {
+  margin: 0;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-texto-principal, #ffffff);
+  white-space: pre-line;
+}
+
 .taskInfo {
   flex: 1;
   min-width: 0;

@@ -235,6 +235,7 @@ export const VistaTareasTecnico: React.FC = () => {
           fechaInicioReal: fila.LINTAR_fecha_hr_ini_real,
           fechaFinReal: fila.LINTAR_fecha_hr_fin_real,
           motivoReapertura: fila.LINTAR_motivo_reapertura ?? null,
+          motivoSuspension: fila.LINTAR_motivo_suspension ?? null,
           activo: fila.LINTAR_activo,
         };
       });
@@ -257,7 +258,8 @@ export const VistaTareasTecnico: React.FC = () => {
   // Manejar avance de estado operativo de la tarea (Opción A)
   const manejarActualizarEstado = async (
     tarea: TareaTecnico,
-    nuevoEstado: EstadoLineaTarea
+    nuevoEstado: EstadoLineaTarea,
+    motivoSuspensionInput?: string
   ) => {
     setEstaActualizandoEstado(true);
 
@@ -267,10 +269,26 @@ export const VistaTareasTecnico: React.FC = () => {
         LINTAR_estado: nuevoEstado,
       };
 
+      let nuevoMotivoSuspension = tarea.motivoSuspension ?? null;
+
       if (nuevoEstado === 1 && !tarea.fechaInicioReal) {
         camposActualizar.LINTAR_fecha_hr_ini_real = timestampActual;
       } else if (nuevoEstado === 3) {
         camposActualizar.LINTAR_fecha_hr_fin_real = timestampActual;
+      } else if (nuevoEstado === 2 && motivoSuspensionInput) {
+        const ahora = new Date();
+        const fechaHoraStr = `${ahora.toLocaleDateString('es-AR', {
+          day: '2-digit',
+          month: '2-digit',
+        })} ${ahora.toLocaleTimeString('es-AR', {
+          hour: '2-digit',
+          minute: '2-digit',
+        })}`;
+        const nuevaEntrada = `[${fechaHoraStr}] ${motivoSuspensionInput.trim()}`;
+        nuevoMotivoSuspension = tarea.motivoSuspension
+          ? `${tarea.motivoSuspension}\n${nuevaEntrada}`
+          : nuevaEntrada;
+        camposActualizar.LINTAR_motivo_suspension = nuevoMotivoSuspension;
       }
 
       const { error } = await supabaseCliente
@@ -284,21 +302,42 @@ export const VistaTareasTecnico: React.FC = () => {
       }
 
       let nuevoEstadoOR = tarea.orEstado;
-      if (nuevoEstado === 3) {
-        const { data: tareasDeOR } = await supabaseCliente
-          .from('Linea_Tarea')
-          .select('LINTAR_estado')
-          .eq('OR_ID', tarea.orId)
-          .eq('LINTAR_activo', true);
+      const { data: tareasDeOR } = await supabaseCliente
+        .from('Linea_Tarea')
+        .select('LINTAR_estado')
+        .eq('OR_ID', tarea.orId)
+        .eq('LINTAR_activo', true);
 
-        const listaORActivas = (tareasDeOR as { LINTAR_estado: number }[]) || [];
-        if (listaORActivas.length > 0 && listaORActivas.every((t) => t.LINTAR_estado === 3)) {
+      const listaORActivas = (tareasDeOR as { LINTAR_estado: number }[]) || [];
+      if (listaORActivas.length > 0) {
+        if (listaORActivas.every((t) => t.LINTAR_estado === 3)) {
           await supabaseCliente
             .from('OR')
             .update({ OR_estado: 5 })
             .eq('OR_ID', tarea.orId)
             .in('OR_estado', [0, 2]);
           nuevoEstadoOR = 5;
+        } else if (
+          listaORActivas.some((t) => t.LINTAR_estado === 2) &&
+          listaORActivas.every((t) => t.LINTAR_estado === 2 || t.LINTAR_estado === 3) &&
+          tarea.orEstado !== 2
+        ) {
+          await supabaseCliente
+            .from('OR')
+            .update({ OR_estado: 2 })
+            .eq('OR_ID', tarea.orId)
+            .in('OR_estado', [0]);
+          nuevoEstadoOR = 2;
+        } else if (
+          listaORActivas.some((t) => t.LINTAR_estado === 0 || t.LINTAR_estado === 1) &&
+          tarea.orEstado === 2
+        ) {
+          await supabaseCliente
+            .from('OR')
+            .update({ OR_estado: 0 })
+            .eq('OR_ID', tarea.orId)
+            .eq('OR_estado', 2);
+          nuevoEstadoOR = 0;
         }
       }
 
@@ -306,6 +345,7 @@ export const VistaTareasTecnico: React.FC = () => {
         ...tarea,
         orEstado: nuevoEstadoOR,
         lintarEstado: nuevoEstado,
+        motivoSuspension: nuevoMotivoSuspension,
         fechaInicioReal:
           (camposActualizar.LINTAR_fecha_hr_ini_real as string) ||
           tarea.fechaInicioReal,
