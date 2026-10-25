@@ -526,6 +526,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const estaDestildada = modoReapertura && tareasDestildadas.has(nroStr);
                 const esCompletada = l.LINTAR_estado === 3 && !estaDestildada;
                 const esSuspendida = l.LINTAR_estado === 2;
+                const esEnCurso = l.LINTAR_estado === 1;
                 
                 const sinAsignar = !l.TEC_LEG && !l.EMPEX_CUIT;
                 let nombreAsignado = "Sin asignar";
@@ -548,7 +549,9 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                   ? estilos.taskCheckboxDone
                   : esSuspendida
                     ? estilos.taskCheckboxSuspended
-                    : estilos.taskCheckboxPending;
+                    : esEnCurso
+                      ? estilos.taskCheckboxInProgress
+                      : estilos.taskCheckboxPending;
 
                 return (
                   <div
@@ -560,6 +563,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                       <div className={`${estilos.taskCheckbox} ${claseCheckbox}`}>
                         {esCompletada && <Check size={11} color="#ffffff" />}
                         {esSuspendida && <Minus size={11} color="#ffffff" />}
+                        {esEnCurso && <span className={estilos.puntoEnVivo} />}
                       </div>
 
                       <div className={estilos.taskInfo}>
