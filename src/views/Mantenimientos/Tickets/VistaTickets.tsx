@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, AlertCircle, ChevronDown, Layers, ScanBarcode } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
@@ -145,10 +145,14 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [fallasOR, setFallasOR] = useState<FallaGenericaOpcion[]>([]);
 
   const esAdmin = modo === 'admin';
+  const esCargaInicialRef = useRef<boolean>(true);
 
-  const cargarTickets = useCallback(async () => {
-    setEstaCargando(true);
-    setMensajeError(null);
+  const cargarTickets = useCallback(async (silencioso = false) => {
+    const esCargaInicial = esCargaInicialRef.current;
+    if (!silencioso && esCargaInicial) {
+      setEstaCargando(true);
+      setMensajeError(null);
+    }
     try {
       let consulta = supabaseCliente
         .from('Ticket')
@@ -270,17 +274,45 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         }
       );
       setListaTickets(mapeados);
+      esCargaInicialRef.current = false;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al cargar tickets.';
       console.error(msg);
-      setMensajeError(msg);
+      if (esCargaInicialRef.current) {
+        setMensajeError(msg);
+      }
     } finally {
       setEstaCargando(false);
     }
   }, [esAdmin, usuario?.legajo]);
 
   useEffect(() => {
-    cargarTickets();
+    // 1. Carga inicial: muestra el cubo animado al montar la vista
+    cargarTickets(false);
+
+    // 2. Suscripción a WebSockets en tiempo real: actualiza silenciosamente en segundo plano
+    const canalTickets = supabaseCliente
+      .channel('prisma_tickets_vista_canal')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'Ticket' }, () => {
+        cargarTickets(true);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'OR' }, () => {
+        cargarTickets(true);
+      })
+      .subscribe();
+
+    const manejarRecargaSilenciosa = () => {
+      cargarTickets(true);
+    };
+
+    window.addEventListener('prisma:recargar-tickets', manejarRecargaSilenciosa);
+    window.addEventListener('focus', manejarRecargaSilenciosa);
+
+    return () => {
+      supabaseCliente.removeChannel(canalTickets);
+      window.removeEventListener('prisma:recargar-tickets', manejarRecargaSilenciosa);
+      window.removeEventListener('focus', manejarRecargaSilenciosa);
+    };
   }, [cargarTickets]);
 
   // Pie móvil: el botón central abre el alta de ticket
@@ -541,6 +573,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     if (ticketAAnular.estado === 1) {
       mostrarNotificacion('No se puede anular un ticket que ya está en curso.', 'error');
       setTicketAAnular(null);
+      window.dispatchEvent(new CustomEvent('prisma:recargar-alertas'));
+      window.dispatchEvent(new CustomEvent('prisma:recargar-tickets'));
       return;
     }
     if (ticketAAnular.estado === 3) {
@@ -921,6 +955,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
       const resVinc = await vincularTicketsAOR(ticketsParaOR.map((t) => t.id), idOR, equipoId);
       await cargarTickets();
+      window.dispatchEvent(new CustomEvent('prisma:recargar-alertas'));
+      window.dispatchEvent(new CustomEvent('prisma:recargar-tickets'));
       setIdsSeleccionados(new Set());
       setTicketsParaOR([]);
       setModoSeleccion(false);
@@ -1055,7 +1091,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       <ListaGenerica
         estaCargando={estaCargando}
         mensajeError={mensajeError}
-        alReintentar={cargarTickets}
+        alReintentar={() => {
+          esCargaInicialRef.current = true;
+          cargarTickets(false);
+        }}
         estaVacio={ticketsFiltrados.length === 0}
         mensajeVacio="No hay tickets"
         iconoVacio={<IconoTicket size={32} />}

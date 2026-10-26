@@ -424,10 +424,12 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             TCK_fecha_Hora_creado,
             Equipo:EQP_ID (
               EQP_nombre
+            ),
+            OrdenReparacion:OR_ID (
+              OR_fecha_alta
             )
           `)
           .eq('USRAUT_LEG', legajoUsr)
-          .eq('TCK_activo', true)
           .in('TCK_estado', [1, 3])
           .order('TCK_ID', { ascending: false });
 
@@ -439,6 +441,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             TCK_motivo_desestimacion?: string | null;
             TCK_fecha_Hora_creado?: string | null;
             Equipo?: { EQP_nombre?: string } | { EQP_nombre?: string }[] | null;
+            OrdenReparacion?: { OR_fecha_alta?: string | null } | { OR_fecha_alta?: string | null }[] | null;
           }
 
           for (const item of ticketsData as FilaTicket[]) {
@@ -449,12 +452,17 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             if (item.TCK_estado === 1 && item.OR_ID) {
               const idAlerta = `ticket_acep_${item.TCK_ID}_${item.OR_ID}`;
               if (!descartadas.has(idAlerta)) {
+                const fechaOr = Array.isArray(item.OrdenReparacion)
+                  ? item.OrdenReparacion[0]?.OR_fecha_alta
+                  : item.OrdenReparacion?.OR_fecha_alta;
+                const fechaRef = fechaOr || item.TCK_fecha_Hora_creado || undefined;
+
                 listaResultante.push({
                   id: idAlerta,
                   tipo: 'ticket_aceptado',
                   titulo: `Ticket #${item.TCK_ID} aceptado`,
                   mensaje: `Tu solicitud para "${nombreEq}" fue aceptada (OR #${item.OR_ID}).`,
-                  fechaReferencia: item.TCK_fecha_Hora_creado || undefined,
+                  fechaReferencia: fechaRef,
                   entidadTipo: 'ticket',
                   entidadId: item.TCK_ID,
                   ticketId: item.TCK_ID,
@@ -463,12 +471,15 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             } else if (item.TCK_estado === 3 && item.TCK_motivo_desestimacion) {
               const idAlerta = `ticket_dene_${item.TCK_ID}`;
               if (!descartadas.has(idAlerta)) {
+                const fechaMotivo = parsearFechaDeTexto(item.TCK_motivo_desestimacion);
+                const fechaRef = fechaMotivo || item.TCK_fecha_Hora_creado || undefined;
+
                 listaResultante.push({
                   id: idAlerta,
                   tipo: 'ticket_denegado',
                   titulo: `Ticket #${item.TCK_ID} denegado`,
                   mensaje: `Tu ticket para "${nombreEq}" fue desestimado.\nMotivo: ${item.TCK_motivo_desestimacion}`,
-                  fechaReferencia: item.TCK_fecha_Hora_creado || undefined,
+                  fechaReferencia: fechaRef,
                   entidadTipo: 'ticket',
                   entidadId: item.TCK_ID,
                   ticketId: item.TCK_ID,
