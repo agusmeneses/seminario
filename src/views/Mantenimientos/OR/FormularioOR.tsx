@@ -926,11 +926,9 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   </div>
 
                   <div className={estilos.tareasSection}>
-                    {esPreventivo && (
+                    {esPreventivo && lineaEnEdicionUiId && (
                       <div className={estilos.avisoComposerPreventivo}>
-                        {lineaEnEdicionUiId
-                          ? "Modificando asignación de tarea. Seleccione el técnico o empresa externa y presione confirmar."
-                          : "Seleccione una tarea de la lista inferior o del buscador para asignar o reasignar responsable."}
+                        Modificando asignación de tarea. Seleccione el técnico o empresa externa y presione confirmar.
                       </div>
                     )}
 

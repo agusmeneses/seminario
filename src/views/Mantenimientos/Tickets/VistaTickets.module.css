@@ -466,3 +466,82 @@
   border-radius: var(--radio-sm, 6px);
   padding: 10px 14px;
 }
+/* Lista de grupos de tickets por tipo de equipo (modo selección de OR) */
+.listaGruposTickets {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.seccionGrupoTicket {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-md);
+}
+
+.cabeceraGrupoTicket {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2px;
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  user-select: none;
+}
+
+.iconoGrupoWrapper {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(45, 122, 122, 0.18);
+  border: 1px solid var(--color-borde-principal);
+  color: var(--color-primario-brillante);
+  flex-shrink: 0;
+}
+
+.tituloGrupoTicket {
+  font-family: var(--fuente-cuerpo);
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--color-texto-principal);
+  transition: color var(--transicion-rapida, 0.15s ease);
+}
+
+.cabeceraGrupoTicket:hover .tituloGrupoTicket {
+  color: var(--color-primario-brillante);
+}
+
+.conteoGrupoTicket {
+  font-size: 11px;
+  color: var(--color-texto-atenuado);
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+  white-space: nowrap;
+}
+
+.lineaSeparadoraGrupo {
+  flex: 1;
+  height: 1px;
+  background: var(--color-borde-principal);
+  margin-left: 6px;
+}
+
+.chevronIcono {
+  color: var(--color-texto-atenuado);
+  transition: transform var(--transicion-rapida, 0.15s ease), color var(--transicion-rapida, 0.15s ease);
+  flex-shrink: 0;
+}
+
+.chevronColapsado {
+  transform: rotate(-90deg);
+}
+
+.cabeceraGrupoTicket:hover .chevronIcono {
+  color: var(--color-primario-brillante);
+}

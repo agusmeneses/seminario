@@ -709,6 +709,60 @@
   white-space: pre-line;
 }
 
+.taskCheckboxClickeable {
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--transicion-rapida, 0.15s ease), border-color var(--transicion-rapida, 0.15s ease), box-shadow var(--transicion-rapida, 0.15s ease);
+}
+
+.taskCheckboxClickeable:hover:not(:disabled) {
+  transform: scale(1.14);
+  border-color: var(--color-primario-brillante, #4fa89f);
+  box-shadow: 0 0 10px rgba(79, 168, 159, 0.4);
+}
+
+.taskCheckboxClickeable:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.taskCheckboxBloqueado {
+  cursor: default;
+}
+
+.botonAccionTareaEmpresa {
+  padding: 3px 8px;
+  border-radius: var(--radio-sm, 4px);
+  font-size: 10px;
+  font-weight: 500;
+  border: 1px solid var(--color-borde-sutil);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  transition: all var(--transicion-rapida, 0.15s ease);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.botonAccionTareaEmpresa:hover:not(:disabled) {
+  background: rgba(79, 168, 159, 0.15);
+  border-color: var(--color-primario-brillante, #4fa89f);
+  color: var(--color-texto-principal);
+}
+
+.botonAccionTareaEmpresaDone {
+  background: rgba(79, 168, 159, 0.12);
+  border-color: rgba(79, 168, 159, 0.35);
+  color: #4fa89f;
+}
+
+.botonAccionTareaEmpresaDone:hover:not(:disabled) {
+  background: rgba(201, 117, 79, 0.15);
+  border-color: rgba(201, 117, 79, 0.4);
+  color: #c9754f;
+}
+
 .taskInfo {
   flex: 1;
   min-width: 0;

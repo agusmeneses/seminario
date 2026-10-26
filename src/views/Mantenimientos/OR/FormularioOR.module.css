@@ -49,6 +49,20 @@
   color: #ffffff;
 }
 
+.badgePlanHeader {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background-color: rgba(60, 194, 194, 0.12);
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+}
+
 /* Body */
 .modalBody {
   padding: 15px 15px 24px;

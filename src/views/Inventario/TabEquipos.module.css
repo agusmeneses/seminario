@@ -61,7 +61,7 @@
 .conteoGrupo {
   font-size: 11px;
   color: var(--color-texto-atenuado, #5a7376);
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   white-space: nowrap;
 }
 
@@ -74,7 +74,9 @@
 
 .chevronIcono {
   color: var(--color-texto-atenuado, #5a7376);
-  transition: transform var(--transicion-rapida, 0.15s ease), color var(--transicion-rapida, 0.15s ease);
+  transition:
+    transform var(--transicion-rapida, 0.15s ease),
+    color var(--transicion-rapida, 0.15s ease);
   flex-shrink: 0;
 }
 
@@ -102,7 +104,10 @@
   background: var(--color-fondo-superficie, #0b1719);
   padding: 12px 18px;
   cursor: pointer;
-  transition: transform var(--transicion-rapida, 0.15s ease), border-color var(--transicion-rapida, 0.15s ease), background-color var(--transicion-rapida, 0.15s ease);
+  transition:
+    transform var(--transicion-rapida, 0.15s ease),
+    border-color var(--transicion-rapida, 0.15s ease),
+    background-color var(--transicion-rapida, 0.15s ease);
   width: 100%;
   box-sizing: border-box;
   text-align: left;
@@ -119,12 +124,20 @@
 }
 
 .tarjetaMantenimiento {
-  background: linear-gradient(90deg, rgba(201, 176, 79, 0.08) 0%, var(--color-fondo-superficie, #0b1719) 45%);
+  background: linear-gradient(
+    90deg,
+    rgba(201, 176, 79, 0.08) 0%,
+    var(--color-fondo-superficie, #0b1719) 45%
+  );
   border-color: rgba(201, 176, 79, 0.3);
 }
 
 .tarjetaRetirado {
-  background: linear-gradient(90deg, rgba(201, 117, 79, 0.08) 0%, var(--color-fondo-superficie, #0b1719) 45%);
+  background: linear-gradient(
+    90deg,
+    rgba(201, 117, 79, 0.08) 0%,
+    var(--color-fondo-superficie, #0b1719) 45%
+  );
   border-color: rgba(201, 117, 79, 0.3);
 }
 
@@ -145,6 +158,46 @@
   background: transparent;
   border: none;
   color: var(--color-primario-brillante, #3cc2c2);
+  flex-shrink: 0;
+}
+
+.idWrapper {
+  min-width: 38px;
+  height: auto;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  background: transparent;
+  border: none;
+  flex-shrink: 0;
+}
+
+.tarjetaEquipo:hover .idWrapper {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.idNumero {
+  font-family: var(--fuente-titular, "Chillax", sans-serif);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--color-texto-principal, #ffffff);
+  line-height: 1;
+  letter-spacing: 0.5px;
+  transition: opacity var(--transicion-rapida, 0.15s ease);
+}
+
+.tarjetaEquipo:hover .idNumero {
+  color: var(--color-texto-principal, #ffffff);
+  opacity: 0.88;
+}
+
+.separadorId {
+  width: 1px;
+  height: 26px;
+  background: var(--color-borde-principal, #1b383c);
   flex-shrink: 0;
 }
 

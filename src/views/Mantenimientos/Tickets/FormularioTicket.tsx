@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Monitor, FileText, ChevronDown, MapPin, Camera, X, Building2, ScanBarcode, AlertTriangle } from 'lucide-react';
-import type { FormularioNuevoTicket, Ticket } from '../../../types/ticket';
+import type { FormularioNuevoTicket } from '../../../types/ticket';
 import { ModalFormulario } from '../../../components/ModalFormulario';
+import { Ticket } from '../../../types/ticket';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { EscanerCodigo } from '../../../components/EscanerCodigo';
 import { VisorImagen } from '../../../components/VisorImagen';
@@ -41,7 +42,7 @@ interface FotoPrevia {
   vistaPrevia: string;
 }
 
-export interface PropiedadesFormularioTicket {
+interface PropiedadesFormularioTicket {
   estaAbierto: boolean;
   estaGuardando?: boolean;
   alCerrar: () => void;
@@ -50,6 +51,7 @@ export interface PropiedadesFormularioTicket {
   edificios?: EdificioOpcionTicket[];
   ubicaciones?: UbicacionOpcionTicket[];
   equipoFijoId?: number | null;
+  modoUsuario?: boolean;
   ticket?: Ticket | null;
   tickets?: Ticket[];
   modoDesestimacion?: boolean;
@@ -64,7 +66,7 @@ const nombreUbicacion = (u: UbicacionOpcionTicket) =>
   u.oficina ? `Oficina ${u.oficina}` : u.descripcion;
 
 const textoEquipo = (eq: EquipoOpcionTicket) =>
-  `${eq.nombre}${eq.codigo ? ` · ${eq.codigo}` : ''}`;
+  `#${String(eq.id).padStart(3, '0')} · ${eq.nombre}${eq.tipoNombre ? ` (${eq.tipoNombre})` : ''}`;
 
 /** Agrupa las ubicaciones por piso, ordenando los pisos numéricamente. */
 const agruparPorPiso = (
@@ -97,6 +99,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   edificios = [],
   ubicaciones = [],
   equipoFijoId = null,
+  modoUsuario = false,
   ticket = null,
   tickets = [],
   modoDesestimacion = false,
@@ -104,11 +107,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   titulo: tituloProp,
   textoBotonConfirmar: textoBotonConfirmarProp,
 }) => {
-  const [motivoDesestimacion, setMotivoDesestimacion] = useState<string>('');
-
   const listaTickets = tickets.length > 0 ? tickets : ticket ? [ticket] : [];
   const esSoloLectura = Boolean(listaTickets.length > 0 || modoDesestimacion);
-  const todasLasEvidencias = useMemo(() => listaTickets.flatMap((t) => t.evidencias), [listaTickets]);
+  const [motivoDesestimacion, setMotivoDesestimacion] = useState<string>('');
   const [edificioId, setEdificioId] = useState<string>('');
   const [ubiId, setUbiId] = useState<string>('');
   const [equipoId, setEquipoId] = useState<string>('');
@@ -132,56 +133,33 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   useEffect(() => {
     if (estaAbierto) {
       fotos.forEach((f) => URL.revokeObjectURL(f.vistaPrevia));
-      setMotivoDesestimacion('');
+      setEdificioId('');
+      setUbiId('');
+      setEquipoId(equipoFijoId ? String(equipoFijoId) : '');
+      setBusquedas({});
+      setDescripcion('');
+      setFotos([]);
+      setFotoAmpliada(null);
       setErrores({});
       setMenuAbierto(null);
-      setFotoAmpliada(null);
 
-      if (listaTickets.length > 0) {
-        const primerTicket = listaTickets[0];
-        setEdificioId(primerTicket.edificioNombre);
-        setUbiId(primerTicket.ubiDescripcion);
-        setEquipoId(String(primerTicket.eqpId));
-        setBusquedas({
-          edificioId: primerTicket.edificioNombre,
-          ubiId: primerTicket.ubiDescripcion,
-          equipoId: `${primerTicket.eqpNombre}${primerTicket.eqpCodigo ? ` · ${primerTicket.eqpCodigo}` : ''}`,
-        });
-        if (listaTickets.length > 1) {
-          const descripciones = listaTickets
-            .map((t) => `Ticket #${String(t.id).padStart(3, '0')}: ${t.lineas.map((l) => l.descripcion).join(' / ') || 'Sin descripción'}`)
-            .join('\n');
-          setDescripcion(descripciones);
-        } else {
-          setDescripcion(primerTicket.lineas.map((l) => l.descripcion).join(' / ') || 'Sin descripción');
-        }
-        setFotos([]);
-      } else {
-        setEdificioId('');
-        setUbiId('');
-        setEquipoId(equipoFijoId ? String(equipoFijoId) : '');
-        setBusquedas({});
-        setDescripcion('');
-        setFotos([]);
-
-        if (equipoFijoId) {
-          const eqFijo = equipos.find((eq) => eq.id === equipoFijoId);
-          if (eqFijo) {
-            setBusquedas({ equipoId: `${eqFijo.nombre}${eqFijo.codigo ? ` · ${eqFijo.codigo}` : ''}` });
-            if (eqFijo.ubiId) {
-              setUbiId(String(eqFijo.ubiId));
-              const ubiObj = ubicaciones.find((u) => u.id === eqFijo.ubiId);
-              if (ubiObj) {
-                const textoUbi = ubiObj.oficina ? `Oficina ${ubiObj.oficina}` : ubiObj.descripcion;
-                const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
-                setBusquedas((prev) => ({
-                  ...prev,
-                  ubiId: textoUbi,
-                  edificioId: edObj ? edObj.nombre : '',
-                }));
-                if (ubiObj.edificioId) {
-                  setEdificioId(String(ubiObj.edificioId));
-                }
+      if (equipoFijoId) {
+        const eqFijo = equipos.find((eq) => eq.id === equipoFijoId);
+        if (eqFijo) {
+          setBusquedas({ equipoId: textoEquipo(eqFijo) });
+          if (eqFijo.ubiId) {
+            setUbiId(String(eqFijo.ubiId));
+            const ubiObj = ubicaciones.find((u) => u.id === eqFijo.ubiId);
+            if (ubiObj) {
+              const textoUbi = ubiObj.oficina ? `Oficina ${ubiObj.oficina}` : ubiObj.descripcion;
+              const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
+              setBusquedas((prev) => ({
+                ...prev,
+                ubiId: textoUbi,
+                edificioId: edObj ? edObj.nombre : '',
+              }));
+              if (ubiObj.edificioId) {
+                setEdificioId(String(ubiObj.edificioId));
               }
             }
           }
@@ -189,7 +167,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estaAbierto, equipoFijoId, ticket, tickets]);
+  }, [estaAbierto, equipoFijoId]);
 
   // Cierra los menús al hacer clic fuera
   useEffect(() => {
@@ -217,10 +195,15 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       if (ubiId && String(eq.ubiId) !== ubiId) return false;
       if (!ubiId && edificioId && eq.edificioId !== null && String(eq.edificioId) !== edificioId) return false;
       if (!texto) return true;
+      const idStr = String(eq.id);
+      const idPadded = idStr.padStart(3, '0');
       return (
         normalizarTexto(eq.nombre).includes(texto) ||
-        String(eq.id).includes(texto) ||
-        normalizarTexto(eq.codigo || '').includes(texto)
+        idStr.includes(texto) ||
+        idPadded.includes(texto) ||
+        normalizarTexto(eq.codigo || '').includes(texto) ||
+        normalizarTexto(eq.tipoNombre || '').includes(texto) ||
+        normalizarTexto(eq.modelo || '').includes(texto)
       );
     });
   }, [equipos, ubiId, edificioId, busquedas.equipoId]);
@@ -265,22 +248,30 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
   const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
 
-  // Código leído con el escáner: busca el equipo por código o ID y lo selecciona
+  // Código leído con el escáner: busca el equipo por ID (o código) y lo selecciona con sus datos
   const aplicarEquipoEscaneado = (codigo: string) => {
     const texto = codigo.trim();
+    const soloNumeros = texto.replace(/\D/g, '');
+    const numId = soloNumeros ? parseInt(soloNumeros, 10) : NaN;
+
     const encontrado = equipos.find(
       (eq) =>
-        (eq.codigo || '').trim().toLowerCase() === texto.toLowerCase() ||
-        String(eq.id) === texto
+        String(eq.id) === texto ||
+        String(eq.id).padStart(3, '0') === texto ||
+        (!isNaN(numId) && eq.id === numId) ||
+        (eq.codigo || '').trim().toLowerCase() === texto.toLowerCase()
     );
+
     setEscanerAbierto(false);
     if (!encontrado) {
-      setErrores((prev) => ({ ...prev, equipo: `Código "${texto}" no registrado.` }));
+      setErrores((prev) => ({ ...prev, equipo: `Equipo con código/ID "${texto}" no registrado.` }));
       return;
     }
+
     setEquipoId(String(encontrado.id));
     setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo(encontrado) }));
-    if (encontrado.ubiId && !ubiId) {
+
+    if (encontrado.ubiId) {
       setUbiId(String(encontrado.ubiId));
       const ubiObj = ubicaciones.find((u) => u.id === encontrado.ubiId);
       if (ubiObj) {
@@ -294,6 +285,16 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         if (ubiObj.edificioId) {
           setEdificioId(String(ubiObj.edificioId));
         }
+      }
+    } else if (encontrado.edificioId) {
+      setEdificioId(String(encontrado.edificioId));
+      const edObj = edificios.find((e) => e.id === encontrado.edificioId);
+      if (edObj) {
+        setBusquedas((prev) => ({
+          ...prev,
+          equipoId: textoEquipo(encontrado),
+          edificioId: edObj.nombre,
+        }));
       }
     }
     limpiarError('equipo');
@@ -335,20 +336,16 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
   const manejarEnvio = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
     if (modoDesestimacion) {
-      if (!motivoDesestimacion.trim()) {
-        setErrores({ motivoDesestimacion: 'La razón de desestimación es obligatoria.' });
+      const limpio = motivoDesestimacion.trim();
+      if (!limpio) {
+        setErrores((prev) => ({ ...prev, motivoDesestimacion: 'Debés ingresar la razón de desestimación.' }));
         return;
       }
-      if (alConfirmarDesestimacion) {
-        await alConfirmarDesestimacion(motivoDesestimacion.trim());
-      }
+      await alConfirmarDesestimacion?.(limpio);
+      alCerrar();
       return;
     }
-
-    if (!alGuardar) return;
-
     const nuevosErrores: Record<string, string> = {};
     if (!equipoId) {
       nuevosErrores.equipo = 'Debe seleccionar un equipo.';
@@ -370,13 +367,13 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       fotos: fotos.map((f) => f.archivo),
       lineas: [{ descripcion: textoDescripcion }],
     };
-    await alGuardar(datos);
+    await alGuardar?.(datos);
   };
 
   const equipoSeleccionado = equipos.find((eq) => String(eq.id) === equipoId);
   const ubicacionSeleccionada = ubicaciones.find((u) => String(u.id) === ubiId);
 
-  const equipoBloqueado = estaGuardando || equipoFijoId !== null || esSoloLectura;
+  const equipoBloqueado = estaGuardando || (!modoUsuario && equipoFijoId !== null) || esSoloLectura;
   const hayValorEdificio = Boolean(busquedas.edificioId ?? edificioId);
   const hayValorUbi = Boolean(busquedas.ubiId ?? ubiId);
   const hayValorEquipo = Boolean(busquedas.equipoId ?? equipoId);
@@ -404,95 +401,407 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         }
         varianteBotonConfirmar={modoDesestimacion ? 'peligro' : 'confirmar'}
         iconoBotonConfirmar={modoDesestimacion ? <AlertTriangle size={14} /> : undefined}
-        textoBotonCancelar="Volver"
         anchoMaximo="520px"
       >
-        {/* Escáner primero: si lee bien rellena edificio, ubicación y equipo solo */}
-        {equipoFijoId === null && !esSoloLectura && (
+        {/* Escáner primero (solo en modo admin): si lee bien rellena edificio, ubicación y equipo solo */}
+        {!modoUsuario && equipoFijoId === null && !esSoloLectura && (
           <BotonAccion
             type="button"
             variante="cancelar"
             icono={<ScanBarcode size={14} />}
             texto="Escanear equipo"
             onClick={() => setEscanerAbierto(true)}
-            disabled={estaGuardando}
+            disabled={estaGuardando || esSoloLectura}
             title="Escanear código de barras o número del equipo"
           />
         )}
-        {/* Renglón 1: Edificio y Ubicación */}
-        <div className={estilos.fieldRow}>
-          <div className={estilos.halfField}>
-            <p className={estilos.halfLabel}>
-              <span className={estilos.labelText}>Edificio</span>
-            </p>
-            <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEdificio}>
+        {/* Renglón 1: Edificio y Ubicación (se oculta en vista de usuarios autorizados) */}
+        {!modoUsuario && !esSoloLectura && (
+          <div className={estilos.fieldRow}>
+            <div className={estilos.halfField}>
+              <p className={estilos.halfLabel}>
+                <span className={estilos.labelText}>Edificio</span>
+              </p>
+              <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEdificio}>
+                <div
+                  className={`${estilos.input} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
+                  onClick={() => {
+                    if (!estaGuardando && menuAbierto !== 'edificioId') setMenuAbierto('edificioId');
+                  }}
+                >
+                  <Building2
+                    size={14}
+                    className={`${estilos.iconoInput} ${hayValorEdificio ? estilosTicket.iconoInputConValor : ''}`}
+                  />
+                  <input
+                    type="text"
+                    className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
+                    placeholder="Seleccionar edificio..."
+                    value={busquedas.edificioId ?? (edificios.find((e) => String(e.id) === edificioId)?.nombre || '')}
+                    onChange={(e) => {
+                      const valor = e.target.value;
+                      setBusquedas((prev) => ({ ...prev, edificioId: valor }));
+                      setMenuAbierto('edificioId');
+                      if (!valor) {
+                        setEdificioId('');
+                        setUbiId('');
+                        setBusquedas((prev) => ({ ...prev, edificioId: '', ubiId: '' }));
+                      }
+                    }}
+                    onFocus={() => setMenuAbierto('edificioId')}
+                    disabled={estaGuardando}
+                  />
+                  <ChevronDown
+                    size={14}
+                    className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
+                      menuAbierto === 'edificioId' ? estilos.dropdownIconRotado : ''
+                    }`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!estaGuardando) {
+                        setMenuAbierto((prev) => (prev === 'edificioId' ? null : 'edificioId'));
+                      }
+                    }}
+                  />
+                </div>
+                {menuAbierto === 'edificioId' && (
+                  <div className={`${estilos.listaOpcionesPersonalizada} ${estilosTicket.listaOpcionesAlta}`}>
+                    {edificiosFiltrados.length === 0 ? (
+                      <div className={estilos.opcionVacia}>No hay edificios disponibles</div>
+                    ) : (
+                      edificiosFiltrados.map((ed) => {
+                        const estaSeleccionado = String(ed.id) === edificioId;
+                        return (
+                          <button
+                            key={ed.id}
+                            type="button"
+                            className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''}`}
+                            onClick={() => {
+                              setEdificioId(String(ed.id));
+                              setBusquedas((prev) => ({ ...prev, edificioId: ed.nombre }));
+                              if (ubiId) {
+                                const ubiActual = ubicaciones.find((u) => String(u.id) === ubiId);
+                                if (ubiActual && ubiActual.edificioId !== ed.id) {
+                                  setUbiId('');
+                                  setBusquedas((prev) => ({ ...prev, edificioId: ed.nombre, ubiId: '' }));
+                                }
+                              }
+                              setMenuAbierto(null);
+                            }}
+                          >
+                            {ed.nombre}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className={estilos.halfField}>
+              <p className={estilos.halfLabel}>
+                <span className={estilos.labelText}>Ubicación</span>
+              </p>
+              <div className={estilos.contenedorSelectPersonalizado} ref={refSelectUbi}>
+                <div
+                  className={`${estilos.input} ${estaGuardando ? estilos.inputDeshabilitado : ''}`}
+                  onClick={() => {
+                    if (!estaGuardando && menuAbierto !== 'ubiId') setMenuAbierto('ubiId');
+                  }}
+                >
+                  <MapPin
+                    size={14}
+                    className={`${estilos.iconoInput} ${hayValorUbi ? estilosTicket.iconoInputConValor : ''}`}
+                  />
+                  <input
+                    type="text"
+                    className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
+                    placeholder="Seleccionar ubicación..."
+                    value={busquedas.ubiId ?? (ubicacionSeleccionada ? nombreUbicacion(ubicacionSeleccionada) : '')}
+                    onChange={(e) => {
+                      const valor = e.target.value;
+                      setBusquedas((prev) => ({ ...prev, ubiId: valor }));
+                      setMenuAbierto('ubiId');
+                      if (!valor) {
+                        setUbiId('');
+                      }
+                    }}
+                    onFocus={() => setMenuAbierto('ubiId')}
+                    disabled={estaGuardando}
+                  />
+                  <ChevronDown
+                    size={14}
+                    className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
+                      menuAbierto === 'ubiId' ? estilos.dropdownIconRotado : ''
+                    }`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!estaGuardando) {
+                        setMenuAbierto((prev) => (prev === 'ubiId' ? null : 'ubiId'));
+                      }
+                    }}
+                  />
+                </div>
+                {menuAbierto === 'ubiId' && (
+                  <div className={estilos.listaOpcionesPersonalizada}>
+                    {!edificioId ? (
+                      <div className={estilos.opcionVacia}>Seleccionar edificio</div>
+                    ) : ubicacionesFiltradas.length === 0 ? (
+                      <div className={estilos.opcionVacia}>No hay ubicaciones disponibles</div>
+                    ) : (
+                      agruparPorPiso(ubicacionesFiltradas).map(([piso, offices]) => (
+                        <React.Fragment key={`grupo-${piso}`}>
+                          <div className={estilos.separadorEdificio}>{piso}</div>
+                          {offices.map((u) => {
+                            const estaSeleccionado = String(u.id) === ubiId;
+                            return (
+                              <button
+                                key={u.id}
+                                type="button"
+                                className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''}`}
+                                onClick={() => {
+                                  setUbiId(String(u.id));
+                                  setBusquedas((prev) => ({ ...prev, ubiId: nombreUbicacion(u) }));
+                                  setMenuAbierto(null);
+                                }}
+                              >
+                                {nombreUbicacion(u)}
+                              </button>
+                            );
+                          })}
+                        </React.Fragment>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Renglón: Selector de Equipo */}
+        <div className={estilos.field}>
+          <p className={estilos.label}>
+            <span className={estilos.labelText}>Equipo</span>
+            <span className={estilos.required}>*</span>
+          </p>
+          {modoUsuario ? (
+            <div className={estilosTicket.filaEquipoConEscaner}>
+              <button
+                type="button"
+                className={estilosTicket.botonEscanerEquipo}
+                onClick={() => setEscanerAbierto(true)}
+                disabled={equipoBloqueado}
+                title="Escanear código de barras del equipo"
+                aria-label="Escanear equipo"
+              >
+                <ScanBarcode size={15} />
+                <span className={estilosTicket.textoBotonEscaner}>Escanear</span>
+              </button>
+              <div className={estilosTicket.contenedorSelectorEquipo} ref={refSelectEquipo}>
+                <div
+                  className={`${estilos.input} ${errores.equipo ? estilos.inputConError : ''} ${
+                    equipoBloqueado ? estilos.inputDeshabilitado : ''
+                  }`}
+                  onClick={() => {
+                    if (!equipoBloqueado && menuAbierto !== 'equipoId') setMenuAbierto('equipoId');
+                  }}
+                >
+                  <Monitor
+                    size={14}
+                    className={`${estilos.iconoInput} ${hayValorEquipo ? estilosTicket.iconoInputConValor : ''}`}
+                  />
+                  <input
+                    type="text"
+                    className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
+                    placeholder="Seleccionar equipo..."
+                    value={busquedas.equipoId ?? (equipoSeleccionado ? textoEquipo(equipoSeleccionado) : '')}
+                    onChange={(e) => {
+                      const valor = e.target.value;
+                      setBusquedas((prev) => ({ ...prev, equipoId: valor }));
+                      setMenuAbierto('equipoId');
+                      if (!valor) {
+                        setEquipoId('');
+                      }
+                    }}
+                    onFocus={() => {
+                      if (!equipoBloqueado) {
+                        setMenuAbierto('equipoId');
+                      }
+                    }}
+                    disabled={equipoBloqueado}
+                  />
+                  <ChevronDown
+                    size={14}
+                    className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
+                      menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''
+                    }`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!equipoBloqueado) {
+                        setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'));
+                      }
+                    }}
+                  />
+                </div>
+                {menuAbierto === 'equipoId' && (
+                  <div className={`${estilos.listaOpcionesPersonalizada} ${estilosTicket.listaOpcionesAlta}`}>
+                    {equiposFiltrados.length === 0 ? (
+                      <div className={estilos.opcionVacia}>No se encontraron equipos</div>
+                    ) : (
+                      equiposFiltrados.map((eq) => {
+                        const estaSeleccionado = String(eq.id) === equipoId;
+                        return (
+                          <button
+                            key={eq.id}
+                            type="button"
+                            className={`${estilos.opcionPersonalizada} ${estilosTicket.opcionEquipo} ${
+                              estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''
+                            }`}
+                            onClick={() => {
+                              setEquipoId(String(eq.id));
+                              setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo(eq) }));
+                              if (eq.ubiId) {
+                                setUbiId(String(eq.ubiId));
+                                const ubiObj = ubicaciones.find((u) => u.id === eq.ubiId);
+                                if (ubiObj) {
+                                  const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
+                                  setBusquedas((prev) => ({
+                                    ...prev,
+                                    equipoId: textoEquipo(eq),
+                                    ubiId: nombreUbicacion(ubiObj),
+                                    edificioId: edObj ? edObj.nombre : (prev.edificioId || ''),
+                                  }));
+                                  if (ubiObj.edificioId) {
+                                    setEdificioId(String(ubiObj.edificioId));
+                                  }
+                                }
+                              } else if (eq.edificioId) {
+                                setEdificioId(String(eq.edificioId));
+                                const edObj = edificios.find((e) => e.id === eq.edificioId);
+                                if (edObj) {
+                                  setBusquedas((prev) => ({
+                                    ...prev,
+                                    equipoId: textoEquipo(eq),
+                                    edificioId: edObj.nombre,
+                                  }));
+                                }
+                              }
+                              setMenuAbierto(null);
+                              limpiarError('equipo');
+                            }}
+                          >
+                            <span className={estilosTicket.opcionEquipoNombre}>{textoEquipo(eq)}</span>
+                            <span className={estilosTicket.opcionEquipoMeta}>
+                              {eq.edificioNombre} · {eq.ubiDescripcion}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEquipo}>
               <div
-                className={`${estilos.input} ${estaGuardando || esSoloLectura ? estilos.inputDeshabilitado : ''}`}
+                className={`${estilos.input} ${errores.equipo ? estilos.inputConError : ''} ${
+                  equipoBloqueado ? estilos.inputDeshabilitado : ''
+                }`}
                 onClick={() => {
-                  if (!estaGuardando && !esSoloLectura && menuAbierto !== 'edificioId') setMenuAbierto('edificioId');
+                  if (!equipoBloqueado && menuAbierto !== 'equipoId') setMenuAbierto('equipoId');
                 }}
               >
-                <Building2
+                <Monitor
                   size={14}
-                  className={`${estilos.iconoInput} ${hayValorEdificio ? estilosTicket.iconoInputConValor : ''}`}
+                  className={`${estilos.iconoInput} ${hayValorEquipo ? estilosTicket.iconoInputConValor : ''}`}
                 />
                 <input
                   type="text"
                   className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
-                  placeholder="Seleccionar edificio..."
-                  value={busquedas.edificioId ?? (edificios.find((e) => String(e.id) === edificioId)?.nombre || '')}
+                  placeholder="Seleccionar equipo..."
+                  value={busquedas.equipoId ?? (equipoSeleccionado ? textoEquipo(equipoSeleccionado) : '')}
                   onChange={(e) => {
                     const valor = e.target.value;
-                    setBusquedas((prev) => ({ ...prev, edificioId: valor }));
-                    setMenuAbierto('edificioId');
+                    setBusquedas((prev) => ({ ...prev, equipoId: valor }));
+                    setMenuAbierto('equipoId');
                     if (!valor) {
-                      setEdificioId('');
-                      setUbiId('');
-                      setBusquedas((prev) => ({ ...prev, edificioId: '', ubiId: '' }));
+                      setEquipoId('');
                     }
                   }}
-                  onFocus={() => setMenuAbierto('edificioId')}
-                  disabled={estaGuardando || esSoloLectura}
+                  onFocus={() => {
+                    if (!equipoBloqueado) {
+                      setMenuAbierto('equipoId');
+                    }
+                  }}
+                  disabled={equipoBloqueado}
                 />
                 <ChevronDown
                   size={14}
                   className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
-                    menuAbierto === 'edificioId' ? estilos.dropdownIconRotado : ''
+                    menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''
                   }`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!estaGuardando && !esSoloLectura) {
-                      setMenuAbierto((prev) => (prev === 'edificioId' ? null : 'edificioId'));
+                    if (!equipoBloqueado) {
+                      setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'));
                     }
                   }}
                 />
               </div>
-              {menuAbierto === 'edificioId' && (
+              {menuAbierto === 'equipoId' && (
                 <div className={`${estilos.listaOpcionesPersonalizada} ${estilosTicket.listaOpcionesAlta}`}>
-                  {edificiosFiltrados.length === 0 ? (
-                    <div className={estilos.opcionVacia}>No hay edificios disponibles</div>
+                  {equiposFiltrados.length === 0 ? (
+                    <div className={estilos.opcionVacia}>No se encontraron equipos</div>
                   ) : (
-                    edificiosFiltrados.map((ed) => {
-                      const estaSeleccionado = String(ed.id) === edificioId;
+                    equiposFiltrados.map((eq) => {
+                      const estaSeleccionado = String(eq.id) === equipoId;
                       return (
                         <button
-                          key={ed.id}
+                          key={eq.id}
                           type="button"
-                          className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''}`}
+                          className={`${estilos.opcionPersonalizada} ${estilosTicket.opcionEquipo} ${
+                            estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''
+                          }`}
                           onClick={() => {
-                            setEdificioId(String(ed.id));
-                            setBusquedas((prev) => ({ ...prev, edificioId: ed.nombre }));
-                            if (ubiId) {
-                              const ubiActual = ubicaciones.find((u) => String(u.id) === ubiId);
-                              if (ubiActual && ubiActual.edificioId !== ed.id) {
-                                setUbiId('');
-                                setBusquedas((prev) => ({ ...prev, edificioId: ed.nombre, ubiId: '' }));
+                            setEquipoId(String(eq.id));
+                            setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo(eq) }));
+                            if (eq.ubiId) {
+                              setUbiId(String(eq.ubiId));
+                              const ubiObj = ubicaciones.find((u) => u.id === eq.ubiId);
+                              if (ubiObj) {
+                                const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
+                                setBusquedas((prev) => ({
+                                  ...prev,
+                                  equipoId: textoEquipo(eq),
+                                  ubiId: nombreUbicacion(ubiObj),
+                                  edificioId: edObj ? edObj.nombre : (prev.edificioId || ''),
+                                }));
+                                if (ubiObj.edificioId) {
+                                  setEdificioId(String(ubiObj.edificioId));
+                                }
+                              }
+                            } else if (eq.edificioId) {
+                              setEdificioId(String(eq.edificioId));
+                              const edObj = edificios.find((e) => e.id === eq.edificioId);
+                              if (edObj) {
+                                setBusquedas((prev) => ({
+                                  ...prev,
+                                  equipoId: textoEquipo(eq),
+                                  edificioId: edObj.nombre,
+                                }));
                               }
                             }
                             setMenuAbierto(null);
+                            limpiarError('equipo');
                           }}
                         >
-                          {ed.nombre}
+                          <span className={estilosTicket.opcionEquipoNombre}>{textoEquipo(eq)}</span>
+                          <span className={estilosTicket.opcionEquipoMeta}>
+                            {eq.edificioNombre} · {eq.ubiDescripcion}
+                          </span>
                         </button>
                       );
                     })
@@ -500,193 +809,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                 </div>
               )}
             </div>
-          </div>
-
-          <div className={estilos.halfField}>
-            <p className={estilos.halfLabel}>
-              <span className={estilos.labelText}>Ubicación</span>
-            </p>
-            <div className={estilos.contenedorSelectPersonalizado} ref={refSelectUbi}>
-              <div
-                className={`${estilos.input} ${estaGuardando || esSoloLectura ? estilos.inputDeshabilitado : ''}`}
-                onClick={() => {
-                  if (!estaGuardando && !esSoloLectura && menuAbierto !== 'ubiId') setMenuAbierto('ubiId');
-                }}
-              >
-                <MapPin
-                  size={14}
-                  className={`${estilos.iconoInput} ${hayValorUbi ? estilosTicket.iconoInputConValor : ''}`}
-                />
-                <input
-                  type="text"
-                  className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
-                  placeholder="Seleccionar ubicación..."
-                  value={busquedas.ubiId ?? (ubicacionSeleccionada ? nombreUbicacion(ubicacionSeleccionada) : '')}
-                  onChange={(e) => {
-                    const valor = e.target.value;
-                    setBusquedas((prev) => ({ ...prev, ubiId: valor }));
-                    setMenuAbierto('ubiId');
-                    if (!valor) {
-                      setUbiId('');
-                    }
-                  }}
-                  onFocus={() => setMenuAbierto('ubiId')}
-                  disabled={estaGuardando || esSoloLectura}
-                />
-                <ChevronDown
-                  size={14}
-                  className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
-                    menuAbierto === 'ubiId' ? estilos.dropdownIconRotado : ''
-                  }`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (!estaGuardando && !esSoloLectura) {
-                      setMenuAbierto((prev) => (prev === 'ubiId' ? null : 'ubiId'));
-                    }
-                  }}
-                />
-              </div>
-              {menuAbierto === 'ubiId' && (
-                <div className={estilos.listaOpcionesPersonalizada}>
-                  {!edificioId ? (
-                    <div className={estilos.opcionVacia}>Seleccionar edificio</div>
-                  ) : ubicacionesFiltradas.length === 0 ? (
-                    <div className={estilos.opcionVacia}>No hay ubicaciones disponibles</div>
-                  ) : (
-                    agruparPorPiso(ubicacionesFiltradas).map(([piso, offices]) => (
-                      <React.Fragment key={`grupo-${piso}`}>
-                        <div className={estilos.separadorEdificio}>{piso}</div>
-                        {offices.map((u) => {
-                          const estaSeleccionado = String(u.id) === ubiId;
-                          return (
-                            <button
-                              key={u.id}
-                              type="button"
-                              className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''}`}
-                              onClick={() => {
-                                setUbiId(String(u.id));
-                                setBusquedas((prev) => ({ ...prev, ubiId: nombreUbicacion(u) }));
-                                setMenuAbierto(null);
-                              }}
-                            >
-                              {nombreUbicacion(u)}
-                            </button>
-                          );
-                        })}
-                      </React.Fragment>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Renglón 2: Selector de Equipo */}
-        <div className={estilos.field}>
-          <p className={estilos.label}>
-            <span className={estilos.labelText}>Equipo</span>
-            <span className={estilos.required}>*</span>
-          </p>
-          <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEquipo}>
-            <div
-              className={`${estilos.input} ${errores.equipo ? estilos.inputConError : ''} ${
-                equipoBloqueado ? estilos.inputDeshabilitado : ''
-              }`}
-              onClick={() => {
-                if (!equipoBloqueado && menuAbierto !== 'equipoId') setMenuAbierto('equipoId');
-              }}
-            >
-              <Monitor
-                size={14}
-                className={`${estilos.iconoInput} ${hayValorEquipo ? estilosTicket.iconoInputConValor : ''}`}
-              />
-              <input
-                type="text"
-                className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
-                placeholder="Seleccionar equipo..."
-                value={busquedas.equipoId ?? (equipoSeleccionado ? textoEquipo(equipoSeleccionado) : '')}
-                onChange={(e) => {
-                  const valor = e.target.value;
-                  setBusquedas((prev) => ({ ...prev, equipoId: valor }));
-                  setMenuAbierto('equipoId');
-                  if (!valor) {
-                    setEquipoId('');
-                  }
-                }}
-                onFocus={() => {
-                  if (!equipoBloqueado) {
-                    setMenuAbierto('equipoId');
-                  }
-                }}
-                disabled={equipoBloqueado}
-              />
-              <ChevronDown
-                size={14}
-                className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
-                  menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''
-                }`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!equipoBloqueado) {
-                    setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'));
-                  }
-                }}
-              />
-            </div>
-            {menuAbierto === 'equipoId' && (
-              <div className={`${estilos.listaOpcionesPersonalizada} ${estilosTicket.listaOpcionesAlta}`}>
-                {equiposFiltrados.length === 0 ? (
-                  <div className={estilos.opcionVacia}>No se encontraron equipos</div>
-                ) : (
-                  equiposFiltrados.map((eq) => {
-                    const estaSeleccionado = String(eq.id) === equipoId;
-                    return (
-                      <button
-                        key={eq.id}
-                        type="button"
-                        className={`${estilos.opcionPersonalizada} ${estilosTicket.opcionEquipo} ${
-                          estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''
-                        }`}
-                        onClick={() => {
-                          setEquipoId(String(eq.id));
-                          setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo(eq) }));
-                          if (eq.ubiId && !ubiId) {
-                            setUbiId(String(eq.ubiId));
-                            const ubiObj = ubicaciones.find((u) => u.id === eq.ubiId);
-                            if (ubiObj) {
-                              const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
-                              setBusquedas((prev) => ({
-                                ...prev,
-                                equipoId: textoEquipo(eq),
-                                ubiId: nombreUbicacion(ubiObj),
-                                edificioId: edObj ? edObj.nombre : (prev.edificioId || ''),
-                              }));
-                              if (ubiObj.edificioId) {
-                                setEdificioId(String(ubiObj.edificioId));
-                              }
-                            }
-                          }
-                          setMenuAbierto(null);
-                          limpiarError('equipo');
-                        }}
-                      >
-                        <span className={estilosTicket.opcionEquipoNombre}>{textoEquipo(eq)}</span>
-                        <span className={estilosTicket.opcionEquipoMeta}>
-                          {eq.edificioNombre} · {eq.ubiDescripcion}
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            )}
-          </div>
+          )}
           {errores.equipo && <span className={estilos.etiquetaErrorFormato}>{errores.equipo}</span>}
           {equipoSeleccionado && (
             <span className={estilosTicket.infoEquipo}>
               <MapPin size={12} /> {equipoSeleccionado.edificioNombre} · {equipoSeleccionado.ubiDescripcion}
-              {equipoSeleccionado.codigo ? ` · ${equipoSeleccionado.codigo}` : ''}
+              {equipoSeleccionado.tipoNombre ? ` · ${equipoSeleccionado.tipoNombre}` : ''}
             </span>
           )}
         </div>
@@ -706,7 +834,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
               placeholder="Describa la falla detalladamente..."
               value={descripcion}
               onChange={(ev) => manejarCambioDescripcion(ev.target.value)}
-              disabled={estaGuardando || esSoloLectura}
+              disabled={estaGuardando}
             />
           </div>
           {errores.descripcion && <span className={estilos.etiquetaErrorFormato}>{errores.descripcion}</span>}
@@ -715,90 +843,64 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         {/* Capturas de la falla */}
         <div className={estilos.field}>
           <p className={estilos.label}>
-            <span className={estilos.labelText}>
-              Capturas de la falla ({esSoloLectura ? todasLasEvidencias.length : fotos.length})
-            </span>
+            <span className={estilos.labelText}>Capturas de la falla ({fotos.length})</span>
           </p>
           <div className={estilosTicket.contenedorGaleria}>
             <div className={estilosTicket.galeriaScrolleable}>
-              {esSoloLectura ? (
-                todasLasEvidencias.length > 0 ? (
-                  todasLasEvidencias.map((ev) => (
-                    <div key={ev.id} className={estilosTicket.marcoFoto}>
-                      <img
-                        src={ev.url}
-                        alt={`Captura del ticket #${ev.tckId}`}
-                        className={estilosTicket.miniatura}
-                        onClick={() => setFotoAmpliada(ev.url)}
-                      />
-                    </div>
-                  ))
-                ) : (
-                  <span className={estilosTicket.textoSinFotos}>
-                    No se adjuntaron capturas
-                  </span>
-                )
-              ) : (
-                fotos.map((f) => (
-                  <div key={f.id} className={estilosTicket.marcoFoto}>
-                    <img
-                      src={f.vistaPrevia}
-                      alt="Captura de la falla"
-                      className={estilosTicket.miniatura}
-                      onClick={() => setFotoAmpliada(f.vistaPrevia)}
-                    />
-                    <button
-                      type="button"
-                      className={estilosTicket.botonQuitarFoto}
-                      onClick={() => quitarFoto(f.id)}
-                      disabled={estaGuardando}
-                      title="Quitar foto"
-                      aria-label="Quitar foto"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ))
-              )}
-
-              {!esSoloLectura && (
-                <>
-                  <input
-                    ref={refInputFotos}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    multiple
-                    hidden
-                    onChange={manejarElegirFotos}
-                    disabled={estaGuardando}
+              {fotos.map((f) => (
+                <div key={f.id} className={estilosTicket.marcoFoto}>
+                  <img
+                    src={f.vistaPrevia}
+                    alt="Captura de la falla"
+                    className={estilosTicket.miniatura}
+                    onClick={() => setFotoAmpliada(f.vistaPrevia)}
                   />
+                  <button
+                    type="button"
+                    className={estilosTicket.botonQuitarFoto}
+                    onClick={() => quitarFoto(f.id)}
+                    disabled={estaGuardando}
+                    title="Quitar foto"
+                    aria-label="Quitar foto"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ))}
 
-                  {fotos.length < MAX_FOTOS_POR_TICKET && (
-                    <div
-                      className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
-                      onClick={() => !estaGuardando && refInputFotos.current?.click()}
-                      onKeyDown={(e) => {
-                        if ((e.key === 'Enter' || e.key === ' ') && !estaGuardando) {
-                          e.preventDefault();
-                          refInputFotos.current?.click();
-                        }
-                      }}
-                      role="button"
-                      tabIndex={estaGuardando ? -1 : 0}
-                      title="Sacar foto o subir imágenes"
-                      aria-label="Agregar capturas con la cámara o desde archivos"
-                    >
-                      <Camera size={18} strokeWidth={1.5} />
-                      <span>Agregar</span>
-                    </div>
-                  )}
-                </>
+              <input
+                ref={refInputFotos}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple
+                hidden
+                onChange={manejarElegirFotos}
+                disabled={estaGuardando}
+              />
+
+              {fotos.length < MAX_FOTOS_POR_TICKET && (
+                <div
+                  className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
+                  onClick={() => !estaGuardando && refInputFotos.current?.click()}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !estaGuardando) {
+                      e.preventDefault();
+                      refInputFotos.current?.click();
+                    }
+                  }}
+                  role="button"
+                  tabIndex={estaGuardando ? -1 : 0}
+                  title="Sacar foto o subir imágenes"
+                  aria-label="Agregar capturas con la cámara o desde archivos"
+                >
+                  <Camera size={18} strokeWidth={1.5} />
+                  <span>Agregar</span>
+                </div>
               )}
             </div>
           </div>
           {errores.fotos && <span className={estilos.etiquetaErrorFormato}>{errores.fotos}</span>}
         </div>
-
         {/* Razón de desestimación (solo en modo desestimación) */}
         {modoDesestimacion && (
           <div className={estilos.field}>

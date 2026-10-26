@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, AlertCircle } from 'lucide-react';
+import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, AlertCircle, ChevronDown, Layers, ScanBarcode } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
-import { BarraFiltros } from '../../../components/BarraFiltros';
+import { BarraFiltros, OpcionOrden } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Modal } from '../../../components/Modal';
 import { ModalFiltros } from '../../../components/ModalFiltros';
+import { EscanerCodigo } from '../../../components/EscanerCodigo';
+import { ModalDetallesEquipo } from '../../Inventario/ModalDetallesEquipo';
 import { GrupoFiltro, ValoresFiltro, contarFiltros, coincideRangoFecha } from '../../../lib/utilsFiltros';
 import { useFiltrosSesion } from '../../../lib/cacheFiltrosSesion';
 import estilosVista from './VistaTickets.module.css';
@@ -18,12 +20,20 @@ import { FormularioTicket, EquipoOpcionTicket, UbicacionOpcionTicket } from './F
 import { FormularioOR, EquipoOpcion, TecnicoOpcion, EmpresaExternaOpcion, TareaGenericaOpcion, FallaGenericaOpcion } from '../OR/FormularioOR';
 import type { FormularioNuevoTicket, Ticket, EstadoTicket } from '../../../types/ticket';
 import { MAPA_ESTADO_TICKET } from '../../../types/ticket';
-import type { TicketTabla, LineaTicketTabla, EvidenciaTicketTabla, UbicacionTabla, EdificioTabla } from '../../../types/database';
+import type { TicketTabla, LineaTicketTabla, EvidenciaTicketTabla, UbicacionTabla, EdificioTabla, EquipoTabla, TipoEquipoTabla, ProveedorTabla } from '../../../types/database';
+import type { Equipo } from '../../../types/equipo';
+import type { TipoEquipo } from '../../../types/tipoEquipo';
+import type { Proveedor } from '../../../types/proveedor';
+import type { Ubicacion } from '../../../types/ubicacion';
 import type { FormularioOR as DatosFormularioOR, EstadoOR, PrioridadOR, EstadoLineaTarea } from '../../../types/or';
 import { MAPA_ESTADO_OR } from '../../../types/or';
 import { vincularTicketsAOR } from '../../../lib/propagacionTickets';
 import { subirEvidencias } from '../../../lib/evidencias';
 import { VisorImagen } from '../../../components/VisorImagen';
+
+interface UbicacionConEdificioBD extends UbicacionTabla {
+  Edificio?: { ED_nombre: string } | { ED_nombre: string }[] | null;
+}
 
 interface PropiedadesVistaTickets {
   modo: 'usuario' | 'admin';
@@ -32,6 +42,15 @@ interface PropiedadesVistaTickets {
 const filtrosInicialesTickets: ValoresFiltro = {
   estado: ['0', '1'], // Por defecto no muestra "Resueltos" ('2') ni "Anulados" ('3')
 };
+
+const OPCIONES_ORDEN_TICKETS: OpcionOrden[] = [
+  { id: 'fecha_desc', etiqueta: 'Fecha (Más recientes)' },
+  { id: 'fecha_asc', etiqueta: 'Fecha (Más antiguos)' },
+  { id: 'id_desc', etiqueta: 'ID (Mayor a menor)' },
+  { id: 'id_asc', etiqueta: 'ID (Menor a mayor)' },
+  { id: 'nombre_asc', etiqueta: 'Equipo (A - Z)' },
+  { id: 'nombre_desc', etiqueta: 'Equipo (Z - A)' },
+];
 
 export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const { mostrarNotificacion } = useNotificacion();
@@ -47,7 +66,18 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [mensajeError, setMensajeError] = useState<string | null>(null);
   const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>('filtro_tickets_busqueda', '');
   const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>('filtro_tickets_valores', { ...filtrosInicialesTickets });
+  const [criterioOrden, setCriterioOrden] = useFiltrosSesion<string>('filtro_tickets_orden', 'fecha_desc');
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
+  const [gruposColapsadosTickets, setGruposColapsadosTickets] = useState<Set<string>>(new Set());
+
+  const alternarColapsoGrupoTicket = (nombreTipo: string) => {
+    setGruposColapsadosTickets((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(nombreTipo)) nuevo.delete(nombreTipo);
+      else nuevo.add(nombreTipo);
+      return nuevo;
+    });
+  };
 
   // HU-43: el filtro de Equipo es solo para admin (en Mis tickets no aparece)
   const gruposFiltros = useMemo<GrupoFiltro[]>(
@@ -87,11 +117,20 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   );
 
   const [modalCrearAbierto, setModalCrearAbierto] = useState<boolean>(false);
+  const [equipoSeleccionadoParaTicket, setEquipoSeleccionadoParaTicket] = useState<number | null>(null);
   const [estaGuardando, setEstaGuardando] = useState<boolean>(false);
   const [ticketDetalle, setTicketDetalle] = useState<Ticket | null>(null);
   const [estadoOrVinculada, setEstadoOrVinculada] = useState<string | null>(null);
   const [ticketAAnular, setTicketAAnular] = useState<Ticket | null>(null);
   const [estaAnulando, setEstaAnulando] = useState<boolean>(false);
+
+  // Escáner de equipo desde la barra de herramientas para usuario autorizado
+  const [escanerEquipoBarraAbierto, setEscanerEquipoBarraAbierto] = useState<boolean>(false);
+  const [equipoDetalleEscaneado, setEquipoDetalleEscaneado] = useState<Equipo | null>(null);
+  const [modalEquipoDetalleAbierto, setModalEquipoDetalleAbierto] = useState<boolean>(false);
+  const [tiposEquipoDetalle, setTiposEquipoDetalle] = useState<TipoEquipo[]>([]);
+  const [proveedoresDetalle, setProveedoresDetalle] = useState<Proveedor[]>([]);
+  const [ubicacionesDetalle, setUbicacionesDetalle] = useState<Ubicacion[]>([]);
 
   // Selección múltiple solo en modo admin para crear OR (se activa con el botón especial)
   const [idsSeleccionados, setIdsSeleccionados] = useState<Set<number>>(new Set());
@@ -114,7 +153,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       let consulta = supabaseCliente
         .from('Ticket')
         .select('*, Linea_Ticket(LT_nro_linea, LT_fechaHora, LT_descripcion, LT_activo)')
-        .eq('TCK_activo', true)
         .order('TCK_ID', { ascending: false });
 
       // Usuario solo ve los suyos; admin ve todos
@@ -288,7 +326,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
 
   const ticketsFiltrados = useMemo(() => {
-    return listaTickets.filter((t) => {
+    const filtrados = listaTickets.filter((t) => {
       // En modo selección para nueva OR, SOLO mostrar tickets Abiertos (estado 0)
       if (modoSeleccion && t.estado !== 0) {
         return false;
@@ -315,7 +353,49 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
       return coincideBusqueda([t.id, String(t.id).padStart(3, '0'), t.eqpNombre], terminoBusqueda);
     });
-  }, [listaTickets, valoresFiltros, terminoBusqueda, modoSeleccion]);
+
+    switch (criterioOrden) {
+      case 'fecha_asc':
+        filtrados.sort((a, b) => new Date(a.fechaCreado).getTime() - new Date(b.fechaCreado).getTime());
+        break;
+      case 'fecha_desc':
+        filtrados.sort((a, b) => new Date(b.fechaCreado).getTime() - new Date(a.fechaCreado).getTime());
+        break;
+      case 'id_asc':
+        filtrados.sort((a, b) => a.id - b.id);
+        break;
+      case 'id_desc':
+        filtrados.sort((a, b) => b.id - a.id);
+        break;
+      case 'nombre_asc':
+        filtrados.sort((a, b) => (a.eqpNombre || '').localeCompare(b.eqpNombre || ''));
+        break;
+      case 'nombre_desc':
+        filtrados.sort((a, b) => (b.eqpNombre || '').localeCompare(a.eqpNombre || ''));
+        break;
+      default:
+        break;
+    }
+
+    return filtrados;
+  }, [listaTickets, valoresFiltros, terminoBusqueda, modoSeleccion, criterioOrden]);
+
+  // Agrupamiento de tickets por tipo de equipo para modo selección de OR
+  const gruposTicketsPorTipo = useMemo(() => {
+    const mapa = new Map<string, Ticket[]>();
+    ticketsFiltrados.forEach((t) => {
+      const tipo = t.eqpTipoNombre || 'Otros equipos';
+      if (!mapa.has(tipo)) {
+        mapa.set(tipo, []);
+      }
+      mapa.get(tipo)!.push(t);
+    });
+    return Array.from(mapa.entries()).map(([tipoNombre, tickets]) => ({
+      tipoNombre,
+      tickets,
+    }));
+  }, [ticketsFiltrados]);
+
 
   // HU-42: solo el Usuario autorizado registra tickets
   const esUsuarioAutorizado = usuario?.rol === 'Usuario autorizado';
@@ -442,6 +522,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       }
     }
 
+    if (ticket.estado === 1) {
+      mostrarNotificacion('No se puede anular un ticket que ya está en curso.', 'error');
+      return;
+    }
+
     if (ticket.estado === 3) {
       mostrarNotificacion('El ticket ya se encuentra anulado.', 'info');
       return;
@@ -452,6 +537,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   const confirmarAnular = async (motivo: string) => {
     if (!ticketAAnular) return;
+    if (ticketAAnular.estado === 1) {
+      mostrarNotificacion('No se puede anular un ticket que ya está en curso.', 'error');
+      setTicketAAnular(null);
+      return;
+    }
     if (ticketAAnular.estado === 3) {
       mostrarNotificacion('El ticket ya se encuentra anulado.', 'info');
       setTicketAAnular(null);
@@ -465,7 +555,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     try {
       const { error } = await supabaseCliente
         .from('Ticket')
-        .update({ TCK_estado: 3, TCK_motivo_desestimacion: motivo })
+        .update({ TCK_estado: 3, TCK_activo: false, TCK_motivo_desestimacion: motivo })
         .eq('TCK_ID', idTicket);
 
       if (error) throw new Error(error.message);
@@ -473,7 +563,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       setListaTickets((prev) =>
         prev.map((t) =>
           t.id === idTicket
-            ? { ...t, estado: 3 as EstadoTicket, motivoDesestimacion: motivo }
+            ? { ...t, estado: 3 as EstadoTicket, activo: false, motivoDesestimacion: motivo }
             : t
         )
       );
@@ -481,7 +571,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       if (ticketDetalle && ticketDetalle.id === idTicket) {
         setTicketDetalle((prev) =>
           prev
-            ? { ...prev, estado: 3 as EstadoTicket, motivoDesestimacion: motivo }
+            ? { ...prev, estado: 3 as EstadoTicket, activo: false, motivoDesestimacion: motivo }
             : null
         );
       }
@@ -497,13 +587,13 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
           try {
             await supabaseCliente
               .from('Ticket')
-              .update({ TCK_estado: estadoPrevio, TCK_motivo_desestimacion: null })
+              .update({ TCK_estado: estadoPrevio, TCK_activo: true, TCK_motivo_desestimacion: null })
               .eq('TCK_ID', idTicket);
 
             setListaTickets((prev) =>
               prev.map((t) =>
                 t.id === idTicket
-                  ? { ...t, estado: estadoPrevio, motivoDesestimacion: null }
+                  ? { ...t, estado: estadoPrevio, activo: true, motivoDesestimacion: null }
                   : t
               )
             );
@@ -511,7 +601,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             if (ticketDetalle && ticketDetalle.id === idTicket) {
               setTicketDetalle((prev) =>
                 prev
-                  ? { ...prev, estado: estadoPrevio, motivoDesestimacion: null }
+                  ? { ...prev, estado: estadoPrevio, activo: true, motivoDesestimacion: null }
                   : null
               );
             }
@@ -531,6 +621,120 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     } finally {
       setEstaAnulando(false);
     }
+  };
+
+  // Manejador para el escáner de equipo situado al lado del botón de ordenar (vista de usuario autorizado)
+  const manejarEscanearEquipoBarra = async (codigo: string) => {
+    setEscanerEquipoBarraAbierto(false);
+    const texto = codigo.trim();
+    if (!texto) return;
+
+    const soloNumeros = texto.replace(/\D/g, '');
+    const numId = soloNumeros ? parseInt(soloNumeros, 10) : NaN;
+
+    try {
+      let consulta = supabaseCliente.from('Equipo').select('*');
+      if (!isNaN(numId)) {
+        consulta = consulta.or(`EQP_ID.eq.${numId},EQP_codigo.eq.${texto}`);
+      } else {
+        consulta = consulta.eq('EQP_codigo', texto);
+      }
+
+      const { data: equipoData, error: errEquipo } = await consulta.maybeSingle();
+
+      if (errEquipo) throw new Error(errEquipo.message);
+      if (!equipoData) {
+        mostrarNotificacion(`No se encontró ningún equipo con código/ID "${texto}".`, 'info');
+        return;
+      }
+
+      const eqData = equipoData as EquipoTabla;
+      const equipoMapeado: Equipo = {
+        id: eqData.EQP_ID,
+        ubiId: eqData.UBI_ID,
+        teqId: eqData.TEQ_ID,
+        provCuit: eqData.PROV_CUIT,
+        codigo: eqData.EQP_codigo || null,
+        nombre: eqData.EQP_nombre,
+        modelo: eqData.EQP_modelo,
+        marca: eqData.EQP_marca || '',
+        prioridad: eqData.EQP_prioridad,
+        estado: eqData.EQP_estado,
+        tipoGarantia: eqData.EQP_tipo_garantia,
+        fechaCompra: eqData.EQP_fecha_compra,
+        fechaVencGarantia: eqData.EQP_fecha_venc_garantia || '',
+        activo: eqData.EQP_activo ?? true,
+      };
+
+      if (tiposEquipoDetalle.length === 0 || proveedoresDetalle.length === 0 || ubicacionesDetalle.length === 0) {
+        const [resTipos, resProv, resUbi] = await Promise.all([
+          supabaseCliente
+            .from('Tipo_Equipo')
+            .select('TEQ_ID, TEQ_nombre, TEQ_icono, TEQ_descripcion')
+            .eq('TEQ_activo', true),
+          supabaseCliente
+            .from('Proveedor')
+            .select('PROV_CUIT, PROV_nombre, PROV_correo, PROV_telefono, PROV_direccion')
+            .eq('PROV_activo', true),
+          supabaseCliente
+            .from('Ubicacion')
+            .select('UBI_ID, UBI_piso, UBI_oficina, ED_ID, Edificio(ED_nombre)')
+            .eq('UBI_activo', true),
+        ]);
+
+        if (resTipos.data) {
+          setTiposEquipoDetalle(
+            (resTipos.data as TipoEquipoTabla[]).map((t) => ({
+              id: t.TEQ_ID,
+              nombre: t.TEQ_nombre,
+              descripcion: t.TEQ_descripcion || '',
+              icono: t.TEQ_icono || undefined,
+            }))
+          );
+        }
+        if (resProv.data) {
+          setProveedoresDetalle(
+            (resProv.data as ProveedorTabla[]).map((p) => ({
+              cuit: p.PROV_CUIT,
+              nombre: p.PROV_nombre,
+              correo: p.PROV_correo,
+              telefono: p.PROV_telefono || '',
+              direccion: p.PROV_direccion || '',
+            }))
+          );
+        }
+        if (resUbi.data) {
+          setUbicacionesDetalle(
+            (resUbi.data as UbicacionConEdificioBD[]).map((u) => {
+              const edificioNombre = Array.isArray(u.Edificio)
+                ? u.Edificio[0]?.ED_nombre
+                : u.Edificio?.ED_nombre;
+              return {
+                id: u.UBI_ID,
+                piso: u.UBI_piso,
+                oficina: u.UBI_oficina,
+                idEdificio: u.ED_ID,
+                nombreEdificio: edificioNombre || undefined,
+              };
+            })
+          );
+        }
+      }
+
+      setEquipoDetalleEscaneado(equipoMapeado);
+      setModalEquipoDetalleAbierto(true);
+    } catch (err: unknown) {
+      mostrarNotificacion(
+        err instanceof Error ? err.message : 'Error al buscar el equipo escaneado.',
+        'error'
+      );
+    }
+  };
+
+  const manejarLevantarTicketParaEquipo = (equipo: Equipo) => {
+    setModalEquipoDetalleAbierto(false);
+    setEquipoSeleccionadoParaTicket(equipo.id);
+    setModalCrearAbierto(true);
   };
 
 
@@ -773,6 +977,22 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         tooltipFiltrar="Filtrar tickets"
         cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
         estaFiltrosAbierto={modalFiltrosAbierto}
+        opcionesOrden={OPCIONES_ORDEN_TICKETS}
+        ordenActivo={criterioOrden}
+        alCambiarOrden={setCriterioOrden}
+        tooltipOrdenar="Ordenar tickets"
+        accionesIzquierda={
+          modo === 'usuario' ? (
+            <BotonAccion
+              type="button"
+              onClick={() => setEscanerEquipoBarraAbierto(true)}
+              aria-label="Escanear equipo"
+              title="Escanear equipo para consultar detalles y órdenes en curso"
+              variante="cancelar"
+              icono={<ScanBarcode size={17} strokeWidth={1.5} />}
+            />
+          ) : undefined
+        }
         accionesDerecha={
           esAdmin && (
             !modoSeleccion ? (
@@ -840,38 +1060,105 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         iconoVacio={<IconoTicket size={32} />}
         variante="transparente"
       >
-        <div className={estilosVista.listaTickets}>
-          {ticketsFiltrados.map((ticket) => (
-            <TarjetaTicket
-              key={ticket.id}
-              ticket={ticket}
-              esAdmin={esAdmin}
-              alEliminar={(t) => solicitarAnularTicket(t)}
-              alCrearOR={(t) => abrirCrearOR([t])}
-              alHacerClic={(t) => setTicketDetalle(t)}
-              modoSeleccion={modoSeleccion && esAdmin}
-              estaSeleccionado={idsSeleccionados.has(ticket.id)}
-              deshabilitadoSeleccion={
-                modoSeleccion &&
-                esAdmin &&
-                equipoSeleccionadoId !== null &&
-                ticket.eqpId !== equipoSeleccionadoId
-              }
-              alAlternarSeleccion={alternarSeleccion}
-              motivoDeshabilitarEliminar={undefined}
-            />
-          ))}
-        </div>
+        {modoSeleccion && esAdmin ? (
+          <div className={estilosVista.listaGruposTickets}>
+            {gruposTicketsPorTipo.map((grupo) => {
+              const estaColapsado = gruposColapsadosTickets.has(grupo.tipoNombre);
+              return (
+                <div key={grupo.tipoNombre} className={estilosVista.seccionGrupoTicket}>
+                  <button
+                    type="button"
+                    className={estilosVista.cabeceraGrupoTicket}
+                    onClick={() => alternarColapsoGrupoTicket(grupo.tipoNombre)}
+                    aria-expanded={!estaColapsado}
+                    title={estaColapsado ? `Expandir ${grupo.tipoNombre}` : `Colapsar ${grupo.tipoNombre}`}
+                  >
+                    <div className={estilosVista.iconoGrupoWrapper}>
+                      <Layers size={13} strokeWidth={2} />
+                    </div>
+                    <span className={estilosVista.tituloGrupoTicket}>{grupo.tipoNombre}</span>
+                    <span className={estilosVista.conteoGrupoTicket}>
+                      {grupo.tickets.length} ticket{grupo.tickets.length !== 1 ? 's' : ''}
+                    </span>
+                    <div className={estilosVista.lineaSeparadoraGrupo} />
+                    <ChevronDown
+                      size={16}
+                      className={`${estilosVista.chevronIcono} ${
+                        estaColapsado ? estilosVista.chevronColapsado : ''
+                      }`}
+                    />
+                  </button>
+
+                  {!estaColapsado && (
+                    <div className={estilosVista.listaTickets}>
+                      {grupo.tickets.map((ticket) => (
+                        <TarjetaTicket
+                          key={ticket.id}
+                          ticket={ticket}
+                          esAdmin={esAdmin}
+                          alEliminar={(t) => solicitarAnularTicket(t)}
+                          alCrearOR={(t) => abrirCrearOR([t])}
+                          alHacerClic={(t) => setTicketDetalle(t)}
+                          modoSeleccion={modoSeleccion && esAdmin}
+                          estaSeleccionado={idsSeleccionados.has(ticket.id)}
+                          deshabilitadoSeleccion={
+                            modoSeleccion &&
+                            esAdmin &&
+                            equipoSeleccionadoId !== null &&
+                            ticket.eqpId !== equipoSeleccionadoId
+                          }
+                          alAlternarSeleccion={alternarSeleccion}
+                          motivoDeshabilitarEliminar={undefined}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className={estilosVista.listaTickets}>
+            {ticketsFiltrados.map((ticket) => (
+              <TarjetaTicket
+                key={ticket.id}
+                ticket={ticket}
+                esAdmin={esAdmin}
+                alEliminar={(t) => solicitarAnularTicket(t)}
+                alCrearOR={(t) => abrirCrearOR([t])}
+                alHacerClic={(t) => setTicketDetalle(t)}
+                modoSeleccion={modoSeleccion && esAdmin}
+                estaSeleccionado={idsSeleccionados.has(ticket.id)}
+                deshabilitadoSeleccion={
+                  modoSeleccion &&
+                  esAdmin &&
+                  equipoSeleccionadoId !== null &&
+                  ticket.eqpId !== equipoSeleccionadoId
+                }
+                alAlternarSeleccion={alternarSeleccion}
+                motivoDeshabilitarEliminar={undefined}
+              />
+            ))}
+          </div>
+        )}
       </ListaGenerica>
 
       <FormularioTicket
         estaAbierto={modalCrearAbierto}
         estaGuardando={estaGuardando}
-        alCerrar={() => setModalCrearAbierto(false)}
-        alGuardar={manejarGuardarTicket}
+        alCerrar={() => {
+          setModalCrearAbierto(false);
+          setEquipoSeleccionadoParaTicket(null);
+        }}
+        alGuardar={async (datos) => {
+          await manejarGuardarTicket(datos);
+          setEquipoSeleccionadoParaTicket(null);
+        }}
         equipos={listaEquipos}
         edificios={listaEdificios}
         ubicaciones={listaUbicaciones}
+        equipoFijoId={equipoSeleccionadoParaTicket}
+        modoUsuario={modo === 'usuario'}
       />
 
       <Modal
@@ -1016,52 +1303,81 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               )}
             </div>
 
-            {/* Footer */}
-            <div className={estilosVista.modalFooter}>
-              {esAdmin && modoSeleccion ? (
-                <label className={estilosVista.opcionSeleccionDetalleFooter}>
-                  <input
-                    type="checkbox"
-                    className={estilosModal.checkboxPersonalizado}
-                    checked={idsSeleccionados.has(ticketDetalle.id)}
-                    onChange={() => alternarSeleccion(ticketDetalle.id)}
-                    disabled={ticketDetalle.estado !== 0 || (equipoSeleccionadoId !== null && ticketDetalle.eqpId !== equipoSeleccionadoId)}
-                  />
-                  Seleccionar para Orden de Reparación
-                </label>
-              ) : <div />}
+            {/* Footer — se oculta si no tiene botones de acción para mostrar */}
+            {Boolean(
+              (esAdmin && modoSeleccion) ||
+              (ticketDetalle.estado === 0 && (esAdmin || (usuario?.legajo === ticketDetalle.usrautLeg || !ticketDetalle.usrautLeg))) ||
+              (esAdmin && ticketDetalle.estado === 0 && !modoSeleccion)
+            ) && (
+              <div className={estilosVista.modalFooter}>
+                {esAdmin && modoSeleccion ? (
+                  <label className={estilosVista.opcionSeleccionDetalleFooter}>
+                    <input
+                      type="checkbox"
+                      className={estilosModal.checkboxPersonalizado}
+                      checked={idsSeleccionados.has(ticketDetalle.id)}
+                      onChange={() => alternarSeleccion(ticketDetalle.id)}
+                      disabled={ticketDetalle.estado !== 0 || (equipoSeleccionadoId !== null && ticketDetalle.eqpId !== equipoSeleccionadoId)}
+                    />
+                    Seleccionar para Orden de Reparación
+                  </label>
+                ) : <div />}
 
-              <div className={estilosVista.grupoAccionesFooter}>
-                {ticketDetalle.estado === 0 && (esAdmin || (usuario?.legajo === ticketDetalle.usrautLeg || !ticketDetalle.usrautLeg)) && (
-                  <BotonAccion
-                    variante="peligro"
-                    type="button"
-                    texto="Anular Ticket"
-                    icono={<Trash2 size={14} />}
-                    posicionIcono="derecha"
-                    onClick={() => {
-                      setTicketDetalle(null);
-                      solicitarAnularTicket(ticketDetalle);
-                    }}
-                    title="Anular este ticket"
-                  />
-                )}
-                {esAdmin && ticketDetalle.estado === 0 && !modoSeleccion && (
-                  <BotonAccion
-                    variante="confirmar"
-                    type="button"
-                    texto="Crear Orden de Reparación"
-                    icono={<Plus size={14} />}
-                    posicionIcono="derecha"
-                    onClick={() => crearORdesdeDetalle(ticketDetalle)}
-                    title="Crear Orden de Reparación con este ticket"
-                  />
-                )}
+                <div className={estilosVista.grupoAccionesFooter}>
+                  {ticketDetalle.estado === 0 && (esAdmin || (usuario?.legajo === ticketDetalle.usrautLeg || !ticketDetalle.usrautLeg)) && (
+                    <BotonAccion
+                      variante="peligro"
+                      type="button"
+                      texto="Anular Ticket"
+                      icono={<Trash2 size={14} />}
+                      posicionIcono="derecha"
+                      onClick={() => {
+                        setTicketDetalle(null);
+                        solicitarAnularTicket(ticketDetalle);
+                      }}
+                      title="Anular este ticket"
+                    />
+                  )}
+                  {esAdmin && ticketDetalle.estado === 0 && !modoSeleccion && (
+                    <BotonAccion
+                      variante="confirmar"
+                      type="button"
+                      texto="Crear Orden de Reparación"
+                      icono={<Plus size={14} />}
+                      posicionIcono="derecha"
+                      onClick={() => crearORdesdeDetalle(ticketDetalle)}
+                      title="Crear Orden de Reparación con este ticket"
+                    />
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
       </Modal>
+
+      {/* Escáner de código para consulta rápida de equipo desde la barra de herramientas */}
+      <EscanerCodigo
+        estaAbierto={escanerEquipoBarraAbierto}
+        alCerrar={() => setEscanerEquipoBarraAbierto(false)}
+        alDetectar={manejarEscanearEquipoBarra}
+        alCargaManual={() => setEscanerEquipoBarraAbierto(false)}
+      />
+
+      {/* Modal de detalles de equipo al escanear desde la vista de usuario autorizado */}
+      <ModalDetallesEquipo
+        estaAbierto={modalEquipoDetalleAbierto}
+        equipo={equipoDetalleEscaneado}
+        tiposEquipo={tiposEquipoDetalle}
+        proveedores={proveedoresDetalle}
+        ubicaciones={ubicacionesDetalle}
+        alCerrar={() => {
+          setModalEquipoDetalleAbierto(false);
+          setEquipoDetalleEscaneado(null);
+        }}
+        modoUsuarioAutorizado={true}
+        alLevantarTicket={manejarLevantarTicketParaEquipo}
+      />
 
       <FormularioTicket
         estaAbierto={ticketAAnular !== null}

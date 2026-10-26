@@ -23,6 +23,7 @@ import { LineaTareaTabla } from "../../../types/database";
 import { TecnicoOpcion, TareaGenericaOpcion } from "./FormularioOR";
 import { supabaseCliente } from "../../../lib/supabaseCliente";
 import { propagarEstadoTicketsDeOR } from "../../../lib/propagacionTickets";
+import { useAutenticacion } from "../../../context/ContextoAutenticacion";
 import { useNotificacion } from "../../../context/ContextoNotificacion";
 import { Avatar } from "../../../components/Avatar";
 import estilos from "./ModalTareasOR.module.css";
@@ -55,6 +56,7 @@ export interface PropiedadesModalTareasOR {
   alCancelarOrden?: (orden: OR) => void;
   alEditarOrden?: (orden: OR) => void;
   alActualizarOrden?: (ordenActualizada: OR) => void;
+  alActualizarTareas?: () => void;
 }
 
 const CLASE_HEADER_PRIORIDAD: Record<number, string> = {
@@ -87,10 +89,14 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   alCancelarOrden,
   alEditarOrden,
   alActualizarOrden,
+  alActualizarTareas,
 }) => {
+  const { usuario } = useAutenticacion();
   const { mostrarNotificacion } = useNotificacion();
+  const esAdmin = usuario?.rol === "Administrador";
   const [listaTareas, setListaTareas] = useState<LineaTareaConEmpresa[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
+  const [guardandoTareaNro, setGuardandoTareaNro] = useState<string | number | null>(null);
   const [listaFallas, setListaFallas] = useState<FallaORConDetalle[]>([]);
   const [estaCargandoFallas, setEstaCargandoFallas] = useState<boolean>(false);
   const [nombreAdmin, setNombreAdmin] = useState<string>("");
@@ -105,6 +111,52 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
     nombre: string;
     motivo: string;
   } | null>(null);
+
+  // Función para que el administrador pueda marcar o desmarcar tareas de empresas externas
+  const alternarTareaEmpresaExterna = async (tarea: LineaTareaConEmpresa) => {
+    if (!esAdmin || !tarea.EMPEX_CUIT) return;
+    const estaTerminada = tarea.LINTAR_estado === 3;
+    const nuevoEstado = estaTerminada ? 0 : 3;
+    const nuevaFechaFin = nuevoEstado === 3 ? new Date().toISOString() : null;
+
+    setGuardandoTareaNro(tarea.LINTAR_NRO);
+    try {
+      const { error } = await supabaseCliente
+        .from("Linea_Tarea")
+        .update({
+          LINTAR_estado: nuevoEstado,
+          LINTAR_fecha_hr_fin_real: nuevaFechaFin,
+        })
+        .eq("OR_ID", Number(tarea.OR_ID))
+        .eq("LINTAR_NRO", tarea.LINTAR_NRO);
+
+      if (error) throw new Error(error.message);
+
+      setListaTareas((prev) =>
+        prev.map((t) =>
+          t.LINTAR_NRO === tarea.LINTAR_NRO && t.OR_ID === tarea.OR_ID
+            ? { ...t, LINTAR_estado: nuevoEstado, LINTAR_fecha_hr_fin_real: nuevaFechaFin }
+            : t
+        )
+      );
+
+      mostrarNotificacion(
+        nuevoEstado === 3
+          ? "Tarea de empresa externa marcada como terminada."
+          : "Tarea de empresa externa desmarcada (pendiente).",
+        "exito"
+      );
+
+      alActualizarTareas?.();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error al actualizar tarea.";
+      console.error(msg);
+      mostrarNotificacion("No se pudo actualizar la tarea de empresa externa.", "error");
+    } finally {
+      setGuardandoTareaNro(null);
+    }
+  };
+
 
   // Cargar información de autores (administrador que levantó la OR y tickets asociados)
   useEffect(() => {
@@ -547,6 +599,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 }
                 const inicialesAsig = nombreAsignado.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
 
+                const esTareaEmpresa = Boolean(l.EMPEX_CUIT);
+                const puedeMarcarODesmarcar = !modoReapertura && esAdmin && esTareaEmpresa;
                 const claseCheckbox = esCompletada
                   ? estilos.taskCheckboxDone
                   : esSuspendida
@@ -562,11 +616,37 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                     onClick={modoReapertura ? () => alternarTareaReapertura(nroStr) : undefined}
                   >
                     <div className={estilos.taskColumnaPrincipal}>
-                      <div className={`${estilos.taskCheckbox} ${claseCheckbox}`}>
-                        {esCompletada && <Check size={11} color="#ffffff" />}
-                        {esSuspendida && <Minus size={11} color="#ffffff" />}
-                        {esEnCurso && <span className={estilos.puntoEnVivo} />}
-                      </div>
+                      {puedeMarcarODesmarcar ? (
+                        <button
+                          type="button"
+                          className={`${estilos.taskCheckbox} ${claseCheckbox} ${estilos.taskCheckboxClickeable}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            alternarTareaEmpresaExterna(l);
+                          }}
+                          disabled={guardandoTareaNro === l.LINTAR_NRO}
+                          title={
+                            esCompletada
+                              ? "Haga clic para desmarcar esta tarea de empresa externa"
+                              : "Haga clic para marcar como terminada esta tarea de empresa externa"
+                          }
+                          aria-label={
+                            esCompletada
+                              ? "Desmarcar tarea de empresa externa"
+                              : "Marcar tarea de empresa externa como terminada"
+                          }
+                        >
+                          {esCompletada && <Check size={11} color="#ffffff" />}
+                          {esSuspendida && <Minus size={11} color="#ffffff" />}
+                          {esEnCurso && <span className={estilos.puntoEnVivo} />}
+                        </button>
+                      ) : (
+                        <div className={`${estilos.taskCheckbox} ${claseCheckbox}`}>
+                          {esCompletada && <Check size={11} color="#ffffff" />}
+                          {esSuspendida && <Minus size={11} color="#ffffff" />}
+                          {esEnCurso && <span className={estilos.puntoEnVivo} />}
+                        </div>
+                      )}
 
                       <div className={estilos.taskInfo}>
                         <div className={estilos.filaNombreTarea}>
@@ -608,6 +688,23 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                           <span className={estilos.asignadoTexto} title={nombreAsignado}>
                             {nombreAsignado}
                           </span>
+                          {puedeMarcarODesmarcar && (
+                            <button
+                              type="button"
+                              className={`${estilos.botonAccionTareaEmpresa} ${
+                                esCompletada ? estilos.botonAccionTareaEmpresaDone : ""
+                              }`}
+                              onClick={() => alternarTareaEmpresaExterna(l)}
+                              disabled={guardandoTareaNro === l.LINTAR_NRO}
+                              title={
+                                esCompletada
+                                  ? "Desmarcar tarea externa"
+                                  : "Marcar tarea externa como completada"
+                              }
+                            >
+                              {esCompletada ? "Desmarcar" : "Marcar terminada"}
+                            </button>
+                          )}
                         </>
                       )}
                     </div>

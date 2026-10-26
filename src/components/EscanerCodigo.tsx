@@ -1,17 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Camera, Keyboard, Upload } from 'lucide-react';
+import { X, ScanBarcode } from 'lucide-react';
 import { BrowserMultiFormatReader, BarcodeFormat } from '@zxing/browser';
 import { DecodeHintType } from '@zxing/library';
-import { createWorker, PSM } from 'tesseract.js';
 import { Modal } from './Modal';
-import { BotonAccion } from './BotonAccion';
 import estilos from './EscanerCodigo.module.css';
 
 interface PropiedadesEscanerCodigo {
   estaAbierto: boolean;
   alCerrar: () => void;
   alDetectar: (codigo: string) => void;
-  alCargaManual: () => void;
+  alCargaManual?: () => void;
 }
 
 type FaseEscaner = 'iniciando' | 'activo' | 'leyendo' | 'sin-acceso' | 'sin-camara' | 'inseguro';
@@ -44,10 +42,6 @@ function esContextoSeguro(): boolean {
   return window.isSecureContext === true;
 }
 
-// Limpia el texto leído por OCR: solo dígitos y guion
-function limpiarLecturaOCR(texto: string): string {
-  return (texto || '').replace(/[^0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').trim();
-}
 
 // Formatos habituales en etiquetas de inventario y productos
 function crearLector(): BrowserMultiFormatReader {
@@ -192,18 +186,6 @@ function aplicarInvertido(lienzo: HTMLCanvasElement): void {
   ctx.putImageData(datos, 0, 0);
 }
 
-// Agrega borde blanco: el OCR rinde mejor con margen alrededor de los dígitos
-function agregarBordeBlanco(origen: HTMLCanvasElement, borde: number): HTMLCanvasElement {
-  const destino = document.createElement('canvas');
-  destino.width = origen.width + borde * 2;
-  destino.height = origen.height + borde * 2;
-  const ctx = destino.getContext('2d');
-  if (!ctx) return origen;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, destino.width, destino.height);
-  ctx.drawImage(origen, borde, borde);
-  return destino;
-}
 
 // Rota 90 / 180 / 270 grados (códigos de costado en latas o cajas)
 function rotarLienzo(origen: HTMLCanvasElement, grados: number): HTMLCanvasElement {
@@ -315,107 +297,25 @@ async function leerBarrasZxing(origen: HTMLCanvasElement, rapido: boolean): Prom
   return null;
 }
 
-type TrabajadorOCR = Awaited<ReturnType<typeof createWorker>>;
-
-// Prepara un candidato para OCR: recorte + agrandado + binarizado + borde
-function prepararCandidatoOCR(origen: HTMLCanvasElement, proporcionAncho: number, proporcionAlto: number): HTMLCanvasElement {
-  const recorte = recortarCentro(origen, proporcionAncho, proporcionAlto);
-  const ladoMenor = Math.min(recorte.width, recorte.height);
-  const factor = ladoMenor < 320 ? 3 : ladoMenor < 560 ? 2 : 1.4;
-  const escalado = escalarLienzo(recorte, factor);
-  aplicarOtsu(escalado);
-  return agregarBordeBlanco(escalado, 24);
-}
-
-// OCR de dígitos con varios recortes y modos de página (manuscritos incluidos)
-async function leerOcrDigitos(origen: HTMLCanvasElement): Promise<string | null> {
-  let trabajador: TrabajadorOCR | null = null;
-  try {
-    trabajador = await createWorker('eng');
-    await trabajador.setParameters({
-      tessedit_pageseg_mode: PSM.SINGLE_LINE,
-      tessedit_char_whitelist: '0123456789-',
-      load_system_dawg: '0',
-      load_freq_dawg: '0',
-    });
-
-    const candidatos = [
-      prepararCandidatoOCR(origen, 0.76, 0.45),
-      prepararCandidatoOCR(origen, 0.9, 0.7),
-      prepararCandidatoOCR(origen, 1, 1),
-    ];
-
-    let mejor = '';
-    for (const candidato of candidatos) {
-      try {
-        const { data } = await trabajador.recognize(candidato);
-        const limpio = limpiarLecturaOCR(data.text);
-        const digitos = limpio.replace(/-/g, '');
-        if (digitos.length >= 2 && limpio.length > mejor.length) {
-          mejor = limpio;
-        }
-      } catch {
-        // Ese recorte no se pudo leer: se prueba el siguiente
-      }
-    }
-
-    // Segundo intento con modo palabra sobre el recorte guía (manuscrita chica)
-    if (!mejor) {
-      try {
-        await trabajador.setParameters({
-          tessedit_pageseg_mode: PSM.SINGLE_WORD,
-          tessedit_char_whitelist: '0123456789-',
-          load_system_dawg: '0',
-          load_freq_dawg: '0',
-        });
-        const { data } = await trabajador.recognize(candidatos[0]);
-        const limpio = limpiarLecturaOCR(data.text);
-        if (limpio.replace(/-/g, '').length >= 2) mejor = limpio;
-      } catch {
-        // Sin lectura en el segundo modo
-      }
-    }
-
-    return mejor || null;
-  } catch {
-    return null;
-  } finally {
-    try {
-      await trabajador?.terminate();
-    } catch {
-      // Trabajador ya liberado
-    }
-  }
-}
-
-// Lee una imagen (captura o archivo): barras nativas, barras ZXing y OCR de números
-async function leerImagenCompleta(lienzo: HTMLCanvasElement): Promise<string | null> {
-  const barrasNativas = await leerBarrasNativo(lienzo);
-  if (barrasNativas) return barrasNativas;
-
-  const barrasZxing = await leerBarrasZxing(lienzo, false);
-  if (barrasZxing) return barrasZxing;
-
-  return leerOcrDigitos(lienzo);
-}
 
 export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
   estaAbierto,
   alCerrar,
   alDetectar,
-  alCargaManual,
 }) => {
   const [fase, setFase] = useState<FaseEscaner>('iniciando');
   const [mensaje, setMensaje] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const lienzoVivoRef = useRef<HTMLCanvasElement | null>(null);
   const intervaloRef = useRef<number | null>(null);
-  const refInputImagen = useRef<HTMLInputElement>(null);
+  const flujoRef = useRef<MediaStream | null>(null);
+  const temporizadorRef = useRef<number | null>(null);
   const yaDetectoRef = useRef<boolean>(false);
   const ultimoTextoRef = useRef<string>('');
   const conteoTextoRef = useRef<number>(0);
   const montadoRef = useRef<boolean>(false);
+  const estaAbiertoRef = useRef<boolean>(estaAbierto);
+  estaAbiertoRef.current = estaAbierto;
   const alDetectarRef = useRef(alDetectar);
   alDetectarRef.current = alDetectar;
   const faseRef = useRef<FaseEscaner>('iniciando');
@@ -426,12 +326,41 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
       window.clearInterval(intervaloRef.current);
       intervaloRef.current = null;
     }
+    if (temporizadorRef.current !== null) {
+      window.clearTimeout(temporizadorRef.current);
+      temporizadorRef.current = null;
+    }
+    if (flujoRef.current) {
+      flujoRef.current.getTracks().forEach((pista) => {
+        try {
+          pista.stop();
+        } catch (e) {
+          console.error('Error al detener pista:', e);
+        }
+      });
+      flujoRef.current = null;
+    }
     const video = videoRef.current;
-    const flujo = video?.srcObject as MediaStream | null;
-    flujo?.getTracks().forEach((pista) => pista.stop());
-    if (video) video.srcObject = null;
+    if (video) {
+      const stream = video.srcObject as MediaStream | null;
+      if (stream) {
+        stream.getTracks().forEach((pista) => {
+          try {
+            pista.stop();
+          } catch (e) {
+            console.error('Error al detener pista de video:', e);
+          }
+        });
+      }
+      video.srcObject = null;
+    }
     lienzoVivoRef.current = null;
   }, []);
+
+  const manejarCerrar = useCallback(() => {
+    detenerCamara();
+    alCerrar();
+  }, [detenerCamara, alCerrar]);
 
   // Confirmada dos veces seguidas para evitar lecturas falsas
   const confirmarTexto = useCallback((texto: string): void => {
@@ -446,13 +375,10 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
     }
     if (conteoTextoRef.current >= 2) {
       yaDetectoRef.current = true;
-      if (intervaloRef.current !== null) {
-        window.clearInterval(intervaloRef.current);
-        intervaloRef.current = null;
-      }
+      detenerCamara();
       alDetectarRef.current(normalizado);
     }
-  }, []);
+  }, [detenerCamara]);
 
   // Bucle automático: cada 450ms prueba el cuadro actual (nativo + ZXing rápido)
   const iniciarBucleAutomatico = useCallback(() => {
@@ -509,10 +435,13 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
     ultimoTextoRef.current = '';
     conteoTextoRef.current = 0;
 
-    // Si el video no arranca en 20 segundos, se ofrece la carga manual
-    const temporizador = window.setTimeout(() => {
+    // Si el video no arranca en 20 segundos
+    if (temporizadorRef.current !== null) {
+      window.clearTimeout(temporizadorRef.current);
+    }
+    temporizadorRef.current = window.setTimeout(() => {
       if (montadoRef.current && !yaDetectoRef.current) {
-        const flujo = videoRef.current?.srcObject as MediaStream | null;
+        const flujo = flujoRef.current || (videoRef.current?.srcObject as MediaStream | null);
         if (!flujo || flujo.getTracks().length === 0) {
           setFase('sin-camara');
         }
@@ -520,7 +449,10 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
     }, 20000);
 
     const alFrameListo = () => {
-      window.clearTimeout(temporizador);
+      if (temporizadorRef.current !== null) {
+        window.clearTimeout(temporizadorRef.current);
+        temporizadorRef.current = null;
+      }
       if (montadoRef.current && !yaDetectoRef.current) {
         setFase('activo');
         iniciarBucleAutomatico();
@@ -550,15 +482,31 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
       } catch {
         flujo = await pedirFlujo(false);
       }
-      video.srcObject = flujo;
-      video.setAttribute('playsinline', 'true');
-      try {
-        await video.play();
-      } catch {
-        // Algunos navegadores reproducen solos con muted + playsInline
+
+      // Si el modal ya no está abierto o se desmontó, apagar pistas de inmediato
+      if (!montadoRef.current || !estaAbiertoRef.current) {
+        flujo.getTracks().forEach((pista) => pista.stop());
+        return;
+      }
+
+      flujoRef.current = flujo;
+      if (videoRef.current) {
+        videoRef.current.srcObject = flujo;
+        videoRef.current.setAttribute('playsinline', 'true');
+        try {
+          await videoRef.current.play();
+        } catch {
+          // Algunos navegadores reproducen solos con muted + playsInline
+        }
+      } else {
+        flujo.getTracks().forEach((pista) => pista.stop());
+        flujoRef.current = null;
       }
     } catch (error: unknown) {
-      window.clearTimeout(temporizador);
+      if (temporizadorRef.current !== null) {
+        window.clearTimeout(temporizadorRef.current);
+        temporizadorRef.current = null;
+      }
       const nombre = error instanceof Error ? error.name : '';
       if (nombre === 'NotAllowedError' || nombre === 'SecurityError') {
         setFase('sin-acceso');
@@ -570,130 +518,55 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
 
   useEffect(() => {
     montadoRef.current = true;
+    estaAbiertoRef.current = estaAbierto;
     if (estaAbierto) {
       iniciarCamara();
+    } else {
+      detenerCamara();
     }
     return () => {
-      montadoRef.current = false;
       detenerCamara();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estaAbierto]);
+  }, [estaAbierto, iniciarCamara, detenerCamara]);
 
-  const MENSAJE_NO_LEIDO = 'No se pudo leer, acomoda el código y captura de nuevo.';
-
-  // Captura como foto del celular: congela el cuadro e intenta leerlo a fondo
-  const manejarCaptura = async () => {
-    const video = videoRef.current;
-    const lienzo = canvasRef.current;
-    if (!video || !lienzo || fase !== 'activo') return;
-    if (video.videoWidth === 0 || video.videoHeight === 0) {
-      setMensaje('La cámara aún no está lista, espera un momento.');
-      return;
-    }
-    setFase('leyendo');
-    setMensaje('');
-    lienzo.width = video.videoWidth;
-    lienzo.height = video.videoHeight;
-    lienzo.getContext('2d')?.drawImage(video, 0, 0, lienzo.width, lienzo.height);
-
-    const texto = await leerImagenCompleta(lienzo);
-    if (texto) {
-      yaDetectoRef.current = true;
-      alDetectar(texto.trim());
-      return;
-    }
-    // No se pudo leer: se vuelve a la cámara normal
-    if (montadoRef.current) {
-      setFase('activo');
-      setMensaje(MENSAJE_NO_LEIDO);
-    }
-  };
-
-  // Subir foto guardada (en PC es la única forma de usar el escáner)
-  const manejarSubirImagen = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const archivo = e.target.files?.[0];
-    e.target.value = '';
-    const lienzo = canvasRef.current;
-    if (!archivo || !lienzo) return;
-    if (!archivo.type.startsWith('image/')) {
-      setMensaje('El archivo debe ser una imagen.');
-      return;
-    }
-    setFase('leyendo');
-    setMensaje('');
-    try {
-      if ('createImageBitmap' in window) {
-        const mapa = await createImageBitmap(archivo);
-        lienzo.width = mapa.width;
-        lienzo.height = mapa.height;
-        lienzo.getContext('2d')?.drawImage(mapa, 0, 0);
-        mapa.close();
-      } else {
-        // Alternativa para navegadores viejos: imagen + URL temporal
-        const url = URL.createObjectURL(archivo);
-        try {
-          const img = await new Promise<HTMLImageElement>((resolver, rechazar) => {
-            const el = new Image();
-            el.onload = () => resolver(el);
-            el.onerror = () => rechazar(new Error('imagen'));
-            el.src = url;
-          });
-          lienzo.width = img.naturalWidth;
-          lienzo.height = img.naturalHeight;
-          lienzo.getContext('2d')?.drawImage(img, 0, 0);
-        } finally {
-          URL.revokeObjectURL(url);
-        }
-      }
-      const texto = await leerImagenCompleta(lienzo);
-      if (texto) {
-        yaDetectoRef.current = true;
-        alDetectar(texto.trim());
-        return;
-      }
-      if (montadoRef.current) {
-        setFase('activo');
-        setMensaje(MENSAJE_NO_LEIDO);
-      }
-    } catch {
-      if (montadoRef.current) {
-        setFase('activo');
-        setMensaje('No se pudo procesar esa imagen.');
-      }
-    }
-  };
-
-  const manejarCargaManual = () => {
-    detenerCamara();
-    alCargaManual();
-  };
+  useEffect(() => {
+    return () => {
+      montadoRef.current = false;
+      estaAbiertoRef.current = false;
+      detenerCamara();
+    };
+  }, [detenerCamara]);
 
   return (
     <Modal
       estaAbierto={estaAbierto}
-      alCerrar={alCerrar}
+      alCerrar={manejarCerrar}
       ariaLabelledby="tituloEscaner"
-      anchoMaximo="520px"
+      anchoMaximo="460px"
+      cerrarAlClicFuera
       className={estilos.modalEscaner}
     >
-      <div className={estilos.contenedorEscaner}>
+      <div className={estilos.cabecera}>
+        <div className={estilos.titulo} id="tituloEscaner">
+          <ScanBarcode size={18} />
+          <span>Escanear código</span>
+        </div>
         <button
           type="button"
           className={estilos.botonCerrar}
-          onClick={alCerrar}
-          aria-label="Cerrar escáner"
-          title="Cerrar y volver"
+          onClick={manejarCerrar}
+          title="Cerrar modal"
+          aria-label="Cerrar modal"
         >
-          <X size={20} />
+          <X size={16} />
         </button>
+      </div>
 
-        <h3 id="tituloEscaner" className={estilos.titulo}>Escanear código</h3>
-        <p className={estilos.guia}>Apuntá a un código de barras o a un número escrito</p>
+      <div className={estilos.cuerpoEscaner}>
+        <p className={estilos.guia}>Apuntá la cámara al código de barras</p>
 
         <div className={estilos.marcoVideo}>
           <video ref={videoRef} className={estilos.video} playsInline muted />
-          <canvas ref={canvasRef} hidden />
           {(fase === 'iniciando' || fase === 'leyendo') && (
             <div className={estilos.veloCarga}>
               <span>{fase === 'leyendo' ? 'Leyendo captura...' : 'Abriendo cámara...'}</span>
@@ -712,43 +585,6 @@ export const EscanerCodigo: React.FC<PropiedadesEscanerCodigo> = ({
         </div>
 
         {mensaje && <p className={estilos.mensajeInfo}>{mensaje}</p>}
-
-        <input
-          ref={refInputImagen}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={manejarSubirImagen}
-        />
-
-        <div className={estilos.filaAcciones}>
-          <button
-            type="button"
-            className={estilos.botonCaptura}
-            onClick={manejarCaptura}
-            disabled={fase !== 'activo'}
-            aria-label="Capturar para leer el código"
-            title="Capturar"
-          >
-            <Camera size={26} />
-          </button>
-          <BotonAccion
-            type="button"
-            variante="cancelar"
-            icono={<Upload size={14} />}
-            texto="Subir imagen"
-            onClick={() => refInputImagen.current?.click()}
-            title="Leer el código desde una foto guardada"
-          />
-        </div>
-
-        <BotonAccion
-          type="button"
-          variante="cancelar"
-          icono={<Keyboard size={14} />}
-          texto="Carga manual"
-          onClick={manejarCargaManual}
-        />
       </div>
     </Modal>
   );

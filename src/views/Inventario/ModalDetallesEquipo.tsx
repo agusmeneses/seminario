@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Wrench,
   MapPin,
@@ -12,7 +12,12 @@ import {
   X,
   Pencil,
   Trash2,
+  ChevronDown,
+  Check,
+  ScanBarcode,
+  Plus,
 } from 'lucide-react';
+import { ModalCodigoBarrasEquipo } from './ModalCodigoBarrasEquipo';
 import { Modal } from '../../components/Modal';
 import { BotonAccion } from '../../components/BotonAccion';
 import { Equipo } from '../../types/equipo';
@@ -46,6 +51,8 @@ interface PropiedadesModalDetallesEquipo {
   alCerrar: () => void;
   alEditar?: (equipo: Equipo) => void;
   alInhabilitar?: (equipo: Equipo) => void;
+  modoUsuarioAutorizado?: boolean;
+  alLevantarTicket?: (equipo: Equipo) => void;
 }
 
 interface AdminRelacion {
@@ -135,6 +142,15 @@ const formatoFecha = (f?: string | null): string => {
   });
 };
 
+const OPCIONES_MINI_FILTRO_OR = [
+  { valor: '0', etiqueta: 'Abiertas' },
+  { valor: '4', etiqueta: 'Pendientes' },
+  { valor: '1', etiqueta: 'Cerradas' },
+  { valor: '2', etiqueta: 'Suspendidas' },
+  { valor: '3', etiqueta: 'Canceladas' },
+  { valor: 'todos', etiqueta: 'Todos los estados' },
+];
+
 export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   estaAbierto,
   equipo,
@@ -144,15 +160,40 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   alCerrar,
   alEditar,
   alInhabilitar,
+  modoUsuarioAutorizado = false,
+  alLevantarTicket,
 }) => {
   const [listaOR, setListaOR] = useState<OR[]>([]);
   const [estaCargandoOR, setEstaCargandoOR] = useState<boolean>(false);
   const [errorOR, setErrorOR] = useState<string | null>(null);
+  const [filtroEstadoOR, setFiltroEstadoOR] = useState<string>('0');
+  const [menuFiltroAbierto, setMenuFiltroAbierto] = useState<boolean>(false);
+  const [modalCodigoBarrasAbierto, setModalCodigoBarrasAbierto] = useState<boolean>(false);
+  const menuFiltroRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuFiltroAbierto) return;
+    const manejarClickFuera = (e: MouseEvent) => {
+      if (menuFiltroRef.current && !menuFiltroRef.current.contains(e.target as Node)) {
+        setMenuFiltroAbierto(false);
+      }
+    };
+    document.addEventListener('mousedown', manejarClickFuera);
+    return () => document.removeEventListener('mousedown', manejarClickFuera);
+  }, [menuFiltroAbierto]);
 
   // Estados para modal secundario de visualización de detalles de OR sin salir del modal actual
   const [ordenDetalleSeleccionada, setOrdenDetalleSeleccionada] = useState<OR | null>(null);
   const [listaTecnicos, setListaTecnicos] = useState<TecnicoOpcion[]>([]);
   const [listaTareasGenericas, setListaTareasGenericas] = useState<TareaGenericaOpcion[]>([]);
+
+  const listaORFiltrada = useMemo(() => {
+    if (modoUsuarioAutorizado) {
+      return listaOR.filter((o) => o.estado === 0);
+    }
+    if (filtroEstadoOR === 'todos') return listaOR;
+    return listaOR.filter((o) => String(o.estado) === filtroEstadoOR);
+  }, [listaOR, filtroEstadoOR, modoUsuarioAutorizado]);
 
   const tipoEncontrado = useMemo(
     () => tiposEquipo.find((t) => t.id === equipo?.teqId),
@@ -211,6 +252,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
       return;
     }
 
+    setFiltroEstadoOR('0');
     let cancelado = false;
     const cargarDatos = async () => {
       setEstaCargandoOR(true);
@@ -442,47 +484,51 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
               </div>
             </div>
 
-            <div className={estilos.lineaSeparadoraMeta} />
+            {!modoUsuarioAutorizado && (
+              <>
+                <div className={estilos.lineaSeparadoraMeta} />
 
-            <div className={estilos.metaGridFila}>
-              <div className={estilos.itemMetadato}>
-                <div className={estilos.etiquetaMetadato}>
-                  <Building size={11} strokeWidth={2} />
-                  <span>PROVEEDOR</span>
-                </div>
-                <div className={estilos.valorMetadato} title={nombreProveedor}>
-                  {nombreProveedor}
-                </div>
-              </div>
+                <div className={estilos.metaGridFila}>
+                  <div className={estilos.itemMetadato}>
+                    <div className={estilos.etiquetaMetadato}>
+                      <Building size={11} strokeWidth={2} />
+                      <span>PROVEEDOR</span>
+                    </div>
+                    <div className={estilos.valorMetadato} title={nombreProveedor}>
+                      {nombreProveedor}
+                    </div>
+                  </div>
 
-              <div className={estilos.itemMetadato}>
-                <div className={estilos.etiquetaMetadato}>
-                  <Calendar size={11} strokeWidth={2} />
-                  <span>FECHA DE COMPRA</span>
-                </div>
-                <div className={`${estilos.valorMetadato} ${estilos.valorMono}`}>
-                  {equipo?.fechaCompra ? formatoFecha(equipo.fechaCompra) : '-'}
-                </div>
-              </div>
+                  <div className={estilos.itemMetadato}>
+                    <div className={estilos.etiquetaMetadato}>
+                      <Calendar size={11} strokeWidth={2} />
+                      <span>FECHA DE COMPRA</span>
+                    </div>
+                    <div className={`${estilos.valorMetadato} ${estilos.valorMono}`}>
+                      {equipo?.fechaCompra ? formatoFecha(equipo.fechaCompra) : '-'}
+                    </div>
+                  </div>
 
-              <div className={estilos.itemMetadato}>
-                <div className={estilos.etiquetaMetadato}>
-                  <ShieldAlert size={11} strokeWidth={2} />
-                  <span>VENC. GARANTÍA</span>
+                  <div className={estilos.itemMetadato}>
+                    <div className={estilos.etiquetaMetadato}>
+                      <ShieldAlert size={11} strokeWidth={2} />
+                      <span>VENC. GARANTÍA</span>
+                    </div>
+                    <div className={estilos.valorMetadato}>
+                      <span className={estilos.valorMono}>{fechaGarantiaTexto}</span>
+                      {estadoGarantiaLabel && (
+                        <>
+                          <span className={estilos.separadorPunto}>·</span>
+                          <span className={esVigente ? estilos.garantiaVigente : estilos.garantiaVencida}>
+                            {estadoGarantiaLabel}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className={estilos.valorMetadato}>
-                  <span className={estilos.valorMono}>{fechaGarantiaTexto}</span>
-                  {estadoGarantiaLabel && (
-                    <>
-                      <span className={estilos.separadorPunto}>·</span>
-                      <span className={esVigente ? estilos.garantiaVigente : estilos.garantiaVencida}>
-                        {estadoGarantiaLabel}
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
+              </>
+            )}
           </div>
 
           {/* Sección media: Historial de Órdenes de Reparación asociadas */}
@@ -490,11 +536,63 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             <div className={estilos.seccionMediaCabecera}>
               <div className={estilos.seccionMediaTitulo}>
                 <Wrench size={12} className={estilos.iconoWrench} />
-                <span>HISTORIAL DE ÓRDENES DE REPARACIÓN</span>
+                <span>
+                  {modoUsuarioAutorizado
+                    ? 'ÓRDENES DE REPARACIÓN EN CURSO'
+                    : 'HISTORIAL DE ÓRDENES DE REPARACIÓN'}
+                </span>
               </div>
-              <span className={estilos.contadorOrdenes}>
-                {listaOR.length} {listaOR.length === 1 ? 'orden' : 'órdenes'}
-              </span>
+              <div className={estilos.accionesCabeceraOR}>
+                <span className={estilos.contadorOrdenes}>
+                  {modoUsuarioAutorizado
+                    ? `${listaORFiltrada.length} ${listaORFiltrada.length === 1 ? 'orden en curso' : 'órdenes en curso'}`
+                    : filtroEstadoOR === 'todos'
+                    ? `${listaOR.length} ${listaOR.length === 1 ? 'orden' : 'órdenes'}`
+                    : `${listaORFiltrada.length} de ${listaOR.length} ${listaOR.length === 1 ? 'orden' : 'órdenes'}`}
+                </span>
+                {!modoUsuarioAutorizado && (
+                  <div className={estilos.contenedorMiniSelect} ref={menuFiltroRef}>
+                    <button
+                      type="button"
+                      className={`${estilos.botonDisparadorMiniFiltro} ${menuFiltroAbierto ? estilos.botonDisparadorMiniFiltroActivo : ''}`}
+                      onClick={() => setMenuFiltroAbierto((prev) => !prev)}
+                      aria-haspopup="menu"
+                      aria-expanded={menuFiltroAbierto}
+                      title="Filtrar historial por estado de OR"
+                    >
+                      <span>{OPCIONES_MINI_FILTRO_OR.find((o) => o.valor === filtroEstadoOR)?.etiqueta || 'Estado'}</span>
+                      <ChevronDown
+                        size={13}
+                        className={`${estilos.miniSelectChevron} ${menuFiltroAbierto ? estilos.miniSelectChevronRotado : ''}`}
+                      />
+                    </button>
+
+                    {menuFiltroAbierto && (
+                      <div className={estilos.miniFiltroDropdown} role="menu">
+                        <div className={estilos.tituloMiniFiltroDropdown}>Filtrar por estado</div>
+                        {OPCIONES_MINI_FILTRO_OR.map((opcion) => {
+                          const estaSeleccionada = filtroEstadoOR === opcion.valor;
+                          return (
+                            <button
+                              key={opcion.valor}
+                              type="button"
+                              role="menuitem"
+                              className={`${estilos.opcionMiniFiltro} ${estaSeleccionada ? estilos.opcionMiniFiltroActiva : ''}`}
+                              onClick={() => {
+                                setFiltroEstadoOR(opcion.valor);
+                                setMenuFiltroAbierto(false);
+                              }}
+                            >
+                              <span>{opcion.etiqueta}</span>
+                              {estaSeleccionada && <Check size={13} className={estilos.iconoCheckMiniFiltro} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             {estaCargandoOR ? (
@@ -508,11 +606,24 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             ) : listaOR.length === 0 ? (
               <div className={estilos.listaVacia}>
                 <Wrench size={22} />
-                <span>Este equipo no tiene órdenes de reparación registradas.</span>
+                <span>
+                  {modoUsuarioAutorizado
+                    ? 'Este equipo no tiene órdenes de reparación en curso actualmente.'
+                    : 'Este equipo no tiene órdenes de reparación registradas.'}
+                </span>
+              </div>
+            ) : listaORFiltrada.length === 0 ? (
+              <div className={estilos.listaVacia}>
+                <Wrench size={22} />
+                <span>
+                  {modoUsuarioAutorizado
+                    ? 'Este equipo no tiene órdenes de reparación en curso actualmente.'
+                    : 'No hay órdenes de reparación con el estado seleccionado.'}
+                </span>
               </div>
             ) : (
               <div className={estilos.contenedorListaOR}>
-                {listaOR.map((orden) => {
+                {listaORFiltrada.map((orden) => {
                   const pClase = MAPA_PRIORIDAD_CLASE[orden.prioridad] || estilos.prioridadMedia;
                   const pEtiqueta = MAPA_PRIORIDAD_OR[orden.prioridad] || 'Media';
                   const eClase = MAPA_ESTADO_CLASE[orden.estado] || estilos.estadoAbierta;
@@ -522,16 +633,22 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                   return (
                     <div
                       key={orden.or_id}
-                      className={`${estilos.tarjetaOR} ${orden.plmn_id ? estilos.tarjetaORPreventivo : ''}`}
-                      onClick={() => setOrdenDetalleSeleccionada(orden)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          setOrdenDetalleSeleccionada(orden);
-                        }
-                      }}
-                      title={`Ver detalles de la Orden de Reparación #${orden.or_id}`}
+                      className={`${estilos.tarjetaOR} ${orden.plmn_id ? estilos.tarjetaORPreventivo : ''} ${
+                        modoUsuarioAutorizado ? estilos.tarjetaORSoloLectura : ''
+                      }`}
+                      onClick={modoUsuarioAutorizado ? undefined : () => setOrdenDetalleSeleccionada(orden)}
+                      role={modoUsuarioAutorizado ? undefined : "button"}
+                      tabIndex={modoUsuarioAutorizado ? undefined : 0}
+                      onKeyDown={
+                        modoUsuarioAutorizado
+                          ? undefined
+                          : (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                setOrdenDetalleSeleccionada(orden);
+                              }
+                            }
+                      }
+                      title={modoUsuarioAutorizado ? `Orden de Reparación #${orden.or_id}` : `Ver detalles de la Orden de Reparación #${orden.or_id}`}
                     >
                       {/* Stub izquierdo estilo ticket */}
                       <div className={`${estilos.stubOR} ${orden.plmn_id ? estilos.stubORPreventivo : pClase}`}>
@@ -586,9 +703,34 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
           </div>
         </div>
 
-        {/* Pie con acciones (Inhabilitar primero, Editar segundo; sin botón Cerrar) */}
-        {(alInhabilitar || alEditar) && (
+        {/* Pie con acciones */}
+        {modoUsuarioAutorizado ? (
           <div className={estilos.pie}>
+            <BotonAccion
+              variante="confirmar"
+              texto="Crear ticket"
+              icono={<Plus size={14} />}
+              posicionIcono="derecha"
+              onClick={() => {
+                if (equipo && alLevantarTicket) alLevantarTicket(equipo);
+              }}
+              title="Crear ticket"
+            />
+          </div>
+        ) : (
+          <div className={estilos.pie}>
+            {alLevantarTicket && (
+              <BotonAccion
+                variante="confirmar"
+                texto="Crear ticket"
+                icono={<Plus size={14} />}
+                posicionIcono="derecha"
+                onClick={() => {
+                  if (equipo && alLevantarTicket) alLevantarTicket(equipo);
+                }}
+                title="Crear ticket"
+              />
+            )}
             {alInhabilitar && (
               <BotonAccion
                 variante="peligro"
@@ -615,23 +757,42 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                 title={equipo?.activo === false ? "No se puede editar un equipo inhabilitado" : "Editar equipo"}
               />
             )}
+            <BotonAccion
+              variante="cancelar"
+              texto="Código de barras"
+              icono={<ScanBarcode size={14} />}
+              posicionIcono="derecha"
+              onClick={() => setModalCodigoBarrasAbierto(true)}
+              title="Mostrar código de barras del equipo"
+            />
           </div>
         )}
       </Modal>
 
-      {/* Modal de detalle de orden de reparación: solo vista (HU-49: el avance va por el lápiz en OR) */}
-      <ModalTareasOR
-        estaAbierto={ordenDetalleSeleccionada !== null}
-        alCerrar={() => setOrdenDetalleSeleccionada(null)}
-        orden={ordenDetalleSeleccionada}
-        tecnicos={listaTecnicos}
-        tareasGenericas={listaTareasGenericas}
-        alActualizarOrden={(ordenAct) => {
-          setListaOR((prev) =>
-            prev.map((o) => (o.or_id === ordenAct.or_id ? ordenAct : o))
-          );
-        }}
+      {/* Modal de código de barras del equipo */}
+      <ModalCodigoBarrasEquipo
+        estaAbierto={modalCodigoBarrasAbierto}
+        alCerrar={() => setModalCodigoBarrasAbierto(false)}
+        equipo={equipo}
+        nombreTipo={nombreTipo}
+        nombreUbicacion={nombreUbicacion}
       />
+
+      {/* Modal de detalle de orden de reparación: solo vista (HU-49: el avance va por el lápiz en OR) */}
+      {!modoUsuarioAutorizado && (
+        <ModalTareasOR
+          estaAbierto={ordenDetalleSeleccionada !== null}
+          alCerrar={() => setOrdenDetalleSeleccionada(null)}
+          orden={ordenDetalleSeleccionada}
+          tecnicos={listaTecnicos}
+          tareasGenericas={listaTareasGenericas}
+          alActualizarOrden={(ordenAct) => {
+            setListaOR((prev) =>
+              prev.map((o) => (o.or_id === ordenAct.or_id ? ordenAct : o))
+            );
+          }}
+        />
+      )}
     </>
   );
 };

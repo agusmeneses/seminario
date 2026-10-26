@@ -618,6 +618,16 @@ export const VistaEmpresasExternas: React.FC = () => {
         alCerrar={() => setEmpresaFichaLaboral(null)}
         tipo="empresa"
         empresa={empresaFichaLaboral}
+        alEditar={(emp) => {
+          const e = emp as EmpresaExterna;
+          setEmpresaFichaLaboral(null);
+          abrirModalEditar(e);
+        }}
+        alInhabilitar={(emp) => {
+          const e = emp as EmpresaExterna;
+          setEmpresaFichaLaboral(null);
+          abrirModalEliminar(e);
+        }}
       />
     </>
   );
