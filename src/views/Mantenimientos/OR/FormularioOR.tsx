@@ -294,10 +294,36 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
 
   const tareasFiltradas = useMemo(() => {
     const texto = normalizarTexto(tareaBuscada);
-    return tareasGenericas.filter((t) =>
+    let result = tareasGenericas.filter((t) =>
       normalizarTexto(t.nombre).includes(texto)
     );
-  }, [tareasGenericas, tareaBuscada]);
+
+    if (tipoAsignacionInline === "tecnico" && tecnicoSeleccionadoLeg) {
+      const tecnico = tecnicos.find((t) => t.legajo === tecnicoSeleccionadoLeg);
+      if (tecnico) {
+        result = result.filter((t) =>
+          (tecnico.especialidades || []).includes(t.especialidadId)
+        );
+      }
+    } else if (tipoAsignacionInline === "empresa" && empresaSeleccionadaCuit) {
+      const empresa = empresasExternas.find((e) => e.cuit === empresaSeleccionadaCuit);
+      if (empresa) {
+        result = result.filter((e) =>
+          (empresa.especialidades || []).includes(e.especialidadId)
+        );
+      }
+    }
+
+    return result;
+  }, [
+    tareasGenericas,
+    tareaBuscada,
+    tipoAsignacionInline,
+    tecnicoSeleccionadoLeg,
+    empresaSeleccionadaCuit,
+    tecnicos,
+    empresasExternas,
+  ]);
 
   const fallasFiltradas = useMemo(() => {
     const texto = normalizarTexto(fallaBuscada);
@@ -1016,7 +1042,13 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                                     </div>
                                   ))
                                 ) : (
-                                  <div className={estilosModal.opcionVacia}>No se encontraron tareas</div>
+                                  <div className={estilosModal.opcionVacia}>
+                                    {tipoAsignacionInline === "tecnico" && tecnicoSeleccionadoLeg
+                                      ? "No hay tareas asociadas a las especialidades de este técnico"
+                                      : tipoAsignacionInline === "empresa" && empresaSeleccionadaCuit
+                                      ? "No hay tareas asociadas a las especialidades de esta empresa"
+                                      : "No se encontraron tareas"}
+                                  </div>
                                 )
                               )}
                             </div>
