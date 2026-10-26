@@ -4,6 +4,7 @@ import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
 import { TarjetaTicketMovil } from './TarjetaTicketMovil';
 import { DetalleTicketSheetMovil } from './DetalleTicketSheetMovil';
+import { DetalleEquipoSheetMovil } from './DetalleEquipoSheetMovil';
 import { FiltrosTicketSheetMovil } from './FiltrosTicketSheetMovil';
 import { NuevoTicketSheetMovil } from './NuevoTicketSheetMovil';
 import { useEsMovil } from '../../../hooks/useEsMovil';
@@ -910,15 +911,49 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     const texto = codigo.trim();
     if (!texto) return;
 
-    const soloNumeros = texto.replace(/\D/g, '');
-    const numId = soloNumeros ? parseInt(soloNumeros, 10) : NaN;
+    let numId: number = NaN;
+    let codigoBuscado = texto;
+
+    if (texto.startsWith('{') && texto.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(texto) as Record<string, unknown>;
+        const idJson = parsed.id ?? parsed.eqpId ?? parsed.EQP_ID;
+        if (idJson !== undefined && idJson !== null) numId = Number(idJson);
+        const codJson = parsed.codigo ?? parsed.EQP_codigo;
+        if (codJson && typeof codJson === 'string') codigoBuscado = codJson.trim();
+      } catch {
+        // Ignorar fallo de parseo JSON
+      }
+    } else if (texto.includes('://') || texto.startsWith('/')) {
+      try {
+        const url = new URL(texto, window.location.origin);
+        const pId =
+          url.searchParams.get('id') ||
+          url.searchParams.get('equipo') ||
+          url.searchParams.get('eqpId') ||
+          url.searchParams.get('eqp_id');
+        if (pId) numId = Number(pId);
+        const pCod = url.searchParams.get('codigo');
+        if (pCod) codigoBuscado = pCod.trim();
+        const partesRuta = url.pathname.split('/').filter(Boolean);
+        const ultimo = partesRuta[partesRuta.length - 1];
+        if (ultimo && /^\d+$/.test(ultimo)) numId = Number(ultimo);
+      } catch {
+        // Ignorar fallo de parsing URL
+      }
+    }
+
+    if (isNaN(numId)) {
+      const soloNumeros = codigoBuscado.replace(/\D/g, '');
+      numId = soloNumeros ? parseInt(soloNumeros, 10) : NaN;
+    }
 
     try {
       let consulta = supabaseCliente.from('Equipo').select('*');
       if (!isNaN(numId)) {
-        consulta = consulta.or(`EQP_ID.eq.${numId},EQP_codigo.eq.${texto}`);
+        consulta = consulta.or(`EQP_ID.eq.${numId},EQP_codigo.eq.${codigoBuscado}`);
       } else {
-        consulta = consulta.eq('EQP_codigo', texto);
+        consulta = consulta.eq('EQP_codigo', codigoBuscado);
       }
 
       const { data: equipoData, error: errEquipo } = await consulta.maybeSingle();
@@ -1471,7 +1506,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               </div>
             )}
 
-            {/* Barra de búsqueda + Botón de filtros */}
+            {/* Barra de búsqueda + Escáner de equipo + Botón de filtros */}
             <div className={estilosVista.barraHerramientasMovil}>
               <div className={estilosVista.envoltorioBusquedaMovil}>
                 <Search size={16} color="var(--color-texto-atenuado)" />
@@ -1483,6 +1518,15 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                   className={estilosVista.inputBusquedaMovil}
                 />
               </div>
+              <button
+                type="button"
+                className={estilosVista.botonEscanerMovil}
+                onClick={() => setEscanerEquipoBarraAbierto(true)}
+                title="Escanear código de barras o QR de equipo"
+                aria-label="Escanear equipo"
+              >
+                <ScanBarcode size={18} />
+              </button>
               <button
                 type="button"
                 className={`${estilosVista.botonFiltrosMovil} ${
@@ -1813,19 +1857,33 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       />
 
       {/* Modal de detalles de equipo al escanear desde la vista de usuario autorizado */}
-      <ModalDetallesEquipo
-        estaAbierto={modalEquipoDetalleAbierto}
-        equipo={equipoDetalleEscaneado}
-        tiposEquipo={tiposEquipoDetalle}
-        proveedores={proveedoresDetalle}
-        ubicaciones={ubicacionesDetalle}
-        alCerrar={() => {
-          setModalEquipoDetalleAbierto(false);
-          setEquipoDetalleEscaneado(null);
-        }}
-        modoUsuarioAutorizado={true}
-        alLevantarTicket={manejarLevantarTicketParaEquipo}
-      />
+      {esMovil ? (
+        <DetalleEquipoSheetMovil
+          estaAbierto={modalEquipoDetalleAbierto}
+          equipo={equipoDetalleEscaneado}
+          tipoEquipo={tiposEquipoDetalle.find((t) => t.id === equipoDetalleEscaneado?.teqId)}
+          ubicacion={ubicacionesDetalle.find((u) => u.id === equipoDetalleEscaneado?.ubiId)}
+          alCerrar={() => {
+            setModalEquipoDetalleAbierto(false);
+            setEquipoDetalleEscaneado(null);
+          }}
+          alCrearTicket={manejarLevantarTicketParaEquipo}
+        />
+      ) : (
+        <ModalDetallesEquipo
+          estaAbierto={modalEquipoDetalleAbierto}
+          equipo={equipoDetalleEscaneado}
+          tiposEquipo={tiposEquipoDetalle}
+          proveedores={proveedoresDetalle}
+          ubicaciones={ubicacionesDetalle}
+          alCerrar={() => {
+            setModalEquipoDetalleAbierto(false);
+            setEquipoDetalleEscaneado(null);
+          }}
+          modoUsuarioAutorizado={true}
+          alLevantarTicket={manejarLevantarTicketParaEquipo}
+        />
+      )}
 
       <FormularioTicket
         estaAbierto={ticketAAnular !== null}

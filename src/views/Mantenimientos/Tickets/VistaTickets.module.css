@@ -706,6 +706,28 @@
   transform: scale(0.92);
 }
 
+.botonEscanerMovil {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radio-lg, 14px);
+  border: 1px solid var(--color-borde-principal);
+  background-color: var(--color-fondo-superficie);
+  color: var(--color-primario-brillante, #4fa89f);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonEscanerMovil:hover,
+.botonEscanerMovil:active {
+  background: rgba(79, 168, 159, 0.12);
+  border-color: var(--color-primario-brillante, #4fa89f);
+  transform: scale(0.94);
+}
+
 .badgeFiltrosActivosMovil {
   position: absolute;
   top: -5px;
