@@ -556,8 +556,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                 title="Escanear código de barras del equipo"
                 aria-label="Escanear equipo"
               >
-                <ScanBarcode size={15} />
-                <span className={estilosTicket.textoBotonEscaner}>Escanear</span>
+                <ScanBarcode size={18} />
               </button>
               <div className={estilosTicket.contenedorSelectorEquipo} ref={refSelectEquipo}>
                 <div

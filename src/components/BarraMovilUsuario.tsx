@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Ticket, Plus, Download, LogOut, Share } from 'lucide-react';
+import { Ticket, Plus, Download, LogOut, Share, X, User, Bell } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
+import { Avatar, obtenerIniciales } from './Avatar';
 import { Modal } from './Modal';
 import { BotonAccion } from './BotonAccion';
 import { useAutenticacion } from '../context/ContextoAutenticacion';
+import { useNotificacion } from '../context/ContextoNotificacion';
 import {
   consumirPedidoInstalacion,
   suscribirPedidoInstalacion,
@@ -12,18 +14,11 @@ import {
 } from '../lib/pwaInstalacion';
 import estilos from './BarraMovilUsuario.module.css';
 
-// Barra superior móvil: solo logo a la izquierda (usuario autorizado en celular)
+// Barra superior móvil con Logo y botón de notificaciones
 export const BarraSuperiorMovil: React.FC = () => {
-  return (
-    <header className={estilos.barraSuperior}>
-      <LogoPrisma tamano="pequeno" mostrarTexto={true} />
-    </header>
-  );
-};
-
-// Pie móvil del usuario autorizado: nuevo ticket, instalar app y salir
-export const PieMovilUsuario: React.FC = () => {
-  const { cerrarSesion } = useAutenticacion();
+  const { usuario, cerrarSesion } = useAutenticacion();
+  const { mostrarNotificacion } = useNotificacion();
+  const [perfilAbierto, setPerfilAbierto] = useState<boolean>(false);
   const [mostrarAyuda, setMostrarAyuda] = useState<boolean>(false);
   const [instalada, setInstalada] = useState<boolean>(false);
 
@@ -33,11 +28,17 @@ export const PieMovilUsuario: React.FC = () => {
     return suscribirPedidoInstalacion(actualizar);
   }, []);
 
-  const nuevoTicket = () => {
-    window.dispatchEvent(new CustomEvent('prisma:nuevo-ticket'));
-  };
+  // Escuchar evento para abrir el perfil desde el dock inferior o acciones rápidas
+  useEffect(() => {
+    const alAbrirPerfil = () => setPerfilAbierto(true);
+    window.addEventListener('prisma:abrir-perfil', alAbrirPerfil);
+    return () => window.removeEventListener('prisma:abrir-perfil', alAbrirPerfil);
+  }, []);
 
-  const instalar = async () => {
+  const nombreCompleto = usuario?.nombre || 'Usuario';
+  const iniciales = obtenerIniciales(nombreCompleto, 'US');
+
+  const manejarInstalar = async () => {
     const pedido = consumirPedidoInstalacion();
     if (pedido) {
       await pedido.prompt();
@@ -49,53 +50,107 @@ export const PieMovilUsuario: React.FC = () => {
 
   return (
     <>
-      <nav className={estilos.pieMovil} aria-label="Acciones rápidas">
+      <header className={estilos.barraSuperior}>
+        <LogoPrisma tamano="mediano" mostrarTexto={true} />
         <button
           type="button"
-          className={`${estilos.botonPie} ${estilos.botonPieActivo}`}
-          aria-current="page"
+          className={estilos.botonNotificaciones}
+          onClick={() =>
+            mostrarNotificacion('No tenés notificaciones pendientes', 'info')
+          }
+          aria-label="Ver notificaciones"
+          title="Notificaciones"
         >
-          <Ticket size={22} />
-          <span>Mis tickets</span>
+          <Bell size={22} />
         </button>
-        <button
-          type="button"
-          className={`${estilos.botonPie} ${estilos.botonPieCentral}`}
-          onClick={nuevoTicket}
-          aria-label="Crear nuevo ticket"
-        >
-          <Plus size={26} />
-        </button>
-        {!instalada && (
-          <button
-            type="button"
-            className={estilos.botonPie}
-            onClick={instalar}
-            aria-label="Instalar la app en el celular"
-          >
-            <Download size={22} />
-            <span>Instalar</span>
-          </button>
-        )}
-        <button
-          type="button"
-          className={estilos.botonPie}
-          onClick={() => cerrarSesion()}
-          aria-label="Cerrar sesión"
-        >
-          <LogOut size={22} />
-          <span>Salir</span>
-        </button>
-      </nav>
+      </header>
 
+      {/* Sheet de Perfil en Móvil */}
+      {perfilAbierto && (
+        <div
+          className={estilos.overlaySheetPerfil}
+          onClick={() => setPerfilAbierto(false)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className={estilos.contenedorSheetPerfil}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={estilos.manijaArrastreContenedor}>
+              <div className={estilos.manijaArrastre} />
+            </div>
+
+            <div className={estilos.cabeceraSheetPerfil}>
+              <div className={estilos.infoUsuarioCabecera}>
+                <span className={estilos.kickerPerfil}>MI CUENTA</span>
+                <div className={estilos.filaDatosUsuario}>
+                  <Avatar initials={iniciales} size={46} tipo="autorizado" />
+                  <div className={estilos.textosUsuario}>
+                    <h3 className={estilos.nombreUsuarioGrande}>{nombreCompleto}</h3>
+                    <div className={estilos.rolUsuarioSubtexto}>
+                      {usuario?.rol || 'Usuario autorizado'} · Legajo {usuario?.legajo || '—'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className={estilos.botonCerrarPerfil}
+                onClick={() => setPerfilAbierto(false)}
+                aria-label="Cerrar perfil"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className={estilos.cuerpoSheetPerfil}>
+              <div className={estilos.listaOpcionesPerfil}>
+                {!instalada && (
+                  <button
+                    type="button"
+                    className={estilos.botonFilaPerfil}
+                    onClick={() => {
+                      setPerfilAbierto(false);
+                      manejarInstalar();
+                    }}
+                  >
+                    <Download size={18} color="var(--color-primario-brillante, #4fa89f)" />
+                    <div className={estilos.textosFilaPerfil}>
+                      <span>Instalar Prisma</span>
+                      <span className={estilos.subtextoFilaPerfil}>
+                        Agregala a tu pantalla de inicio
+                      </span>
+                    </div>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className={`${estilos.botonFilaPerfil} ${estilos.botonFilaPeligro}`}
+                  onClick={() => {
+                    setPerfilAbierto(false);
+                    cerrarSesion();
+                  }}
+                >
+                  <LogOut size={18} color="#d0594c" />
+                  <span className={estilos.textoCerrarSesion}>Cerrar sesión</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de ayuda para instalación manual de PWA */}
       <Modal
         estaAbierto={mostrarAyuda}
         alCerrar={() => setMostrarAyuda(false)}
-        ariaLabelledby="tituloInstalarMovil"
+        ariaLabelledby="tituloInstalarMovilBarra"
         anchoMaximo="380px"
       >
         <div className={estilos.ayudaInstalar}>
-          <h3 id="tituloInstalarMovil" className={estilos.tituloAyuda}>
+          <h3 id="tituloInstalarMovilBarra" className={estilos.tituloAyuda}>
             Instalar PRISMA
           </h3>
           {esIOS() ? (
@@ -121,6 +176,54 @@ export const PieMovilUsuario: React.FC = () => {
         </div>
       </Modal>
     </>
+  );
+};
+
+// Pie móvil con dock flotante idéntico al mock (Tickets, Botón central +, Perfil)
+export const PieMovilUsuario: React.FC = () => {
+  const nuevoTicket = () => {
+    window.dispatchEvent(new CustomEvent('prisma:nuevo-ticket'));
+  };
+
+  const abrirPerfil = () => {
+    window.dispatchEvent(new CustomEvent('prisma:abrir-perfil'));
+  };
+
+  return (
+    <nav className={estilos.navDockFlotante} aria-label="Navegación principal">
+      <div className={estilos.dockContenedor}>
+        <button
+          type="button"
+          className={`${estilos.botonDock} ${estilos.botonDockActivo}`}
+          aria-label="Mis tickets"
+          aria-current="page"
+        >
+          <Ticket size={22} />
+          <span>Tickets</span>
+        </button>
+
+        <div className={estilos.espaciadorDockCentral} />
+
+        <button
+          type="button"
+          className={estilos.botonDock}
+          onClick={abrirPerfil}
+          aria-label="Mi perfil"
+        >
+          <User size={22} />
+          <span>Perfil</span>
+        </button>
+
+        <button
+          type="button"
+          className={estilos.botonDockCentralFAB}
+          onClick={nuevoTicket}
+          aria-label="Crear nuevo ticket"
+        >
+          <Plus size={30} strokeWidth={2.4} />
+        </button>
+      </div>
+    </nav>
   );
 };
 

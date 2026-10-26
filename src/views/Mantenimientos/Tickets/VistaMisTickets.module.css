@@ -1,0 +1,53 @@
+/* VistaMisTickets — Layout responsivo para Usuario Autorizado */
+
+.areaContenido {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--espacio-xl, 24px) var(--espacio-4xl, 32px);
+  box-sizing: border-box;
+}
+
+:global(body.modal-abierto) .areaContenido {
+  overflow: hidden;
+}
+
+.envoltorioContenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg, 16px);
+  max-width: 100%;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.contenidoLista {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.cabeceraEscritorio {
+  display: block;
+}
+
+/* Responsividad para pantallas pequeñas (celulares y tabletas estrechas) */
+@media (max-width: 768px) {
+  .areaContenido {
+    padding: 0 16px 24px 16px;
+    overflow-x: hidden;
+  }
+
+  .envoltorioContenido {
+    max-width: 480px;
+    margin: 0 auto;
+    gap: 0;
+  }
+
+  .cabeceraEscritorio {
+    display: none;
+  }
+}

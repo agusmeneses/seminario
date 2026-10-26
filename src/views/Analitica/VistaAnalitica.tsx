@@ -69,7 +69,7 @@ interface VistaAnaliticaProps {
 const PALETA_ESPECIALIDADES = [
   '#3cc2c2', // Cian brillante Prisma
   '#c9754f', // Naranja/terracota
-  '#60a5fa', // Azul
+  '#2563eb', // Azul fuerte
   '#fbbf24', // Ámbar/amarillo
   '#a78bfa', // Violeta
   '#8ba3a6', // Gris / Otros
@@ -708,12 +708,12 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
             {resumen.deltas?.resolucion !== null && resumen.deltas?.resolucion !== undefined ? (
               <span
                 className={
-                  resumen.deltas.resolucion < 0
+                  resumen.deltas.resolucion <= 0
                     ? estilos.badgeDeltaPositivo
                     : estilos.badgeDeltaNegativo
                 }
               >
-                {resumen.deltas.resolucion < 0 ? <TrendingDown size={12} /> : <TrendingUp size={12} />}
+                {resumen.deltas.resolucion <= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
                 {resumen.deltas.resolucion > 0 ? '+' : ''}
                 {formatearNumero(resumen.deltas.resolucion, 1)}%
                 <span className={estilos.deltaSufijo}>vs. prev.</span>
@@ -758,12 +758,12 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
             {resumen.deltas?.ejecucion !== null && resumen.deltas?.ejecucion !== undefined ? (
               <span
                 className={
-                  resumen.deltas.ejecucion < 0
+                  resumen.deltas.ejecucion <= 0
                     ? estilos.badgeDeltaPositivo
                     : estilos.badgeDeltaNegativo
                 }
               >
-                {resumen.deltas.ejecucion < 0 ? <TrendingDown size={12} /> : <TrendingUp size={12} />}
+                {resumen.deltas.ejecucion <= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
                 {resumen.deltas.ejecucion > 0 ? '+' : ''}
                 {formatearNumero(resumen.deltas.ejecucion, 1)}%
                 <span className={estilos.deltaSufijo}>vs. prev.</span>

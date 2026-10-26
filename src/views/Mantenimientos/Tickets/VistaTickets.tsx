@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, ChevronDown, Layers, ScanBarcode } from 'lucide-react';
+import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, ChevronDown, Layers, ScanBarcode, Search, SlidersHorizontal, Download, Inbox } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
+import { TarjetaTicketMovil } from './TarjetaTicketMovil';
+import { DetalleTicketSheetMovil } from './DetalleTicketSheetMovil';
+import { FiltrosTicketSheetMovil } from './FiltrosTicketSheetMovil';
+import { NuevoTicketSheetMovil } from './NuevoTicketSheetMovil';
+import { useEsMovil } from '../../../hooks/useEsMovil';
 import { BarraFiltros, OpcionOrden } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Modal } from '../../../components/Modal';
@@ -31,10 +36,26 @@ import { MAPA_ESTADO_OR } from '../../../types/or';
 import { vincularTicketsAOR } from '../../../lib/propagacionTickets';
 import { subirEvidencias } from '../../../lib/evidencias';
 import { VisorImagen } from '../../../components/VisorImagen';
+import { appYaInstalada, consumirPedidoInstalacion } from '../../../lib/pwaInstalacion';
 
 interface UbicacionConEdificioBD extends UbicacionTabla {
   Edificio?: { ED_nombre: string } | { ED_nombre: string }[] | null;
 }
+
+interface FilaEquipoConTipo {
+  EQP_ID: number;
+  EQP_nombre: string;
+  EQP_codigo: string | null;
+  EQP_modelo: string | null;
+  UBI_ID: number;
+  Tipo_Equipo: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
+}
+
+const extraerNombreTipoEquipo = (tipo: FilaEquipoConTipo['Tipo_Equipo']): string => {
+  if (!tipo) return 'Equipo';
+  if (Array.isArray(tipo)) return tipo[0]?.TEQ_nombre || 'Equipo';
+  return tipo.TEQ_nombre || 'Equipo';
+};
 
 interface PropiedadesVistaTickets {
   modo: 'usuario' | 'admin';
@@ -56,6 +77,7 @@ const OPCIONES_ORDEN_TICKETS: OpcionOrden[] = [
 export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const { mostrarNotificacion } = useNotificacion();
   const { usuario } = useAutenticacion();
+  const esMovil = useEsMovil();
 
   const [listaTickets, setListaTickets] = useState<Ticket[]>([]);
   const [listaEquipos, setListaEquipos] = useState<EquipoOpcionTicket[]>([]);
@@ -125,6 +147,14 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [ticketAAnular, setTicketAAnular] = useState<Ticket | null>(null);
   const [estaAnulando, setEstaAnulando] = useState<boolean>(false);
 
+  // Estados específicos de la vista móvil de Usuario Autorizado
+  const [tabMovil, setTabMovil] = useState<'activos' | 'resueltos' | 'todos'>('activos');
+  const [bannerInstalarVisible, setBannerInstalarVisible] = useState<boolean>(true);
+  const [modalFiltrosMovilAbierto, setModalFiltrosMovilAbierto] = useState<boolean>(false);
+  const [ticketDetalleMovil, setTicketDetalleMovil] = useState<Ticket | null>(null);
+  const [filtrosMovilEstados, setFiltrosMovilEstados] = useState<string[]>([]);
+  const [criterioOrdenMovil, setCriterioOrdenMovil] = useState<string>('fecha_desc');
+
   // Escáner de equipo desde la barra de herramientas para usuario autorizado
   const [escanerEquipoBarraAbierto, setEscanerEquipoBarraAbierto] = useState<boolean>(false);
   const [equipoDetalleEscaneado, setEquipoDetalleEscaneado] = useState<Equipo | null>(null);
@@ -147,9 +177,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   const esAdmin = modo === 'admin';
 
-  const cargarTickets = useCallback(async () => {
-    setEstaCargando(true);
-    setMensajeError(null);
+  const cargarTickets = useCallback(async (silencioso = false) => {
+    if (!silencioso) {
+      setEstaCargando(true);
+      setMensajeError(null);
+    }
     try {
       let consulta = supabaseCliente
         .from('Ticket')
@@ -195,16 +227,16 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         }))
       );
 
-      const mapaEquipos = new Map<number, any>();
-      ((resEquipos.data as any[]) || []).forEach((eq) => mapaEquipos.set(eq.EQP_ID, eq));
+      const mapaEquipos = new Map<number, FilaEquipoConTipo>();
+      ((resEquipos.data as unknown as FilaEquipoConTipo[]) || []).forEach((eq) => mapaEquipos.set(eq.EQP_ID, eq));
       setListaEquipos(
-        ((resEquipos.data as any[]) || []).map((eq) => {
+        ((resEquipos.data as unknown as FilaEquipoConTipo[]) || []).map((eq) => {
           const ubi = mapaUbis.get(eq.UBI_ID);
           const ed = ubi ? mapaEdificios.get(ubi.edificioId) : undefined;
           return {
             id: eq.EQP_ID,
             nombre: eq.EQP_nombre,
-            tipoNombre: Array.isArray((eq as any).Tipo_Equipo) ? (eq as any).Tipo_Equipo[0]?.TEQ_nombre : (eq as any).Tipo_Equipo?.TEQ_nombre || 'Equipo',
+            tipoNombre: extraerNombreTipoEquipo(eq.Tipo_Equipo),
             codigo: eq.EQP_codigo || null,
             ubiId: eq.UBI_ID,
             ubiDescripcion: ubi?.descripcion || `Ubicación #${eq.UBI_ID}`,
@@ -239,7 +271,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             id: reg.TCK_ID,
             eqpId: reg.EQP_ID,
             eqpNombre: eq?.EQP_nombre || `Equipo #${reg.EQP_ID}`,
-            eqpTipoNombre: eq ? (Array.isArray((eq as any).Tipo_Equipo) ? (eq as any).Tipo_Equipo[0]?.TEQ_nombre : (eq as any).Tipo_Equipo?.TEQ_nombre || 'Equipo') : 'Equipo',
+            eqpTipoNombre: eq ? extraerNombreTipoEquipo(eq.Tipo_Equipo) : 'Equipo',
             eqpCodigo: eq?.EQP_codigo || null,
             ubiDescripcion: ubi?.descripcion || '—',
             edificioNombre: ed?.nombre || '—',
@@ -270,18 +302,149 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         }
       );
       setListaTickets(mapeados);
+
+      // Mantener sincronizado el detalle abierto (móvil y modal desktop)
+      setTicketDetalleMovil((prev) => {
+        if (!prev) return null;
+        const actualizado = mapeados.find((t) => t.id === prev.id);
+        return actualizado || prev;
+      });
+      setTicketDetalle((prev) => {
+        if (!prev) return null;
+        const actualizado = mapeados.find((t) => t.id === prev.id);
+        return actualizado || prev;
+      });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al cargar tickets.';
       console.error(msg);
-      setMensajeError(msg);
+      if (!silencioso) {
+        setMensajeError(msg);
+      }
     } finally {
-      setEstaCargando(false);
+      if (!silencioso) {
+        setEstaCargando(false);
+      }
     }
   }, [esAdmin, usuario?.legajo]);
 
   useEffect(() => {
     cargarTickets();
   }, [cargarTickets]);
+
+  // Sincronización en tiempo real mediante Supabase Realtime (WebSocket)
+  useEffect(() => {
+    const canal = supabaseCliente
+      .channel('tickets-realtime-canal')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'Ticket',
+        },
+        (payload) => {
+          // Si es un UPDATE en la tabla Ticket, actualizamos inmediatamente el estado en memoria
+          if (payload.eventType === 'UPDATE' && payload.new) {
+            const nuevaFila = payload.new as {
+              TCK_ID: number;
+              TCK_estado: number;
+              OR_ID?: number | null;
+              TCK_activo?: boolean;
+            };
+
+            setListaTickets((prev) =>
+              prev.map((t) =>
+                t.id === nuevaFila.TCK_ID
+                  ? {
+                      ...t,
+                      estado: nuevaFila.TCK_estado as EstadoTicket,
+                      orId: nuevaFila.OR_ID !== undefined ? nuevaFila.OR_ID : t.orId,
+                      activo: nuevaFila.TCK_activo !== undefined ? nuevaFila.TCK_activo : t.activo,
+                    }
+                  : t
+              )
+            );
+
+            setTicketDetalleMovil((prev) => {
+              if (prev && prev.id === nuevaFila.TCK_ID) {
+                return {
+                  ...prev,
+                  estado: nuevaFila.TCK_estado as EstadoTicket,
+                  orId: nuevaFila.OR_ID !== undefined ? nuevaFila.OR_ID : prev.orId,
+                  activo: nuevaFila.TCK_activo !== undefined ? nuevaFila.TCK_activo : prev.activo,
+                };
+              }
+              return prev;
+            });
+
+            setTicketDetalle((prev) => {
+              if (prev && prev.id === nuevaFila.TCK_ID) {
+                return {
+                  ...prev,
+                  estado: nuevaFila.TCK_estado as EstadoTicket,
+                  orId: nuevaFila.OR_ID !== undefined ? nuevaFila.OR_ID : prev.orId,
+                  activo: nuevaFila.TCK_activo !== undefined ? nuevaFila.TCK_activo : prev.activo,
+                };
+              }
+              return prev;
+            });
+          }
+
+          // Refresco complementario silencioso para asegurar consistencia en evidencias, líneas u orId
+          cargarTickets(true);
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'OR',
+        },
+        () => {
+          // Si cambia una OR, refrescamos silenciosamente para actualizar estado de la OR vinculada
+          cargarTickets(true);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabaseCliente.removeChannel(canal);
+    };
+  }, [cargarTickets]);
+
+  // Sincronización inteligente de muy bajo consumo:
+  // Solo se activa si hay tickets abiertos o en curso (estados 0 o 1) y con la pestaña visible
+  useEffect(() => {
+    const hayTicketsPendientes = listaTickets.some(
+      (t) => t.activo && (t.estado === 0 || t.estado === 1)
+    );
+
+    if (!hayTicketsPendientes) return;
+
+    let ultimaConsulta = Date.now();
+
+    const intervalo = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        ultimaConsulta = Date.now();
+        cargarTickets(true);
+      }
+    }, 20000); // 20 segundos
+
+    const alCambiarVisibilidad = () => {
+      if (document.visibilityState === 'visible' && Date.now() - ultimaConsulta > 8000) {
+        ultimaConsulta = Date.now();
+        cargarTickets(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', alCambiarVisibilidad);
+
+    return () => {
+      clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', alCambiarVisibilidad);
+    };
+  }, [listaTickets, cargarTickets]);
 
   // Pie móvil: el botón central abre el alta de ticket
   useEffect(() => {
@@ -294,11 +457,12 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   useEffect(() => {
     let cancelado = false;
     setEstadoOrVinculada(null);
-    if (!ticketDetalle?.orId) return;
+    const idOR = ticketDetalle?.orId || ticketDetalleMovil?.orId;
+    if (!idOR) return;
     supabaseCliente
       .from('OR')
       .select('OR_estado')
-      .eq('OR_ID', ticketDetalle.orId)
+      .eq('OR_ID', idOR)
       .maybeSingle()
       .then(({ data }) => {
         if (cancelado) return;
@@ -310,7 +474,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     return () => {
       cancelado = true;
     };
-  }, [ticketDetalle?.id, ticketDetalle?.orId]);
+  }, [ticketDetalle?.id, ticketDetalle?.orId, ticketDetalleMovil?.id, ticketDetalleMovil?.orId]);
 
 
   const ticketsFiltrados = useMemo(() => {
@@ -367,6 +531,57 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
     return filtrados;
   }, [listaTickets, valoresFiltros, terminoBusqueda, modoSeleccion, criterioOrden]);
+
+  // Conteos y filtrado específico para vista móvil de Usuario Autorizado
+  const conteoActivos = useMemo(
+    () => listaTickets.filter((t) => t.estado === 0 || t.estado === 1).length,
+    [listaTickets]
+  );
+  const conteoResueltos = useMemo(
+    () => listaTickets.filter((t) => t.estado === 2).length,
+    [listaTickets]
+  );
+  const conteoTodos = listaTickets.length;
+
+  const cantFiltrosActivosMovil =
+    filtrosMovilEstados.length + (criterioOrdenMovil !== 'fecha_desc' ? 1 : 0);
+
+  const ticketsFiltradosMovil = useMemo(() => {
+    let base = [...listaTickets];
+    if (tabMovil === 'activos') {
+      base = base.filter((t) => t.estado === 0 || t.estado === 1);
+    } else if (tabMovil === 'resueltos') {
+      base = base.filter((t) => t.estado === 2);
+    }
+
+    const q = terminoBusqueda.trim().toLowerCase();
+    if (q) {
+      base = base.filter(
+        (t) =>
+          t.eqpNombre.toLowerCase().includes(q) ||
+          t.eqpTipoNombre.toLowerCase().includes(q) ||
+          String(t.id).includes(q) ||
+          t.lineas.some((l) => l.descripcion.toLowerCase().includes(q))
+      );
+    }
+
+    if (filtrosMovilEstados.length > 0) {
+      base = base.filter((t) => filtrosMovilEstados.includes(String(t.estado)));
+    }
+
+    if (criterioOrdenMovil === 'fecha_desc') {
+      base.sort((a, b) => new Date(b.fechaCreado).getTime() - new Date(a.fechaCreado).getTime());
+    } else if (criterioOrdenMovil === 'fecha_asc') {
+      base.sort((a, b) => new Date(a.fechaCreado).getTime() - new Date(b.fechaCreado).getTime());
+    } else if (criterioOrdenMovil === 'estado') {
+      base.sort((a, b) => a.estado - b.estado);
+    } else if (criterioOrdenMovil === 'nombre_asc') {
+      base.sort((a, b) => a.eqpNombre.localeCompare(b.eqpNombre));
+    }
+    return base;
+  }, [listaTickets, tabMovil, terminoBusqueda, filtrosMovilEstados, criterioOrdenMovil]);
+
+  const primerNombre = usuario?.nombre ? usuario.nombre.split(' ')[0] : 'Usuario';
 
   // Agrupamiento de tickets por tipo de equipo para modo selección de OR
   const gruposTicketsPorTipo = useMemo(() => {
@@ -555,6 +770,9 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       if (ticketDetalle && ticketDetalle.id === idTicket) {
         setTicketDetalle((prev) => (prev ? { ...prev, estado: 3 as EstadoTicket, activo: false } : null));
       }
+      if (ticketDetalleMovil && ticketDetalleMovil.id === idTicket) {
+        setTicketDetalleMovil((prev) => (prev ? { ...prev, estado: 3 as EstadoTicket, activo: false } : null));
+      }
 
       setTicketAAnular(null);
 
@@ -576,6 +794,9 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
             if (ticketDetalle && ticketDetalle.id === idTicket) {
               setTicketDetalle((prev) => (prev ? { ...prev, estado: estadoPrevio, activo: true } : null));
+            }
+            if (ticketDetalleMovil && ticketDetalleMovil.id === idTicket) {
+              setTicketDetalleMovil((prev) => (prev ? { ...prev, estado: estadoPrevio, activo: true } : null));
             }
 
             mostrarNotificacion(`Se restauró el ticket #${idTicket} con éxito`, 'exito');
@@ -938,200 +1159,362 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   return (
     <>
-      <div className={estilosVista.contenedorVista}>
-      <BarraFiltros
-        terminoBusqueda={terminoBusqueda}
-        alCambiarBusqueda={setTerminoBusqueda}
-        placeholderBusqueda="Buscar por nombre de equipo o número de ticket..."
-        tooltipAgregar="Nuevo ticket"
-        alHacerClicAgregar={esUsuarioAutorizado ? () => setModalCrearAbierto(true) : undefined}
-        alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
-        tooltipFiltrar="Filtrar tickets"
-        cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
-        estaFiltrosAbierto={modalFiltrosAbierto}
-        opcionesOrden={OPCIONES_ORDEN_TICKETS}
-        ordenActivo={criterioOrden}
-        alCambiarOrden={setCriterioOrden}
-        tooltipOrdenar="Ordenar tickets"
-        accionesIzquierda={
-          modo === 'usuario' ? (
-            <BotonAccion
-              type="button"
-              onClick={() => setEscanerEquipoBarraAbierto(true)}
-              aria-label="Escanear equipo"
-              title="Escanear equipo para consultar detalles y órdenes en curso"
-              variante="cancelar"
-              icono={<ScanBarcode size={17} strokeWidth={1.5} />}
-            />
-          ) : undefined
-        }
-        accionesDerecha={
-          esAdmin && (
-            !modoSeleccion ? (
-              <BotonAccion
-                variante="confirmar"
-                icono={<Plus size={14} />}
-                posicionIcono="derecha"
-                texto="Nueva Orden de Reparación"
-                onClick={() => setModoSeleccion(true)}
-                title="Seleccionar tickets abiertos del mismo equipo para crear una nueva Orden de Reparación"
-              />
-            ) : (
-              <div className={estilosVista.grupoAccionesSeleccion}>
-                <span className={estilosVista.contadorSeleccion}>
-                  {ticketsSeleccionados.length} seleccionado{ticketsSeleccionados.length === 1 ? '' : 's'}
-                </span>
+      <div className={`${estilosVista.contenedorVista} ${modo === 'usuario' ? estilosVista.vistaUsuarioContainer : ''}`}>
+        {/* Contenedor Escritorio: se oculta en móviles para usuario autorizado mediante media query */}
+        <div className={estilosVista.vistaEscritorio}>
+          <BarraFiltros
+            terminoBusqueda={terminoBusqueda}
+            alCambiarBusqueda={setTerminoBusqueda}
+            placeholderBusqueda="Buscar por nombre de equipo o número de ticket..."
+            tooltipAgregar="Nuevo ticket"
+            alHacerClicAgregar={esUsuarioAutorizado ? () => setModalCrearAbierto(true) : undefined}
+            alHacerClicFiltrar={() => setModalFiltrosAbierto((prev) => !prev)}
+            tooltipFiltrar="Filtrar tickets"
+            cantidadFiltrosAplicados={contarFiltros(gruposFiltros, valoresFiltros)}
+            estaFiltrosAbierto={modalFiltrosAbierto}
+            opcionesOrden={OPCIONES_ORDEN_TICKETS}
+            ordenActivo={criterioOrden}
+            alCambiarOrden={setCriterioOrden}
+            tooltipOrdenar="Ordenar tickets"
+            accionesIzquierda={
+              modo === 'usuario' ? (
                 <BotonAccion
+                  type="button"
+                  onClick={() => setEscanerEquipoBarraAbierto(true)}
+                  aria-label="Escanear equipo"
+                  title="Escanear equipo para consultar detalles y órdenes en curso"
                   variante="cancelar"
-                  texto="Cancelar"
-                  onClick={salirModoSeleccion}
-                  title="Cancelar la selección y volver"
+                  icono={<ScanBarcode size={17} strokeWidth={1.5} />}
                 />
-                <BotonAccion
-                  variante="confirmar"
-                  texto="Crear Orden de Reparación"
-                  onClick={() => abrirCrearOR()}
-                  disabled={!puedeCrearOR.ok}
-                  title={
-                    puedeCrearOR.ok
-                      ? 'Crear Orden de Reparación con los tickets seleccionados'
-                      : (puedeCrearOR.motivo || 'Selecciona al menos un ticket')
-                  }
+              ) : undefined
+            }
+            accionesDerecha={
+              esAdmin && (
+                !modoSeleccion ? (
+                  <BotonAccion
+                    variante="confirmar"
+                    icono={<Plus size={14} />}
+                    posicionIcono="derecha"
+                    texto="Nueva Orden de Reparación"
+                    onClick={() => setModoSeleccion(true)}
+                    title="Seleccionar tickets abiertos del mismo equipo para crear una nueva Orden de Reparación"
+                  />
+                ) : (
+                  <div className={estilosVista.grupoAccionesSeleccion}>
+                    <span className={estilosVista.contadorSeleccion}>
+                      {ticketsSeleccionados.length} seleccionado{ticketsSeleccionados.length === 1 ? '' : 's'}
+                    </span>
+                    <BotonAccion
+                      variante="cancelar"
+                      texto="Cancelar"
+                      onClick={salirModoSeleccion}
+                      title="Cancelar la selección y volver"
+                    />
+                    <BotonAccion
+                      variante="confirmar"
+                      texto="Crear Orden de Reparación"
+                      onClick={() => abrirCrearOR()}
+                      disabled={!puedeCrearOR.ok}
+                      title={
+                        puedeCrearOR.ok
+                          ? 'Crear Orden de Reparación con los tickets seleccionados'
+                          : (puedeCrearOR.motivo || 'Selecciona al menos un ticket')
+                      }
+                    />
+                  </div>
+                )
+              )
+            }
+          />
+
+          <ModalFiltros
+            estaAbierto={modalFiltrosAbierto}
+            grupos={gruposFiltros}
+            valores={valoresFiltros}
+            valoresIniciales={filtrosInicialesTickets}
+            alCerrar={() => setModalFiltrosAbierto(false)}
+            alAplicar={setValoresFiltros}
+          />
+
+          {modoSeleccion && esAdmin && (
+            <div className={estilosVista.avisoModoSeleccion}>
+              <Info size={16} className={estilosVista.avisoModoSeleccionIcono} />
+              <span>
+                Seleccione los tickets que desea asociar a la Orden. Solo se pueden seleccionar tickets levantados sobre el mismo equipo.
+              </span>
+            </div>
+          )}
+
+          <ListaGenerica
+            estaCargando={estaCargando}
+            mensajeError={mensajeError}
+            alReintentar={cargarTickets}
+            estaVacio={ticketsFiltrados.length === 0}
+            mensajeVacio="No hay tickets"
+            iconoVacio={<IconoTicket size={32} />}
+            variante="transparente"
+          >
+            {modoSeleccion && esAdmin ? (
+              <div className={estilosVista.listaGruposTickets}>
+                {gruposTicketsPorTipo.map((grupo) => {
+                  const estaColapsado = gruposColapsadosTickets.has(grupo.tipoNombre);
+                  return (
+                    <div key={grupo.tipoNombre} className={estilosVista.seccionGrupoTicket}>
+                      <button
+                        type="button"
+                        className={estilosVista.cabeceraGrupoTicket}
+                        onClick={() => alternarColapsoGrupoTicket(grupo.tipoNombre)}
+                        aria-expanded={!estaColapsado}
+                        title={estaColapsado ? `Expandir ${grupo.tipoNombre}` : `Colapsar ${grupo.tipoNombre}`}
+                      >
+                        <div className={estilosVista.iconoGrupoWrapper}>
+                          <Layers size={13} strokeWidth={2} />
+                        </div>
+                        <span className={estilosVista.tituloGrupoTicket}>{grupo.tipoNombre}</span>
+                        <span className={estilosVista.conteoGrupoTicket}>
+                          {grupo.tickets.length} ticket{grupo.tickets.length !== 1 ? 's' : ''}
+                        </span>
+                        <div className={estilosVista.lineaSeparadoraGrupo} />
+                        <ChevronDown
+                          size={16}
+                          className={`${estilosVista.chevronIcono} ${
+                            estaColapsado ? estilosVista.chevronColapsado : ''
+                          }`}
+                        />
+                      </button>
+
+                      {!estaColapsado && (
+                        <div className={estilosVista.listaTickets}>
+                          {grupo.tickets.map((ticket) => (
+                            <TarjetaTicket
+                              key={ticket.id}
+                              ticket={ticket}
+                              esAdmin={esAdmin}
+                              alEliminar={(t) => solicitarAnularTicket(t)}
+                              alCrearOR={(t) => abrirCrearOR([t])}
+                              alHacerClic={(t) => setTicketDetalle(t)}
+                              modoSeleccion={modoSeleccion && esAdmin}
+                              estaSeleccionado={idsSeleccionados.has(ticket.id)}
+                              deshabilitadoSeleccion={
+                                modoSeleccion &&
+                                esAdmin &&
+                                equipoSeleccionadoId !== null &&
+                                ticket.eqpId !== equipoSeleccionadoId
+                              }
+                              alAlternarSeleccion={alternarSeleccion}
+                              motivoDeshabilitarEliminar={undefined}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className={estilosVista.listaTickets}>
+                {ticketsFiltrados.map((ticket) => (
+                  <TarjetaTicket
+                    key={ticket.id}
+                    ticket={ticket}
+                    esAdmin={esAdmin}
+                    alEliminar={(t) => solicitarAnularTicket(t)}
+                    alCrearOR={(t) => abrirCrearOR([t])}
+                    alHacerClic={(t) => setTicketDetalle(t)}
+                    modoSeleccion={modoSeleccion && esAdmin}
+                    estaSeleccionado={idsSeleccionados.has(ticket.id)}
+                    deshabilitadoSeleccion={
+                      modoSeleccion &&
+                      esAdmin &&
+                      equipoSeleccionadoId !== null &&
+                      ticket.eqpId !== equipoSeleccionadoId
+                    }
+                    alAlternarSeleccion={alternarSeleccion}
+                    motivoDeshabilitarEliminar={undefined}
+                  />
+                ))}
+              </div>
+            )}
+          </ListaGenerica>
+        </div>
+
+        {/* Contenedor Móvil: activo en pantallas pequeñas para usuario autorizado */}
+        {modo === 'usuario' && (
+          <div className={estilosVista.vistaMovil}>
+            {/* Saludo */}
+            <section className={estilosVista.seccionSaludoMovil}>
+              <div className={estilosVista.kickerSaludo}>MIS TICKETS</div>
+              <h1 className={estilosVista.tituloSaludo}>Hola, {primerNombre}</h1>
+            </section>
+
+            {/* Banner descartable de PWA si no está instalada */}
+            {bannerInstalarVisible && !appYaInstalada() && (
+              <div className={estilosVista.bannerInstalarMovil}>
+                <Download size={18} color="var(--color-primario-brillante, #4fa89f)" />
+                <span className={estilosVista.bannerTexto}>
+                  Instalá Prisma para abrirla como una app.
+                </span>
+                <button
+                  type="button"
+                  className={estilosVista.botonInstalarBanner}
+                  onClick={async () => {
+                    const pedido = consumirPedidoInstalacion();
+                    if (pedido) {
+                      await pedido.prompt();
+                      await pedido.userChoice;
+                    }
+                  }}
+                >
+                  Instalar
+                </button>
+                <button
+                  type="button"
+                  className={estilosVista.botonCerrarBanner}
+                  onClick={() => setBannerInstalarVisible(false)}
+                  aria-label="Descartar aviso de instalación"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
+
+            {/* Barra de búsqueda + Botón de filtros */}
+            <div className={estilosVista.barraHerramientasMovil}>
+              <div className={estilosVista.envoltorioBusquedaMovil}>
+                <Search size={16} color="var(--color-texto-atenuado)" />
+                <input
+                  type="text"
+                  value={terminoBusqueda}
+                  onChange={(e) => setTerminoBusqueda(e.target.value)}
+                  placeholder="Buscar equipo o falla..."
+                  className={estilosVista.inputBusquedaMovil}
                 />
               </div>
-            )
-          )
-        }
-      />
+              <button
+                type="button"
+                className={`${estilosVista.botonFiltrosMovil} ${
+                  cantFiltrosActivosMovil > 0 ? estilosVista.botonFiltrosMovilActivo : ''
+                }`}
+                onClick={() => setModalFiltrosMovilAbierto(true)}
+                title="Filtros y orden"
+                aria-label="Abrir filtros"
+              >
+                <SlidersHorizontal size={18} />
+                {cantFiltrosActivosMovil > 0 && (
+                  <span className={estilosVista.badgeFiltrosActivosMovil}>
+                    {cantFiltrosActivosMovil}
+                  </span>
+                )}
+              </button>
+            </div>
 
-      <ModalFiltros
-        estaAbierto={modalFiltrosAbierto}
-        grupos={gruposFiltros}
-        valores={valoresFiltros}
-        valoresIniciales={filtrosInicialesTickets}
-        alCerrar={() => setModalFiltrosAbierto(false)}
-        alAplicar={setValoresFiltros}
-      />
+            {/* Selector de pestañas segmentadas */}
+            <div className={estilosVista.selectorPestanasMovil} role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tabMovil === 'activos'}
+                className={`${estilosVista.botonPestanaMovil} ${
+                  tabMovil === 'activos' ? estilosVista.botonPestanaMovilActivo : ''
+                }`}
+                onClick={() => setTabMovil('activos')}
+              >
+                <span>Activos</span>
+                <span className={estilosVista.conteoPestanaMovil}>{conteoActivos}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tabMovil === 'resueltos'}
+                className={`${estilosVista.botonPestanaMovil} ${
+                  tabMovil === 'resueltos' ? estilosVista.botonPestanaMovilActivo : ''
+                }`}
+                onClick={() => setTabMovil('resueltos')}
+              >
+                <span>Resueltos</span>
+                <span className={estilosVista.conteoPestanaMovil}>{conteoResueltos}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tabMovil === 'todos'}
+                className={`${estilosVista.botonPestanaMovil} ${
+                  tabMovil === 'todos' ? estilosVista.botonPestanaMovilActivo : ''
+                }`}
+                onClick={() => setTabMovil('todos')}
+              >
+                <span>Todos</span>
+                <span className={estilosVista.conteoPestanaMovil}>{conteoTodos}</span>
+              </button>
+            </div>
 
-
-      {modoSeleccion && esAdmin && (
-        <div className={estilosVista.avisoModoSeleccion}>
-          <Info size={16} className={estilosVista.avisoModoSeleccionIcono} />
-          <span>
-            Seleccione los tickets que desea asociar a la Orden. Solo se pueden seleccionar tickets levantados sobre el mismo equipo.
-          </span>
-        </div>
-      )}
-
-      <ListaGenerica
-        estaCargando={estaCargando}
-        mensajeError={mensajeError}
-        alReintentar={cargarTickets}
-        estaVacio={ticketsFiltrados.length === 0}
-        mensajeVacio="No hay tickets"
-        iconoVacio={<IconoTicket size={32} />}
-        variante="transparente"
-      >
-        {modoSeleccion && esAdmin ? (
-          <div className={estilosVista.listaGruposTickets}>
-            {gruposTicketsPorTipo.map((grupo) => {
-              const estaColapsado = gruposColapsadosTickets.has(grupo.tipoNombre);
-              return (
-                <div key={grupo.tipoNombre} className={estilosVista.seccionGrupoTicket}>
-                  <button
-                    type="button"
-                    className={estilosVista.cabeceraGrupoTicket}
-                    onClick={() => alternarColapsoGrupoTicket(grupo.tipoNombre)}
-                    aria-expanded={!estaColapsado}
-                    title={estaColapsado ? `Expandir ${grupo.tipoNombre}` : `Colapsar ${grupo.tipoNombre}`}
-                  >
-                    <div className={estilosVista.iconoGrupoWrapper}>
-                      <Layers size={13} strokeWidth={2} />
-                    </div>
-                    <span className={estilosVista.tituloGrupoTicket}>{grupo.tipoNombre}</span>
-                    <span className={estilosVista.conteoGrupoTicket}>
-                      {grupo.tickets.length} ticket{grupo.tickets.length !== 1 ? 's' : ''}
-                    </span>
-                    <div className={estilosVista.lineaSeparadoraGrupo} />
-                    <ChevronDown
-                      size={16}
-                      className={`${estilosVista.chevronIcono} ${
-                        estaColapsado ? estilosVista.chevronColapsado : ''
-                      }`}
-                    />
-                  </button>
-
-                  {!estaColapsado && (
-                    <div className={estilosVista.listaTickets}>
-                      {grupo.tickets.map((ticket) => (
-                        <TarjetaTicket
-                          key={ticket.id}
-                          ticket={ticket}
-                          esAdmin={esAdmin}
-                          alEliminar={(t) => solicitarAnularTicket(t)}
-                          alCrearOR={(t) => abrirCrearOR([t])}
-                          alHacerClic={(t) => setTicketDetalle(t)}
-                          modoSeleccion={modoSeleccion && esAdmin}
-                          estaSeleccionado={idsSeleccionados.has(ticket.id)}
-                          deshabilitadoSeleccion={
-                            modoSeleccion &&
-                            esAdmin &&
-                            equipoSeleccionadoId !== null &&
-                            ticket.eqpId !== equipoSeleccionadoId
-                          }
-                          alAlternarSeleccion={alternarSeleccion}
-                          motivoDeshabilitarEliminar={undefined}
-                        />
-                      ))}
-                    </div>
-                  )}
+            {/* Listado de tickets móvil con talón y stepper */}
+            <div className={estilosVista.listaTicketsMovil}>
+              {ticketsFiltradosMovil.length > 0 ? (
+                ticketsFiltradosMovil.map((t) => (
+                  <TarjetaTicketMovil
+                    key={t.id}
+                    ticket={t}
+                    alHacerClic={(tck) => setTicketDetalleMovil(tck)}
+                  />
+                ))
+              ) : (
+                <div className={estilosVista.estadoVacioMovil}>
+                  <div className={estilosVista.iconoVacioMovilWrapper}>
+                    <Inbox size={24} />
+                  </div>
+                  <div className={estilosVista.tituloVacioMovil}>
+                    {terminoBusqueda || cantFiltrosActivosMovil > 0
+                      ? 'Sin resultados'
+                      : tabMovil === 'resueltos'
+                      ? 'Todavía no hay resueltos'
+                      : 'Todo en orden'}
+                  </div>
+                  <div className={estilosVista.subtituloVacioMovil}>
+                    {terminoBusqueda || cantFiltrosActivosMovil > 0
+                      ? 'Probá con otra búsqueda o limpiá los filtros.'
+                      : 'Si algo falla en tu equipo, reportalo con el botón +.'}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className={estilosVista.listaTickets}>
-            {ticketsFiltrados.map((ticket) => (
-              <TarjetaTicket
-                key={ticket.id}
-                ticket={ticket}
-                esAdmin={esAdmin}
-                alEliminar={(t) => solicitarAnularTicket(t)}
-                alCrearOR={(t) => abrirCrearOR([t])}
-                alHacerClic={(t) => setTicketDetalle(t)}
-                modoSeleccion={modoSeleccion && esAdmin}
-                estaSeleccionado={idsSeleccionados.has(ticket.id)}
-                deshabilitadoSeleccion={
-                  modoSeleccion &&
-                  esAdmin &&
-                  equipoSeleccionadoId !== null &&
-                  ticket.eqpId !== equipoSeleccionadoId
-                }
-                alAlternarSeleccion={alternarSeleccion}
-                motivoDeshabilitarEliminar={undefined}
-              />
-            ))}
+              )}
+            </div>
           </div>
         )}
-      </ListaGenerica>
 
-      <FormularioTicket
-        estaAbierto={modalCrearAbierto}
-        estaGuardando={estaGuardando}
-        alCerrar={() => {
-          setModalCrearAbierto(false);
-          setEquipoSeleccionadoParaTicket(null);
-        }}
-        alGuardar={async (datos) => {
-          await manejarGuardarTicket(datos);
-          setEquipoSeleccionadoParaTicket(null);
-        }}
-        equipos={listaEquipos}
-        edificios={listaEdificios}
-        ubicaciones={listaUbicaciones}
-        equipoFijoId={equipoSeleccionadoParaTicket}
-        modoUsuario={modo === 'usuario'}
-      />
+      {esMovil && modo === 'usuario' ? (
+        <NuevoTicketSheetMovil
+          estaAbierto={modalCrearAbierto}
+          estaGuardando={estaGuardando}
+          alCerrar={() => {
+            setModalCrearAbierto(false);
+            setEquipoSeleccionadoParaTicket(null);
+          }}
+          alGuardar={async (datos) => {
+            await manejarGuardarTicket(datos);
+            setEquipoSeleccionadoParaTicket(null);
+          }}
+          equipos={listaEquipos}
+          equipoFijoId={equipoSeleccionadoParaTicket}
+        />
+      ) : (
+        <FormularioTicket
+          estaAbierto={modalCrearAbierto}
+          estaGuardando={estaGuardando}
+          alCerrar={() => {
+            setModalCrearAbierto(false);
+            setEquipoSeleccionadoParaTicket(null);
+          }}
+          alGuardar={async (datos) => {
+            await manejarGuardarTicket(datos);
+            setEquipoSeleccionadoParaTicket(null);
+          }}
+          equipos={listaEquipos}
+          edificios={listaEdificios}
+          ubicaciones={listaUbicaciones}
+          equipoFijoId={equipoSeleccionadoParaTicket}
+          modoUsuario={modo === 'usuario'}
+        />
+      )}
 
       <Modal
         estaAbierto={ticketDetalle !== null}
@@ -1361,6 +1744,29 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
           valoresIniciales={valoresInicialesOR}
         />
       )}
+      {/* Sheets específicos para móvil (usuario autorizado) */}
+      {ticketDetalleMovil && (
+        <DetalleTicketSheetMovil
+          ticket={ticketDetalleMovil}
+          alCerrar={() => setTicketDetalleMovil(null)}
+          alAnular={(tck) => solicitarAnularTicket(tck)}
+          alAmpliarFoto={(url) => setFotoAmpliada(url)}
+          estadoOrVinculada={estadoOrVinculada}
+        />
+      )}
+
+      {modalFiltrosMovilAbierto && (
+        <FiltrosTicketSheetMovil
+          estadosSeleccionados={filtrosMovilEstados}
+          ordenSeleccionado={criterioOrdenMovil}
+          alCerrar={() => setModalFiltrosMovilAbierto(false)}
+          alAplicar={(estados, orden) => {
+            setFiltrosMovilEstados(estados);
+            setCriterioOrdenMovil(orden);
+          }}
+        />
+      )}
+
       <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />
       </div>
     </>
