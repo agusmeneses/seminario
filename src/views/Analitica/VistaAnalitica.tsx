@@ -65,15 +65,14 @@ interface VistaAnaliticaProps {
   alNavegarAOR?: (orId: string) => void;
 }
 
-// Paleta armonizada de Prisma para especialidades
+// Paleta diferenciada de Prisma para especialidades (colores distintivos usados en la app)
 const PALETA_ESPECIALIDADES = [
-  '#3cc2c2',
-  '#2d7a7b',
-  '#5bb5b5',
-  '#1b5455',
-  '#8ecfcf',
-  '#203f43',
-  '#72dddd',
+  '#3cc2c2', // Cian brillante Prisma
+  '#c9754f', // Naranja/terracota
+  '#60a5fa', // Azul
+  '#fbbf24', // Ámbar/amarillo
+  '#a78bfa', // Violeta
+  '#8ba3a6', // Gris / Otros
 ];
 
 const COLOR_PRIMARIO_BRILLANTE = '#3cc2c2';
@@ -253,8 +252,9 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     orFin: false,
   });
 
-  // Hover interactivo para el donut de especialidades
+  // Hover interactivo para donuts
   const [hoverEspecialidadIndex, setHoverEspecialidadIndex] = useState<number | null>(null);
+  const [hoverEjecutorIndex, setHoverEjecutorIndex] = useState<number | null>(null);
 
   // Carga de datos concurrente y optimizada desde Supabase
   const cargarDatos = useCallback(async () => {
@@ -480,6 +480,29 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     }
     return seriesMensuales;
   }, [seriesMensuales]);
+
+  // Especialidades agrupadas: límite de 3 o 4 grupos y el remanente en "Otros"
+  const especialidadesAgrupadas = useMemo(() => {
+    const lista = datosProcesados.especialidadesCarga;
+    if (!lista || lista.length === 0) return [];
+    if (lista.length <= 4) return lista;
+
+    const principales = lista.slice(0, 3);
+    const resto = lista.slice(3);
+    const tareasOtros = resto.reduce((acc, esp) => acc + esp.cantidadTareas, 0);
+    const pctOtros = Number(resto.reduce((acc, esp) => acc + esp.porcentaje, 0).toFixed(1));
+
+    return [
+      ...principales,
+      {
+        id: 'otros',
+        nombre: 'Otros',
+        cantidadTareas: tareasOtros,
+        porcentaje: pctOtros,
+        horasPromedio: 0,
+      },
+    ];
+  }, [datosProcesados.especialidadesCarga]);
 
   if (estaCargando) {
     return (
@@ -1543,7 +1566,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               <div className={estilos.graficoTitulosTexto}>
                 <h3 className={estilos.graficoTitulo}>Técnicos internos vs. empresas externas</h3>
                 <span className={estilos.graficoSubtitulo}>
-                  Distribución de tareas pendientes según ejecutor asignado
+                  Distribución de tareas activas según ejecutor asignado
                 </span>
               </div>
             </div>
@@ -1566,26 +1589,19 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     stroke="none"
                     startAngle={90}
                     endAngle={-270}
+                    onMouseEnter={(_, idx) => setHoverEjecutorIndex(idx)}
+                    onMouseLeave={() => setHoverEjecutorIndex(null)}
                     isAnimationActive={!reducirAnimaciones}
                   >
-                    <Cell fill={COLOR_PRIMARIO_BRILLANTE} />
-                    <Cell fill="#e9f3f2" />
+                    <Cell
+                      fill={COLOR_PRIMARIO_BRILLANTE}
+                      fillOpacity={hoverEjecutorIndex === null || hoverEjecutorIndex === 0 ? 1 : 0.35}
+                    />
+                    <Cell
+                      fill="#e9f3f2"
+                      fillOpacity={hoverEjecutorIndex === null || hoverEjecutorIndex === 1 ? 1 : 0.35}
+                    />
                   </Pie>
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload || !payload.length) return null;
-                      const p = payload[0];
-                      return (
-                        <div className={estilos.tooltipPersonalizado}>
-                          <div className={estilos.tooltipTitulo}>{p.name}</div>
-                          <div className={estilos.tooltipItem}>
-                            <span className={estilos.tooltipNombre}>Tareas pendientes:</span>
-                            <span className={estilos.tooltipValor}>{p.value}</span>
-                          </div>
-                        </div>
-                      );
-                    }}
-                  />
                 </PieChart>
               </ResponsiveContainer>
               <div className={estilos.centroDonut}>
@@ -1595,22 +1611,50 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
             </div>
 
             <div className={estilos.desgloseDonut}>
-              <div className={estilos.itemDesglose}>
+              <div
+                className={`${estilos.itemDesgloseInteractivo} ${
+                  hoverEjecutorIndex !== null && hoverEjecutorIndex !== 0 ? estilos.itemDesgloseAtenuado : ''
+                } ${hoverEjecutorIndex === 0 ? estilos.itemDesgloseDestacado : ''}`}
+                onMouseEnter={() => setHoverEjecutorIndex(0)}
+                onMouseLeave={() => setHoverEjecutorIndex(null)}
+              >
                 <div className={estilos.filaDesgloseSuperior}>
                   <span className={estilos.indicadorTecnicos} />
-                  <span className={estilos.nombreDesglose}>Técnicos internos</span>
+                  <span
+                    className={`${estilos.nombreDesglose} ${
+                      hoverEjecutorIndex === 0 ? estilos.nombreDesgloseDestacado : ''
+                    }`}
+                  >
+                    Técnicos internos
+                  </span>
                   <span className={estilos.pctDesglose}>{formatearNumero(resumen.porcentajeTecnicos, 1)}%</span>
                 </div>
-                <span className={estilos.subtextoDesglose}>{formatearNumero(resumen.totalTareasTecnicos)} tareas pendientes</span>
+                <span className={estilos.subtextoDesglose}>
+                  {formatearNumero(resumen.totalTareasTecnicos)} {resumen.totalTareasTecnicos === 1 ? 'tarea activa' : 'tareas activas'}
+                </span>
               </div>
 
-              <div className={estilos.itemDesglose}>
+              <div
+                className={`${estilos.itemDesgloseInteractivo} ${
+                  hoverEjecutorIndex !== null && hoverEjecutorIndex !== 1 ? estilos.itemDesgloseAtenuado : ''
+                } ${hoverEjecutorIndex === 1 ? estilos.itemDesgloseDestacado : ''}`}
+                onMouseEnter={() => setHoverEjecutorIndex(1)}
+                onMouseLeave={() => setHoverEjecutorIndex(null)}
+              >
                 <div className={estilos.filaDesgloseSuperior}>
                   <span className={estilos.indicadorExternas} />
-                  <span className={estilos.nombreDesglose}>Empresas externas</span>
+                  <span
+                    className={`${estilos.nombreDesglose} ${
+                      hoverEjecutorIndex === 1 ? estilos.nombreDesgloseDestacado : ''
+                    }`}
+                  >
+                    Empresas externas
+                  </span>
                   <span className={estilos.pctDesglose}>{formatearNumero(resumen.porcentajeExternas, 1)}%</span>
                 </div>
-                <span className={estilos.subtextoDesglose}>{formatearNumero(resumen.totalTareasExternas)} tareas pendientes</span>
+                <span className={estilos.subtextoDesglose}>
+                  {formatearNumero(resumen.totalTareasExternas)} {resumen.totalTareasExternas === 1 ? 'tarea activa' : 'tareas activas'}
+                </span>
               </div>
             </div>
           </div>
@@ -1625,7 +1669,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               </div>
               <div className={estilos.graficoTitulosTexto}>
                 <h3 className={estilos.graficoTitulo}>Distribución por especialidad</h3>
-                <span className={estilos.graficoSubtitulo}>Tareas activas o en proceso de técnicos propios</span>
+                <span className={estilos.graficoSubtitulo}>Tareas activas de técnicos propios</span>
               </div>
             </div>
           </div>
@@ -1635,7 +1679,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               <ResponsiveContainer width={190} height={190}>
                 <PieChart>
                   <Pie
-                    data={datosProcesados.especialidadesCarga}
+                    data={especialidadesAgrupadas}
                     dataKey="cantidadTareas"
                     nameKey="nombre"
                     innerRadius={58}
@@ -1646,44 +1690,64 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     onMouseLeave={() => setHoverEspecialidadIndex(null)}
                     isAnimationActive={!reducirAnimaciones}
                   >
-                    {datosProcesados.especialidadesCarga.map((esp, i) => (
-                      <Cell
-                        key={esp.nombre}
-                        fill={PALETA_ESPECIALIDADES[i % PALETA_ESPECIALIDADES.length]}
-                        fillOpacity={hoverEspecialidadIndex === null || hoverEspecialidadIndex === i ? 1 : 0.35}
-                      />
-                    ))}
+                    {especialidadesAgrupadas.map((esp, i) => {
+                      const color = esp.nombre === 'Otros' || esp.id === 'otros'
+                        ? '#8ba3a6'
+                        : PALETA_ESPECIALIDADES[i % PALETA_ESPECIALIDADES.length];
+                      return (
+                        <Cell
+                          key={esp.nombre}
+                          fill={color}
+                          fillOpacity={hoverEspecialidadIndex === null || hoverEspecialidadIndex === i ? 1 : 0.35}
+                        />
+                      );
+                    })}
                   </Pie>
                 </PieChart>
               </ResponsiveContainer>
               <div className={estilos.centroDonut}>
                 <span className={estilos.centroCifra}>
                   {formatearNumero(
-                    datosProcesados.especialidadesCarga.reduce((acc, esp) => acc + esp.cantidadTareas, 0)
+                    especialidadesAgrupadas.reduce((acc, esp) => acc + esp.cantidadTareas, 0)
                   )}
                 </span>
-                <span className={estilos.centroEtiqueta}>en proceso</span>
+                <span className={estilos.centroEtiqueta}>activas</span>
               </div>
             </div>
 
-            <div className={estilos.listaEspecialidades}>
-              {datosProcesados.especialidadesCarga.map((esp, i) => {
-                const claseColor = estilos[`indicadorEspecialidad${i % 7}` as keyof typeof estilos] || '';
+            <div className={estilos.desgloseDonut}>
+              {especialidadesAgrupadas.map((esp, i) => {
+                const esOtros = esp.nombre === 'Otros' || esp.id === 'otros';
+                const claseColor = esOtros
+                  ? estilos.indicadorEspecialidadOtros
+                  : (estilos[`indicadorEspecialidad${i % PALETA_ESPECIALIDADES.length}` as keyof typeof estilos] || '');
                 const estaAtenuado = hoverEspecialidadIndex !== null && hoverEspecialidadIndex !== i;
+                const estaDestacado = hoverEspecialidadIndex === i;
 
                 return (
                   <div
                     key={esp.nombre}
-                    className={`${estilos.filaEspecialidad} ${
-                      estaAtenuado ? estilos.filaEspecialidadAtenuada : ''
-                    }`}
+                    className={`${estilos.itemDesgloseInteractivo} ${
+                      estaAtenuado ? estilos.itemDesgloseAtenuado : ''
+                    } ${estaDestacado ? estilos.itemDesgloseDestacado : ''}`}
                     onMouseEnter={() => setHoverEspecialidadIndex(i)}
                     onMouseLeave={() => setHoverEspecialidadIndex(null)}
                   >
-                    <span className={`${estilos.indicadorEspecialidad} ${claseColor}`} />
-                    <span className={estilos.nombreEspecialidad}>{esp.nombre}</span>
-                    <span className={estilos.tareasEspecialidad}>{formatearNumero(esp.cantidadTareas)}</span>
-                    <span className={estilos.pctEspecialidad}>{formatearNumero(esp.porcentaje, 1)}%</span>
+                    <div className={estilos.filaDesgloseSuperior}>
+                      <span className={`${estilos.indicadorEspecialidad} ${claseColor}`} />
+                      <span
+                        className={`${estilos.nombreDesglose} ${
+                          estaDestacado ? estilos.nombreDesgloseDestacado : ''
+                        }`}
+                        title={esp.nombre}
+                      >
+                        {esp.nombre}
+                      </span>
+                      <span className={estilos.pctDesglose}>{formatearNumero(esp.porcentaje, 1)}%</span>
+                    </div>
+                    <span className={estilos.subtextoDesglose}>
+                      {formatearNumero(esp.cantidadTareas)} {esp.cantidadTareas === 1 ? 'tarea activa' : 'tareas activas'}
+                    </span>
                   </div>
                 );
               })}
