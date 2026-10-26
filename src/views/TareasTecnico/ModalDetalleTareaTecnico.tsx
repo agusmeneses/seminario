@@ -21,6 +21,7 @@ import {
   MAPA_ESTADO_OR,
 } from '../../types/or';
 import { MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
+import { ordenarMotivosDescendente } from '../../lib/formatoMotivos';
 import estilos from './ModalDetalleTareaTecnico.module.css';
 
 interface PropiedadesModalDetalleTareaTecnico {
@@ -268,7 +269,9 @@ export const ModalDetalleTareaTecnico: React.FC<
                 <PauseCircle size={15} className={estilos.iconoSeccion} />
                 <span>Motivo de Suspensión</span>
               </div>
-              <p className={estilos.textoDescripcionReapertura}>{tarea.motivoSuspension}</p>
+              <p className={estilos.textoDescripcionReapertura}>
+                {ordenarMotivosDescendente(tarea.motivoSuspension)}
+              </p>
             </div>
           )}
 
@@ -279,7 +282,9 @@ export const ModalDetalleTareaTecnico: React.FC<
                 <RotateCcw size={15} className={estilos.iconoSeccion} />
                 <span>Motivo de Reapertura</span>
               </div>
-              <p className={estilos.textoDescripcionReapertura}>{tarea.motivoReapertura}</p>
+              <p className={estilos.textoDescripcionReapertura}>
+                {ordenarMotivosDescendente(tarea.motivoReapertura)}
+              </p>
             </div>
           )}
 

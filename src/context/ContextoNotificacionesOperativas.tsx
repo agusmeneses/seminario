@@ -9,6 +9,7 @@ import React, {
 import { supabaseCliente } from '../lib/supabaseCliente';
 import { useAutenticacion } from './ContextoAutenticacion';
 import { AlertaOperativa } from '../types/notificacionOperativa';
+import { ordenarMotivosDescendente } from '../lib/formatoMotivos';
 
 interface ContextoNotificacionesOperativasValores {
   alertas: AlertaOperativa[];
@@ -61,18 +62,18 @@ const guardarDescartadasEnStorage = (clave: string, conjunto: Set<string>): void
 
 const extraerUltimoMotivo = (textoCompleto?: string | null): string => {
   if (!textoCompleto) return '';
-  const lineas = textoCompleto.trim().split('\n').filter(Boolean);
-  const ultima = lineas[lineas.length - 1] || '';
+  const ordenado = ordenarMotivosDescendente(textoCompleto);
+  const primeraEntrada = ordenado.split('\n')[0] || '';
   // Si tiene el formato [DD/MM HH:mm] Motivo, quitamos la fecha para brevedad en la tarjeta
-  const match = ultima.match(/^\[.*?\]\s*(.*)$/);
-  return match && match[1] ? match[1].trim() : ultima.trim();
+  const match = primeraEntrada.match(/^\[.*?\]\s*(.*)$/);
+  return match && match[1] ? match[1].trim() : primeraEntrada.trim();
 };
 
 const parsearFechaDeTexto = (texto?: string | null): string | null => {
   if (!texto) return null;
-  const lineas = texto.trim().split('\n').filter(Boolean);
-  const ultima = lineas[lineas.length - 1] || '';
-  const match = ultima.match(/^\[(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(.*?)\]/);
+  const ordenado = ordenarMotivosDescendente(texto);
+  const primeraEntrada = ordenado.split('\n')[0] || '';
+  const match = primeraEntrada.match(/^\[(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(.*?)\]/);
   if (!match) return null;
 
   const dia = parseInt(match[1], 10);
@@ -414,7 +415,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
         }
       }
 
-      // 3. Rol Usuario Autorizado: Tickets aceptados (1 con OR) y Tickets denegados (3 con motivo)
+      // 3. Rol Usuario Autorizado: Tickets aceptados (1 con OR), resueltos (2 con OR) y Tickets denegados (3 con motivo)
       if (usuario.rol === 'Usuario autorizado') {
         const legajoUsr = Number(usuario.legajo);
         const { data: ticketsData } = await supabaseCliente
@@ -429,11 +430,12 @@ export const ProveedorNotificacionesOperativas: React.FC<{
               EQP_nombre
             ),
             OrdenReparacion:OR_ID (
-              OR_fecha_alta
+              OR_fecha_alta,
+              OR_fecha_fin
             )
           `)
           .eq('USRAUT_LEG', legajoUsr)
-          .in('TCK_estado', [1, 3])
+          .in('TCK_estado', [1, 2, 3])
           .order('TCK_ID', { ascending: false });
 
         if (ticketsData) {
@@ -444,7 +446,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             TCK_motivo_desestimacion?: string | null;
             TCK_fecha_Hora_creado?: string | null;
             Equipo?: { EQP_nombre?: string } | { EQP_nombre?: string }[] | null;
-            OrdenReparacion?: { OR_fecha_alta?: string | null } | { OR_fecha_alta?: string | null }[] | null;
+            OrdenReparacion?: { OR_fecha_alta?: string | null; OR_fecha_fin?: string | null } | { OR_fecha_alta?: string | null; OR_fecha_fin?: string | null }[] | null;
           }
 
           for (const item of ticketsData as FilaTicket[]) {
@@ -465,6 +467,25 @@ export const ProveedorNotificacionesOperativas: React.FC<{
                   tipo: 'ticket_aceptado',
                   titulo: `Ticket #${item.TCK_ID} aceptado`,
                   mensaje: `Tu solicitud para "${nombreEq}" fue aceptada (OR #${item.OR_ID}).`,
+                  fechaReferencia: fechaRef,
+                  entidadTipo: 'ticket',
+                  entidadId: item.TCK_ID,
+                  ticketId: item.TCK_ID,
+                });
+              }
+            } else if (item.TCK_estado === 2 && item.OR_ID) {
+              const idAlerta = `ticket_res_${item.TCK_ID}_${item.OR_ID}`;
+              if (!descartadas.has(idAlerta)) {
+                const fechaFin = Array.isArray(item.OrdenReparacion)
+                  ? item.OrdenReparacion[0]?.OR_fecha_fin
+                  : item.OrdenReparacion?.OR_fecha_fin;
+                const fechaRef = fechaFin || item.TCK_fecha_Hora_creado || undefined;
+
+                listaResultante.push({
+                  id: idAlerta,
+                  tipo: 'ticket_resuelto',
+                  titulo: `Ticket #${item.TCK_ID} resuelto`,
+                  mensaje: `La reparación de "${nombreEq}" fue completada y la orden finalizó con éxito.`,
                   fechaReferencia: fechaRef,
                   entidadTipo: 'ticket',
                   entidadId: item.TCK_ID,

@@ -119,6 +119,11 @@ const ContenidoPrincipal: React.FC = () => {
     setIdORInicial(orId);
     sessionStorage.setItem('prisma_or_abrir', orId);
     cambiarSeccion('ordenes_reparacion');
+    window.dispatchEvent(
+      new CustomEvent('prisma:abrir-or', {
+        detail: { idOR: orId },
+      })
+    );
   };
 
   // Detectar si el usuario llegó desde un enlace de invitación de Supabase
@@ -152,6 +157,11 @@ const ContenidoPrincipal: React.FC = () => {
       if (detalle.idOR) {
         setIdORInicial(detalle.idOR);
         sessionStorage.setItem('prisma_or_abrir', detalle.idOR);
+        window.dispatchEvent(
+          new CustomEvent('prisma:abrir-or', {
+            detail: { idOR: detalle.idOR },
+          })
+        );
       }
       if (detalle.ticketId) {
         sessionStorage.setItem('prisma_ticket_abrir', String(detalle.ticketId));

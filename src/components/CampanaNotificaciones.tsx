@@ -61,6 +61,7 @@ export const CampanaNotificaciones: React.FC = () => {
 
     // 2. Redirección y apertura del modal correspondiente
     if (alerta.tipo === 'or_revision' || alerta.tipo === 'tarea_suspendida') {
+      sessionStorage.setItem('prisma_or_abrir', String(alerta.orId));
       window.dispatchEvent(
         new CustomEvent('prisma:navegar', {
           detail: {
@@ -73,6 +74,12 @@ export const CampanaNotificaciones: React.FC = () => {
       alerta.tipo === 'tarea_asignada' ||
       alerta.tipo === 'tarea_reabierta'
     ) {
+      if (alerta.lintarNro) {
+        sessionStorage.setItem('prisma_tarea_abrir', String(alerta.lintarNro));
+      }
+      if (alerta.orId) {
+        sessionStorage.setItem('prisma_or_abrir', String(alerta.orId));
+      }
       window.dispatchEvent(
         new CustomEvent('prisma:navegar', {
           detail: {
@@ -85,8 +92,12 @@ export const CampanaNotificaciones: React.FC = () => {
     } else if (
       alerta.tipo === 'ticket_aceptado' ||
       alerta.tipo === 'ticket_denegado' ||
+      alerta.tipo === 'ticket_resuelto' ||
       alerta.tipo === 'ticket_creado'
     ) {
+      if (alerta.ticketId) {
+        sessionStorage.setItem('prisma_ticket_abrir', String(alerta.ticketId));
+      }
       window.dispatchEvent(
         new CustomEvent('prisma:navegar', {
           detail: {
@@ -127,6 +138,12 @@ export const CampanaNotificaciones: React.FC = () => {
       case 'ticket_aceptado':
         return (
           <div className={`${estilos.iconoAlertaContenedor} ${estilos.iconoTicketAceptado}`}>
+            <CheckCircle2 size={16} />
+          </div>
+        );
+      case 'ticket_resuelto':
+        return (
+          <div className={`${estilos.iconoAlertaContenedor} ${estilos.iconoTicketResuelto}`}>
             <CheckCircle2 size={16} />
           </div>
         );

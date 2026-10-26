@@ -141,6 +141,10 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const catalogosCargadosRef = useRef<boolean>(false);
   const mapaEquiposRef = useRef<Map<number, string>>(new Map());
   const mapaEquipoTipoRef = useRef<Map<number, string>>(new Map());
+  const listaORRef = useRef<OR[]>([]);
+  listaORRef.current = listaOR;
+  const alLimpiarORInicialRef = useRef(alLimpiarORInicial);
+  alLimpiarORInicialRef.current = alLimpiarORInicial;
 
   // Cargar órdenes de reparación y datos auxiliares desde Supabase
   const cargarDatos = useCallback(async (silencioso = false) => {
@@ -407,13 +411,30 @@ export const VistaOR: React.FC<VistaORProps> = ({
       recargarDebounced();
     };
 
+    const manejarAbrirOR = (e: Event) => {
+      const eventoCustom = e as CustomEvent<{ idOR?: string }>;
+      const idObjetivo = eventoCustom.detail?.idOR || sessionStorage.getItem('prisma_or_abrir');
+      if (idObjetivo) {
+        const encontrada = listaORRef.current.find((o) => String(o.or_id) === String(idObjetivo));
+        if (encontrada) {
+          setOrdenSeleccionada(encontrada);
+          sessionStorage.removeItem('prisma_or_abrir');
+          alLimpiarORInicialRef.current?.();
+        } else {
+          recargarDebounced();
+        }
+      }
+    };
+
     window.addEventListener('prisma:recargar-or', manejarRecargaSilenciosa);
+    window.addEventListener('prisma:abrir-or', manejarAbrirOR);
     window.addEventListener('focus', manejarRecargaSilenciosa);
 
     return () => {
       if (timerDebounce) clearTimeout(timerDebounce);
       supabaseCliente.removeChannel(canalOR);
       window.removeEventListener('prisma:recargar-or', manejarRecargaSilenciosa);
+      window.removeEventListener('prisma:abrir-or', manejarAbrirOR);
       window.removeEventListener('focus', manejarRecargaSilenciosa);
     };
   }, [cargarDatos]);
@@ -421,20 +442,54 @@ export const VistaOR: React.FC<VistaORProps> = ({
   // Si se navegó especificando una OR (desde modal de detalles de equipo o notificación), abrirla automáticamente
   useEffect(() => {
     const targetId = idORInicial || sessionStorage.getItem('prisma_or_abrir');
-    if (targetId) {
-      if (listaOR.length > 0) {
-        const encontrada = listaOR.find(
-          (o) => String(o.or_id) === String(targetId)
-        );
-        if (encontrada) {
-          setOrdenSeleccionada(encontrada);
-        }
+    if (!targetId) return;
+
+    if (listaOR.length > 0) {
+      const encontrada = listaOR.find(
+        (o) => String(o.or_id) === String(targetId)
+      );
+      if (encontrada) {
+        setOrdenSeleccionada(encontrada);
+        sessionStorage.removeItem('prisma_or_abrir');
+        alLimpiarORInicial?.();
+      } else if (!estaCargando) {
+        // Si ya terminó de cargar la lista y no se encuentra en memoria,
+        // buscarla específicamente por ID en la base de datos
+        supabaseCliente
+          .from("OR")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .eq("OR_ID", Number(targetId))
+          .maybeSingle()
+          .then(({ data }) => {
+            if (data) {
+              const adminObj = Array.isArray(data.Admin) ? data.Admin[0] : data.Admin;
+              const orCargada: OR = {
+                or_id: String(data.OR_ID),
+                plmn_id: data.PLMNTPR_ID ? String(data.PLMNTPR_ID) : "",
+                eqp_id: String(data.EQUIPO_ID),
+                eqp_nombre: mapaEquiposRef.current.get(data.EQUIPO_ID) || `Equipo #${data.EQUIPO_ID}`,
+                eqp_tipo_nombre: mapaEquipoTipoRef.current.get(data.EQUIPO_ID) || "Equipo",
+                descripcion: data.OR_descripcion || "",
+                estado: (data.OR_estado ?? 0) as EstadoOR,
+                prioridad: (data.OR_prioridad ?? 1) as PrioridadOR,
+                fecha_alta: data.OR_fecha_alta || "",
+                fecha_programada: data.OR_fecha_programada || null,
+                fecha_fin: data.OR_fecha_fin || null,
+                activo: data.OR_activo ?? true,
+                adm_leg: data.ADM_LEG ? Number(data.ADM_LEG) : null,
+                admin_nya: adminObj?.ADM_nya || null,
+                emp_cuit: data.EMP_CUIT ? Number(data.EMP_CUIT) : null,
+                Admin: adminObj || null,
+                Linea_Tarea: data.Linea_Tarea || [],
+              };
+              setOrdenSeleccionada(orCargada);
+            }
+            sessionStorage.removeItem('prisma_or_abrir');
+            alLimpiarORInicial?.();
+          });
       }
-      cargarDatos(true);
-      sessionStorage.removeItem('prisma_or_abrir');
-      alLimpiarORInicial?.();
     }
-  }, [idORInicial, listaOR, alLimpiarORInicial, cargarDatos]);
+  }, [idORInicial, listaOR, estaCargando, alLimpiarORInicial]);
 
   // Filtrado de órdenes según búsqueda
   const gruposFiltros = useMemo<GrupoFiltro[]>(

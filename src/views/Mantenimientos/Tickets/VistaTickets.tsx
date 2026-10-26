@@ -57,6 +57,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const { usuario } = useAutenticacion();
 
   const [listaTickets, setListaTickets] = useState<Ticket[]>([]);
+  const listaTicketsRef = useRef<Ticket[]>([]);
+  listaTicketsRef.current = listaTickets;
   const [listaEquipos, setListaEquipos] = useState<EquipoOpcionTicket[]>([]);
   const [listaEdificios, setListaEdificios] = useState<{ id: number; nombre: string }[]>([]);
   const [listaUbicaciones, setListaUbicaciones] = useState<UbicacionOpcionTicket[]>([]);
@@ -313,13 +315,31 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       recargarDebounced();
     };
 
+    const manejarAbrirTicket = (e: Event) => {
+      const eventoCustom = e as CustomEvent<{ ticketId?: number }>;
+      const idObjetivo = eventoCustom.detail?.ticketId
+        ? String(eventoCustom.detail.ticketId)
+        : sessionStorage.getItem('prisma_ticket_abrir');
+      if (idObjetivo) {
+        const enc = listaTicketsRef.current.find((t) => String(t.id) === idObjetivo);
+        if (enc) {
+          setTicketDetalle(enc);
+          sessionStorage.removeItem('prisma_ticket_abrir');
+        } else {
+          recargarDebounced();
+        }
+      }
+    };
+
     window.addEventListener('prisma:recargar-tickets', manejarRecargaSilenciosa);
+    window.addEventListener('prisma:abrir-ticket', manejarAbrirTicket);
     window.addEventListener('focus', manejarRecargaSilenciosa);
 
     return () => {
       if (timerDebounce) clearTimeout(timerDebounce);
       supabaseCliente.removeChannel(canalTickets);
       window.removeEventListener('prisma:recargar-tickets', manejarRecargaSilenciosa);
+      window.removeEventListener('prisma:abrir-ticket', manejarAbrirTicket);
       window.removeEventListener('focus', manejarRecargaSilenciosa);
     };
   }, [cargarTickets]);

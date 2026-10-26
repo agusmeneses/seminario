@@ -26,6 +26,7 @@ import { propagarEstadoTicketsDeOR } from "../../../lib/propagacionTickets";
 import { useAutenticacion } from "../../../context/ContextoAutenticacion";
 import { useNotificacion } from "../../../context/ContextoNotificacion";
 import { Avatar } from "../../../components/Avatar";
+import { ordenarMotivosDescendente } from "../../../lib/formatoMotivos";
 import estilos from "./ModalTareasOR.module.css";
 
 interface LineaTareaConEmpresa extends LineaTareaTabla {
@@ -983,7 +984,9 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
               </button>
             </div>
             <div className={estilos.cuerpoModalMotivo}>
-              <p className={estilos.textoModalMotivo}>{tareaMotivoSuspension.motivo}</p>
+              <p className={estilos.textoModalMotivo}>
+                {ordenarMotivosDescendente(tareaMotivoSuspension.motivo)}
+              </p>
             </div>
           </>
         )}

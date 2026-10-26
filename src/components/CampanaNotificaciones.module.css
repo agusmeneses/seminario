@@ -240,6 +240,12 @@
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
+.iconoTicketResuelto {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
 .iconoTicketDenegado {
   background: rgba(239, 68, 68, 0.15);
   color: #ef4444;

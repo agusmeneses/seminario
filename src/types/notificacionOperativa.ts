@@ -5,6 +5,7 @@ export type TipoAlertaOperativa =
   | 'tarea_reabierta'
   | 'ticket_aceptado'
   | 'ticket_denegado'
+  | 'ticket_resuelto'
   | 'ticket_creado';
 
 export interface AlertaOperativa {
