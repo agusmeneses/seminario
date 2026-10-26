@@ -237,6 +237,12 @@
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
+.iconoTicketCreado {
+  background: rgba(168, 85, 247, 0.15);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
 .contenidoAlerta {
   flex: 1;
   min-width: 0;
@@ -258,18 +264,6 @@
   font-size: 12px;
   color: var(--color-texto-secundario, #94a3b8);
   line-height: 1.4;
-  word-break: break-word;
-}
-
-.subtextoAlerta {
-  font-family: var(--fuente-principal, 'Inter', sans-serif);
-  font-size: 11px;
-  color: #cbd5e1;
-  background: rgba(0, 0, 0, 0.25);
-  border-left: 2px solid var(--color-primario, #3cc2c2);
-  padding: 4px 6px;
-  border-radius: 0 4px 4px 0;
-  margin-top: 4px;
   word-break: break-word;
   white-space: pre-line;
 }

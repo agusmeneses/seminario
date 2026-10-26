@@ -4,14 +4,14 @@ export type TipoAlertaOperativa =
   | 'tarea_asignada'
   | 'tarea_reabierta'
   | 'ticket_aceptado'
-  | 'ticket_denegado';
+  | 'ticket_denegado'
+  | 'ticket_creado';
 
 export interface AlertaOperativa {
   id: string;
   tipo: TipoAlertaOperativa;
   titulo: string;
   mensaje: string;
-  subtexto?: string;
   fechaReferencia?: string;
   entidadTipo: 'or' | 'tarea' | 'ticket';
   entidadId: string | number;

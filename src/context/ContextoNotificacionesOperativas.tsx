@@ -13,9 +13,11 @@ import { AlertaOperativa } from '../types/notificacionOperativa';
 interface ContextoNotificacionesOperativasValores {
   alertas: AlertaOperativa[];
   cantidadAlertas: number;
+  cantidadNoLeidas: number;
   estaCargando: boolean;
   descartarAlerta: (id: string) => void;
   descartarTodas: () => void;
+  marcarTodasComoVistas: () => void;
   recargarAlertas: () => Promise<void>;
 }
 
@@ -24,9 +26,14 @@ const ContextoNotificacionesOperativas = createContext<
 >(undefined);
 
 const PREFIJO_STORAGE = 'prisma_alertas_descartadas';
+const PREFIJO_VISTAS_STORAGE = 'prisma_alertas_vistas';
 
 const obtenerClaveStorage = (rol?: string, legajo?: number | string): string => {
   return `${PREFIJO_STORAGE}_${rol || 'anon'}_${legajo || '0'}`;
+};
+
+const obtenerClaveVistasStorage = (rol?: string, legajo?: number | string): string => {
+  return `${PREFIJO_VISTAS_STORAGE}_${rol || 'anon'}_${legajo || '0'}`;
 };
 
 const obtenerDescartadasDesdeStorage = (clave: string): Set<string> => {
@@ -74,20 +81,26 @@ export const ProveedorNotificacionesOperativas: React.FC<{
 }> = ({ children }) => {
   const { usuario } = useAutenticacion();
   const [alertas, setAlertas] = useState<AlertaOperativa[]>([]);
+  const [cantidadNoLeidas, setCantidadNoLeidas] = useState<number>(0);
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const descartadasRef = useRef<Set<string>>(new Set<string>());
+  const vistasRef = useRef<Set<string>>(new Set<string>());
 
   const claveStorage = obtenerClaveStorage(usuario?.rol, usuario?.legajo);
+  const claveVistasStorage = obtenerClaveVistasStorage(usuario?.rol, usuario?.legajo);
 
-  // Sincronizar descartadas en memoria al cambiar de usuario
+  // Sincronizar descartadas y vistas en memoria al cambiar de usuario
   useEffect(() => {
     if (usuario) {
       descartadasRef.current = obtenerDescartadasDesdeStorage(claveStorage);
+      vistasRef.current = obtenerDescartadasDesdeStorage(claveVistasStorage);
     } else {
       descartadasRef.current = new Set<string>();
+      vistasRef.current = new Set<string>();
       setAlertas([]);
+      setCantidadNoLeidas(0);
     }
-  }, [usuario?.idAuth, usuario?.rol, usuario?.legajo, claveStorage]);
+  }, [usuario?.idAuth, usuario?.rol, usuario?.legajo, claveStorage, claveVistasStorage]);
 
   const cargarAlertas = useCallback(async () => {
     if (!usuario) {
@@ -100,9 +113,9 @@ export const ProveedorNotificacionesOperativas: React.FC<{
     const listaResultante: AlertaOperativa[] = [];
 
     try {
-      // 1. Rol Administrador: OR en Revisión (estado 5) y Tareas suspendidas (estado 2)
+      // 1. Rol Administrador: OR en Revisión (5), Tareas suspendidas (2) y Nuevos tickets (0)
       if (usuario.rol === 'Administrador') {
-        const [resORs, resTareas] = await Promise.all([
+        const [resORs, resTareas, resTickets] = await Promise.all([
           supabaseCliente
             .from('OR')
             .select(`
@@ -135,6 +148,25 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             .eq('LINTAR_estado', 2)
             .eq('LINTAR_activo', true)
             .order('OR_ID', { ascending: false }),
+          supabaseCliente
+            .from('Ticket')
+            .select(`
+              TCK_ID,
+              TCK_fecha_Hora_creado,
+              Equipo:EQP_ID (
+                EQP_nombre
+              ),
+              Usuario_Autorizado (
+                USRAUT_nya
+              ),
+              Linea_Ticket (
+                LT_descripcion,
+                LT_activo
+              )
+            `)
+            .eq('TCK_estado', 0)
+            .eq('TCK_activo', true)
+            .order('TCK_ID', { ascending: false }),
         ]);
 
         if (resORs.error) {
@@ -142,6 +174,9 @@ export const ProveedorNotificacionesOperativas: React.FC<{
         }
         if (resTareas.error) {
           console.error('Error al consultar tareas suspendidas:', resTareas.error);
+        }
+        if (resTickets.error) {
+          console.error('Error al consultar nuevos tickets:', resTickets.error);
         }
 
         if (resORs.data) {
@@ -161,14 +196,18 @@ export const ProveedorNotificacionesOperativas: React.FC<{
               const nombreEq = Array.isArray(item.Equipo)
                 ? item.Equipo[0]?.EQP_nombre
                 : item.Equipo?.EQP_nombre;
+              const textoBase = nombreEq
+                ? `Tareas finalizadas en ${nombreEq}. Requiere tu visto bueno.`
+                : 'Todas las tareas fueron completadas. Requiere tu visto bueno.';
+              const descripcionAdicional = item.OR_descripcion
+                ? `\n${item.OR_descripcion}`
+                : '';
+
               listaResultante.push({
                 id: idAlerta,
                 tipo: 'or_revision',
                 titulo: `OR #${item.OR_ID} lista para revisión`,
-                mensaje: nombreEq
-                  ? `Tareas finalizadas en ${nombreEq}. Requiere tu visto bueno.`
-                  : 'Todas las tareas fueron completadas. Requiere tu visto bueno.',
-                subtexto: item.OR_descripcion || undefined,
+                mensaje: `${textoBase}${descripcionAdicional}`,
                 entidadTipo: 'or',
                 entidadId: item.OR_ID,
                 orId: item.OR_ID,
@@ -196,17 +235,60 @@ export const ProveedorNotificacionesOperativas: React.FC<{
                 ? item.Tecnico[0]?.TEC_nya
                 : item.Tecnico?.TEC_nya;
               const motivoLimpio = extraerUltimoMotivo(item.LINTAR_motivo_suspension);
+              const detalleMotivo = motivoLimpio ? `\nMotivo: ${motivoLimpio}` : '';
 
               listaResultante.push({
                 id: idAlerta,
                 tipo: 'tarea_suspendida',
                 titulo: `Tarea suspendida en OR #${item.OR_ID}`,
-                mensaje: `"${nombreTar}" fue suspendida${nombreTec ? ` por ${nombreTec}` : ''}.`,
-                subtexto: motivoLimpio ? `Motivo: ${motivoLimpio}` : undefined,
+                mensaje: `"${nombreTar}" fue suspendida${nombreTec ? ` por ${nombreTec}` : ''}.${detalleMotivo}`,
                 entidadTipo: 'or',
                 entidadId: item.OR_ID,
                 orId: item.OR_ID,
                 lintarNro: String(item.LINTAR_NRO),
+              });
+            }
+          }
+        }
+
+        if (resTickets.data) {
+          interface FilaTicketNuevo {
+            TCK_ID: number;
+            TCK_fecha_Hora_creado?: string;
+            Equipo?: { EQP_nombre?: string } | { EQP_nombre?: string }[] | null;
+            Usuario_Autorizado?: { USRAUT_nya?: string } | { USRAUT_nya?: string }[] | null;
+            Linea_Ticket?: { LT_descripcion?: string; LT_activo?: boolean }[] | null;
+          }
+
+          for (const item of resTickets.data as FilaTicketNuevo[]) {
+            const idAlerta = `ticket_nuevo_${item.TCK_ID}`;
+            if (!descartadas.has(idAlerta)) {
+              const nombreEq = Array.isArray(item.Equipo)
+                ? item.Equipo[0]?.EQP_nombre
+                : item.Equipo?.EQP_nombre || 'Equipo';
+              const reportero = Array.isArray(item.Usuario_Autorizado)
+                ? item.Usuario_Autorizado[0]?.USRAUT_nya
+                : item.Usuario_Autorizado?.USRAUT_nya;
+
+              const lineasActivas = (item.Linea_Ticket || []).filter(
+                (l) => l.LT_activo !== false && l.LT_descripcion
+              );
+              const primeraDescripcion = lineasActivas[0]?.LT_descripcion;
+              const detalleFalla = primeraDescripcion ? `\n${primeraDescripcion}` : '';
+
+              listaResultante.push({
+                id: idAlerta,
+                tipo: 'ticket_creado',
+                titulo: `Nuevo ticket #${item.TCK_ID}`,
+                mensaje: `${
+                  reportero
+                    ? `${reportero} reportó un ticket en ${nombreEq}.`
+                    : `Se reportó un nuevo ticket en ${nombreEq}.`
+                }${detalleFalla}`,
+                fechaReferencia: item.TCK_fecha_Hora_creado,
+                entidadTipo: 'ticket',
+                entidadId: item.TCK_ID,
+                ticketId: item.TCK_ID,
               });
             }
           }
@@ -254,12 +336,12 @@ export const ProveedorNotificacionesOperativas: React.FC<{
               const idAlerta = `tarea_reab_${item.OR_ID}_${item.LINTAR_NRO}_${hashReap}`;
               if (!descartadas.has(idAlerta)) {
                 const motivoLimpio = extraerUltimoMotivo(item.LINTAR_motivo_reapertura);
+                const detalleMotivo = motivoLimpio ? `\nMotivo: ${motivoLimpio}` : '';
                 listaResultante.push({
                   id: idAlerta,
                   tipo: 'tarea_reabierta',
                   titulo: `Tarea reabierta en OR #${item.OR_ID}`,
-                  mensaje: `"${nombreTar}" fue reabierta por el administrador.`,
-                  subtexto: motivoLimpio ? `Motivo: ${motivoLimpio}` : undefined,
+                  mensaje: `"${nombreTar}" fue reabierta por el administrador.${detalleMotivo}`,
                   entidadTipo: 'tarea',
                   entidadId: `${item.OR_ID}_${item.LINTAR_NRO}`,
                   orId: item.OR_ID,
@@ -340,8 +422,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
                   id: idAlerta,
                   tipo: 'ticket_denegado',
                   titulo: `Ticket #${item.TCK_ID} denegado`,
-                  mensaje: `Tu ticket para "${nombreEq}" fue desestimado.`,
-                  subtexto: `Motivo: ${item.TCK_motivo_desestimacion}`,
+                  mensaje: `Tu ticket para "${nombreEq}" fue desestimado.\nMotivo: ${item.TCK_motivo_desestimacion}`,
                   entidadTipo: 'ticket',
                   entidadId: item.TCK_ID,
                   ticketId: item.TCK_ID,
@@ -353,6 +434,8 @@ export const ProveedorNotificacionesOperativas: React.FC<{
       }
 
       setAlertas(listaResultante);
+      const noLeidas = listaResultante.filter((a) => !vistasRef.current.has(a.id)).length;
+      setCantidadNoLeidas(noLeidas);
     } catch (err: unknown) {
       console.error('Error al cargar alertas operativas:', err);
     } finally {
@@ -397,31 +480,54 @@ export const ProveedorNotificacionesOperativas: React.FC<{
     };
   }, [cargarAlertas]);
 
-  // Descarta una alerta puntual al hacer clic en ella
+  // Marca todas las alertas actuales como vistas (desaparece el contador de la campana)
+  const marcarTodasComoVistas = useCallback(() => {
+    setAlertas((actuales) => {
+      actuales.forEach((a) => vistasRef.current.add(a.id));
+      guardarDescartadasEnStorage(claveVistasStorage, vistasRef.current);
+      return actuales;
+    });
+    setCantidadNoLeidas(0);
+  }, [claveVistasStorage]);
+
+  // Descarta una alerta puntual al hacer clic en ella (desaparece de la lista)
   const descartarAlerta = useCallback(
     (id: string) => {
       descartadasRef.current.add(id);
+      vistasRef.current.add(id);
       guardarDescartadasEnStorage(claveStorage, descartadasRef.current);
-      setAlertas((prev) => prev.filter((a) => a.id !== id));
+      guardarDescartadasEnStorage(claveVistasStorage, vistasRef.current);
+      setAlertas((prev) => {
+        const restantes = prev.filter((a) => a.id !== id);
+        setCantidadNoLeidas(restantes.filter((a) => !vistasRef.current.has(a.id)).length);
+        return restantes;
+      });
     },
-    [claveStorage]
+    [claveStorage, claveVistasStorage]
   );
 
   // Descarta todas las alertas actualmente visibles
   const descartarTodas = useCallback(() => {
-    alertas.forEach((a) => descartadasRef.current.add(a.id));
+    alertas.forEach((a) => {
+      descartadasRef.current.add(a.id);
+      vistasRef.current.add(a.id);
+    });
     guardarDescartadasEnStorage(claveStorage, descartadasRef.current);
+    guardarDescartadasEnStorage(claveVistasStorage, vistasRef.current);
     setAlertas([]);
-  }, [alertas, claveStorage]);
+    setCantidadNoLeidas(0);
+  }, [alertas, claveStorage, claveVistasStorage]);
 
   return (
     <ContextoNotificacionesOperativas.Provider
       value={{
         alertas,
         cantidadAlertas: alertas.length,
+        cantidadNoLeidas,
         estaCargando,
         descartarAlerta,
         descartarTodas,
+        marcarTodasComoVistas,
         recargarAlertas: cargarAlertas,
       }}
     >

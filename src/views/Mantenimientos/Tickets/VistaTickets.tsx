@@ -467,6 +467,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         }
       }
       await cargarTickets();
+      window.dispatchEvent(new CustomEvent('prisma:recargar-alertas'));
       setModalCrearAbierto(false);
       mostrarNotificacion(
         `Se registró el ticket #${idNuevo} con éxito${avisoFotos}`,

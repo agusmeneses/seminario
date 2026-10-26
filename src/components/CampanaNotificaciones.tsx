@@ -8,14 +8,21 @@ import {
   CheckCircle2,
   AlertCircle,
   BellOff,
+  Ticket as IconoTicket,
 } from 'lucide-react';
 import { useNotificacionesOperativas } from '../context/ContextoNotificacionesOperativas';
 import { AlertaOperativa, TipoAlertaOperativa } from '../types/notificacionOperativa';
 import estilos from './CampanaNotificaciones.module.css';
 
 export const CampanaNotificaciones: React.FC = () => {
-  const { alertas, cantidadAlertas, descartarAlerta, descartarTodas } =
-    useNotificacionesOperativas();
+  const {
+    alertas,
+    cantidadAlertas,
+    cantidadNoLeidas,
+    descartarAlerta,
+    descartarTodas,
+    marcarTodasComoVistas,
+  } = useNotificacionesOperativas();
   const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
 
@@ -34,6 +41,14 @@ export const CampanaNotificaciones: React.FC = () => {
       document.removeEventListener('mousedown', manejarClicFuera);
     };
   }, []);
+
+  const manejarAlternarMenu = () => {
+    const nuevoEstado = !menuAbierto;
+    if (nuevoEstado) {
+      marcarTodasComoVistas();
+    }
+    setMenuAbierto(nuevoEstado);
+  };
 
   const manejarClicAlerta = (alerta: AlertaOperativa) => {
     // 1. Descarta la alerta de inmediato (desaparece de la lista y se guarda en localStorage)
@@ -65,7 +80,8 @@ export const CampanaNotificaciones: React.FC = () => {
       );
     } else if (
       alerta.tipo === 'ticket_aceptado' ||
-      alerta.tipo === 'ticket_denegado'
+      alerta.tipo === 'ticket_denegado' ||
+      alerta.tipo === 'ticket_creado'
     ) {
       window.dispatchEvent(
         new CustomEvent('prisma:navegar', {
@@ -116,6 +132,12 @@ export const CampanaNotificaciones: React.FC = () => {
             <AlertCircle size={16} />
           </div>
         );
+      case 'ticket_creado':
+        return (
+          <div className={`${estilos.iconoAlertaContenedor} ${estilos.iconoTicketCreado}`}>
+            <IconoTicket size={16} />
+          </div>
+        );
       default:
         return (
           <div className={estilos.iconoAlertaContenedor}>
@@ -125,7 +147,7 @@ export const CampanaNotificaciones: React.FC = () => {
     }
   };
 
-  const textoBadge = cantidadAlertas > 9 ? '+9' : String(cantidadAlertas);
+  const textoBadge = cantidadNoLeidas > 9 ? '+9' : String(cantidadNoLeidas);
 
   return (
     <div className={estilos.contenedorCampana} ref={contenedorRef}>
@@ -134,17 +156,17 @@ export const CampanaNotificaciones: React.FC = () => {
         className={`${estilos.botonCampana} ${
           menuAbierto ? estilos.botonCampanaActivo : ''
         }`}
-        onClick={() => setMenuAbierto(!menuAbierto)}
+        onClick={manejarAlternarMenu}
         aria-label="Notificaciones"
         aria-expanded={menuAbierto}
         title={
-          cantidadAlertas > 0
-            ? `${cantidadAlertas} notificaciones pendientes`
+          cantidadNoLeidas > 0
+            ? `${cantidadNoLeidas} notificaciones nuevas`
             : 'Notificaciones'
         }
       >
         <Bell size={20} />
-        {cantidadAlertas > 0 && (
+        {cantidadNoLeidas > 0 && (
           <span className={estilos.badgeContador}>{textoBadge}</span>
         )}
       </button>
@@ -154,8 +176,8 @@ export const CampanaNotificaciones: React.FC = () => {
           <div className={estilos.cabeceraMenu}>
             <h2 className={estilos.tituloCabecera}>
               <span>Notificaciones</span>
-              {cantidadAlertas > 0 && (
-                <span className={estilos.etiquetaCantidad}>{cantidadAlertas}</span>
+              {cantidadNoLeidas > 0 && (
+                <span className={estilos.etiquetaCantidad}>{cantidadNoLeidas}</span>
               )}
             </h2>
             {cantidadAlertas > 0 && (
@@ -191,11 +213,6 @@ export const CampanaNotificaciones: React.FC = () => {
                   <div className={estilos.contenidoAlerta}>
                     <span className={estilos.tituloAlerta}>{alerta.titulo}</span>
                     <span className={estilos.mensajeAlerta}>{alerta.mensaje}</span>
-                    {alerta.subtexto && (
-                      <span className={estilos.subtextoAlerta}>
-                        {alerta.subtexto}
-                      </span>
-                    )}
                   </div>
                 </button>
               ))
