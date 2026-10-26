@@ -252,6 +252,18 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     return () => window.removeEventListener('prisma:nuevo-ticket', abrirAlta);
   }, []);
 
+  // Abrir automáticamente ticket si proviene de una notificación
+  useEffect(() => {
+    const idTicketPendiente = sessionStorage.getItem('prisma_ticket_abrir');
+    if (idTicketPendiente && listaTickets.length > 0) {
+      const encontrado = listaTickets.find((t) => String(t.id) === idTicketPendiente);
+      if (encontrado) {
+        setTicketDetalle(encontrado);
+        sessionStorage.removeItem('prisma_ticket_abrir');
+      }
+    }
+  }, [listaTickets]);
+
   // HU-45: al abrir el detalle, trae el estado actual de la OR vinculada (trazabilidad)
   useEffect(() => {
     let cancelado = false;

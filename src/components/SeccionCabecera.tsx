@@ -3,6 +3,7 @@ import { User, Moon, LogOut } from "lucide-react";
 import { useAutenticacion } from "../context/ContextoAutenticacion";
 import { useNotificacion } from "../context/ContextoNotificacion";
 import { obtenerIniciales } from "./Avatar";
+import { CampanaNotificaciones } from "./CampanaNotificaciones";
 import estilos from "./SeccionCabecera.module.css";
 
 interface PropiedadesSeccionCabecera {
@@ -70,7 +71,9 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
       <h1 className={estilos.tituloPrincipal}>{titulo}</h1>
 
       {/* Perfil del usuario autenticado con menú desplegable */}
-      <div className={estilos.contenedorUsuario} ref={contenedorRef}>
+      <div className={estilos.ladoDerechoCabecera}>
+        <CampanaNotificaciones />
+        <div className={estilos.contenedorUsuario} ref={contenedorRef}>
         <div
           className={`${estilos.tarjetaUsuario} ${
             menuAbierto ? estilos.tarjetaUsuarioActive : ""
@@ -130,6 +133,7 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
             </button>
           </div>
         )}
+      </div>
       </div>
     </header>
   );

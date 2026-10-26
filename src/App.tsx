@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ProveedorNotificacion } from './context/ContextoNotificacion';
+import { ProveedorNotificacionesOperativas } from './context/ContextoNotificacionesOperativas';
 import {
   ProveedorAutenticacion,
   useAutenticacion,
@@ -52,6 +53,49 @@ const ContenidoPrincipal: React.FC = () => {
     const manejarContrasenaEstablecida = () => setEsInvitacion(false);
     window.addEventListener('prisma:passwordset', manejarContrasenaEstablecida);
     return () => window.removeEventListener('prisma:passwordset', manejarContrasenaEstablecida);
+  }, []);
+
+  // Escuchar eventos de navegación interna (notificaciones operativas y accesos directos)
+  useEffect(() => {
+    const manejarNavegacion = (e: Event) => {
+      const eventoPersonalizado = e as CustomEvent<{
+        seccion: TipoSeccionBarraLateral;
+        idOR?: string;
+        ticketId?: number;
+        lintarNro?: string;
+      }>;
+      const detalle = eventoPersonalizado.detail;
+      if (!detalle) return;
+
+      if (detalle.idOR) {
+        setIdORInicial(detalle.idOR);
+        sessionStorage.setItem('prisma_or_abrir', detalle.idOR);
+      }
+      if (detalle.ticketId) {
+        sessionStorage.setItem('prisma_ticket_abrir', String(detalle.ticketId));
+        window.dispatchEvent(
+          new CustomEvent('prisma:abrir-ticket', {
+            detail: { ticketId: detalle.ticketId },
+          })
+        );
+      }
+      if (detalle.lintarNro) {
+        sessionStorage.setItem('prisma_tarea_abrir', detalle.lintarNro);
+        window.dispatchEvent(
+          new CustomEvent('prisma:abrir-tarea', {
+            detail: { orId: detalle.idOR, lintarNro: detalle.lintarNro },
+          })
+        );
+      }
+      if (detalle.seccion) {
+        setSeccionActiva(detalle.seccion);
+      }
+    };
+
+    window.addEventListener('prisma:navegar', manejarNavegacion);
+    return () => {
+      window.removeEventListener('prisma:navegar', manejarNavegacion);
+    };
   }, []);
 
   // Sincronizar la sección inicial según el rol al ingresar al sistema
@@ -209,7 +253,9 @@ export const App: React.FC = () => {
   return (
     <ProveedorAutenticacion>
       <ProveedorNotificacion>
-        <ContenidoPrincipal />
+        <ProveedorNotificacionesOperativas>
+          <ContenidoPrincipal />
+        </ProveedorNotificacionesOperativas>
       </ProveedorNotificacion>
     </ProveedorAutenticacion>
   );

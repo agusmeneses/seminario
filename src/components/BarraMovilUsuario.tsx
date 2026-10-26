@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Ticket, Plus, Download, LogOut, Share } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
+import { CampanaNotificaciones } from './CampanaNotificaciones';
 import { Modal } from './Modal';
 import { BotonAccion } from './BotonAccion';
 import { useAutenticacion } from '../context/ContextoAutenticacion';
@@ -17,6 +18,7 @@ export const BarraSuperiorMovil: React.FC = () => {
   return (
     <header className={estilos.barraSuperior}>
       <LogoPrisma tamano="pequeno" mostrarTexto={true} />
+      <CampanaNotificaciones />
     </header>
   );
 };

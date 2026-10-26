@@ -17,6 +17,12 @@
   margin: 0;
 }
 
+.ladoDerechoCabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .contenedorUsuario {
   position: relative;
   display: flex;

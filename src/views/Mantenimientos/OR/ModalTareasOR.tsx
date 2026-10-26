@@ -258,6 +258,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         fecha_fin: fechaFin,
       };
       alActualizarOrden?.(ordenActualizada);
+      window.dispatchEvent(new CustomEvent('prisma:recargar-alertas'));
       mostrarNotificacion(`Se finalizó y cerró la OR #${orden.or_id} con éxito.`, "exito");
       alCerrar();
     } catch (err: unknown) {
@@ -330,6 +331,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         }),
       };
       alActualizarOrden?.(ordenActualizada);
+      window.dispatchEvent(new CustomEvent('prisma:recargar-alertas'));
       mostrarNotificacion(
         `Se reabrieron ${nrosAReabrir.length} tarea(s) y la OR #${orden.or_id} volvió a estado Abierta.`,
         "exito"

@@ -255,6 +255,20 @@ export const VistaTareasTecnico: React.FC = () => {
     cargarTareasDeTecnico();
   }, [cargarTareasDeTecnico]);
 
+  // Abrir automáticamente la tarea si proviene de una notificación
+  useEffect(() => {
+    const idTareaPendiente = sessionStorage.getItem('prisma_tarea_abrir');
+    if (idTareaPendiente && listaTareas.length > 0) {
+      const encontrada = listaTareas.find(
+        (t) => String(t.lintarNro) === idTareaPendiente
+      );
+      if (encontrada) {
+        setTareaSeleccionada(encontrada);
+        sessionStorage.removeItem('prisma_tarea_abrir');
+      }
+    }
+  }, [listaTareas]);
+
   // Manejar avance de estado operativo de la tarea (Opción A)
   const manejarActualizarEstado = async (
     tarea: TareaTecnico,
@@ -373,6 +387,8 @@ export const VistaTareasTecnico: React.FC = () => {
       ) {
         setTareaSeleccionada(tareaActualizada);
       }
+
+      window.dispatchEvent(new CustomEvent('prisma:recargar-alertas'));
 
       mostrarNotificacion(
         `Tarea actualizada a "${MAPA_ESTADO_LINEA_TAREA[nuevoEstado]}".`,
