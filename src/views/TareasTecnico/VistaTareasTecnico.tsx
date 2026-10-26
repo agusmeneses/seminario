@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   ClipboardList,
   BookOpenText,
@@ -104,15 +104,19 @@ export const VistaTareasTecnico: React.FC = () => {
 
   const [tareaSeleccionada, setTareaSeleccionada] = useState<TareaTecnico | null>(null);
   const [estaActualizandoEstado, setEstaActualizandoEstado] = useState<boolean>(false);
+  const listaTareasRef = useRef<TareaTecnico[]>([]);
+  listaTareasRef.current = listaTareas;
 
   // Consulta reactiva de tareas asignadas al legajo del técnico
-  const cargarTareasDeTecnico = useCallback(async () => {
+  const cargarTareasDeTecnico = useCallback(async (silencioso = false) => {
     if (!usuario?.legajo) {
       setEstaCargando(false);
       return;
     }
 
-    setEstaCargando(true);
+    if (!silencioso) {
+      setEstaCargando(true);
+    }
     setMensajeError(null);
 
     try {
@@ -241,19 +245,98 @@ export const VistaTareasTecnico: React.FC = () => {
       });
 
       setListaTareas(tareasProcesadas);
+
+      // Mantener sincronizada la tarea seleccionada si el modal de detalle está abierto
+      setTareaSeleccionada((prev) => {
+        if (!prev) return null;
+        const actualizada = tareasProcesadas.find(
+          (t) => t.orId === prev.orId && String(t.lintarNro) === String(prev.lintarNro)
+        );
+        return actualizada || prev;
+      });
     } catch (err: unknown) {
       const errMensaje =
         err instanceof Error ? err.message : 'Error desconocido al cargar tareas.';
       console.error('Error al cargar tareas del técnico:', errMensaje);
-      setMensajeError(errMensaje);
+      if (!silencioso) {
+        setMensajeError(errMensaje);
+      }
     } finally {
-      setEstaCargando(false);
+      if (!silencioso) {
+        setEstaCargando(false);
+      }
     }
   }, [usuario]);
 
   useEffect(() => {
-    cargarTareasDeTecnico();
-  }, [cargarTareasDeTecnico]);
+    // 1. Carga inicial: muestra el cubo de carga
+    cargarTareasDeTecnico(false);
+
+    // 2. Suscripción a WebSockets en tiempo real con debounce para evitar ráfagas
+    let timerDebounce: NodeJS.Timeout | null = null;
+    const recargarDebounced = () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      timerDebounce = setTimeout(() => {
+        cargarTareasDeTecnico(true);
+      }, 300);
+    };
+
+    const legajoTec = usuario?.legajo || 'gen';
+    const canalTareas = supabaseCliente
+      .channel(`prisma_tareas_tecnico_canal_${legajoTec}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'Linea_Tarea',
+        },
+        () => {
+          recargarDebounced();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'OR',
+        },
+        () => {
+          recargarDebounced();
+        }
+      )
+      .subscribe();
+
+    const manejarRecargaSilenciosa = () => {
+      recargarDebounced();
+    };
+
+    const manejarAbrirTarea = (e: Event) => {
+      const eventoCustom = e as CustomEvent<{ orId?: string; lintarNro?: string }>;
+      const lintarNro = eventoCustom.detail?.lintarNro || sessionStorage.getItem('prisma_tarea_abrir');
+      if (lintarNro) {
+        sessionStorage.removeItem('prisma_tarea_abrir');
+        const enc = listaTareasRef.current.find((t) => String(t.lintarNro) === String(lintarNro));
+        if (enc) {
+          setTareaSeleccionada(enc);
+        }
+        recargarDebounced();
+      }
+    };
+
+    window.addEventListener('prisma:recargar-tareas', manejarRecargaSilenciosa);
+    window.addEventListener('prisma:abrir-tarea', manejarAbrirTarea);
+    window.addEventListener('focus', manejarRecargaSilenciosa);
+
+    return () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      supabaseCliente.removeChannel(canalTareas);
+      window.removeEventListener('prisma:recargar-tareas', manejarRecargaSilenciosa);
+      window.removeEventListener('prisma:abrir-tarea', manejarAbrirTarea);
+      window.removeEventListener('focus', manejarRecargaSilenciosa);
+    };
+  }, [cargarTareasDeTecnico, usuario?.legajo]);
 
   // Abrir automáticamente la tarea si proviene de una notificación
   useEffect(() => {
@@ -619,7 +702,7 @@ export const VistaTareasTecnico: React.FC = () => {
           <ListaGenerica
             estaCargando={estaCargando}
             mensajeError={mensajeError}
-            alReintentar={cargarTareasDeTecnico}
+            alReintentar={() => cargarTareasDeTecnico(false)}
             estaVacio={tareasFiltradas.length === 0}
             mensajeVacio={
               terminoBusqueda

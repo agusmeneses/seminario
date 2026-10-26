@@ -173,7 +173,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 16px 12px 20px;
+  padding: 12px 16px;
   border: none;
   background: transparent;
   width: 100%;
@@ -188,24 +188,11 @@
 }
 
 .itemAlertaNuevo {
-  background-color: rgba(60, 194, 194, 0.07);
+  background-color: rgba(60, 194, 194, 0.16);
 }
 
 .itemAlertaNuevo:hover {
-  background-color: rgba(60, 194, 194, 0.12);
-}
-
-.puntoNoLeido {
-  position: absolute;
-  left: 7px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--color-primario-brillante, #3cc2c2);
-  box-shadow: 0 0 6px rgba(60, 194, 194, 0.55);
-  pointer-events: none;
+  background-color: rgba(60, 194, 194, 0.24);
 }
 
 .itemAlerta:last-child {

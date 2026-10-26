@@ -215,7 +215,6 @@ export const CampanaNotificaciones: React.FC = () => {
                   }`}
                   onClick={() => manejarClicAlerta(alerta)}
                 >
-                  {alerta.esNueva && <span className={estilos.puntoNoLeido} />}
                   {renderizarIcono(alerta.tipo)}
                   <div className={estilos.contenidoAlerta}>
                     <span className={estilos.tituloAlerta}>{alerta.titulo}</span>

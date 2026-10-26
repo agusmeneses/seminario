@@ -113,6 +113,8 @@ export const ProveedorNotificacionesOperativas: React.FC<{
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const descartadasRef = useRef<Set<string>>(new Set<string>());
   const vistasRef = useRef<Set<string>>(new Set<string>());
+  const menuAbiertoRef = useRef<boolean>(false);
+  const alertasRef = useRef<AlertaOperativa[]>([]);
 
   const claveStorage = obtenerClaveStorage(usuario?.rol, usuario?.legajo);
   const claveVistasStorage = obtenerClaveVistasStorage(usuario?.rol, usuario?.legajo);
@@ -126,6 +128,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
       descartadasRef.current = new Set<string>();
       vistasRef.current = new Set<string>();
       setAlertas([]);
+      alertasRef.current = [];
       setCantidadNoLeidas(0);
     }
   }, [usuario?.idAuth, usuario?.rol, usuario?.legajo, claveStorage, claveVistasStorage]);
@@ -497,14 +500,21 @@ export const ProveedorNotificacionesOperativas: React.FC<{
         return tiempoB - tiempoA;
       });
 
-      const alertasConEstado = listaResultante.map((alerta) => ({
-        ...alerta,
-        esNueva: !vistasRef.current.has(alerta.id),
-      }));
+      const alertasConEstado = listaResultante.map((alerta) => {
+        const yaEraNueva = alertasRef.current.find((a) => a.id === alerta.id)?.esNueva;
+        const esNueva = yaEraNueva ?? !vistasRef.current.has(alerta.id);
+        return {
+          ...alerta,
+          esNueva,
+        };
+      });
 
       setAlertas(alertasConEstado);
+      alertasRef.current = alertasConEstado;
       const noLeidas = alertasConEstado.filter((a) => a.esNueva).length;
-      setCantidadNoLeidas(noLeidas);
+      if (!menuAbiertoRef.current) {
+        setCantidadNoLeidas(noLeidas);
+      }
     } catch (err: unknown) {
       console.error('Error al cargar alertas operativas:', err);
     } finally {
@@ -549,22 +559,24 @@ export const ProveedorNotificacionesOperativas: React.FC<{
     };
   }, [cargarAlertas]);
 
-// Limpia el resaltado visual de "nueva" en las alertas visibles (cuando se cierra el menú)
+  // Limpia el resaltado visual de "nueva" en las alertas visibles y las persiste en vistas (al cerrar el menú)
   const marcarAlertasVisualesComoLeidas = useCallback(() => {
-    setAlertas((prev) =>
-      prev.map((a) => (a.esNueva ? { ...a, esNueva: false } : a))
-    );
-  }, []);
-
-  // Marca todas las alertas actuales como vistas (desaparece el contador de la campana)
-  const marcarTodasComoVistas = useCallback(() => {
+    menuAbiertoRef.current = false;
     setAlertas((actuales) => {
       actuales.forEach((a) => vistasRef.current.add(a.id));
       guardarDescartadasEnStorage(claveVistasStorage, vistasRef.current);
-      return actuales;
+      const actualizadas = actuales.map((a) => (a.esNueva ? { ...a, esNueva: false } : a));
+      alertasRef.current = actualizadas;
+      return actualizadas;
     });
     setCantidadNoLeidas(0);
   }, [claveVistasStorage]);
+
+  // Marca las alertas como vistas a nivel de badge de la campana (al abrir el menú)
+  const marcarTodasComoVistas = useCallback(() => {
+    menuAbiertoRef.current = true;
+    setCantidadNoLeidas(0);
+  }, []);
 
   // Descarta una alerta puntual al hacer clic en ella (desaparece de la lista)
   const descartarAlerta = useCallback(
@@ -575,7 +587,11 @@ export const ProveedorNotificacionesOperativas: React.FC<{
       guardarDescartadasEnStorage(claveVistasStorage, vistasRef.current);
       setAlertas((prev) => {
         const restantes = prev.filter((a) => a.id !== id);
-        setCantidadNoLeidas(restantes.filter((a) => !vistasRef.current.has(a.id)).length);
+        alertasRef.current = restantes;
+        const noLeidasRestantes = restantes.filter((a) => a.esNueva).length;
+        if (!menuAbiertoRef.current) {
+          setCantidadNoLeidas(noLeidasRestantes);
+        }
         return restantes;
       });
     },
@@ -584,15 +600,16 @@ export const ProveedorNotificacionesOperativas: React.FC<{
 
   // Descarta todas las alertas actualmente visibles
   const descartarTodas = useCallback(() => {
-    alertas.forEach((a) => {
+    alertasRef.current.forEach((a) => {
       descartadasRef.current.add(a.id);
       vistasRef.current.add(a.id);
     });
     guardarDescartadasEnStorage(claveStorage, descartadasRef.current);
     guardarDescartadasEnStorage(claveVistasStorage, vistasRef.current);
     setAlertas([]);
+    alertasRef.current = [];
     setCantidadNoLeidas(0);
-  }, [alertas, claveStorage, claveVistasStorage]);
+  }, [claveStorage, claveVistasStorage]);
 
   return (
     <ContextoNotificacionesOperativas.Provider

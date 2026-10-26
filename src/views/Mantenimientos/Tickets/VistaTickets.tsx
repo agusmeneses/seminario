@@ -290,25 +290,34 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     // 1. Carga inicial: muestra el cubo animado al montar la vista
     cargarTickets(false);
 
-    // 2. Suscripción a WebSockets en tiempo real: actualiza silenciosamente en segundo plano
+    // 2. Suscripción a WebSockets en tiempo real con debounce para evitar ráfagas
+    let timerDebounce: NodeJS.Timeout | null = null;
+    const recargarDebounced = () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      timerDebounce = setTimeout(() => {
+        cargarTickets(true);
+      }, 300);
+    };
+
     const canalTickets = supabaseCliente
       .channel('prisma_tickets_vista_canal')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'Ticket' }, () => {
-        cargarTickets(true);
+        recargarDebounced();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'OR' }, () => {
-        cargarTickets(true);
+        recargarDebounced();
       })
       .subscribe();
 
     const manejarRecargaSilenciosa = () => {
-      cargarTickets(true);
+      recargarDebounced();
     };
 
     window.addEventListener('prisma:recargar-tickets', manejarRecargaSilenciosa);
     window.addEventListener('focus', manejarRecargaSilenciosa);
 
     return () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
       supabaseCliente.removeChannel(canalTickets);
       window.removeEventListener('prisma:recargar-tickets', manejarRecargaSilenciosa);
       window.removeEventListener('focus', manejarRecargaSilenciosa);

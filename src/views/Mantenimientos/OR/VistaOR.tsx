@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Wrench,
   RotateCcw,
@@ -137,12 +137,65 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [equipoBloqueadoEdicion, setEquipoBloqueadoEdicion] = useState<boolean>(false);
   const [estaGuardandoEdicion, setEstaGuardandoEdicion] = useState<boolean>(false);
 
+  // Caché de catálogos auxiliares para recargas en segundo plano ultrarrápidas
+  const catalogosCargadosRef = useRef<boolean>(false);
+  const mapaEquiposRef = useRef<Map<number, string>>(new Map());
+  const mapaEquipoTipoRef = useRef<Map<number, string>>(new Map());
+
   // Cargar órdenes de reparación y datos auxiliares desde Supabase
-  const cargarDatos = useCallback(async () => {
-    setEstaCargando(true);
+  const cargarDatos = useCallback(async (silencioso = false) => {
+    if (!silencioso) {
+      setEstaCargando(true);
+    }
     setMensajeError(null);
 
     try {
+      // Si es una recarga silenciosa en tiempo real y los catálogos ya están en memoria,
+      // solo consultamos la tabla OR con sus líneas de tarea (1 sola consulta en vez de 7)
+      if (silencioso && catalogosCargadosRef.current) {
+        const resOR = await supabaseCliente
+          .from("OR")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .order("OR_ID", { ascending: false });
+
+        if (resOR.error) {
+          throw new Error(`Error en tabla OR: ${resOR.error.message}`);
+        }
+
+        const datosOR = (resOR.data as unknown as RegistroORConRelaciones[]) || [];
+        const ordenesMapeadas: OR[] = datosOR.map((registro) => {
+          const adminObj = Array.isArray(registro.Admin) ? registro.Admin[0] : registro.Admin;
+          return {
+            or_id: String(registro.OR_ID),
+            plmn_id: registro.PLMNTPR_ID ? String(registro.PLMNTPR_ID) : "",
+            eqp_id: String(registro.EQUIPO_ID),
+            eqp_nombre: mapaEquiposRef.current.get(registro.EQUIPO_ID) || `Equipo #${registro.EQUIPO_ID}`,
+            eqp_tipo_nombre: mapaEquipoTipoRef.current.get(registro.EQUIPO_ID) || "Equipo",
+            descripcion: registro.OR_descripcion || "",
+            estado: (registro.OR_estado ?? 0) as EstadoOR,
+            prioridad: (registro.OR_prioridad ?? 1) as PrioridadOR,
+            fecha_alta: registro.OR_fecha_alta || "",
+            fecha_programada: registro.OR_fecha_programada || null,
+            fecha_fin: registro.OR_fecha_fin || null,
+            activo: registro.OR_activo ?? true,
+            adm_leg: registro.ADM_LEG ? Number(registro.ADM_LEG) : null,
+            admin_nya: adminObj?.ADM_nya || null,
+            emp_cuit: registro.EMP_CUIT ? Number(registro.EMP_CUIT) : null,
+            Admin: adminObj || null,
+            Linea_Tarea: registro.Linea_Tarea || [],
+          };
+        });
+
+        setListaOR(ordenesMapeadas);
+
+        setOrdenSeleccionada((prev) => {
+          if (!prev) return null;
+          const actualizada = ordenesMapeadas.find((o) => o.or_id === prev.or_id);
+          return actualizada || prev;
+        });
+        return;
+      }
+
       const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo, resFallas] = await Promise.all([
         supabaseCliente
           .from("OR")
@@ -206,11 +259,14 @@ export const VistaOR: React.FC<VistaORProps> = ({
       // Mapa para lookup rápido de nombre de equipo
       const mapaEquipos = new Map<number, string>();
       equiposMapeados.forEach((eq) => mapaEquipos.set(eq.id, eq.nombre));
+      mapaEquiposRef.current = mapaEquipos;
 
       // Mapa para lookup de tipo de equipo por equipo ID
       const mapaEquipoTipo = new Map<number, string>();
       ((resEquipos.data as (EquipoTabla & { TEQ_ID: number })[]) || [])
         .forEach((eq) => mapaEquipoTipo.set(eq.EQP_ID, mapaTiposEquipo.get(eq.TEQ_ID) || "Equipo"));
+      mapaEquipoTipoRef.current = mapaEquipoTipo;
+      catalogosCargadosRef.current = true;
 
       // Mapear técnicos
       interface TecnicoRaw {
@@ -301,36 +357,84 @@ export const VistaOR: React.FC<VistaORProps> = ({
       });
 
       setListaOR(ordenesMapeadas);
+
+      // Mantener sincronizada la orden seleccionada si el modal de detalle está abierto
+      setOrdenSeleccionada((prev) => {
+        if (!prev) return null;
+        const actualizada = ordenesMapeadas.find((o) => o.or_id === prev.or_id);
+        return actualizada || prev;
+      });
     } catch (err: unknown) {
       const msg =
         err instanceof Error
           ? err.message
           : "Error inesperado al consultar la base de datos.";
       console.error(msg);
-      setMensajeError(msg);
+      if (!silencioso) {
+        setMensajeError(msg);
+      }
     } finally {
-      setEstaCargando(false);
+      if (!silencioso) {
+        setEstaCargando(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    cargarDatos();
+    // 1. Carga inicial: muestra el indicador de carga
+    cargarDatos(false);
+
+    // 2. Suscripción a WebSockets en tiempo real con debounce para evitar ráfagas de consultas
+    let timerDebounce: NodeJS.Timeout | null = null;
+    const recargarDebounced = () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      timerDebounce = setTimeout(() => {
+        cargarDatos(true);
+      }, 300);
+    };
+
+    const canalOR = supabaseCliente
+      .channel('prisma_or_vista_canal')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'OR' }, () => {
+        recargarDebounced();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'Linea_Tarea' }, () => {
+        recargarDebounced();
+      })
+      .subscribe();
+
+    const manejarRecargaSilenciosa = () => {
+      recargarDebounced();
+    };
+
+    window.addEventListener('prisma:recargar-or', manejarRecargaSilenciosa);
+    window.addEventListener('focus', manejarRecargaSilenciosa);
+
+    return () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      supabaseCliente.removeChannel(canalOR);
+      window.removeEventListener('prisma:recargar-or', manejarRecargaSilenciosa);
+      window.removeEventListener('focus', manejarRecargaSilenciosa);
+    };
   }, [cargarDatos]);
 
-  // Si se navegó especificando una OR (desde modal de detalles de equipo), abrirla automáticamente
+  // Si se navegó especificando una OR (desde modal de detalles de equipo o notificación), abrirla automáticamente
   useEffect(() => {
     const targetId = idORInicial || sessionStorage.getItem('prisma_or_abrir');
-    if (targetId && !estaCargando && listaOR.length > 0) {
-      const encontrada = listaOR.find(
-        (o) => String(o.or_id) === String(targetId)
-      );
-      if (encontrada) {
-        setOrdenSeleccionada(encontrada);
+    if (targetId) {
+      if (listaOR.length > 0) {
+        const encontrada = listaOR.find(
+          (o) => String(o.or_id) === String(targetId)
+        );
+        if (encontrada) {
+          setOrdenSeleccionada(encontrada);
+        }
       }
+      cargarDatos(true);
       sessionStorage.removeItem('prisma_or_abrir');
       alLimpiarORInicial?.();
     }
-  }, [idORInicial, estaCargando, listaOR, alLimpiarORInicial]);
+  }, [idORInicial, listaOR, alLimpiarORInicial, cargarDatos]);
 
   // Filtrado de órdenes según búsqueda
   const gruposFiltros = useMemo<GrupoFiltro[]>(
@@ -1111,7 +1215,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
               <button
                 type="button"
                 className={estilosTabla.botonReintentar}
-                onClick={cargarDatos}
+                onClick={() => cargarDatos(false)}
               >
                 <RefreshCw size={15} />
                 <span>Reintentar conexión</span>
@@ -1208,10 +1312,13 @@ export const VistaOR: React.FC<VistaORProps> = ({
           setOrdenSeleccionada(null);
           solicitarCancelarOR(ord);
         }}
-        alActualizarOrden={() => {
-          cargarDatos();
+        alActualizarOrden={(ordActualizada) => {
+          if (ordActualizada) {
+            setOrdenSeleccionada(ordActualizada);
+          }
+          cargarDatos(true);
         }}
-        alActualizarTareas={cargarDatos}
+        alActualizarTareas={() => cargarDatos(true)}
       />
 
       {/* Modal de confirmación para cancelar OR sin tickets */}
