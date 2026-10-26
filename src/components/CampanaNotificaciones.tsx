@@ -22,6 +22,7 @@ export const CampanaNotificaciones: React.FC = () => {
     descartarAlerta,
     descartarTodas,
     marcarTodasComoVistas,
+    marcarAlertasVisualesComoLeidas,
   } = useNotificacionesOperativas();
   const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
@@ -34,18 +35,21 @@ export const CampanaNotificaciones: React.FC = () => {
         !contenedorRef.current.contains(e.target as Node)
       ) {
         setMenuAbierto(false);
+        marcarAlertasVisualesComoLeidas();
       }
     };
     document.addEventListener('mousedown', manejarClicFuera);
     return () => {
       document.removeEventListener('mousedown', manejarClicFuera);
     };
-  }, []);
+  }, [marcarAlertasVisualesComoLeidas]);
 
   const manejarAlternarMenu = () => {
     const nuevoEstado = !menuAbierto;
     if (nuevoEstado) {
       marcarTodasComoVistas();
+    } else {
+      marcarAlertasVisualesComoLeidas();
     }
     setMenuAbierto(nuevoEstado);
   };
@@ -206,9 +210,12 @@ export const CampanaNotificaciones: React.FC = () => {
                 <button
                   key={alerta.id}
                   type="button"
-                  className={estilos.itemAlerta}
+                  className={`${estilos.itemAlerta} ${
+                    alerta.esNueva ? estilos.itemAlertaNuevo : ''
+                  }`}
                   onClick={() => manejarClicAlerta(alerta)}
                 >
+                  {alerta.esNueva && <span className={estilos.puntoNoLeido} />}
                   {renderizarIcono(alerta.tipo)}
                   <div className={estilos.contenidoAlerta}>
                     <span className={estilos.tituloAlerta}>{alerta.titulo}</span>

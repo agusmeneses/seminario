@@ -13,6 +13,7 @@ export interface AlertaOperativa {
   titulo: string;
   mensaje: string;
   fechaReferencia?: string;
+  esNueva?: boolean;
   entidadTipo: 'or' | 'tarea' | 'ticket';
   entidadId: string | number;
   orId?: number;

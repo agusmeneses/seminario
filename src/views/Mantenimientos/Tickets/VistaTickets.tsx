@@ -1387,8 +1387,15 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         modoDesestimacion={true}
         alConfirmarDesestimacion={confirmarAnular}
         estaGuardando={estaAnulando}
-        titulo="Anular Ticket"
+        titulo={
+          ticketAAnular
+            ? `Anular Ticket #${String(ticketAAnular.id).padStart(3, '0')}`
+            : 'Anular Ticket'
+        }
         textoBotonConfirmar="Anular Ticket"
+        equipos={listaEquipos}
+        edificios={listaEdificios}
+        ubicaciones={listaUbicaciones}
       />
 
       {esAdmin && (

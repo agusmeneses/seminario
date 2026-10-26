@@ -18,6 +18,7 @@ interface ContextoNotificacionesOperativasValores {
   descartarAlerta: (id: string) => void;
   descartarTodas: () => void;
   marcarTodasComoVistas: () => void;
+  marcarAlertasVisualesComoLeidas: () => void;
   recargarAlertas: () => Promise<void>;
 }
 
@@ -65,6 +66,33 @@ const extraerUltimoMotivo = (textoCompleto?: string | null): string => {
   // Si tiene el formato [DD/MM HH:mm] Motivo, quitamos la fecha para brevedad en la tarjeta
   const match = ultima.match(/^\[.*?\]\s*(.*)$/);
   return match && match[1] ? match[1].trim() : ultima.trim();
+};
+
+const parsearFechaDeTexto = (texto?: string | null): string | null => {
+  if (!texto) return null;
+  const lineas = texto.trim().split('\n').filter(Boolean);
+  const ultima = lineas[lineas.length - 1] || '';
+  const match = ultima.match(/^\[(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(.*?)\]/);
+  if (!match) return null;
+
+  const dia = parseInt(match[1], 10);
+  const mes = parseInt(match[2], 10) - 1;
+  const anio = match[3] ? parseInt(match[3], 10) : new Date().getFullYear();
+  const parteHora = match[4].trim();
+
+  let horas = 0;
+  let minutos = 0;
+  const esPM = /p\.?\s*m\.?/i.test(parteHora);
+  const esAM = /a\.?\s*m\.?/i.test(parteHora);
+  const horaLimpia = parteHora.replace(/[^\d:]/g, '');
+  const [hStr, mStr] = horaLimpia.split(':');
+  horas = parseInt(hStr || '0', 10);
+  minutos = parseInt(mStr || '0', 10);
+  if (esPM && horas < 12) horas += 12;
+  if (esAM && horas === 12) horas = 0;
+
+  const fecha = new Date(anio, mes, dia, horas, minutos);
+  return isNaN(fecha.getTime()) ? null : fecha.toISOString();
 };
 
 const generarHashSimple = (str: string): string => {
@@ -138,6 +166,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
               OR_ID,
               LINTAR_NRO,
               LINTAR_motivo_suspension,
+              fecha_hr_ult_susp,
               Tarea_Generica (
                 TAR_nombre
               ),
@@ -183,11 +212,19 @@ export const ProveedorNotificacionesOperativas: React.FC<{
           interface FilaORRevision {
             OR_ID: number;
             OR_descripcion?: string | null;
+            OR_fecha_alta?: string | null;
             Equipo?: { EQP_nombre?: string } | { EQP_nombre?: string }[] | null;
             Linea_Tarea?: { LINTAR_fecha_hr_fin_real?: string | null }[] | null;
           }
           for (const item of resORs.data as FilaORRevision[]) {
             const tareas = Array.isArray(item.Linea_Tarea) ? item.Linea_Tarea : [];
+            const ultimaFechaFin = tareas.reduce<string | undefined>((max, t) => {
+              if (!t?.LINTAR_fecha_hr_fin_real) return max;
+              if (!max || t.LINTAR_fecha_hr_fin_real > max) return t.LINTAR_fecha_hr_fin_real;
+              return max;
+            }, undefined);
+            const fechaRef = ultimaFechaFin || item.OR_fecha_alta;
+
             const hashRev = generarHashSimple(
               tareas.map((t) => t?.LINTAR_fecha_hr_fin_real || '').join('_') || 'rev_base'
             );
@@ -208,6 +245,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
                 tipo: 'or_revision',
                 titulo: `OR #${item.OR_ID} lista para revisión`,
                 mensaje: `${textoBase}${descripcionAdicional}`,
+                fechaReferencia: fechaRef || undefined,
                 entidadTipo: 'or',
                 entidadId: item.OR_ID,
                 orId: item.OR_ID,
@@ -221,6 +259,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             OR_ID: number;
             LINTAR_NRO: string | number;
             LINTAR_motivo_suspension?: string | null;
+            fecha_hr_ult_susp?: string | null;
             Tarea_Generica?: { TAR_nombre?: string } | { TAR_nombre?: string }[] | null;
             Tecnico?: { TEC_nya?: string } | { TEC_nya?: string }[] | null;
           }
@@ -236,12 +275,14 @@ export const ProveedorNotificacionesOperativas: React.FC<{
                 : item.Tecnico?.TEC_nya;
               const motivoLimpio = extraerUltimoMotivo(item.LINTAR_motivo_suspension);
               const detalleMotivo = motivoLimpio ? `\nMotivo: ${motivoLimpio}` : '';
+              const fechaSusp = parsearFechaDeTexto(item.LINTAR_motivo_suspension) || item.fecha_hr_ult_susp || (typeof item.LINTAR_NRO === 'string' ? item.LINTAR_NRO : undefined);
 
               listaResultante.push({
                 id: idAlerta,
                 tipo: 'tarea_suspendida',
                 titulo: `Tarea suspendida en OR #${item.OR_ID}`,
                 mensaje: `"${nombreTar}" fue suspendida${nombreTec ? ` por ${nombreTec}` : ''}.${detalleMotivo}`,
+                fechaReferencia: fechaSusp,
                 entidadTipo: 'or',
                 entidadId: item.OR_ID,
                 orId: item.OR_ID,
@@ -337,11 +378,13 @@ export const ProveedorNotificacionesOperativas: React.FC<{
               if (!descartadas.has(idAlerta)) {
                 const motivoLimpio = extraerUltimoMotivo(item.LINTAR_motivo_reapertura);
                 const detalleMotivo = motivoLimpio ? `\nMotivo: ${motivoLimpio}` : '';
+                const fechaReap = parsearFechaDeTexto(item.LINTAR_motivo_reapertura);
                 listaResultante.push({
                   id: idAlerta,
                   tipo: 'tarea_reabierta',
                   titulo: `Tarea reabierta en OR #${item.OR_ID}`,
                   mensaje: `"${nombreTar}" fue reabierta por el administrador.${detalleMotivo}`,
+                  fechaReferencia: fechaReap || undefined,
                   entidadTipo: 'tarea',
                   entidadId: `${item.OR_ID}_${item.LINTAR_NRO}`,
                   orId: item.OR_ID,
@@ -394,6 +437,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             TCK_estado: number;
             OR_ID?: number | null;
             TCK_motivo_desestimacion?: string | null;
+            TCK_fecha_Hora_creado?: string | null;
             Equipo?: { EQP_nombre?: string } | { EQP_nombre?: string }[] | null;
           }
 
@@ -410,6 +454,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
                   tipo: 'ticket_aceptado',
                   titulo: `Ticket #${item.TCK_ID} aceptado`,
                   mensaje: `Tu solicitud para "${nombreEq}" fue aceptada (OR #${item.OR_ID}).`,
+                  fechaReferencia: item.TCK_fecha_Hora_creado || undefined,
                   entidadTipo: 'ticket',
                   entidadId: item.TCK_ID,
                   ticketId: item.TCK_ID,
@@ -423,6 +468,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
                   tipo: 'ticket_denegado',
                   titulo: `Ticket #${item.TCK_ID} denegado`,
                   mensaje: `Tu ticket para "${nombreEq}" fue desestimado.\nMotivo: ${item.TCK_motivo_desestimacion}`,
+                  fechaReferencia: item.TCK_fecha_Hora_creado || undefined,
                   entidadTipo: 'ticket',
                   entidadId: item.TCK_ID,
                   ticketId: item.TCK_ID,
@@ -433,8 +479,20 @@ export const ProveedorNotificacionesOperativas: React.FC<{
         }
       }
 
-      setAlertas(listaResultante);
-      const noLeidas = listaResultante.filter((a) => !vistasRef.current.has(a.id)).length;
+// Ordenar cronológicamente descendente (la notificación más reciente arriba de todo)
+      listaResultante.sort((a, b) => {
+        const tiempoA = a.fechaReferencia ? new Date(a.fechaReferencia).getTime() : 0;
+        const tiempoB = b.fechaReferencia ? new Date(b.fechaReferencia).getTime() : 0;
+        return tiempoB - tiempoA;
+      });
+
+      const alertasConEstado = listaResultante.map((alerta) => ({
+        ...alerta,
+        esNueva: !vistasRef.current.has(alerta.id),
+      }));
+
+      setAlertas(alertasConEstado);
+      const noLeidas = alertasConEstado.filter((a) => a.esNueva).length;
       setCantidadNoLeidas(noLeidas);
     } catch (err: unknown) {
       console.error('Error al cargar alertas operativas:', err);
@@ -479,6 +537,13 @@ export const ProveedorNotificacionesOperativas: React.FC<{
       window.removeEventListener('focus', manejarRecarga);
     };
   }, [cargarAlertas]);
+
+// Limpia el resaltado visual de "nueva" en las alertas visibles (cuando se cierra el menú)
+  const marcarAlertasVisualesComoLeidas = useCallback(() => {
+    setAlertas((prev) =>
+      prev.map((a) => (a.esNueva ? { ...a, esNueva: false } : a))
+    );
+  }, []);
 
   // Marca todas las alertas actuales como vistas (desaparece el contador de la campana)
   const marcarTodasComoVistas = useCallback(() => {
@@ -528,6 +593,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
         descartarAlerta,
         descartarTodas,
         marcarTodasComoVistas,
+        marcarAlertasVisualesComoLeidas,
         recargarAlertas: cargarAlertas,
       }}
     >
