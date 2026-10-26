@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Monitor, FileText, ChevronDown, MapPin, Camera, X, Building2, ScanBarcode } from 'lucide-react';
+import { Monitor, FileText, ChevronDown, MapPin, Camera, Images, X, Building2, ScanBarcode } from 'lucide-react';
 import type { FormularioNuevoTicket } from '../../../types/ticket';
 import { ModalFormulario } from '../../../components/ModalFormulario';
 import { BotonAccion } from '../../../components/BotonAccion';
@@ -7,6 +7,8 @@ import { EscanerCodigo } from '../../../components/EscanerCodigo';
 import { VisorImagen } from '../../../components/VisorImagen';
 import { validarFoto, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
 import { normalizarTexto } from '../../../lib/utilsBusqueda';
+import { useNotificacion } from '../../../context/ContextoNotificacion';
+import { buscarEquipoPorCodigo } from './utilsTickets';
 import estilos from '../../../components/ModalFormulario.module.css';
 import estilosTicket from './FormularioTicket.module.css';
 
@@ -112,7 +114,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   const refSelectEdificio = useRef<HTMLDivElement>(null);
   const refSelectUbi = useRef<HTMLDivElement>(null);
   const refSelectEquipo = useRef<HTMLDivElement>(null);
+  const { mostrarNotificacion } = useNotificacion();
   const refInputFotos = useRef<HTMLInputElement>(null);
+  const refInputCamara = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (estaAbierto) {
@@ -234,21 +238,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
   // Código leído con el escáner: busca el equipo por ID (o código) y lo selecciona con sus datos
   const aplicarEquipoEscaneado = (codigo: string) => {
-    const texto = codigo.trim();
-    const soloNumeros = texto.replace(/\D/g, '');
-    const numId = soloNumeros ? parseInt(soloNumeros, 10) : NaN;
-
-    const encontrado = equipos.find(
-      (eq) =>
-        String(eq.id) === texto ||
-        String(eq.id).padStart(3, '0') === texto ||
-        (!isNaN(numId) && eq.id === numId) ||
-        (eq.codigo || '').trim().toLowerCase() === texto.toLowerCase()
-    );
-
     setEscanerAbierto(false);
+    const encontrado = buscarEquipoPorCodigo(codigo, equipos);
+
     if (!encontrado) {
-      setErrores((prev) => ({ ...prev, equipo: `Equipo con código/ID "${texto}" no registrado.` }));
+      setErrores((prev) => ({ ...prev, equipo: `Equipo con código/ID "${codigo.trim()}" no registrado.` }));
+      mostrarNotificacion(`No se encontró ningún equipo asociado al código "${codigo.trim()}".`, 'info');
       return;
     }
 
@@ -282,11 +277,13 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       }
     }
     limpiarError('equipo');
+    mostrarNotificacion(`Equipo "${encontrado.nombre}" seleccionado`, 'exito');
   };
 
   const manejarElegirFotos = (e: React.ChangeEvent<HTMLInputElement>) => {
     const elegidos = Array.from(e.target.files || []);
-    e.target.value = '';
+    if (refInputFotos.current) refInputFotos.current.value = '';
+    if (refInputCamara.current) refInputCamara.current.value = '';
     if (elegidos.length === 0) return;
     const lugar = MAX_FOTOS_POR_TICKET - fotos.length;
     for (const archivo of elegidos.slice(0, lugar)) {
@@ -830,31 +827,47 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
               <input
                 ref={refInputFotos}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
+                accept="image/*"
                 multiple
+                hidden
+                onChange={manejarElegirFotos}
+                disabled={estaGuardando}
+              />
+              <input
+                ref={refInputCamara}
+                type="file"
+                accept="image/*"
+                capture="environment"
                 hidden
                 onChange={manejarElegirFotos}
                 disabled={estaGuardando}
               />
 
               {fotos.length < MAX_FOTOS_POR_TICKET && (
-                <div
-                  className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
-                  onClick={() => !estaGuardando && refInputFotos.current?.click()}
-                  onKeyDown={(e) => {
-                    if ((e.key === 'Enter' || e.key === ' ') && !estaGuardando) {
-                      e.preventDefault();
-                      refInputFotos.current?.click();
-                    }
-                  }}
-                  role="button"
-                  tabIndex={estaGuardando ? -1 : 0}
-                  title="Sacar foto o subir imágenes"
-                  aria-label="Agregar capturas con la cámara o desde archivos"
-                >
-                  <Camera size={18} strokeWidth={1.5} />
-                  <span>Agregar</span>
-                </div>
+                <>
+                  <button
+                    type="button"
+                    className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
+                    onClick={() => !estaGuardando && refInputCamara.current?.click()}
+                    disabled={estaGuardando}
+                    title="Tomar foto con la cámara"
+                    aria-label="Tomar foto con la cámara"
+                  >
+                    <Camera size={18} strokeWidth={1.5} />
+                    <span>Cámara</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
+                    onClick={() => !estaGuardando && refInputFotos.current?.click()}
+                    disabled={estaGuardando}
+                    title="Elegir fotos de la galería o archivos"
+                    aria-label="Elegir fotos de la galería o archivos"
+                  >
+                    <Images size={18} strokeWidth={1.5} />
+                    <span>Galería</span>
+                  </button>
+                </>
               )}
             </div>
           </div>
