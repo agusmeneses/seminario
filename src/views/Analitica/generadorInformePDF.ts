@@ -493,7 +493,7 @@ function graficoCapacidad(resumen: ResumenPeriodo, especialidades: EspecialidadC
   const total = resumen.totalTareas;
   if (total === 0) {
     return {
-      titulo: 'Sin tareas pendientes a la fecha de emisión',
+      titulo: 'Sin tareas activas a la fecha de emisión',
       svg: bloqueVacio('No hay tareas abiertas ni en proceso.'),
     };
   }
@@ -505,15 +505,15 @@ function graficoCapacidad(resumen: ResumenPeriodo, especialidades: EspecialidadC
 
   let titulo: string;
   if (externas === 0) {
-    titulo = 'Todas las tareas pendientes están asignadas a técnicos propios';
+    titulo = 'Todas las tareas activas están asignadas a técnicos propios';
   } else if (propias === 0) {
-    titulo = 'Todas las tareas pendientes dependen de empresas externas';
+    titulo = 'Todas las tareas activas dependen de empresas externas';
   } else if (pctExternas >= UMBRAL_TERCERIZACION_ALTA) {
-    titulo = `El ${num(pctExternas, 1)}% de las tareas pendientes depende de empresas externas`;
+    titulo = `El ${num(pctExternas, 1)}% de las tareas activas depende de empresas externas`;
   } else if (pctExternas >= UMBRAL_TERCERIZACION_BAJA) {
-    titulo = `Dependencia moderada de externos: ${num(pctExternas, 1)}% de las tareas pendientes`;
+    titulo = `Dependencia moderada de externos: ${num(pctExternas, 1)}% de las tareas activas`;
   } else {
-    titulo = `Los técnicos propios cubren el ${num(pctPropias, 1)}% de las tareas pendientes`;
+    titulo = `Los técnicos propios cubren el ${num(pctPropias, 1)}% de las tareas activas`;
   }
 
   // Dona
@@ -552,7 +552,7 @@ function graficoCapacidad(resumen: ResumenPeriodo, especialidades: EspecialidadC
   }
 
   const svg = `
-    <svg viewBox="0 0 700 132" width="100%" role="img" aria-label="Tareas pendientes por ejecutor y especialidad">
+    <svg viewBox="0 0 700 132" width="100%" role="img" aria-label="Tareas activas por ejecutor y especialidad">
       <defs>
         <linearGradient id="gCapacidad" x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stop-color="#1f7a76"/><stop offset="1" stop-color="#3cc3bd"/>
@@ -637,7 +637,7 @@ function construirHallazgos(datos: DatosAnaliticaProcesados, totalFallas: number
           ? 'Dependencia moderada de empresas externas'
           : 'La carga recae en técnicos propios',
       tono: pctExt >= UMBRAL_TERCERIZACION_ALTA ? 'alerta' : pctExt >= UMBRAL_TERCERIZACION_BAJA ? 'aviso' : 'ok',
-      texto: `${resumen.totalTareasExternas} de ${resumen.totalTareas} tareas pendientes (${num(pctExt, 1)}%) están asignadas a empresas externas.${detalleEsp}`,
+      texto: `${resumen.totalTareasExternas} de ${resumen.totalTareas} tareas activas (${num(pctExt, 1)}%) están asignadas a empresas externas.${detalleEsp}`,
     });
   }
 
@@ -1196,7 +1196,7 @@ export function construirHTMLInformeAnalitica({
     <div class="grid">
       ${tarjetaGrafico('Equipos con más fallas', gEquipos)}
       ${tarjetaGrafico('Fallas más frecuentes', gPareto)}
-      ${tarjetaGrafico('Tareas pendientes por ejecutor y especialidad · a la fecha de emisión', gCapacidad, 'wide')}
+      ${tarjetaGrafico('Tareas activas por ejecutor y especialidad · a la fecha de emisión', gCapacidad, 'wide')}
     </div>
 
     <section class="sec">
