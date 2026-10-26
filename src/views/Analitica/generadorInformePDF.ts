@@ -142,9 +142,10 @@ function insigniaVariacion(delta: number | null | undefined, mejorSiBaja: boolea
   if (Math.abs(delta) < 1) return { texto: 'Sin cambios vs. anterior', tono: 'neutro' };
   const sube = delta > 0;
   const tono: Tono = mejorSiBaja === null ? 'neutro' : sube !== mejorSiBaja ? 'ok' : 'alerta';
+  const flechaArriba = mejorSiBaja === null ? sube : tono === 'ok';
   const magnitud = Math.abs(delta);
   return {
-    texto: `${sube ? '▲' : '▼'} ${num(magnitud, magnitud < 10 ? 1 : 0)}% vs. anterior`,
+    texto: `${flechaArriba ? '▲' : '▼'} ${num(magnitud, magnitud < 10 ? 1 : 0)}% vs. anterior`,
     tono,
   };
 }
