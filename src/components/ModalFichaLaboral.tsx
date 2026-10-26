@@ -150,6 +150,7 @@ const MAPA_ESTADO_TAREA_CLASE: Record<EstadoLineaTarea, string> = {
   1: estilos.tareaEnCurso,
   2: estilos.tareaSuspendida,
   3: estilos.tareaCompletada,
+  4: estilos.tareaCancelada,
 };
 
 const MAPA_ESTADO_TICKET_CLASE: Record<EstadoTicket, string> = {

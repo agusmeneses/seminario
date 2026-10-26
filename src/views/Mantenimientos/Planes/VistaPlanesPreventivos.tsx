@@ -984,7 +984,7 @@ interface BloqueoEdicionPlanEstado {
 
           await supabaseCliente
             .from('Linea_Tarea')
-            .update({ LINTAR_estado: 2 })
+            .update({ LINTAR_estado: 4 })
             .in('OR_ID', ordenesACancelar)
             .eq('LINTAR_activo', true)
             .eq('LINTAR_estado', 0);

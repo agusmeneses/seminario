@@ -3,6 +3,7 @@ export type TipoAlertaOperativa =
   | 'tarea_suspendida'
   | 'tarea_asignada'
   | 'tarea_reabierta'
+  | 'tarea_cancelada'
   | 'ticket_aceptado'
   | 'ticket_denegado'
   | 'ticket_resuelto'

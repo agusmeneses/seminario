@@ -115,13 +115,16 @@ export const ModalDetalleTareaTecnico: React.FC<
         ? estilos.estadoCompletada
         : tarea.lintarEstado === 2
           ? estilos.estadoSuspendida
+          : tarea.lintarEstado === 4
+            ? estilos.estadoCancelada
           : tarea.lintarEstado === 1
             ? estilos.estadoEnCurso
             : estilos.estadoPendiente;
 
-    const puedeIniciar = tarea.lintarEstado === 0 || tarea.lintarEstado === 2;
-    const puedeCompletar = tarea.lintarEstado === 1;
-    const puedeSuspender = tarea.lintarEstado === 1;
+    const noEstaCancelada = tarea.lintarEstado !== 4 && tarea.orEstado !== 3;
+    const puedeIniciar = (tarea.lintarEstado === 0 || tarea.lintarEstado === 2) && noEstaCancelada;
+    const puedeCompletar = tarea.lintarEstado === 1 && noEstaCancelada;
+    const puedeSuspender = tarea.lintarEstado === 1 && noEstaCancelada;
 
     return (
       <Modal
@@ -262,8 +265,8 @@ export const ModalDetalleTareaTecnico: React.FC<
             </div>
           </div>
 
-          {/* Motivo de suspensión registrado (cuando la tarea está suspendida) */}
-          {tarea.lintarEstado === 2 && tarea.motivoSuspension && !modoSuspension && (
+          {/* Motivo de suspensión registrado (cuando la tarea está suspendida o tuvo suspensiones) */}
+          {tarea.motivoSuspension && !modoSuspension && (
             <div className={estilos.tarjetaSeccion}>
               <div className={estilos.cabeceraSeccionInterna}>
                 <PauseCircle size={15} className={estilos.iconoSeccion} />

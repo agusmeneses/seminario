@@ -9,6 +9,7 @@ import {
   AlertCircle,
   BellOff,
   Ticket as IconoTicket,
+  XCircle,
 } from 'lucide-react';
 import { useNotificacionesOperativas } from '../context/ContextoNotificacionesOperativas';
 import { AlertaOperativa, TipoAlertaOperativa } from '../types/notificacionOperativa';
@@ -72,7 +73,8 @@ export const CampanaNotificaciones: React.FC = () => {
       );
     } else if (
       alerta.tipo === 'tarea_asignada' ||
-      alerta.tipo === 'tarea_reabierta'
+      alerta.tipo === 'tarea_reabierta' ||
+      alerta.tipo === 'tarea_cancelada'
     ) {
       if (alerta.lintarNro) {
         sessionStorage.setItem('prisma_tarea_abrir', String(alerta.lintarNro));
@@ -133,6 +135,12 @@ export const CampanaNotificaciones: React.FC = () => {
         return (
           <div className={`${estilos.iconoAlertaContenedor} ${estilos.iconoAsignacion}`}>
             <Wrench size={16} />
+          </div>
+        );
+      case 'tarea_cancelada':
+        return (
+          <div className={`${estilos.iconoAlertaContenedor} ${estilos.iconoCancelacion}`}>
+            <XCircle size={16} />
           </div>
         );
       case 'ticket_aceptado':

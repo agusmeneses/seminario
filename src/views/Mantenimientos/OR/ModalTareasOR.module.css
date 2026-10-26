@@ -653,6 +653,11 @@
   background: linear-gradient(135deg, #e6a835, #8a5a10);
 }
 
+.taskCheckboxCancelled {
+  border: 1.5px solid #ef4444;
+  background: linear-gradient(135deg, #ef4444, #991b1b);
+}
+
 .filaNombreTarea {
   display: flex;
   align-items: center;
@@ -771,6 +776,12 @@
 .taskNameDone {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.46);
+  text-decoration: line-through;
+}
+
+.taskNameCancelled {
+  font-size: 12px;
+  color: #f87171;
   text-decoration: line-through;
 }
 

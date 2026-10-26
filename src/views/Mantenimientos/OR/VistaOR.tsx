@@ -963,10 +963,27 @@ export const VistaOR: React.FC<VistaORProps> = ({
         console.error(errProp instanceof Error ? errProp.message : 'No se pudo restaurar tickets asociados.');
       }
 
+      if (ordenRecuperar.Linea_Tarea && ordenRecuperar.Linea_Tarea.length > 0) {
+        for (const lt of ordenRecuperar.Linea_Tarea) {
+          if (lt.TAR_ID !== undefined) {
+            await supabaseCliente
+              .from("Linea_Tarea")
+              .update({ LINTAR_estado: lt.LINTAR_estado })
+              .eq("OR_ID", Number(ordenRecuperar.or_id))
+              .eq("TAR_ID", lt.TAR_ID);
+          }
+        }
+      }
+
       setListaOR((previas) =>
         previas.map((item) =>
           item.or_id === ordenRecuperar.or_id
-            ? { ...item, estado: ordenRecuperar.estado, fecha_fin: ordenRecuperar.fecha_fin }
+            ? {
+                ...item,
+                estado: ordenRecuperar.estado,
+                fecha_fin: ordenRecuperar.fecha_fin,
+                Linea_Tarea: ordenRecuperar.Linea_Tarea,
+              }
             : item,
         ),
       );
@@ -1013,11 +1030,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
 
       if (error) throw new Error(error.message);
 
-      // Inhabilitar/suspender sus líneas de tarea asociadas
+      // Cancelar sus líneas de tarea asociadas no completadas (estado 4: Cancelada)
       await supabaseCliente
         .from("Linea_Tarea")
-        .update({ LINTAR_estado: 2 })
-        .eq("OR_ID", Number(ordenCopia.or_id));
+        .update({ LINTAR_estado: 4 })
+        .eq("OR_ID", Number(ordenCopia.or_id))
+        .neq("LINTAR_estado", 3);
 
       // Propagar a los tickets asociados pasando el motivo de desestimación
       try {
@@ -1033,7 +1051,16 @@ export const VistaOR: React.FC<VistaORProps> = ({
 
       setListaOR((prev) =>
         prev.map((o) =>
-          o.or_id === ordenCopia.or_id ? { ...o, estado: 3 as EstadoOR, fecha_fin: fechaFin } : o
+          o.or_id === ordenCopia.or_id
+            ? {
+                ...o,
+                estado: 3 as EstadoOR,
+                fecha_fin: fechaFin,
+                Linea_Tarea: o.Linea_Tarea?.map((lt) =>
+                  lt.LINTAR_estado !== 3 ? { ...lt, LINTAR_estado: 4 as EstadoLineaTarea } : lt
+                ),
+              }
+            : o
         )
       );
       setOrParaDesestimar(null);
@@ -1185,11 +1212,12 @@ export const VistaOR: React.FC<VistaORProps> = ({
 
       if (error) throw new Error(error.message);
 
-      // Inhabilitar/suspender sus líneas de tarea asociadas
+      // Cancelar sus líneas de tarea asociadas no completadas (estado 4: Cancelada)
       await supabaseCliente
         .from("Linea_Tarea")
-        .update({ LINTAR_estado: 2 })
-        .eq("OR_ID", Number(ordenCopia.or_id));
+        .update({ LINTAR_estado: 4 })
+        .eq("OR_ID", Number(ordenCopia.or_id))
+        .neq("LINTAR_estado", 3);
 
       // Propagar a los tickets asociados
       try {
@@ -1200,7 +1228,16 @@ export const VistaOR: React.FC<VistaORProps> = ({
 
       setListaOR((prev) =>
         prev.map((o) =>
-          o.or_id === ordenCopia.or_id ? { ...o, estado: 3 as EstadoOR, fecha_fin: fechaFin } : o,
+          o.or_id === ordenCopia.or_id
+            ? {
+                ...o,
+                estado: 3 as EstadoOR,
+                fecha_fin: fechaFin,
+                Linea_Tarea: o.Linea_Tarea?.map((lt) =>
+                  lt.LINTAR_estado !== 3 ? { ...lt, LINTAR_estado: 4 as EstadoLineaTarea } : lt
+                ),
+              }
+            : o,
         ),
       );
       setOrAInhabilitar(null);

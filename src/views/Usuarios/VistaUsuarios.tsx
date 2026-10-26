@@ -354,7 +354,7 @@ export const VistaUsuarios: React.FC<{
                 .from("Linea_Tarea")
                 .select("OR_ID")
                 .eq("TEC_LEG", legajoOriginalNum)
-                .neq("LINTAR_estado", 3)
+                .in("LINTAR_estado", [0, 1, 2])
                 .eq("LINTAR_activo", true);
                 
              if (resLineas.data && resLineas.data.length > 0) {

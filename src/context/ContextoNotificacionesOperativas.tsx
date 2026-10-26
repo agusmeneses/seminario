@@ -350,6 +350,9 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             LINTAR_NRO,
             LINTAR_estado,
             LINTAR_motivo_reapertura,
+            OR:OR_ID (
+              OR_fecha_fin
+            ),
             Tarea_Generica (
               TAR_nombre
             )
@@ -364,6 +367,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             LINTAR_NRO: string | number;
             LINTAR_estado: number;
             LINTAR_motivo_reapertura?: string | null;
+            OR?: { OR_fecha_fin?: string | null } | { OR_fecha_fin?: string | null }[] | null;
             Tarea_Generica?: { TAR_nombre?: string } | { TAR_nombre?: string }[] | null;
           }
 
@@ -404,6 +408,24 @@ export const ProveedorNotificacionesOperativas: React.FC<{
                   tipo: 'tarea_asignada',
                   titulo: `Nueva tarea en OR #${item.OR_ID}`,
                   mensaje: `Se te ha asignado la tarea "${nombreTar}".`,
+                  entidadTipo: 'tarea',
+                  entidadId: `${item.OR_ID}_${item.LINTAR_NRO}`,
+                  orId: item.OR_ID,
+                  lintarNro: String(item.LINTAR_NRO),
+                });
+              }
+            } else if (item.LINTAR_estado === 4) {
+              // Alerta de Tarea Cancelada
+              const idAlerta = `tarea_canc_${item.OR_ID}_${item.LINTAR_NRO}`;
+              if (!descartadas.has(idAlerta)) {
+                const orObj = Array.isArray(item.OR) ? item.OR[0] : item.OR;
+                const fechaFin = orObj?.OR_fecha_fin || undefined;
+                listaResultante.push({
+                  id: idAlerta,
+                  tipo: 'tarea_cancelada',
+                  titulo: `Tarea cancelada en OR #${item.OR_ID}`,
+                  mensaje: `La tarea "${nombreTar}" fue cancelada.`,
+                  fechaReferencia: fechaFin,
                   entidadTipo: 'tarea',
                   entidadId: `${item.OR_ID}_${item.LINTAR_NRO}`,
                   orId: item.OR_ID,

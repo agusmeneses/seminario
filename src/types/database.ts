@@ -178,7 +178,7 @@ export interface LineaTareaTabla {
   EMPEX_CUIT: number;
   LINTAR_fecha_hr_ini_real: string | null;
   LINTAR_fecha_hr_fin_real: string | null;
-  LINTAR_estado: EstadoLineaTarea; // 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada
+  LINTAR_estado: EstadoLineaTarea; // 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada, 4: Cancelada
   EMP_CUIT: number;
   LINTAR_activo: boolean;
   LINTAR_motivo_reapertura?: string | null;

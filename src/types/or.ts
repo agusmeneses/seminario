@@ -22,14 +22,15 @@ export const MAPA_PRIORIDAD_OR: Record<PrioridadOR, string> = {
 };
 
 // Estados posibles para una Línea de Tarea
-// 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada
-export type EstadoLineaTarea = 0 | 1 | 2 | 3;
+// 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada, 4: Cancelada
+export type EstadoLineaTarea = 0 | 1 | 2 | 3 | 4;
 
 export const MAPA_ESTADO_LINEA_TAREA: Record<EstadoLineaTarea, string> = {
   0: "Pendiente",
   1: "En curso",
   2: "Suspendida",
   3: "Completada",
+  4: "Cancelada",
 };
 
 export interface TareaGenerica {

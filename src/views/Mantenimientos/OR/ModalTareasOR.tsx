@@ -662,6 +662,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const estaDestildada = modoReapertura && tareasDestildadas.has(nroStr);
                 const esCompletada = l.LINTAR_estado === 3 && !estaDestildada;
                 const esSuspendida = l.LINTAR_estado === 2;
+                const esCancelada = l.LINTAR_estado === 4;
                 const esEnCurso = l.LINTAR_estado === 1;
                 
                 const sinAsignar = !l.TEC_LEG && !l.EMPEX_CUIT;
@@ -682,14 +683,16 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const inicialesAsig = nombreAsignado.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
 
                 const esTareaEmpresa = Boolean(l.EMPEX_CUIT);
-                const puedeMarcarODesmarcar = !modoReapertura && esAdmin && esTareaEmpresa;
+                const puedeMarcarODesmarcar = !modoReapertura && esAdmin && esTareaEmpresa && orden?.estado !== 3 && !esCancelada;
                 const claseCheckbox = esCompletada
                   ? estilos.taskCheckboxDone
                   : esSuspendida
                     ? estilos.taskCheckboxSuspended
-                    : esEnCurso
-                      ? estilos.taskCheckboxInProgress
-                      : estilos.taskCheckboxPending;
+                    : esCancelada
+                      ? estilos.taskCheckboxCancelled
+                      : esEnCurso
+                        ? estilos.taskCheckboxInProgress
+                        : estilos.taskCheckboxPending;
 
                 return (
                   <div
@@ -720,22 +723,24 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                         >
                           {esCompletada && <Check size={11} color="#ffffff" />}
                           {esSuspendida && <Minus size={11} color="#ffffff" />}
+                          {esCancelada && <X size={11} color="#ffffff" />}
                           {esEnCurso && <span className={estilos.puntoEnVivo} />}
                         </button>
                       ) : (
                         <div className={`${estilos.taskCheckbox} ${claseCheckbox}`}>
                           {esCompletada && <Check size={11} color="#ffffff" />}
                           {esSuspendida && <Minus size={11} color="#ffffff" />}
+                          {esCancelada && <X size={11} color="#ffffff" />}
                           {esEnCurso && <span className={estilos.puntoEnVivo} />}
                         </div>
                       )}
 
                       <div className={estilos.taskInfo}>
                         <div className={estilos.filaNombreTarea}>
-                          <div className={esCompletada ? estilos.taskNameDone : estilos.taskNamePending}>
+                          <div className={esCompletada ? estilos.taskNameDone : esCancelada ? estilos.taskNameCancelled : estilos.taskNamePending}>
                             {nombreTarea}
                           </div>
-                          {esSuspendida && (
+                          {(esSuspendida || Boolean(l.LINTAR_motivo_suspension)) && (
                             <button
                               type="button"
                               className={estilos.botonVerMotivo}

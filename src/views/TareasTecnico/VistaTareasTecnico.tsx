@@ -30,10 +30,6 @@ import { MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
 import {
   GrupoFiltro,
   ValoresFiltro,
-  GRUPO_REGISTRO,
-  opcionesRegistro,
-  filtrosIniciales,
-  coincideRegistro,
   coincideMultiseleccion,
   contarFiltros,
 } from '../../lib/utilsFiltros';
@@ -42,13 +38,11 @@ import estilos from './VistaTareasTecnico.module.css';
 const GRUPO_ESTADO = 'estado';
 const GRUPO_PRIORIDAD = 'prioridad';
 
+const filtrosInicialesTareas: ValoresFiltro = {
+  [GRUPO_ESTADO]: ['0', '1', '2', '3'],
+};
+
 const gruposFiltrosTareas: GrupoFiltro[] = [
-  {
-    id: GRUPO_REGISTRO,
-    etiqueta: 'Registro',
-    tipo: 'chips',
-    opciones: opcionesRegistro,
-  },
   {
     id: GRUPO_ESTADO,
     etiqueta: 'Estado de la tarea',
@@ -58,6 +52,7 @@ const gruposFiltrosTareas: GrupoFiltro[] = [
       { valor: '1', etiqueta: 'En curso' },
       { valor: '2', etiqueta: 'Suspendida' },
       { valor: '3', etiqueta: 'Completada' },
+      { valor: '4', etiqueta: 'Cancelada' },
     ],
   },
   {
@@ -98,9 +93,7 @@ export const VistaTareasTecnico: React.FC = () => {
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
-  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
-    ...filtrosIniciales,
-  });
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>(filtrosInicialesTareas);
 
   const [tareaSeleccionada, setTareaSeleccionada] = useState<TareaTecnico | null>(null);
   const [estaActualizandoEstado, setEstaActualizandoEstado] = useState<boolean>(false);
@@ -320,6 +313,12 @@ export const VistaTareasTecnico: React.FC = () => {
         const enc = listaTareasRef.current.find((t) => String(t.lintarNro) === String(lintarNro));
         if (enc) {
           setTareaSeleccionada(enc);
+          if (enc.lintarEstado === 4) {
+            setValoresFiltros((prev) => {
+              const est = prev[GRUPO_ESTADO] || [];
+              return est.includes('4') ? prev : { ...prev, [GRUPO_ESTADO]: [...est, '4'] };
+            });
+          }
         }
         recargarDebounced();
       }
@@ -347,6 +346,12 @@ export const VistaTareasTecnico: React.FC = () => {
       );
       if (encontrada) {
         setTareaSeleccionada(encontrada);
+        if (encontrada.lintarEstado === 4) {
+          setValoresFiltros((prev) => {
+            const est = prev[GRUPO_ESTADO] || [];
+            return est.includes('4') ? prev : { ...prev, [GRUPO_ESTADO]: [...est, '4'] };
+          });
+        }
         sessionStorage.removeItem('prisma_tarea_abrir');
       }
     }
@@ -490,12 +495,7 @@ export const VistaTareasTecnico: React.FC = () => {
   // Filtrado de tareas según búsqueda y facetas
   const tareasFiltradas = useMemo(() => {
     return listaTareas.filter((tarea) => {
-      // 1. Filtro de Registro (Habilitadas / Inhabilitadas)
-      if (!coincideRegistro(tarea.activo, valoresFiltros)) {
-        return false;
-      }
-
-      // 2. Filtro de Estado de la Tarea
+      // 1. Filtro de Estado de la Tarea
       if (
         !coincideMultiseleccion(
           valoresFiltros[GRUPO_ESTADO] || [],
@@ -505,7 +505,7 @@ export const VistaTareasTecnico: React.FC = () => {
         return false;
       }
 
-      // 3. Filtro de Prioridad de la OR
+      // 2. Filtro de Prioridad de la OR
       if (
         !coincideMultiseleccion(
           valoresFiltros[GRUPO_PRIORIDAD] || [],
@@ -515,7 +515,7 @@ export const VistaTareasTecnico: React.FC = () => {
         return false;
       }
 
-      // 4. Búsqueda por término (Tarea, Equipo, Código, OR)
+      // 3. Búsqueda por término (Tarea, Equipo, Código, OR)
       const camposBusqueda = [
         tarea.tarNombre,
         tarea.tarDescripcion,
@@ -639,6 +639,8 @@ export const VistaTareasTecnico: React.FC = () => {
               ? estilos.estadoCompletada
               : t.lintarEstado === 2
                 ? estilos.estadoSuspendida
+                : t.lintarEstado === 4
+                  ? estilos.estadoCancelada
                 : t.lintarEstado === 1
                   ? estilos.estadoEnCurso
                   : estilos.estadoPendiente;
@@ -686,7 +688,8 @@ export const VistaTareasTecnico: React.FC = () => {
             tooltipFiltrar="Filtrar tareas"
             cantidadFiltrosAplicados={contarFiltros(
               gruposFiltrosTareas,
-              valoresFiltros
+              valoresFiltros,
+              filtrosInicialesTareas
             )}
             estaFiltrosAbierto={modalFiltrosAbierto}
           />
@@ -695,6 +698,7 @@ export const VistaTareasTecnico: React.FC = () => {
             estaAbierto={modalFiltrosAbierto}
             grupos={gruposFiltrosTareas}
             valores={valoresFiltros}
+            valoresIniciales={filtrosInicialesTareas}
             alCerrar={() => setModalFiltrosAbierto(false)}
             alAplicar={setValoresFiltros}
           />
