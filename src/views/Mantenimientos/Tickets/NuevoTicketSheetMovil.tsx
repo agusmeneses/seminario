@@ -5,6 +5,7 @@ import {
   ScanBarcode,
   ChevronRight,
   Camera,
+  Images,
   Check,
   Loader2,
 } from 'lucide-react';
@@ -12,7 +13,8 @@ import type { FormularioNuevoTicket } from '../../../types/ticket';
 import type { EquipoOpcionTicket } from './FormularioTicket';
 import { EscanerCodigo } from '../../../components/EscanerCodigo';
 import { validarFoto, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
-import { obtenerIconoTipoEquipo } from './utilsTickets';
+import { useNotificacion } from '../../../context/ContextoNotificacion';
+import { obtenerIconoTipoEquipo, buscarEquipoPorCodigo } from './utilsTickets';
 import estilos from './NuevoTicketSheetMovil.module.css';
 
 const FALLAS_RAPIDAS: string[] = [
@@ -41,6 +43,7 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
   equipos,
   equipoFijoId,
 }) => {
+  const { mostrarNotificacion } = useNotificacion();
   const [busquedaEquipo, setBusquedaEquipo] = useState<string>('');
   const [equipoSeleccionado, setEquipoSeleccionado] =
     useState<EquipoOpcionTicket | null>(null);
@@ -48,7 +51,8 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
   const [fotos, setFotos] = useState<File[]>([]);
   const [previsualizaciones, setPrevisualizaciones] = useState<string[]>([]);
   const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
-  const inputFotoRef = useRef<HTMLInputElement>(null);
+  const inputCamaraRef = useRef<HTMLInputElement>(null);
+  const inputGaleriaRef = useRef<HTMLInputElement>(null);
 
   // Inicializar equipo si viene fijo o al abrir
   useEffect(() => {
@@ -97,19 +101,32 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
     const nuevasPreviews: string[] = [];
 
     for (const archivo of archivos) {
-      if (fotos.length + nuevasFotos.length >= MAX_FOTOS_POR_TICKET) break;
+      if (fotos.length + nuevasFotos.length >= MAX_FOTOS_POR_TICKET) {
+        mostrarNotificacion(
+          `Límite máximo de ${MAX_FOTOS_POR_TICKET} fotos por ticket alcanzado.`,
+          'info'
+        );
+        break;
+      }
       const error = validarFoto(archivo);
-      if (!error) {
+      if (error) {
+        mostrarNotificacion(error, 'error');
+      } else {
         nuevasFotos.push(archivo);
         nuevasPreviews.push(URL.createObjectURL(archivo));
       }
     }
 
-    setFotos((prev) => [...prev, ...nuevasFotos]);
-    setPrevisualizaciones((prev) => [...prev, ...nuevasPreviews]);
+    if (nuevasFotos.length > 0) {
+      setFotos((prev) => [...prev, ...nuevasFotos]);
+      setPrevisualizaciones((prev) => [...prev, ...nuevasPreviews]);
+    }
 
-    if (inputFotoRef.current) {
-      inputFotoRef.current.value = '';
+    if (inputCamaraRef.current) {
+      inputCamaraRef.current.value = '';
+    }
+    if (inputGaleriaRef.current) {
+      inputGaleriaRef.current.value = '';
     }
   };
 
@@ -120,17 +137,18 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
   };
 
   const alDetectarEscaner = (codigo: string) => {
-    const codNormalizado = codigo.trim().toLowerCase();
-    const hallado = equipos.find(
-      (eq) =>
-        (eq.codigo && eq.codigo.toLowerCase() === codNormalizado) ||
-        String(eq.id) === codNormalizado
-    );
+    setEscanerAbierto(false);
+    const hallado = buscarEquipoPorCodigo(codigo, equipos);
     if (hallado) {
       setEquipoSeleccionado(hallado);
       setBusquedaEquipo('');
+      mostrarNotificacion(`Equipo "${hallado.nombre}" seleccionado`, 'exito');
+    } else {
+      mostrarNotificacion(
+        `No se encontró ningún equipo asociado al código "${codigo.trim()}".`,
+        'info'
+      );
     }
-    setEscanerAbierto(false);
   };
 
   const agregarFallaRapida = (falla: string) => {
@@ -317,24 +335,44 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
                 </div>
               )}
 
-              {fotos.length < MAX_FOTOS_POR_TICKET && (
-                <button
-                  type="button"
-                  className={estilos.botonSubirFoto}
-                  onClick={() => inputFotoRef.current?.click()}
-                  disabled={estaGuardando}
-                >
-                  <Camera size={18} />
-                  <span>
-                    {fotos.length === 0
-                      ? 'Tomar o elegir foto'
-                      : `${fotos.length} foto${fotos.length > 1 ? 's' : ''} adjunta${fotos.length > 1 ? 's' : ''} · agregar otra`}
-                  </span>
-                </button>
+              {fotos.length < MAX_FOTOS_POR_TICKET ? (
+                <div className={estilos.filaBotonesFoto}>
+                  <button
+                    type="button"
+                    className={estilos.botonAccionFoto}
+                    onClick={() => inputCamaraRef.current?.click()}
+                    disabled={estaGuardando}
+                  >
+                    <Camera size={18} />
+                    <span>Sacar foto</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={estilos.botonAccionFoto}
+                    onClick={() => inputGaleriaRef.current?.click()}
+                    disabled={estaGuardando}
+                  >
+                    <Images size={18} />
+                    <span>Galería</span>
+                  </button>
+                </div>
+              ) : (
+                <div className={estilos.limiteFotosAlcanzado}>
+                  Límite máximo de {MAX_FOTOS_POR_TICKET} fotos alcanzado
+                </div>
               )}
 
               <input
-                ref={inputFotoRef}
+                ref={inputCamaraRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className={estilos.inputFotoOculto}
+                onChange={manejarSeleccionarFotos}
+              />
+              <input
+                ref={inputGaleriaRef}
                 type="file"
                 accept="image/*"
                 multiple
