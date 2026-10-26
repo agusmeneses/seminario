@@ -7,8 +7,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
-  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  padding: 12px 18px;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
   background: linear-gradient(
     129deg,
     rgba(6, 12, 13, 1) 18%,
@@ -17,11 +17,32 @@
   border-bottom: 1px solid var(--color-secundario, #226d70);
 }
 
+.botonNotificaciones {
+  background: transparent;
+  border: none;
+  padding: 6px;
+  border-radius: 50%;
+  color: var(--color-texto-secundario, #7b8e8f);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transicion-rapida, 0.15s ease);
+}
+
+.botonNotificaciones:hover,
+.botonNotificaciones:active {
+  color: var(--color-texto-principal, #ffffff);
+  background-color: rgba(255, 255, 255, 0.08);
+  transform: scale(0.94);
+}
+
 .contenedorMovil {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   width: 100%;
+  background-color: var(--color-fondo-principal);
 }
 
 .contenidoMovil {
@@ -30,70 +51,279 @@
   padding-bottom: 92px;
 }
 
-/* Pie fijo con acciones */
-.pieMovil {
+/* Dock Flotante Móvil tipo Mockup */
+.navDockFlotante {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 200;
+  z-index: 150;
   display: flex;
-  align-items: stretch;
-  justify-content: space-around;
-  background: linear-gradient(
-    129deg,
-    rgba(6, 12, 13, 1) 18%,
-    rgba(8, 41, 43, 1) 75%
-  );
-  border-top: 1px solid var(--color-secundario, #226d70);
-  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  justify-content: center;
+  padding: 0 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
 }
 
-.botonPie {
-  flex: 1;
+.dockContenedor {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 440px;
+  height: 64px;
+  border-radius: 24px;
+  display: grid;
+  grid-template-columns: 1fr 84px 1fr;
+  align-items: center;
+  background: rgba(8, 27, 29, 0.85);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--color-borde-principal);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5), 0 0 20px rgba(37, 108, 102, 0.15);
+  position: relative;
+}
+
+.botonDock {
+  border: none;
+  background: transparent;
+  color: var(--color-texto-secundario);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 52px;
-  background: transparent;
-  border: none;
+  gap: 3px;
+  font-family: var(--fuente-cuerpo);
+  font-size: 11.5px;
+  font-weight: 500;
+  height: 100%;
   cursor: pointer;
-  color: rgba(255, 255, 255, 0.6);
-  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
-  font-size: 10px;
-  border-radius: 8px;
+  padding: 0;
+  transition: transform 0.12s ease, color 0.15s ease;
 }
 
-.botonPie:active {
-  background-color: rgba(255, 255, 255, 0.08);
+.botonDock:active {
+  transform: scale(0.94);
 }
 
-.botonPieActivo {
-  color: #65b6b0;
+.botonDockActivo {
+  color: var(--color-primario-brillante, #4fa89f);
 }
 
-/* Botón central destacado para nuevo ticket */
-.botonPieCentral {
-  flex: 0 0 auto;
-  width: 58px;
-  height: 58px;
-  min-height: 0;
-  margin-top: -26px;
+.espaciadorDockCentral {
+  width: 100%;
+  height: 100%;
+}
+
+.botonDockCentralFAB {
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  transform: translateX(-50%);
+  width: 66px;
+  height: 66px;
   border-radius: 50%;
-  background: linear-gradient(137deg, rgba(51, 122, 124, 1) 0%, rgba(25, 90, 91, 1) 83%);
-  border: 1px solid var(--color-secundario, #226d70);
+  border: 4px solid var(--color-fondo-principal, #041012);
+  background: linear-gradient(
+    135deg,
+    var(--color-primario-brillante, #4fa89f),
+    var(--color-primario, #256c66) 60%,
+    #14413d
+  );
   color: #ffffff;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
 }
 
-.botonPieCentral:active {
+.botonDockCentralFAB:active {
+  transform: translateX(-50%) scale(0.93);
   filter: brightness(1.15);
-  background: linear-gradient(137deg, rgba(51, 122, 124, 1) 0%, rgba(25, 90, 91, 1) 83%);
 }
 
-/* Ayuda de instalación (igual que el panel) */
+/* Sheet de Perfil en Móvil */
+.overlaySheetPerfil {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  background-color: rgba(3, 7, 8, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fadeInPerfil 0.2s ease both;
+}
+
+.contenedorSheetPerfil {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 80dvh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(
+    180deg,
+    var(--color-fondo-superficie, #081b1d),
+    var(--color-fondo-principal, #041012)
+  );
+  border: 1px solid var(--color-borde-principal);
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+  animation: sheetUpPerfil 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  overflow: hidden;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+.manijaArrastreContenedor {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 2px;
+}
+
+.manijaArrastre {
+  width: 38px;
+  height: 4px;
+  border-radius: 4px;
+  background-color: var(--color-borde-principal);
+}
+
+.cabeceraSheetPerfil {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 10px 20px 4px;
+}
+
+.infoUsuarioCabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.kickerPerfil {
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+  color: var(--color-primario-brillante, #4fa89f);
+  text-transform: uppercase;
+}
+
+.filaDatosUsuario {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.textosUsuario {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nombreUsuarioGrande {
+  font-size: 18px;
+  font-weight: 600;
+  font-family: var(--fuente-titular);
+  color: var(--color-texto-principal);
+  line-height: 1.25;
+}
+
+.rolUsuarioSubtexto {
+  font-size: 12px;
+  color: var(--color-texto-secundario);
+}
+
+.botonCerrarPerfil {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+  padding: 0;
+  margin-top: -2px;
+}
+
+.botonCerrarPerfil:hover,
+.botonCerrarPerfil:active {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--color-texto-principal);
+}
+
+.cuerpoSheetPerfil {
+  padding: 16px 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.listaOpcionesPerfil {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.botonFilaPerfil {
+  width: 100%;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  border-radius: var(--radio-lg, 12px);
+  border: 1px solid var(--color-borde-principal);
+  background: transparent;
+  color: var(--color-texto-principal);
+  font-family: var(--fuente-cuerpo);
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonFilaPerfil:active {
+  transform: scale(0.985);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.botonFilaPeligro {
+  border-color: rgba(208, 89, 76, 0.4);
+  color: #d0594c;
+}
+
+.botonFilaPeligro:active {
+  background-color: rgba(208, 89, 76, 0.1);
+  border-color: #d0594c;
+}
+
+.textoCerrarSesion {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #d0594c;
+}
+
+.textosFilaPerfil {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.subtextoFilaPerfil {
+  font-size: 11.5px;
+  color: var(--color-texto-secundario);
+  margin-top: 1px;
+}
+
+/* Ayuda de instalación */
 .ayudaInstalar {
   display: flex;
   flex-direction: column;
@@ -105,7 +335,7 @@
 .tituloAyuda {
   margin: 0;
   color: #ffffff;
-  font-family: "Chillax-Medium", "Chillax", "Poppins", Helvetica, sans-serif;
+  font-family: var(--fuente-titular);
   font-size: 15px;
   font-weight: 500;
 }
@@ -117,10 +347,29 @@
   flex-direction: column;
   gap: 6px;
   color: rgba(255, 255, 255, 0.8);
-  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-family: var(--fuente-cuerpo);
   font-size: 12px;
 }
 
 .pasosAyuda svg {
   vertical-align: -2px;
+}
+
+/* Animaciones */
+@keyframes fadeInPerfil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheetUpPerfil {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }

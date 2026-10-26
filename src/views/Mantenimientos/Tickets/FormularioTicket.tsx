@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+﻿import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Monitor, FileText, ChevronDown, MapPin, Camera, X, Building2, ScanBarcode, AlertTriangle } from 'lucide-react';
 import type { FormularioNuevoTicket } from '../../../types/ticket';
 import { ModalFormulario } from '../../../components/ModalFormulario';
@@ -66,9 +66,9 @@ const nombreUbicacion = (u: UbicacionOpcionTicket) =>
   u.oficina ? `Oficina ${u.oficina}` : u.descripcion;
 
 const textoEquipo = (eq: EquipoOpcionTicket) =>
-  `#${String(eq.id).padStart(3, '0')} · ${eq.nombre}${eq.tipoNombre ? ` (${eq.tipoNombre})` : ''}`;
+  `#${String(eq.id).padStart(3, '0')} Â· ${eq.nombre}${eq.tipoNombre ? ` (${eq.tipoNombre})` : ''}`;
 
-/** Agrupa las ubicaciones por piso, ordenando los pisos numéricamente. */
+/** Agrupa las ubicaciones por piso, ordenando los pisos numÃ©ricamente. */
 const agruparPorPiso = (
   ubicaciones: UbicacionOpcionTicket[]
 ): [string, UbicacionOpcionTicket[]][] => {
@@ -200,7 +200,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estaAbierto, equipoFijoId, ticketPrincipal, modoDesestimacion]);
 
-  // Cierra los menús al hacer clic fuera
+  // Cierra los menÃºs al hacer clic fuera
   useEffect(() => {
     const manejarClicFuera = (evento: MouseEvent) => {
       const objetivo = evento.target as Node;
@@ -219,7 +219,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     };
   }, []);
 
-  // Equipos filtrados por ubicación, edificio y texto
+  // Equipos filtrados por ubicaciÃ³n, edificio y texto
   const equiposFiltrados = useMemo(() => {
     const texto = normalizarTexto(busquedas.equipoId || '');
     return equipos.filter((eq) => {
@@ -279,7 +279,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
   const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
 
-  // Código leído con el escáner: busca el equipo por ID (o código) y lo selecciona con sus datos
+  // CÃ³digo leÃ­do con el escÃ¡ner: busca el equipo por ID (o cÃ³digo) y lo selecciona con sus datos
   const aplicarEquipoEscaneado = (codigo: string) => {
     const texto = codigo.trim();
     const soloNumeros = texto.replace(/\D/g, '');
@@ -295,7 +295,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
     setEscanerAbierto(false);
     if (!encontrado) {
-      setErrores((prev) => ({ ...prev, equipo: `Equipo con código/ID "${texto}" no registrado.` }));
+      setErrores((prev) => ({ ...prev, equipo: `Equipo con cÃ³digo/ID "${texto}" no registrado.` }));
       return;
     }
 
@@ -370,7 +370,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     if (modoDesestimacion) {
       const limpio = motivoDesestimacion.trim();
       if (!limpio) {
-        setErrores((prev) => ({ ...prev, motivoDesestimacion: 'Debés ingresar la razón de desestimación.' }));
+        setErrores((prev) => ({ ...prev, motivoDesestimacion: 'DebÃ©s ingresar la razÃ³n de desestimaciÃ³n.' }));
         return;
       }
       await alConfirmarDesestimacion?.(limpio);
@@ -383,9 +383,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     }
     const textoDescripcion = descripcion.trim();
     if (!textoDescripcion) {
-      nuevosErrores.descripcion = 'Debe proporcionar una descripción de la falla.';
+      nuevosErrores.descripcion = 'Debe proporcionar una descripciÃ³n de la falla.';
     } else if (textoDescripcion.length > 500) {
-      nuevosErrores.descripcion = 'Máximo 500 caracteres.';
+      nuevosErrores.descripcion = 'MÃ¡ximo 500 caracteres.';
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -424,7 +424,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         titulo={
           tituloProp ||
           (modoDesestimacion
-            ? 'Razón de desestimación'
+            ? 'RazÃ³n de desestimaciÃ³n'
             : esSoloLectura
             ? 'Detalle del Ticket'
             : 'Nuevo ticket de falla')
@@ -441,7 +441,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         iconoBotonConfirmar={modoDesestimacion ? <AlertTriangle size={14} /> : undefined}
         anchoMaximo="520px"
       >
-        {/* Escáner primero (solo en modo admin): si lee bien rellena edificio, ubicación y equipo solo */}
+        {/* EscÃ¡ner primero (solo en modo admin): si lee bien rellena edificio, ubicaciÃ³n y equipo solo */}
         {!modoUsuario && equipoFijoId === null && !esSoloLectura && (
           <BotonAccion
             type="button"
@@ -450,10 +450,10 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             texto="Escanear equipo"
             onClick={() => setEscanerAbierto(true)}
             disabled={estaGuardando || esSoloLectura}
-            title="Escanear código de barras o número del equipo"
+            title="Escanear cÃ³digo de barras o nÃºmero del equipo"
           />
         )}
-        {/* Renglón 1: Edificio y Ubicación (se oculta en vista de usuarios autorizados) */}
+        {/* RenglÃ³n 1: Edificio y UbicaciÃ³n (se oculta en vista de usuarios autorizados) */}
         {!modoUsuario && !esSoloLectura && (
           <div className={estilos.fieldRow}>
             <div className={estilos.halfField}>
@@ -539,7 +539,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
             <div className={estilos.halfField}>
               <p className={estilos.halfLabel}>
-                <span className={estilos.labelText}>Ubicación</span>
+                <span className={estilos.labelText}>UbicaciÃ³n</span>
               </p>
               <div className={estilos.contenedorSelectPersonalizado} ref={refSelectUbi}>
                 <div
@@ -555,7 +555,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   <input
                     type="text"
                     className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
-                    placeholder="Seleccionar ubicación..."
+                    placeholder="Seleccionar ubicaciÃ³n..."
                     value={busquedas.ubiId ?? (ubicacionSeleccionada ? nombreUbicacion(ubicacionSeleccionada) : '')}
                     onChange={(e) => {
                       const valor = e.target.value;
@@ -618,14 +618,14 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
           </div>
         )}
 
-        {/* Renglón: Selector de Equipo */}
+        {/* RenglÃ³n: Selector de Equipo */}
         <div className={estilos.field}>
           <p className={estilos.label}>
             <span className={estilos.labelText}>Equipo</span>
             {!esSoloLectura && <span className={estilos.required}>*</span>}
           </p>
           {modoUsuario ? (
-            <div className={esSoloLectura ? undefined : estilosTicket.filaEquipoConEscaner}>
+<div className={esSoloLectura ? undefined : estilosTicket.filaEquipoConEscaner}>
               {!esSoloLectura && (
                 <button
                   type="button"
@@ -635,7 +635,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   title="Escanear código de barras del equipo"
                   aria-label="Escanear equipo"
                 >
-                  <ScanBarcode size={15} />
+                  <ScanBarcode size={18} />
                   <span className={estilosTicket.textoBotonEscaner}>Escanear</span>
                 </button>
               )}
@@ -736,7 +736,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                           >
                             <span className={estilosTicket.opcionEquipoNombre}>{textoEquipo(eq)}</span>
                             <span className={estilosTicket.opcionEquipoMeta}>
-                              {eq.edificioNombre} · {eq.ubiDescripcion}
+                              {eq.edificioNombre} Â· {eq.ubiDescripcion}
                             </span>
                           </button>
                         );
@@ -844,7 +844,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                         >
                           <span className={estilosTicket.opcionEquipoNombre}>{textoEquipo(eq)}</span>
                           <span className={estilosTicket.opcionEquipoMeta}>
-                            {eq.edificioNombre} · {eq.ubiDescripcion}
+                            {eq.edificioNombre} Â· {eq.ubiDescripcion}
                           </span>
                         </button>
                       );
@@ -859,20 +859,20 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             <span className={estilosTicket.infoEquipo}>
               <MapPin size={12} />{' '}
               {equipoSeleccionado
-                ? `${equipoSeleccionado.edificioNombre} · ${equipoSeleccionado.ubiDescripcion}${
-                    equipoSeleccionado.tipoNombre ? ` · ${equipoSeleccionado.tipoNombre}` : ''
+                ? `${equipoSeleccionado.edificioNombre} Â· ${equipoSeleccionado.ubiDescripcion}${
+                    equipoSeleccionado.tipoNombre ? ` Â· ${equipoSeleccionado.tipoNombre}` : ''
                   }`
-                : `${ticketPrincipal?.edificioNombre || ''} · ${ticketPrincipal?.ubiDescripcion || ''}${
-                    ticketPrincipal?.eqpTipoNombre ? ` · ${ticketPrincipal.eqpTipoNombre}` : ''
+                : `${ticketPrincipal?.edificioNombre || ''} Â· ${ticketPrincipal?.ubiDescripcion || ''}${
+                    ticketPrincipal?.eqpTipoNombre ? ` Â· ${ticketPrincipal.eqpTipoNombre}` : ''
                   }`}
             </span>
           )}
         </div>
 
-        {/* Renglón 3: Descripción de la falla */}
+        {/* RenglÃ³n 3: DescripciÃ³n de la falla */}
         <div className={estilos.field}>
           <p className={estilos.label}>
-            <span className={estilos.labelText}>Descripción de la falla</span>
+            <span className={estilos.labelText}>DescripciÃ³n de la falla</span>
             {!esSoloLectura && <span className={estilos.required}>*</span>}
           </p>
           <div
@@ -968,8 +968,8 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                         }}
                         role="button"
                         tabIndex={estaGuardando ? -1 : 0}
-                        title="Sacar foto o subir imágenes"
-                        aria-label="Agregar capturas con la cámara o desde archivos"
+                        title="Sacar foto o subir imÃ¡genes"
+                        aria-label="Agregar capturas con la cÃ¡mara o desde archivos"
                       >
                         <Camera size={18} strokeWidth={1.5} />
                         <span>Agregar</span>
@@ -982,11 +982,11 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
           )}
           {errores.fotos && <span className={estilos.etiquetaErrorFormato}>{errores.fotos}</span>}
         </div>
-        {/* Razón de desestimación (solo en modo desestimación) */}
+        {/* RazÃ³n de desestimaciÃ³n (solo en modo desestimaciÃ³n) */}
         {modoDesestimacion && (
           <div className={estilos.field}>
             <p className={estilos.label}>
-              <span className={estilos.labelText}>Razón de desestimación</span>
+              <span className={estilos.labelText}>RazÃ³n de desestimaciÃ³n</span>
               <span className={estilos.required}>*</span>
             </p>
             <div className={`${estilos.textareaContenedor} ${errores.motivoDesestimacion ? estilos.inputConError : ''}`}>
@@ -996,7 +996,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                 rows={3}
                 maxLength={500}
                 className={estilos.textareaElemento}
-                placeholder="Explicá el motivo por el cual se desestima el ticket..."
+                placeholder="ExplicÃ¡ el motivo por el cual se desestima el ticket..."
                 value={motivoDesestimacion}
                 onChange={(ev) => {
                   setMotivoDesestimacion(ev.target.value);

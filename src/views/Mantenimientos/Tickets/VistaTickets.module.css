@@ -146,8 +146,8 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012)) !important;
-  border-radius: 8px !important;
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
+  border-radius: 8px;
 }
 
 .ticketHeader {
@@ -545,3 +545,267 @@
 .cabeceraGrupoTicket:hover .chevronIcono {
   color: var(--color-primario-brillante);
 }
+
+/* ===== Vista Móvil para Usuario Autorizado ===== */
+.vistaEscritorio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg, 16px);
+  width: 100%;
+}
+
+.vistaMovil {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .vistaUsuarioContainer .vistaEscritorio {
+    display: none;
+  }
+
+  .vistaUsuarioContainer .vistaMovil {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+  }
+}
+
+/* Saludo y resumen móvil */
+.seccionSaludoMovil {
+  padding: 16px 2px 2px;
+  display: flex;
+  flex-direction: column;
+}
+
+.kickerSaludo {
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 2px;
+  color: var(--color-primario-brillante, #4fa89f);
+  text-transform: uppercase;
+}
+
+.tituloSaludo {
+  margin: 4px 0 0;
+  font-size: 26px;
+  font-family: var(--fuente-titular);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--color-texto-principal);
+}
+
+.resumenSaludo {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--color-texto-secundario);
+}
+
+/* Banner de instalación PWA (descartable) */
+.bannerInstalarMovil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px 11px 14px;
+  border-radius: var(--radio-lg, 12px);
+  border: 1px solid var(--color-borde-principal);
+  background: rgba(45, 122, 122, 0.16);
+  margin-top: 2px;
+}
+
+.bannerTexto {
+  flex: 1;
+  font-size: 13px;
+  color: var(--color-texto-principal);
+  line-height: 1.3;
+}
+
+.botonInstalarBanner {
+  background: transparent;
+  border: none;
+  color: var(--color-primario-brillante, #4fa89f);
+  font-family: var(--fuente-cuerpo);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px;
+  white-space: nowrap;
+}
+
+.botonCerrarBanner {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Barra de búsqueda y filtros en móvil */
+.barraHerramientasMovil {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+}
+
+.envoltorioBusquedaMovil {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  height: 46px;
+  border-radius: var(--radio-lg, 14px);
+  border: 1px solid var(--color-borde-principal);
+  background-color: var(--color-fondo-superficie);
+  box-sizing: border-box;
+}
+
+.inputBusquedaMovil {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--color-texto-principal);
+  font-size: 14px;
+  font-family: var(--fuente-cuerpo);
+}
+
+.inputBusquedaMovil::placeholder {
+  color: var(--color-texto-atenuado);
+}
+
+.botonFiltrosMovil {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radio-lg, 14px);
+  border: 1px solid var(--color-borde-principal);
+  background-color: var(--color-fondo-superficie);
+  color: var(--color-texto-secundario);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonFiltrosMovilActivo {
+  border-color: var(--color-primario);
+  background: rgba(45, 122, 122, 0.2);
+  color: var(--color-primario-brillante);
+}
+
+.botonFiltrosMovil:active {
+  transform: scale(0.92);
+}
+
+.badgeFiltrosActivosMovil {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: var(--radio-redondo);
+  background-color: var(--color-primario-brillante, #3cc2c2);
+  color: #041314;
+  font-size: 10.5px;
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-fondo-principal);
+}
+
+/* Pestañas de estado en móvil */
+.selectorPestanasMovil {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radio-lg, 14px);
+  border: 1px solid var(--color-borde-principal);
+  background-color: var(--color-fondo-superficie);
+}
+
+.botonPestanaMovil {
+  height: 38px;
+  border-radius: var(--radio-md, 10px);
+  border: none;
+  font-family: var(--fuente-cuerpo);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--color-texto-secundario);
+  background: transparent;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonPestanaMovilActivo {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-primario), #14413d);
+}
+
+.conteoPestanaMovil {
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  font-size: 11px;
+  color: var(--color-texto-atenuado);
+}
+
+.botonPestanaMovilActivo .conteoPestanaMovil {
+  color: var(--color-primario-brillante, #3cc2c2);
+}
+
+/* Lista de tickets en móvil */
+.listaTicketsMovil {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.estadoVacioMovil {
+  text-align: center;
+  padding: 42px 18px;
+  border: 1px dashed var(--color-borde-principal);
+  border-radius: var(--radio-xl, 16px);
+  background: rgba(11, 23, 25, 0.4);
+}
+
+.iconoVacioMovilWrapper {
+  width: 50px;
+  height: 50px;
+  border-radius: var(--radio-lg, 14px);
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(45, 122, 122, 0.16);
+  border: 1px solid var(--color-borde-principal);
+  color: var(--color-primario-brillante);
+}
+
+.tituloVacioMovil {
+  font-size: 16px;
+  font-weight: 500;
+  font-family: var(--fuente-titular);
+  color: var(--color-texto-principal);
+}
+
+.subtituloVacioMovil {
+  font-size: 13px;
+  color: var(--color-texto-secundario);
+  margin-top: 5px;
+  line-height: 1.4;
+}
+

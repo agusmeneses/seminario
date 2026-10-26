@@ -282,14 +282,14 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
   });
 
   // 3. Acumular Tareas:
-  // - Gráfico 6 (Técnicos vs Externas): cuenta tareas ABIERTAS O EN PROCESO (pendientes) de técnicos vs empresas externas
-  // - Gráfico 7 (Distribución por especialidad): cuenta tareas ABIERTAS O EN PROCESO de técnicos propios
+  // - Gráfico 6 (Técnicos vs Externas): cuenta tareas activas de técnicos vs empresas externas
+  // - Gráfico 7 (Distribución por especialidad): cuenta tareas activas de técnicos propios
   // - Gráfico 3 (Demora de ejecución): cuenta duración real de tareas de técnicos con fecha ini y fin
   const especialidadesHorasMap = new Map<string, { id: number | string; sumaHoras: number; conteoHoras: number; totalTareas: number }>();
   const especialidadesCargaMap = new Map<string, { id: number | string; totalTareas: number }>();
 
-  let tareasPendientesTecnicos = 0;
-  let tareasPendientesExternas = 0;
+  let tareasActivasTecnicos = 0;
+  let tareasActivasExternas = 0;
 
   listaLineasTarea.forEach((lt) => {
     if (!lt.LINTAR_activo) return;
@@ -303,22 +303,23 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
     const nombreEsp = esp?.ESP_nombre || 'General / Sin especialidad';
     const idEsp = esp?.ESP_ID || 'gen';
 
-    // A. Tareas abiertas o en proceso (pendientes)
-    const estaPendiente =
+    // A. Tareas activas (abiertas, en curso o suspendidas en órdenes no canceladas ni finalizadas)
+    const estaActiva =
       (lt.LINTAR_estado === 0 || lt.LINTAR_estado === 1 || lt.LINTAR_estado === 2) &&
       !lt.LINTAR_fecha_hr_fin_real &&
-      orden?.OR_estado !== 3; // OR no cancelada
+      orden?.OR_estado !== 1 &&
+      orden?.OR_estado !== 3; // OR no cerrada ni cancelada
 
-    if (estaPendiente) {
+    if (estaActiva) {
       if (esTecnico) {
-        tareasPendientesTecnicos += 1;
+        tareasActivasTecnicos += 1;
         // Para distribución por especialidad
         if (!especialidadesCargaMap.has(nombreEsp)) {
           especialidadesCargaMap.set(nombreEsp, { id: idEsp, totalTareas: 0 });
         }
         especialidadesCargaMap.get(nombreEsp)!.totalTareas += 1;
       } else if (esExterna) {
-        tareasPendientesExternas += 1;
+        tareasActivasExternas += 1;
       }
     }
 
@@ -469,9 +470,9 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
   const cierreAct = totalTicketsAct > 0 ? Number(((totalOrFinAct / totalTicketsAct) * 100).toFixed(0)) : (totalOrFinAct > 0 ? 100 : 0);
   const cierrePrev = totalTicketsPrev > 0 ? Number(((totalOrFinPrev / totalTicketsPrev) * 100).toFixed(0)) : (totalOrFinPrev > 0 ? 100 : 0);
 
-  const totalTareasPendientes = tareasPendientesTecnicos + tareasPendientesExternas;
-  const pctExtPend = totalTareasPendientes > 0 ? Number(((tareasPendientesExternas / totalTareasPendientes) * 100).toFixed(1)) : 0;
-  const pctTecPend = totalTareasPendientes > 0 ? Number(((tareasPendientesTecnicos / totalTareasPendientes) * 100).toFixed(1)) : 0;
+  const totalTareasActivas = tareasActivasTecnicos + tareasActivasExternas;
+  const pctExtActivas = totalTareasActivas > 0 ? Number(((tareasActivasExternas / totalTareasActivas) * 100).toFixed(1)) : 0;
+  const pctTecActivas = totalTareasActivas > 0 ? Number(((tareasActivasTecnicos / totalTareasActivas) * 100).toFixed(1)) : 0;
 
   const deltas = {
     resolucion: calcularDeltaPorcentual(promResolAct, promResolPrev),
@@ -487,11 +488,11 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
     totalOrFinalizadas: totalOrFinAct,
     totalTicketsCreados: totalTicketsAct,
     cierreVsDemanda: cierreAct,
-    totalTareasTecnicos: tareasPendientesTecnicos,
-    totalTareasExternas: tareasPendientesExternas,
-    totalTareas: totalTareasPendientes,
-    porcentajeTecnicos: pctTecPend,
-    porcentajeExternas: pctExtPend,
+    totalTareasTecnicos: tareasActivasTecnicos,
+    totalTareasExternas: tareasActivasExternas,
+    totalTareas: totalTareasActivas,
+    porcentajeTecnicos: pctTecActivas,
+    porcentajeExternas: pctExtActivas,
     deltas: (pesoResolPrev > 0 || totalTicketsPrev > 0 || totalOrFinPrev > 0) ? deltas : null,
   };
 
@@ -616,8 +617,8 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
       : 'alta';
   const insightTercerizacion =
     resumen.totalTareas > 0
-      ? `Las empresas externas tienen asignadas el ${resumen.porcentajeExternas}% de las tareas pendientes: dependencia ${nivelTercerizacion} de servicios tercerizados.`
-      : `Sin tareas pendientes actualmente.`;
+      ? `Las empresas externas tienen asignadas el ${resumen.porcentajeExternas}% de las tareas activas: dependencia ${nivelTercerizacion} de servicios tercerizados.`
+      : `Sin tareas activas actualmente.`;
 
   const topEspecialidadCarga = especialidadesCarga[0];
   const insightEspecialidad =
