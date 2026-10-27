@@ -33,6 +33,7 @@ const MAPA_ESTADO = {
   2: { etiqueta: "Suspendida", clase: estilos.estadoSuspendida },
   3: { etiqueta: "Cancelada", clase: estilos.estadoCancelada },
   4: { etiqueta: "Pendiente", clase: estilos.estadoPendiente },
+  5: { etiqueta: "Revisión", clase: estilos.estadoRevision },
 };
 
 export const AccionesOR: React.FC<PropiedadesAccionesOR> = ({
@@ -146,16 +147,20 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
 
   // HU-50: Las órdenes de planes preventivos no se pueden cancelar según regla de negocio
   const esPreventiva = Boolean(orden.plmn_id);
-  const puedeCancelar = !esPreventiva && orden.estado !== 3;
+  const puedeCancelar = !esPreventiva && orden.estado !== 1 && orden.estado !== 3 && orden.estado !== 5;
   let motivoInhabilitar = "Cancelar orden de reparación";
   if (esPreventiva) {
     motivoInhabilitar = "Las órdenes de planes preventivos no se pueden cancelar";
   } else if (orden.estado === 3) {
     motivoInhabilitar = "La orden ya está cancelada";
+  } else if (orden.estado === 1) {
+    motivoInhabilitar = "La orden ya está cerrada";
+  } else if (orden.estado === 5) {
+    motivoInhabilitar = "La orden está en revisión de finalización";
   }
 
-  // Todas las ORs que no estén cerradas (1) o canceladas (3), se pueden editar
-  const puedeEditar = orden.estado !== 1 && orden.estado !== 3;
+  // Todas las ORs que no estén cerradas (1), canceladas (3) o en revisión (5), se pueden editar
+  const puedeEditar = orden.estado !== 1 && orden.estado !== 3 && orden.estado !== 5;
 
   // HU-49: edición habilitada para ORs correctivas; preventivas usan su propio flujo
   const editarDisponible = puedeEditar && Boolean(alEditar);
@@ -164,7 +169,9 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   const tituloEditar = !puedeEditar
     ? (orden.estado === 1
         ? "No se puede editar una orden cerrada"
-        : "No se puede editar una orden cancelada")
+        : orden.estado === 3
+          ? "No se puede editar una orden cancelada"
+          : "La orden está en revisión de finalización")
     : (esPreventiva ? "Editar orden preventiva (asignar tareas)" : "Editar orden de reparación");
   const tituloInhabilitar = motivoInhabilitar;
 

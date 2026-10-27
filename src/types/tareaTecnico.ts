@@ -58,6 +58,8 @@ export interface LineaTareaConRelaciones {
   LINTAR_estado: EstadoLineaTarea;
   EMP_CUIT: number;
   LINTAR_activo: boolean;
+  LINTAR_motivo_reapertura?: string | null;
+  LINTAR_motivo_suspension?: string | null;
   OR?: ORItemLineaTarea | ORItemLineaTarea[] | null;
   Tarea_Generica?: TareaGenericaItemLineaTarea | TareaGenericaItemLineaTarea[] | null;
 }
@@ -84,5 +86,7 @@ export interface TareaTecnico {
   lintarEstado: EstadoLineaTarea;
   fechaInicioReal?: string | null;
   fechaFinReal?: string | null;
+  motivoReapertura?: string | null;
+  motivoSuspension?: string | null;
   activo: boolean;
 }

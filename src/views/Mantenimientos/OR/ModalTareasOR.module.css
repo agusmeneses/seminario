@@ -616,6 +616,104 @@
   background: transparent;
 }
 
+.taskCheckboxInProgress {
+  border: 1px solid rgba(60, 194, 194, 0.3);
+  background: rgba(60, 194, 194, 0.08);
+}
+
+.puntoEnVivo {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--color-primario-brillante, #3cc2c2);
+  box-shadow: 0 0 6px var(--color-primario-brillante, #3cc2c2);
+  animation: pulsoEnVivo 1.8s ease-in-out infinite;
+}
+
+@keyframes pulsoEnVivo {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+    box-shadow: 0 0 4px var(--color-primario-brillante, #3cc2c2);
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+    box-shadow: 0 0 10px var(--color-primario-brillante, #3cc2c2), 0 0 0 3px rgba(60, 194, 194, 0.25);
+  }
+  100% {
+    transform: scale(0.85);
+    opacity: 0.55;
+    box-shadow: 0 0 4px var(--color-primario-brillante, #3cc2c2);
+  }
+}
+
+.taskCheckboxSuspended {
+  border: 1.5px solid #e6a835;
+  background: linear-gradient(135deg, #e6a835, #8a5a10);
+}
+
+.taskCheckboxCancelled {
+  border: 1.5px solid #ef4444;
+  background: linear-gradient(135deg, #ef4444, #991b1b);
+}
+
+.filaNombreTarea {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.botonVerMotivo {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.botonVerMotivo:hover {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #fbbf24;
+}
+
+.cabeceraModalMotivo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-borde-sutil);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, #081b1d 70%);
+}
+
+.tituloModalMotivo {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.cuerpoModalMotivo {
+  padding: 18px 20px;
+}
+
+.textoModalMotivo {
+  margin: 0;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-texto-principal, #ffffff);
+  white-space: pre-line;
+}
+
 .taskCheckboxClickeable {
   cursor: pointer;
   padding: 0;
@@ -678,6 +776,12 @@
 .taskNameDone {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.46);
+  text-decoration: line-through;
+}
+
+.taskNameCancelled {
+  font-size: 12px;
+  color: #f87171;
   text-decoration: line-through;
 }
 
@@ -1015,6 +1119,69 @@
   border: 1px solid #eab308;
   color: #eab308;
   background: rgba(234, 179, 8, 0.1);
+}
+
+.estadoBadgeRevision {
+  border: 1px solid #a78bfa;
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.12);
+}
+
+.taskItemSeleccionable {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.taskItemSeleccionable:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.seccionReapertura {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.asteriscoObligatorio {
+  color: var(--color-texto-error, #ef4444);
+  margin-left: 2px;
+}
+
+.ayudaReapertura {
+  font-size: 11.5px;
+  color: var(--color-primario-brillante, #3cc2c2);
+  margin: 0 0 6px 0;
+}
+
+.textareaReapertura {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.12));
+  border-radius: 6px;
+  padding: 10px 12px;
+  color: var(--color-texto-principal, #ffffff);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 12.5px;
+  resize: vertical;
+  min-height: 74px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.textareaReapertura:focus {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.textareaReaperturaError {
+  border-color: var(--color-texto-error, #ef4444);
+}
+
+.mensajeErrorReapertura {
+  font-size: 11.5px;
+  color: var(--color-texto-error, #ef4444);
 }
 
 @keyframes pulseDotAnim {

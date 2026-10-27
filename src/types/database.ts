@@ -172,15 +172,17 @@ export interface ORInsercion {
 // Definición del modelo de datos de la tabla public."Linea_Tarea"
 export interface LineaTareaTabla {
   OR_ID: number;
-  LINTAR_NRO: number;
+  LINTAR_NRO: number | string;
   TAR_ID: number | null;
   TEC_LEG?: number | null;
   EMPEX_CUIT: number;
   LINTAR_fecha_hr_ini_real: string | null;
   LINTAR_fecha_hr_fin_real: string | null;
-  LINTAR_estado: EstadoLineaTarea; // 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada
+  LINTAR_estado: EstadoLineaTarea; // 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada, 4: Cancelada
   EMP_CUIT: number;
   LINTAR_activo: boolean;
+  LINTAR_motivo_reapertura?: string | null;
+  LINTAR_motivo_suspension?: string | null;
 }
 
 // Interfaz para la inserción de registros en la tabla "Linea_Tarea"
@@ -194,6 +196,8 @@ export interface LineaTareaInsercion {
   LINTAR_estado?: EstadoLineaTarea;
   EMP_CUIT: number;
   LINTAR_activo?: boolean;
+  LINTAR_motivo_reapertura?: string | null;
+  LINTAR_motivo_suspension?: string | null;
 }
 
 // Definición del modelo de datos de la tabla public."Empresa_Externa"
@@ -258,6 +262,7 @@ export interface TicketTabla {
   EMP_CUIT: number;
   TCK_activo: boolean;
   OR_ID?: number | null;
+  TCK_motivo_desestimacion?: string | null;
 }
 
 export interface TicketInsercion {
@@ -268,6 +273,7 @@ export interface TicketInsercion {
   EMP_CUIT: number;
   TCK_activo?: boolean;
   OR_ID?: number | null;
+  TCK_motivo_desestimacion?: string | null;
 }
 
 // Definición del modelo de datos de la tabla public."Linea_Ticket"

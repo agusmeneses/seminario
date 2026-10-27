@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Wrench,
   RotateCcw,
@@ -7,6 +7,9 @@ import {
 } from "lucide-react";
 import { BarraFiltros, OpcionOrden } from "../../../components/BarraFiltros";
 import { ModalConfirmacion } from "../../../components/ModalConfirmacion";
+import { FormularioTicket } from "../Tickets/FormularioTicket";
+import type { Ticket } from "../../../types/ticket";
+import type { TicketTabla, LineaTicketTabla, EvidenciaTicketTabla } from "../../../types/database";
 import { CuboAnimado } from "../../../components/CuboAnimado";
 import { FormularioOR, EquipoOpcion, TecnicoOpcion, TareaGenericaOpcion, EmpresaExternaOpcion, LineaTareaInicial, FallaGenericaOpcion, FallaInicial } from "./FormularioOR";
 import { ModalTareasOR } from "./ModalTareasOR";
@@ -109,11 +112,11 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>("filtro_or_busqueda", "");
 
   const filtrosInicialesOR = useMemo<ValoresFiltro>(() => ({
-    estado: ["0", "2", "4"], // Muestra "Abiertas" ('0'), "Suspendidas" ('2') y "Pendientes" ('4')
+    estado: ["0", "2", "4", "5"], // Muestra "Abiertas" ('0'), "Suspendidas" ('2'), "Pendientes" ('4') y "Revisión" ('5')
   }), []);
 
-  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_or_valores", {
-    estado: ["0", "2", "4"],
+  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>("filtro_or_valores_v2", {
+    estado: ["0", "2", "4", "5"],
   });
   const [criterioOrden, setCriterioOrden] = useFiltrosSesion<string>("filtro_or_orden", "id_desc");
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
@@ -123,6 +126,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [ordenSeleccionada, setOrdenSeleccionada] = useState<OR | null>(null);
   const [orAInhabilitar, setOrAInhabilitar] = useState<OR | null>(null);
   const [estaInhabilitando, setEstaInhabilitando] = useState<boolean>(false);
+  const [orParaDesestimar, setOrParaDesestimar] = useState<OR | null>(null);
+  const [ticketsParaDesestimar, setTicketsParaDesestimar] = useState<Ticket[]>([]);
 
   // HU-49: edición de OR (el lápiz abre el formulario, el clic abre solo vista)
   const [modalEditarAbierto, setModalEditarAbierto] = useState<boolean>(false);
@@ -132,12 +137,69 @@ export const VistaOR: React.FC<VistaORProps> = ({
   const [equipoBloqueadoEdicion, setEquipoBloqueadoEdicion] = useState<boolean>(false);
   const [estaGuardandoEdicion, setEstaGuardandoEdicion] = useState<boolean>(false);
 
+  // Caché de catálogos auxiliares para recargas en segundo plano ultrarrápidas
+  const catalogosCargadosRef = useRef<boolean>(false);
+  const mapaEquiposRef = useRef<Map<number, string>>(new Map());
+  const mapaEquipoTipoRef = useRef<Map<number, string>>(new Map());
+  const listaORRef = useRef<OR[]>([]);
+  listaORRef.current = listaOR;
+  const alLimpiarORInicialRef = useRef(alLimpiarORInicial);
+  alLimpiarORInicialRef.current = alLimpiarORInicial;
+
   // Cargar órdenes de reparación y datos auxiliares desde Supabase
-  const cargarDatos = useCallback(async () => {
-    setEstaCargando(true);
+  const cargarDatos = useCallback(async (silencioso = false) => {
+    if (!silencioso) {
+      setEstaCargando(true);
+    }
     setMensajeError(null);
 
     try {
+      // Si es una recarga silenciosa en tiempo real y los catálogos ya están en memoria,
+      // solo consultamos la tabla OR con sus líneas de tarea (1 sola consulta en vez de 7)
+      if (silencioso && catalogosCargadosRef.current) {
+        const resOR = await supabaseCliente
+          .from("OR")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .order("OR_ID", { ascending: false });
+
+        if (resOR.error) {
+          throw new Error(`Error en tabla OR: ${resOR.error.message}`);
+        }
+
+        const datosOR = (resOR.data as unknown as RegistroORConRelaciones[]) || [];
+        const ordenesMapeadas: OR[] = datosOR.map((registro) => {
+          const adminObj = Array.isArray(registro.Admin) ? registro.Admin[0] : registro.Admin;
+          return {
+            or_id: String(registro.OR_ID),
+            plmn_id: registro.PLMNTPR_ID ? String(registro.PLMNTPR_ID) : "",
+            eqp_id: String(registro.EQUIPO_ID),
+            eqp_nombre: mapaEquiposRef.current.get(registro.EQUIPO_ID) || `Equipo #${registro.EQUIPO_ID}`,
+            eqp_tipo_nombre: mapaEquipoTipoRef.current.get(registro.EQUIPO_ID) || "Equipo",
+            descripcion: registro.OR_descripcion || "",
+            estado: (registro.OR_estado ?? 0) as EstadoOR,
+            prioridad: (registro.OR_prioridad ?? 1) as PrioridadOR,
+            fecha_alta: registro.OR_fecha_alta || "",
+            fecha_programada: registro.OR_fecha_programada || null,
+            fecha_fin: registro.OR_fecha_fin || null,
+            activo: registro.OR_activo ?? true,
+            adm_leg: registro.ADM_LEG ? Number(registro.ADM_LEG) : null,
+            admin_nya: adminObj?.ADM_nya || null,
+            emp_cuit: registro.EMP_CUIT ? Number(registro.EMP_CUIT) : null,
+            Admin: adminObj || null,
+            Linea_Tarea: registro.Linea_Tarea || [],
+          };
+        });
+
+        setListaOR(ordenesMapeadas);
+
+        setOrdenSeleccionada((prev) => {
+          if (!prev) return null;
+          const actualizada = ordenesMapeadas.find((o) => o.or_id === prev.or_id);
+          return actualizada || prev;
+        });
+        return;
+      }
+
       const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo, resFallas] = await Promise.all([
         supabaseCliente
           .from("OR")
@@ -201,11 +263,14 @@ export const VistaOR: React.FC<VistaORProps> = ({
       // Mapa para lookup rápido de nombre de equipo
       const mapaEquipos = new Map<number, string>();
       equiposMapeados.forEach((eq) => mapaEquipos.set(eq.id, eq.nombre));
+      mapaEquiposRef.current = mapaEquipos;
 
       // Mapa para lookup de tipo de equipo por equipo ID
       const mapaEquipoTipo = new Map<number, string>();
       ((resEquipos.data as (EquipoTabla & { TEQ_ID: number })[]) || [])
         .forEach((eq) => mapaEquipoTipo.set(eq.EQP_ID, mapaTiposEquipo.get(eq.TEQ_ID) || "Equipo"));
+      mapaEquipoTipoRef.current = mapaEquipoTipo;
+      catalogosCargadosRef.current = true;
 
       // Mapear técnicos
       interface TecnicoRaw {
@@ -296,36 +361,135 @@ export const VistaOR: React.FC<VistaORProps> = ({
       });
 
       setListaOR(ordenesMapeadas);
+
+      // Mantener sincronizada la orden seleccionada si el modal de detalle está abierto
+      setOrdenSeleccionada((prev) => {
+        if (!prev) return null;
+        const actualizada = ordenesMapeadas.find((o) => o.or_id === prev.or_id);
+        return actualizada || prev;
+      });
     } catch (err: unknown) {
       const msg =
         err instanceof Error
           ? err.message
           : "Error inesperado al consultar la base de datos.";
       console.error(msg);
-      setMensajeError(msg);
+      if (!silencioso) {
+        setMensajeError(msg);
+      }
     } finally {
-      setEstaCargando(false);
+      if (!silencioso) {
+        setEstaCargando(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    cargarDatos();
+    // 1. Carga inicial: muestra el indicador de carga
+    cargarDatos(false);
+
+    // 2. Suscripción a WebSockets en tiempo real con debounce para evitar ráfagas de consultas
+    let timerDebounce: NodeJS.Timeout | null = null;
+    const recargarDebounced = () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      timerDebounce = setTimeout(() => {
+        cargarDatos(true);
+      }, 300);
+    };
+
+    const canalOR = supabaseCliente
+      .channel('prisma_or_vista_canal')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'OR' }, () => {
+        recargarDebounced();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'Linea_Tarea' }, () => {
+        recargarDebounced();
+      })
+      .subscribe();
+
+    const manejarRecargaSilenciosa = () => {
+      recargarDebounced();
+    };
+
+    const manejarAbrirOR = (e: Event) => {
+      const eventoCustom = e as CustomEvent<{ idOR?: string }>;
+      const idObjetivo = eventoCustom.detail?.idOR || sessionStorage.getItem('prisma_or_abrir');
+      if (idObjetivo) {
+        const encontrada = listaORRef.current.find((o) => String(o.or_id) === String(idObjetivo));
+        if (encontrada) {
+          setOrdenSeleccionada(encontrada);
+          sessionStorage.removeItem('prisma_or_abrir');
+          alLimpiarORInicialRef.current?.();
+        } else {
+          recargarDebounced();
+        }
+      }
+    };
+
+    window.addEventListener('prisma:recargar-or', manejarRecargaSilenciosa);
+    window.addEventListener('prisma:abrir-or', manejarAbrirOR);
+    window.addEventListener('focus', manejarRecargaSilenciosa);
+
+    return () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      supabaseCliente.removeChannel(canalOR);
+      window.removeEventListener('prisma:recargar-or', manejarRecargaSilenciosa);
+      window.removeEventListener('prisma:abrir-or', manejarAbrirOR);
+      window.removeEventListener('focus', manejarRecargaSilenciosa);
+    };
   }, [cargarDatos]);
 
-  // Si se navegó especificando una OR (desde modal de detalles de equipo), abrirla automáticamente
+  // Si se navegó especificando una OR (desde modal de detalles de equipo o notificación), abrirla automáticamente
   useEffect(() => {
     const targetId = idORInicial || sessionStorage.getItem('prisma_or_abrir');
-    if (targetId && !estaCargando && listaOR.length > 0) {
+    if (!targetId) return;
+
+    if (listaOR.length > 0) {
       const encontrada = listaOR.find(
         (o) => String(o.or_id) === String(targetId)
       );
       if (encontrada) {
         setOrdenSeleccionada(encontrada);
+        sessionStorage.removeItem('prisma_or_abrir');
+        alLimpiarORInicial?.();
+      } else if (!estaCargando) {
+        // Si ya terminó de cargar la lista y no se encuentra en memoria,
+        // buscarla específicamente por ID en la base de datos
+        supabaseCliente
+          .from("OR")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .eq("OR_ID", Number(targetId))
+          .maybeSingle()
+          .then(({ data }) => {
+            if (data) {
+              const adminObj = Array.isArray(data.Admin) ? data.Admin[0] : data.Admin;
+              const orCargada: OR = {
+                or_id: String(data.OR_ID),
+                plmn_id: data.PLMNTPR_ID ? String(data.PLMNTPR_ID) : "",
+                eqp_id: String(data.EQUIPO_ID),
+                eqp_nombre: mapaEquiposRef.current.get(data.EQUIPO_ID) || `Equipo #${data.EQUIPO_ID}`,
+                eqp_tipo_nombre: mapaEquipoTipoRef.current.get(data.EQUIPO_ID) || "Equipo",
+                descripcion: data.OR_descripcion || "",
+                estado: (data.OR_estado ?? 0) as EstadoOR,
+                prioridad: (data.OR_prioridad ?? 1) as PrioridadOR,
+                fecha_alta: data.OR_fecha_alta || "",
+                fecha_programada: data.OR_fecha_programada || null,
+                fecha_fin: data.OR_fecha_fin || null,
+                activo: data.OR_activo ?? true,
+                adm_leg: data.ADM_LEG ? Number(data.ADM_LEG) : null,
+                admin_nya: adminObj?.ADM_nya || null,
+                emp_cuit: data.EMP_CUIT ? Number(data.EMP_CUIT) : null,
+                Admin: adminObj || null,
+                Linea_Tarea: data.Linea_Tarea || [],
+              };
+              setOrdenSeleccionada(orCargada);
+            }
+            sessionStorage.removeItem('prisma_or_abrir');
+            alLimpiarORInicial?.();
+          });
       }
-      sessionStorage.removeItem('prisma_or_abrir');
-      alLimpiarORInicial?.();
     }
-  }, [idORInicial, estaCargando, listaOR, alLimpiarORInicial]);
+  }, [idORInicial, listaOR, estaCargando, alLimpiarORInicial]);
 
   // Filtrado de órdenes según búsqueda
   const gruposFiltros = useMemo<GrupoFiltro[]>(
@@ -337,6 +501,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         opciones: [
           { valor: "0", etiqueta: "Abierta" },
           { valor: "4", etiqueta: "Pendiente" },
+          { valor: "5", etiqueta: "Revisión" },
           { valor: "1", etiqueta: "Cerrada" },
           { valor: "2", etiqueta: "Suspendida" },
           { valor: "3", etiqueta: "Cancelada" },
@@ -749,7 +914,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }
       }
 
-      // Cierre automático del diagrama OR: sin tareas restantes se cierra sola (+ HU-44)
+      // Si todas las tareas restantes están completadas, pasa a Revisión (5) esperando visto bueno del Admin
       let avisoCierre = '';
       const { data: restantes } = await supabaseCliente
         .from('Linea_Tarea')
@@ -758,14 +923,8 @@ export const VistaOR: React.FC<VistaORProps> = ({
         .eq('LINTAR_activo', true);
       const listaRestantes = ((restantes as { LINTAR_estado: number }[]) || []);
       if (listaRestantes.length > 0 && listaRestantes.every((l) => l.LINTAR_estado === 3) && ordenAEditar.estado === 0) {
-        const fechaFin = new Date().toISOString();
-        await supabaseCliente.from('OR').update({ OR_estado: 1, OR_fecha_fin: fechaFin }).eq('OR_ID', idOR);
-        try {
-          await propagarEstadoTicketsDeOR(idOR, Number(actualizacion.EQUIPO_ID ?? ordenAEditar.eqp_id), 1 as EstadoOR);
-        } catch (errProp: unknown) {
-          console.error(errProp instanceof Error ? errProp.message : 'No se pudo propagar a tickets.');
-        }
-        avisoCierre = ' La OR se cerró automáticamente (tareas completadas).';
+        await supabaseCliente.from('OR').update({ OR_estado: 5 }).eq('OR_ID', idOR);
+        avisoCierre = ' La OR pasó a estado Revisión (tareas completadas).';
       }
 
       await cargarDatos();
@@ -797,16 +956,34 @@ export const VistaOR: React.FC<VistaORProps> = ({
         await propagarEstadoTicketsDeOR(
           Number(ordenRecuperar.or_id),
           Number(ordenRecuperar.eqp_id),
-          ordenRecuperar.estado
+          ordenRecuperar.estado,
+          null
         );
       } catch (errProp: unknown) {
         console.error(errProp instanceof Error ? errProp.message : 'No se pudo restaurar tickets asociados.');
       }
 
+      if (ordenRecuperar.Linea_Tarea && ordenRecuperar.Linea_Tarea.length > 0) {
+        for (const lt of ordenRecuperar.Linea_Tarea) {
+          if (lt.TAR_ID !== undefined) {
+            await supabaseCliente
+              .from("Linea_Tarea")
+              .update({ LINTAR_estado: lt.LINTAR_estado })
+              .eq("OR_ID", Number(ordenRecuperar.or_id))
+              .eq("TAR_ID", lt.TAR_ID);
+          }
+        }
+      }
+
       setListaOR((previas) =>
         previas.map((item) =>
           item.or_id === ordenRecuperar.or_id
-            ? { ...item, estado: ordenRecuperar.estado, fecha_fin: ordenRecuperar.fecha_fin }
+            ? {
+                ...item,
+                estado: ordenRecuperar.estado,
+                fecha_fin: ordenRecuperar.fecha_fin,
+                Linea_Tarea: ordenRecuperar.Linea_Tarea,
+              }
             : item,
         ),
       );
@@ -825,11 +1002,23 @@ export const VistaOR: React.FC<VistaORProps> = ({
     }
   };
 
-  // Confirmar inhabilitación de la orden de reparación (pasa a Cancelada)
-  const confirmarInhabilitarOR = async () => {
-    if (!orAInhabilitar) return;
+  // HU-Ticket: Al cancelar una OR, primero se solicita confirmación con el cartel estándar
+  const solicitarCancelarOR = (orden: OR) => {
+    if (orden.estado === 3) {
+      mostrarNotificacion("La orden ya se encuentra cancelada.", "info");
+      return;
+    }
+    if (orden.estado === 1) {
+      mostrarNotificacion("No se puede inhabilitar una orden ya cerrada.", "error");
+      return;
+    }
+    setOrAInhabilitar(orden);
+  };
 
-    const ordenCopia = { ...orAInhabilitar };
+  const confirmarCancelarConDesestimacion = async (motivo: string) => {
+    if (!orParaDesestimar) return;
+
+    const ordenCopia = { ...orParaDesestimar };
     setEstaInhabilitando(true);
 
     try {
@@ -841,13 +1030,196 @@ export const VistaOR: React.FC<VistaORProps> = ({
 
       if (error) throw new Error(error.message);
 
-      // Inhabilitar/suspender sus líneas de tarea asociadas
+      // Cancelar sus líneas de tarea asociadas no completadas (estado 4: Cancelada)
       await supabaseCliente
         .from("Linea_Tarea")
-        .update({ LINTAR_estado: 2 })
+        .update({ LINTAR_estado: 4 })
+        .eq("OR_ID", Number(ordenCopia.or_id))
+        .neq("LINTAR_estado", 3);
+
+      // Propagar a los tickets asociados pasando el motivo de desestimación
+      try {
+        await propagarEstadoTicketsDeOR(
+          Number(ordenCopia.or_id),
+          Number(ordenCopia.eqp_id),
+          3 as EstadoOR,
+          motivo
+        );
+      } catch (errProp: unknown) {
+        console.error(errProp instanceof Error ? errProp.message : 'No se pudo actualizar tickets asociados.');
+      }
+
+      setListaOR((prev) =>
+        prev.map((o) =>
+          o.or_id === ordenCopia.or_id
+            ? {
+                ...o,
+                estado: 3 as EstadoOR,
+                fecha_fin: fechaFin,
+                Linea_Tarea: o.Linea_Tarea?.map((lt) =>
+                  lt.LINTAR_estado !== 3 ? { ...lt, LINTAR_estado: 4 as EstadoLineaTarea } : lt
+                ),
+              }
+            : o
+        )
+      );
+      setOrParaDesestimar(null);
+      setTicketsParaDesestimar([]);
+
+      mostrarNotificacion(
+        `Se canceló la orden #${ordenCopia.or_id} y se desestimaron sus tickets con éxito`,
+        "exito",
+        {
+          textoBoton: "Deshacer cambios",
+          varianteBoton: "cancelar",
+          iconoBoton: <RotateCcw size={13} />,
+          duracionMs: 10000,
+          alHacerClicBoton: () => restaurarOR(ordenCopia),
+        }
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error al cancelar la orden.";
+      console.error(msg);
+      mostrarNotificacion(msg, "error");
+    } finally {
+      setEstaInhabilitando(false);
+    }
+  };
+
+  // Confirmar en el cartelito de confirmación: si tiene tickets vinculados abre el modal de desestimación; si no, cancela directo
+  const confirmarInhabilitarOR = async () => {
+    if (!orAInhabilitar) return;
+
+    const ordenCopia = { ...orAInhabilitar };
+    setEstaInhabilitando(true);
+
+    try {
+      // 1. Verificamos si tiene tickets vinculados
+      const { data: ticketsData, error: errTickets } = await supabaseCliente
+        .from('Ticket')
+        .select('*, Linea_Ticket(*)')
+        .eq('OR_ID', Number(ordenCopia.or_id))
+        .eq('TCK_activo', true);
+
+      if (errTickets) throw new Error(errTickets.message);
+
+      const listaTicketsRaw = (ticketsData as (TicketTabla & { Linea_Ticket: LineaTicketTabla[] })[]) || [];
+
+      // Si tiene tickets, cerramos el cartel de confirmación y abrimos el formulario para añadir la razón
+      if (listaTicketsRaw.length > 0) {
+        const eqpIds = [...new Set(listaTicketsRaw.map((t) => t.EQP_ID))];
+        const usrLegs = [...new Set(listaTicketsRaw.map((t) => t.USRAUT_LEG))];
+        const tckIds = listaTicketsRaw.map((t) => t.TCK_ID);
+
+        const [resEquipos, resUsuarios, resEvidencias] = await Promise.all([
+          supabaseCliente
+            .from('Equipo')
+            .select('EQP_ID, EQP_nombre, EQP_codigo, Tipo_Equipo(TEQ_nombre), Ubicacion(UBI_piso, UBI_oficina, Edificio(ED_nombre, ED_direccion))')
+            .in('EQP_ID', eqpIds),
+          supabaseCliente
+            .from('Usuario_Autorizado')
+            .select('USRAUT_LEG, USRAUT_nya')
+            .in('USRAUT_LEG', usrLegs),
+          supabaseCliente
+            .from('Evidencia_Ticket')
+            .select('EVT_ID, TCK_ID, EVT_url')
+            .in('TCK_ID', tckIds)
+            .eq('EVT_activo', true),
+        ]);
+
+        type EquipoAux = {
+          EQP_ID: number;
+          EQP_nombre: string;
+          EQP_codigo: string | null;
+          Tipo_Equipo?: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
+          Ubicacion?: {
+            UBI_piso: number;
+            UBI_oficina: string;
+            Edificio?: { ED_nombre: string; ED_direccion: string } | { ED_nombre: string; ED_direccion: string }[] | null;
+          } | null;
+        };
+
+        const mapaEquipos = new Map<number, EquipoAux>();
+        ((resEquipos.data as unknown as EquipoAux[]) || []).forEach((eq) => mapaEquipos.set(eq.EQP_ID, eq));
+
+        const mapaUsuarios = new Map<number, string>();
+        ((resUsuarios.data as { USRAUT_LEG: number; USRAUT_nya: string }[]) || []).forEach((u) => {
+          mapaUsuarios.set(u.USRAUT_LEG, u.USRAUT_nya);
+        });
+
+        const mapaEvidencias = new Map<number, { id: number; tckId: number; url: string }[]>();
+        ((resEvidencias.data as EvidenciaTicketTabla[]) || []).forEach((ev) => {
+          const lista = mapaEvidencias.get(ev.TCK_ID) || [];
+          lista.push({ id: ev.EVT_ID, tckId: ev.TCK_ID, url: ev.EVT_url });
+          mapaEvidencias.set(ev.TCK_ID, lista);
+        });
+
+        const mapeados: Ticket[] = listaTicketsRaw.map((reg) => {
+          const eq = mapaEquipos.get(reg.EQP_ID);
+          const tipoEq = Array.isArray(eq?.Tipo_Equipo) ? eq.Tipo_Equipo[0]?.TEQ_nombre : eq?.Tipo_Equipo?.TEQ_nombre;
+          const ubi = eq?.Ubicacion;
+          const edif = Array.isArray(ubi?.Edificio) ? ubi.Edificio[0] : ubi?.Edificio;
+          const ubiDesc = ubi ? `Piso ${ubi.UBI_piso} - Of ${ubi.UBI_oficina}` : '—';
+
+          return {
+            id: reg.TCK_ID,
+            eqpId: reg.EQP_ID,
+            eqpNombre: eq?.EQP_nombre || ordenCopia.eqp_nombre || `Equipo #${reg.EQP_ID}`,
+            eqpTipoNombre: tipoEq || ordenCopia.eqp_tipo_nombre || 'Equipo',
+            eqpCodigo: eq?.EQP_codigo || null,
+            ubiDescripcion: ubiDesc,
+            edificioNombre: edif?.ED_nombre || '—',
+            edificioDireccion: edif?.ED_direccion || '',
+            usrautLeg: reg.USRAUT_LEG,
+            usrautNombre: mapaUsuarios.get(reg.USRAUT_LEG) || `Legajo ${reg.USRAUT_LEG}`,
+            empCuit: reg.EMP_CUIT,
+            fechaCreado: reg.TCK_fecha_Hora_creado,
+            estado: reg.TCK_estado,
+            activo: reg.TCK_activo,
+            orId: Number(ordenCopia.or_id),
+            motivoDesestimacion: reg.TCK_motivo_desestimacion ?? null,
+            lineas: (reg.Linea_Ticket || [])
+              .filter((l) => l.LT_activo)
+              .map((l) => ({
+                nroLinea: l.LT_nro_linea,
+                tckId: l.TCK_ID,
+                descripcion: l.LT_descripcion,
+                fechaHora: l.LT_fechaHora,
+                activo: l.LT_activo,
+              })),
+            evidencias: (mapaEvidencias.get(reg.TCK_ID) || []).map((ev) => ({
+              id: ev.id,
+              tckId: ev.tckId,
+              url: ev.url,
+              activo: true,
+            })),
+          };
+        });
+
+        setEstaInhabilitando(false);
+        setOrAInhabilitar(null);
+        setOrParaDesestimar(ordenCopia);
+        setTicketsParaDesestimar(mapeados);
+        return;
+      }
+
+      // 2. Si no tiene tickets vinculados, cancela directamente
+      const fechaFin = new Date().toISOString();
+      const { error } = await supabaseCliente
+        .from("OR")
+        .update({ OR_estado: 3, OR_fecha_fin: fechaFin })
         .eq("OR_ID", Number(ordenCopia.or_id));
 
-      // Propagar a los tickets asociados (diagrama Ticket: Cerrada o Cancelada -> Resuelto)
+      if (error) throw new Error(error.message);
+
+      // Cancelar sus líneas de tarea asociadas no completadas (estado 4: Cancelada)
+      await supabaseCliente
+        .from("Linea_Tarea")
+        .update({ LINTAR_estado: 4 })
+        .eq("OR_ID", Number(ordenCopia.or_id))
+        .neq("LINTAR_estado", 3);
+
+      // Propagar a los tickets asociados
       try {
         await propagarEstadoTicketsDeOR(Number(ordenCopia.or_id), Number(ordenCopia.eqp_id), 3 as EstadoOR);
       } catch (errProp: unknown) {
@@ -856,7 +1228,16 @@ export const VistaOR: React.FC<VistaORProps> = ({
 
       setListaOR((prev) =>
         prev.map((o) =>
-          o.or_id === ordenCopia.or_id ? { ...o, estado: 3 as EstadoOR, fecha_fin: fechaFin } : o,
+          o.or_id === ordenCopia.or_id
+            ? {
+                ...o,
+                estado: 3 as EstadoOR,
+                fecha_fin: fechaFin,
+                Linea_Tarea: o.Linea_Tarea?.map((lt) =>
+                  lt.LINTAR_estado !== 3 ? { ...lt, LINTAR_estado: 4 as EstadoLineaTarea } : lt
+                ),
+              }
+            : o,
         ),
       );
       setOrAInhabilitar(null);
@@ -882,7 +1263,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
       setEstaInhabilitando(false);
     }
   };
-
 
   return (
     <>
@@ -927,7 +1307,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
               <button
                 type="button"
                 className={estilosTabla.botonReintentar}
-                onClick={cargarDatos}
+                onClick={() => cargarDatos(false)}
               >
                 <RefreshCw size={15} />
                 <span>Reintentar conexión</span>
@@ -940,7 +1320,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
                   key={orden.or_id}
                   orden={orden}
                   tarjetaInactiva={orden.activo === false}
-                  alEliminar={(o) => setOrAInhabilitar(o)}
+                  alEliminar={(o) => solicitarCancelarOR(o)}
                   alEditar={(o) => abrirEdicion(o)}
                   alHacerClic={(o) => setOrdenSeleccionada(o)}
                 />
@@ -1022,12 +1402,18 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }}
         alCancelarOrden={(ord) => {
           setOrdenSeleccionada(null);
-          setOrAInhabilitar(ord);
+          solicitarCancelarOR(ord);
         }}
-        alActualizarTareas={cargarDatos}
+        alActualizarOrden={(ordActualizada) => {
+          if (ordActualizada) {
+            setOrdenSeleccionada(ordActualizada);
+          }
+          cargarDatos(true);
+        }}
+        alActualizarTareas={() => cargarDatos(true)}
       />
 
-      {/* Modal de confirmación para cancelar OR */}
+      {/* Modal de confirmación para cancelar OR sin tickets */}
       <ModalConfirmacion
         estaAbierto={orAInhabilitar !== null}
         titulo="Cancelar orden de reparación"
@@ -1040,6 +1426,24 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }}
         estaCargando={estaInhabilitando}
         variante="peligro"
+      />
+
+      {/* Modal de formulario de ticket en modo desestimación para cancelar OR con tickets */}
+      <FormularioTicket
+        estaAbierto={orParaDesestimar !== null && ticketsParaDesestimar.length > 0}
+        alCerrar={() => {
+          if (!estaInhabilitando) {
+            setOrParaDesestimar(null);
+            setTicketsParaDesestimar([]);
+          }
+        }}
+        ticket={ticketsParaDesestimar[0] || null}
+        tickets={ticketsParaDesestimar}
+        modoDesestimacion={true}
+        alConfirmarDesestimacion={confirmarCancelarConDesestimacion}
+        estaGuardando={estaInhabilitando}
+        titulo="Razón de desestimación"
+        textoBotonConfirmar="Cancelar OR"
       />
 
     </>

@@ -240,6 +240,10 @@ export const ProveedorAutenticacion: React.FC<{
   const cerrarSesion = async (): Promise<void> => {
     setEstaCargando(true);
     limpiarFiltrosSesion();
+    sessionStorage.removeItem('prisma_seccion_activa');
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
     await supabaseCliente.auth.signOut();
     setSesion(null);
     setUsuarioSupabase(null);

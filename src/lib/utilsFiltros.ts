@@ -84,12 +84,13 @@ export const coincideRangoFecha = (
 export const contarFiltros = (
   grupos: GrupoFiltro[],
   valores: ValoresFiltro,
+  valoresPorDefecto?: ValoresFiltro,
 ): number => {
   let total = 0;
   for (const grupo of grupos) {
     const seleccion = valores[grupo.id] || [];
     const porDefecto =
-      grupo.id === GRUPO_REGISTRO ? ["habilitados"] : [];
+      (valoresPorDefecto?.[grupo.id] ?? (grupo.id === GRUPO_REGISTRO ? ['habilitados'] : []));
     const sinCambiar =
       seleccion.length === porDefecto.length &&
       porDefecto.every((valor) => seleccion.includes(valor));

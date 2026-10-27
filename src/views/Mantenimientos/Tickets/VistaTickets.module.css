@@ -459,6 +459,13 @@
   margin-left: auto;
 }
 
+.tarjetaMotivoLectura {
+  background: rgba(25, 90, 91, 0.25);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-left: 3px solid #e07252;
+  border-radius: var(--radio-sm, 6px);
+  padding: 10px 14px;
+}
 /* Lista de grupos de tickets por tipo de equipo (modo selección de OR) */
 .listaGruposTickets {
   display: flex;

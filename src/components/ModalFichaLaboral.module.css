@@ -926,6 +926,11 @@
   border-color: rgba(34, 197, 94, 0.4);
 }
 
+.tareaCancelada {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
 .chipORAsociada {
   display: inline-flex;
   align-items: center;

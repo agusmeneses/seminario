@@ -136,6 +136,7 @@ const MAPA_ESTADO_CLASE: Record<EstadoOR, string> = {
   2: estilos.estadoSuspendida,
   3: estilos.estadoCancelada,
   4: estilos.estadoPendiente,
+  5: estilos.estadoAbierta,
 };
 
 const MAPA_PRIORIDAD_CLASE: Record<PrioridadOR, string> = {
@@ -149,6 +150,7 @@ const MAPA_ESTADO_TAREA_CLASE: Record<EstadoLineaTarea, string> = {
   1: estilos.tareaEnCurso,
   2: estilos.tareaSuspendida,
   3: estilos.tareaCompletada,
+  4: estilos.tareaCancelada,
 };
 
 const MAPA_ESTADO_TICKET_CLASE: Record<EstadoTicket, string> = {

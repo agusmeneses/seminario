@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Ticket, Plus, Download, LogOut, Share, X, User, Bell } from 'lucide-react';
+import { Ticket, Plus, Download, LogOut, Share, X, User } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
+import { CampanaNotificaciones } from './CampanaNotificaciones';
 import { Avatar, obtenerIniciales } from './Avatar';
 import { Modal } from './Modal';
 import { BotonAccion } from './BotonAccion';
 import { useAutenticacion } from '../context/ContextoAutenticacion';
-import { useNotificacion } from '../context/ContextoNotificacion';
 import {
   consumirPedidoInstalacion,
   suscribirPedidoInstalacion,
@@ -17,7 +17,6 @@ import estilos from './BarraMovilUsuario.module.css';
 // Barra superior móvil con Logo y botón de notificaciones
 export const BarraSuperiorMovil: React.FC = () => {
   const { usuario, cerrarSesion } = useAutenticacion();
-  const { mostrarNotificacion } = useNotificacion();
   const [perfilAbierto, setPerfilAbierto] = useState<boolean>(false);
   const [mostrarAyuda, setMostrarAyuda] = useState<boolean>(false);
   const [instalada, setInstalada] = useState<boolean>(false);
@@ -52,17 +51,7 @@ export const BarraSuperiorMovil: React.FC = () => {
     <>
       <header className={estilos.barraSuperior}>
         <LogoPrisma tamano="mediano" mostrarTexto={true} />
-        <button
-          type="button"
-          className={estilos.botonNotificaciones}
-          onClick={() =>
-            mostrarNotificacion('No tenés notificaciones pendientes', 'info')
-          }
-          aria-label="Ver notificaciones"
-          title="Notificaciones"
-        >
-          <Bell size={22} />
-        </button>
+        <CampanaNotificaciones />
       </header>
 
       {/* Sheet de Perfil en Móvil */}

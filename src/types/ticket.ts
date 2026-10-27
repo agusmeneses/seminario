@@ -48,6 +48,7 @@ export interface Ticket {
   orId: number | null;
   lineas: LineaTicket[];
   evidencias: EvidenciaTicket[];
+  motivoDesestimacion?: string | null;
 }
 
 // Datos del formulario de nuevo ticket (HU-42)

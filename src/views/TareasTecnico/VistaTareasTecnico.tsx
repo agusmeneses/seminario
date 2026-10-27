@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   ClipboardList,
   BookOpenText,
@@ -30,10 +30,6 @@ import { MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
 import {
   GrupoFiltro,
   ValoresFiltro,
-  GRUPO_REGISTRO,
-  opcionesRegistro,
-  filtrosIniciales,
-  coincideRegistro,
   coincideMultiseleccion,
   contarFiltros,
 } from '../../lib/utilsFiltros';
@@ -42,13 +38,11 @@ import estilos from './VistaTareasTecnico.module.css';
 const GRUPO_ESTADO = 'estado';
 const GRUPO_PRIORIDAD = 'prioridad';
 
+const filtrosInicialesTareas: ValoresFiltro = {
+  [GRUPO_ESTADO]: ['0', '1', '2', '3'],
+};
+
 const gruposFiltrosTareas: GrupoFiltro[] = [
-  {
-    id: GRUPO_REGISTRO,
-    etiqueta: 'Registro',
-    tipo: 'chips',
-    opciones: opcionesRegistro,
-  },
   {
     id: GRUPO_ESTADO,
     etiqueta: 'Estado de la tarea',
@@ -58,6 +52,7 @@ const gruposFiltrosTareas: GrupoFiltro[] = [
       { valor: '1', etiqueta: 'En curso' },
       { valor: '2', etiqueta: 'Suspendida' },
       { valor: '3', etiqueta: 'Completada' },
+      { valor: '4', etiqueta: 'Cancelada' },
     ],
   },
   {
@@ -98,21 +93,23 @@ export const VistaTareasTecnico: React.FC = () => {
 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
-  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>({
-    ...filtrosIniciales,
-  });
+  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>(filtrosInicialesTareas);
 
   const [tareaSeleccionada, setTareaSeleccionada] = useState<TareaTecnico | null>(null);
   const [estaActualizandoEstado, setEstaActualizandoEstado] = useState<boolean>(false);
+  const listaTareasRef = useRef<TareaTecnico[]>([]);
+  listaTareasRef.current = listaTareas;
 
   // Consulta reactiva de tareas asignadas al legajo del técnico
-  const cargarTareasDeTecnico = useCallback(async () => {
+  const cargarTareasDeTecnico = useCallback(async (silencioso = false) => {
     if (!usuario?.legajo) {
       setEstaCargando(false);
       return;
     }
 
-    setEstaCargando(true);
+    if (!silencioso) {
+      setEstaCargando(true);
+    }
     setMensajeError(null);
 
     try {
@@ -120,16 +117,7 @@ export const VistaTareasTecnico: React.FC = () => {
       const { data, error } = await supabaseCliente
         .from('Linea_Tarea')
         .select(`
-          OR_ID,
-          LINTAR_NRO,
-          TAR_ID,
-          TEC_LEG,
-          EMPEX_CUIT,
-          LINTAR_fecha_hr_ini_real,
-          LINTAR_fecha_hr_fin_real,
-          LINTAR_estado,
-          EMP_CUIT,
-          LINTAR_activo,
+          *,
           OR:OR_ID (
             OR_ID,
             OR_descripcion,
@@ -243,29 +231,137 @@ export const VistaTareasTecnico: React.FC = () => {
           lintarEstado: fila.LINTAR_estado,
           fechaInicioReal: fila.LINTAR_fecha_hr_ini_real,
           fechaFinReal: fila.LINTAR_fecha_hr_fin_real,
+          motivoReapertura: fila.LINTAR_motivo_reapertura ?? null,
+          motivoSuspension: fila.LINTAR_motivo_suspension ?? null,
           activo: fila.LINTAR_activo,
         };
       });
 
       setListaTareas(tareasProcesadas);
+
+      // Mantener sincronizada la tarea seleccionada si el modal de detalle está abierto
+      setTareaSeleccionada((prev) => {
+        if (!prev) return null;
+        const actualizada = tareasProcesadas.find(
+          (t) => t.orId === prev.orId && String(t.lintarNro) === String(prev.lintarNro)
+        );
+        return actualizada || prev;
+      });
     } catch (err: unknown) {
       const errMensaje =
         err instanceof Error ? err.message : 'Error desconocido al cargar tareas.';
       console.error('Error al cargar tareas del técnico:', errMensaje);
-      setMensajeError(errMensaje);
+      if (!silencioso) {
+        setMensajeError(errMensaje);
+      }
     } finally {
-      setEstaCargando(false);
+      if (!silencioso) {
+        setEstaCargando(false);
+      }
     }
   }, [usuario]);
 
   useEffect(() => {
-    cargarTareasDeTecnico();
-  }, [cargarTareasDeTecnico]);
+    // 1. Carga inicial: muestra el cubo de carga
+    cargarTareasDeTecnico(false);
+
+    // 2. Suscripción a WebSockets en tiempo real con debounce para evitar ráfagas
+    let timerDebounce: NodeJS.Timeout | null = null;
+    const recargarDebounced = () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      timerDebounce = setTimeout(() => {
+        cargarTareasDeTecnico(true);
+      }, 300);
+    };
+
+    const legajoTec = usuario?.legajo || 'gen';
+    const canalTareas = supabaseCliente
+      .channel(`prisma_tareas_tecnico_canal_${legajoTec}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'Linea_Tarea',
+        },
+        () => {
+          recargarDebounced();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'OR',
+        },
+        () => {
+          recargarDebounced();
+        }
+      )
+      .subscribe();
+
+    const manejarRecargaSilenciosa = () => {
+      recargarDebounced();
+    };
+
+    const manejarAbrirTarea = (e: Event) => {
+      const eventoCustom = e as CustomEvent<{ orId?: string; lintarNro?: string }>;
+      const lintarNro = eventoCustom.detail?.lintarNro || sessionStorage.getItem('prisma_tarea_abrir');
+      if (lintarNro) {
+        sessionStorage.removeItem('prisma_tarea_abrir');
+        const enc = listaTareasRef.current.find((t) => String(t.lintarNro) === String(lintarNro));
+        if (enc) {
+          setTareaSeleccionada(enc);
+          if (enc.lintarEstado === 4) {
+            setValoresFiltros((prev) => {
+              const est = prev[GRUPO_ESTADO] || [];
+              return est.includes('4') ? prev : { ...prev, [GRUPO_ESTADO]: [...est, '4'] };
+            });
+          }
+        }
+        recargarDebounced();
+      }
+    };
+
+    window.addEventListener('prisma:recargar-tareas', manejarRecargaSilenciosa);
+    window.addEventListener('prisma:abrir-tarea', manejarAbrirTarea);
+    window.addEventListener('focus', manejarRecargaSilenciosa);
+
+    return () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      supabaseCliente.removeChannel(canalTareas);
+      window.removeEventListener('prisma:recargar-tareas', manejarRecargaSilenciosa);
+      window.removeEventListener('prisma:abrir-tarea', manejarAbrirTarea);
+      window.removeEventListener('focus', manejarRecargaSilenciosa);
+    };
+  }, [cargarTareasDeTecnico, usuario?.legajo]);
+
+  // Abrir automáticamente la tarea si proviene de una notificación
+  useEffect(() => {
+    const idTareaPendiente = sessionStorage.getItem('prisma_tarea_abrir');
+    if (idTareaPendiente && listaTareas.length > 0) {
+      const encontrada = listaTareas.find(
+        (t) => String(t.lintarNro) === idTareaPendiente
+      );
+      if (encontrada) {
+        setTareaSeleccionada(encontrada);
+        if (encontrada.lintarEstado === 4) {
+          setValoresFiltros((prev) => {
+            const est = prev[GRUPO_ESTADO] || [];
+            return est.includes('4') ? prev : { ...prev, [GRUPO_ESTADO]: [...est, '4'] };
+          });
+        }
+        sessionStorage.removeItem('prisma_tarea_abrir');
+      }
+    }
+  }, [listaTareas]);
 
   // Manejar avance de estado operativo de la tarea (Opción A)
   const manejarActualizarEstado = async (
     tarea: TareaTecnico,
-    nuevoEstado: EstadoLineaTarea
+    nuevoEstado: EstadoLineaTarea,
+    motivoSuspensionInput?: string
   ) => {
     setEstaActualizandoEstado(true);
 
@@ -275,10 +371,26 @@ export const VistaTareasTecnico: React.FC = () => {
         LINTAR_estado: nuevoEstado,
       };
 
+      let nuevoMotivoSuspension = tarea.motivoSuspension ?? null;
+
       if (nuevoEstado === 1 && !tarea.fechaInicioReal) {
         camposActualizar.LINTAR_fecha_hr_ini_real = timestampActual;
       } else if (nuevoEstado === 3) {
         camposActualizar.LINTAR_fecha_hr_fin_real = timestampActual;
+      } else if (nuevoEstado === 2 && motivoSuspensionInput) {
+        const ahora = new Date();
+        const fechaHoraStr = `${ahora.toLocaleDateString('es-AR', {
+          day: '2-digit',
+          month: '2-digit',
+        })} ${ahora.toLocaleTimeString('es-AR', {
+          hour: '2-digit',
+          minute: '2-digit',
+        })}`;
+        const nuevaEntrada = `[${fechaHoraStr}] ${motivoSuspensionInput.trim()}`;
+        nuevoMotivoSuspension = tarea.motivoSuspension
+          ? `${tarea.motivoSuspension}\n${nuevaEntrada}`
+          : nuevaEntrada;
+        camposActualizar.LINTAR_motivo_suspension = nuevoMotivoSuspension;
       }
 
       const { error } = await supabaseCliente
@@ -291,9 +403,51 @@ export const VistaTareasTecnico: React.FC = () => {
         throw new Error(error.message);
       }
 
+      let nuevoEstadoOR = tarea.orEstado;
+      const { data: tareasDeOR } = await supabaseCliente
+        .from('Linea_Tarea')
+        .select('LINTAR_estado')
+        .eq('OR_ID', tarea.orId)
+        .eq('LINTAR_activo', true);
+
+      const listaORActivas = (tareasDeOR as { LINTAR_estado: number }[]) || [];
+      if (listaORActivas.length > 0) {
+        if (listaORActivas.every((t) => t.LINTAR_estado === 3)) {
+          await supabaseCliente
+            .from('OR')
+            .update({ OR_estado: 5 })
+            .eq('OR_ID', tarea.orId)
+            .in('OR_estado', [0, 2]);
+          nuevoEstadoOR = 5;
+        } else if (
+          listaORActivas.some((t) => t.LINTAR_estado === 2) &&
+          listaORActivas.every((t) => t.LINTAR_estado === 2 || t.LINTAR_estado === 3) &&
+          tarea.orEstado !== 2
+        ) {
+          await supabaseCliente
+            .from('OR')
+            .update({ OR_estado: 2 })
+            .eq('OR_ID', tarea.orId)
+            .in('OR_estado', [0]);
+          nuevoEstadoOR = 2;
+        } else if (
+          listaORActivas.some((t) => t.LINTAR_estado === 0 || t.LINTAR_estado === 1) &&
+          tarea.orEstado === 2
+        ) {
+          await supabaseCliente
+            .from('OR')
+            .update({ OR_estado: 0 })
+            .eq('OR_ID', tarea.orId)
+            .eq('OR_estado', 2);
+          nuevoEstadoOR = 0;
+        }
+      }
+
       const tareaActualizada: TareaTecnico = {
         ...tarea,
+        orEstado: nuevoEstadoOR,
         lintarEstado: nuevoEstado,
+        motivoSuspension: nuevoMotivoSuspension,
         fechaInicioReal:
           (camposActualizar.LINTAR_fecha_hr_ini_real as string) ||
           tarea.fechaInicioReal,
@@ -303,11 +457,15 @@ export const VistaTareasTecnico: React.FC = () => {
       };
 
       setListaTareas((prev) =>
-        prev.map((t) =>
-          t.orId === tarea.orId && t.lintarNro === tarea.lintarNro
-            ? tareaActualizada
-            : t
-        )
+        prev.map((t) => {
+          if (t.orId === tarea.orId && t.lintarNro === tarea.lintarNro) {
+            return tareaActualizada;
+          }
+          if (t.orId === tarea.orId && nuevoEstadoOR !== tarea.orEstado) {
+            return { ...t, orEstado: nuevoEstadoOR };
+          }
+          return t;
+        })
       );
 
       if (
@@ -317,6 +475,8 @@ export const VistaTareasTecnico: React.FC = () => {
       ) {
         setTareaSeleccionada(tareaActualizada);
       }
+
+      window.dispatchEvent(new CustomEvent('prisma:recargar-alertas'));
 
       mostrarNotificacion(
         `Tarea actualizada a "${MAPA_ESTADO_LINEA_TAREA[nuevoEstado]}".`,
@@ -335,12 +495,7 @@ export const VistaTareasTecnico: React.FC = () => {
   // Filtrado de tareas según búsqueda y facetas
   const tareasFiltradas = useMemo(() => {
     return listaTareas.filter((tarea) => {
-      // 1. Filtro de Registro (Habilitadas / Inhabilitadas)
-      if (!coincideRegistro(tarea.activo, valoresFiltros)) {
-        return false;
-      }
-
-      // 2. Filtro de Estado de la Tarea
+      // 1. Filtro de Estado de la Tarea
       if (
         !coincideMultiseleccion(
           valoresFiltros[GRUPO_ESTADO] || [],
@@ -350,7 +505,7 @@ export const VistaTareasTecnico: React.FC = () => {
         return false;
       }
 
-      // 3. Filtro de Prioridad de la OR
+      // 2. Filtro de Prioridad de la OR
       if (
         !coincideMultiseleccion(
           valoresFiltros[GRUPO_PRIORIDAD] || [],
@@ -360,7 +515,7 @@ export const VistaTareasTecnico: React.FC = () => {
         return false;
       }
 
-      // 4. Búsqueda por término (Tarea, Equipo, Código, OR)
+      // 3. Búsqueda por término (Tarea, Equipo, Código, OR)
       const camposBusqueda = [
         tarea.tarNombre,
         tarea.tarDescripcion,
@@ -484,6 +639,8 @@ export const VistaTareasTecnico: React.FC = () => {
               ? estilos.estadoCompletada
               : t.lintarEstado === 2
                 ? estilos.estadoSuspendida
+                : t.lintarEstado === 4
+                  ? estilos.estadoCancelada
                 : t.lintarEstado === 1
                   ? estilos.estadoEnCurso
                   : estilos.estadoPendiente;
@@ -531,7 +688,8 @@ export const VistaTareasTecnico: React.FC = () => {
             tooltipFiltrar="Filtrar tareas"
             cantidadFiltrosAplicados={contarFiltros(
               gruposFiltrosTareas,
-              valoresFiltros
+              valoresFiltros,
+              filtrosInicialesTareas
             )}
             estaFiltrosAbierto={modalFiltrosAbierto}
           />
@@ -540,6 +698,7 @@ export const VistaTareasTecnico: React.FC = () => {
             estaAbierto={modalFiltrosAbierto}
             grupos={gruposFiltrosTareas}
             valores={valoresFiltros}
+            valoresIniciales={filtrosInicialesTareas}
             alCerrar={() => setModalFiltrosAbierto(false)}
             alAplicar={setValoresFiltros}
           />
@@ -547,7 +706,7 @@ export const VistaTareasTecnico: React.FC = () => {
           <ListaGenerica
             estaCargando={estaCargando}
             mensajeError={mensajeError}
-            alReintentar={cargarTareasDeTecnico}
+            alReintentar={() => cargarTareasDeTecnico(false)}
             estaVacio={tareasFiltradas.length === 0}
             mensajeVacio={
               terminoBusqueda

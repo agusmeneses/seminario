@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ProveedorNotificacion } from './context/ContextoNotificacion';
+import { ProveedorNotificacionesOperativas } from './context/ContextoNotificacionesOperativas';
 import {
   ProveedorAutenticacion,
   useAutenticacion,
@@ -29,18 +30,100 @@ const VistaAnalitica = React.lazy(() =>
   import('./views/Analitica/VistaAnalitica').then((mod) => ({ default: mod.VistaAnalitica }))
 );
 
+const SECCIONES_VALIDAS: Set<TipoSeccionBarraLateral> = new Set([
+  'analitica',
+  'usuarios',
+  'usuarios_administradores',
+  'usuarios_tecnicos',
+  'usuarios_autorizados',
+  'especialidades',
+  'equipos',
+  'equipos_gestion',
+  'ordenes_reparacion',
+  'tickets',
+  'planes_preventivos',
+  'proveedores',
+  'edificios',
+  'empresas_externas',
+  'fallas_genericas',
+  'tareas_genericas',
+  'tareas_tecnico',
+]);
+
+const esSeccionPermitidaParaRol = (
+  seccion: TipoSeccionBarraLateral,
+  rol?: string
+): boolean => {
+  if (!rol || rol === 'Administrador') return true;
+  if (rol === 'Técnico') {
+    return (
+      seccion === 'tareas_tecnico' ||
+      seccion === 'ordenes_reparacion' ||
+      seccion === 'equipos_gestion' ||
+      seccion === 'equipos'
+    );
+  }
+  if (rol === 'Usuario autorizado') {
+    return seccion === 'tickets';
+  }
+  return false;
+};
+
+const obtenerSeccionValida = (rol?: string): TipoSeccionBarraLateral | null => {
+  const hash = window.location.hash.replace(/^#\/?/, '').trim();
+  if (
+    hash &&
+    !hash.includes('=') &&
+    !hash.includes('&') &&
+    SECCIONES_VALIDAS.has(hash as TipoSeccionBarraLateral)
+  ) {
+    const seccionHash = hash as TipoSeccionBarraLateral;
+    if (esSeccionPermitidaParaRol(seccionHash, rol)) {
+      return seccionHash;
+    }
+  }
+
+  const guardada = sessionStorage.getItem('prisma_seccion_activa');
+  if (
+    guardada &&
+    SECCIONES_VALIDAS.has(guardada as TipoSeccionBarraLateral)
+  ) {
+    const seccionGuardada = guardada as TipoSeccionBarraLateral;
+    if (esSeccionPermitidaParaRol(seccionGuardada, rol)) {
+      return seccionGuardada;
+    }
+  }
+
+  return null;
+};
+
 const ContenidoPrincipal: React.FC = () => {
   const { usuario, sesion, estaCargando } = useAutenticacion();
   const esMovil = useEsMovil();
-  const [seccionActiva, setSeccionActiva] =
-    useState<TipoSeccionBarraLateral>('analitica');
+  const [seccionActiva, setSeccionActiva] = useState<TipoSeccionBarraLateral>(
+    () => obtenerSeccionValida() || 'analitica'
+  );
   const [esInvitacion, setEsInvitacion] = useState<boolean>(false);
   const [idORInicial, setIdORInicial] = useState<string | null>(null);
+
+  const cambiarSeccion = React.useCallback((nuevaSeccion: TipoSeccionBarraLateral) => {
+    setSeccionActiva(nuevaSeccion);
+    sessionStorage.setItem('prisma_seccion_activa', nuevaSeccion);
+    if (window.location.hash !== `#${nuevaSeccion}`) {
+      window.history.replaceState(null, '', `#${nuevaSeccion}`);
+    }
+  }, []);
+
 
   const manejarNavegarAOR = (orId: string) => {
     setIdORInicial(orId);
     sessionStorage.setItem('prisma_or_abrir', orId);
-    setSeccionActiva('ordenes_reparacion');
+    cambiarSeccion('ordenes_reparacion');
+    window.dispatchEvent(
+      new CustomEvent('prisma:abrir-or', {
+        detail: { idOR: orId },
+      })
+    );
   };
 
   // Detectar si el usuario llegó desde un enlace de invitación de Supabase
@@ -59,17 +142,83 @@ const ContenidoPrincipal: React.FC = () => {
     return () => window.removeEventListener('prisma:passwordset', manejarContrasenaEstablecida);
   }, []);
 
-  // Sincronizar la sección inicial según el rol al ingresar al sistema
+  // Escuchar eventos de navegación interna (notificaciones operativas y accesos directos)
+  useEffect(() => {
+    const manejarNavegacion = (e: Event) => {
+      const eventoPersonalizado = e as CustomEvent<{
+        seccion: TipoSeccionBarraLateral;
+        idOR?: string;
+        ticketId?: number;
+        lintarNro?: string;
+      }>;
+      const detalle = eventoPersonalizado.detail;
+      if (!detalle) return;
+
+      if (detalle.idOR) {
+        setIdORInicial(detalle.idOR);
+        sessionStorage.setItem('prisma_or_abrir', detalle.idOR);
+        window.dispatchEvent(
+          new CustomEvent('prisma:abrir-or', {
+            detail: { idOR: detalle.idOR },
+          })
+        );
+      }
+      if (detalle.ticketId) {
+        sessionStorage.setItem('prisma_ticket_abrir', String(detalle.ticketId));
+        window.dispatchEvent(
+          new CustomEvent('prisma:abrir-ticket', {
+            detail: { ticketId: detalle.ticketId },
+          })
+        );
+      }
+      if (detalle.lintarNro) {
+        sessionStorage.setItem('prisma_tarea_abrir', detalle.lintarNro);
+        window.dispatchEvent(
+          new CustomEvent('prisma:abrir-tarea', {
+            detail: { orId: detalle.idOR, lintarNro: detalle.lintarNro },
+          })
+        );
+      }
+      if (detalle.seccion) {
+        cambiarSeccion(detalle.seccion);
+      }
+    };
+
+    window.addEventListener('prisma:navegar', manejarNavegacion);
+    return () => {
+      window.removeEventListener('prisma:navegar', manejarNavegacion);
+    };
+  }, []);
+
+  // Sincronizar la sección al ingresar o recargar respetando la URL o sesión previa
   useEffect(() => {
     if (!usuario) return;
-    if (usuario.rol === 'Administrador') {
-      setSeccionActiva('analitica');
-    } else if (usuario.rol === 'Técnico') {
-      setSeccionActiva('tareas_tecnico');
-    } else if (usuario.rol === 'Usuario autorizado') {
-      setSeccionActiva('tickets');
+    const seccionPrevia = obtenerSeccionValida(usuario.rol);
+    if (seccionPrevia) {
+      cambiarSeccion(seccionPrevia);
+    } else {
+      const seccionPorDefecto: TipoSeccionBarraLateral =
+        usuario.rol === 'Técnico'
+          ? 'tareas_tecnico'
+          : usuario.rol === 'Usuario autorizado'
+          ? 'tickets'
+          : 'analitica';
+      cambiarSeccion(seccionPorDefecto);
     }
-  }, [usuario?.idAuth, usuario?.rol]);
+  }, [usuario?.idAuth, usuario?.rol, cambiarSeccion]);
+
+  // Escuchar cambios de hash (navegación del navegador atrás/adelante)
+  useEffect(() => {
+    const manejarHashChange = () => {
+      if (!usuario) return;
+      const seccionUrl = obtenerSeccionValida(usuario.rol);
+      if (seccionUrl && seccionUrl !== seccionActiva) {
+        cambiarSeccion(seccionUrl);
+      }
+    };
+    window.addEventListener('hashchange', manejarHashChange);
+    return () => window.removeEventListener('hashchange', manejarHashChange);
+  }, [usuario, seccionActiva, cambiarSeccion]);
 
   if (estaCargando) {
     return (
@@ -107,7 +256,7 @@ const ContenidoPrincipal: React.FC = () => {
       <div className={estilos.layoutPrincipal}>
         <BarraLateral
           seccionActiva="tickets"
-          alCambiarSeccion={setSeccionActiva}
+          alCambiarSeccion={cambiarSeccion}
         />
         <div className={estilos.areaContenidoPrincipal}>
           <VistaMisTickets />
@@ -130,7 +279,7 @@ const ContenidoPrincipal: React.FC = () => {
         return (
           <VistaMantenimientos
             seccionActiva="ordenes_reparacion"
-            alCambiarSeccion={setSeccionActiva}
+            alCambiarSeccion={cambiarSeccion}
             idORInicial={idORInicial}
             alLimpiarORInicial={() => setIdORInicial(null)}
           />
@@ -140,7 +289,7 @@ const ContenidoPrincipal: React.FC = () => {
         return (
           <VistaInventario
             seccionActiva="equipos_gestion"
-            alCambiarSeccion={setSeccionActiva}
+            alCambiarSeccion={cambiarSeccion}
             alNavegarAOR={manejarNavegarAOR}
           />
         );
@@ -165,7 +314,7 @@ const ContenidoPrincipal: React.FC = () => {
               </div>
             }
           >
-            <VistaAnalitica alCambiarSeccion={setSeccionActiva} alNavegarAOR={manejarNavegarAOR} />
+            <VistaAnalitica alCambiarSeccion={cambiarSeccion} alNavegarAOR={manejarNavegarAOR} />
           </React.Suspense>
         );
       case 'equipos':
@@ -175,7 +324,7 @@ const ContenidoPrincipal: React.FC = () => {
         return (
           <VistaInventario
             seccionActiva={seccionActual}
-            alCambiarSeccion={setSeccionActiva}
+            alCambiarSeccion={cambiarSeccion}
             alNavegarAOR={manejarNavegarAOR}
           />
         );
@@ -185,7 +334,7 @@ const ContenidoPrincipal: React.FC = () => {
         return (
           <VistaMantenimientos
             seccionActiva={seccionActual}
-            alCambiarSeccion={setSeccionActiva}
+            alCambiarSeccion={cambiarSeccion}
             idORInicial={idORInicial}
             alLimpiarORInicial={() => setIdORInicial(null)}
           />
@@ -194,18 +343,18 @@ const ContenidoPrincipal: React.FC = () => {
         return <VistaEmpresasExternas />;
       case 'fallas_genericas':
       case 'tareas_genericas':
-        return <VistaCatalogos seccionActiva={seccionActual} alCambiarSeccion={setSeccionActiva} />;
+        return <VistaCatalogos seccionActiva={seccionActual} alCambiarSeccion={cambiarSeccion} />;
       case 'especialidades':
         return (
           <VistaUsuarios
-            alCambiarSeccion={setSeccionActiva}
+            alCambiarSeccion={cambiarSeccion}
             filtroRolInicial="Especialidades"
           />
         );
       default:
         return (
           <VistaUsuarios
-            alCambiarSeccion={setSeccionActiva}
+            alCambiarSeccion={cambiarSeccion}
             filtroRolInicial={filtroRolInicial[seccionActual]}
           />
         );
@@ -216,7 +365,7 @@ const ContenidoPrincipal: React.FC = () => {
     <div className={estilos.layoutPrincipal}>
       <BarraLateral
         seccionActiva={seccionActual}
-        alCambiarSeccion={setSeccionActiva}
+        alCambiarSeccion={cambiarSeccion}
       />
       <div className={estilos.areaContenidoPrincipal}>
         <LimiteError key={seccionActual}>
@@ -231,7 +380,9 @@ export const App: React.FC = () => {
   return (
     <ProveedorAutenticacion>
       <ProveedorNotificacion>
-        <ContenidoPrincipal />
+        <ProveedorNotificacionesOperativas>
+          <ContenidoPrincipal />
+        </ProveedorNotificacionesOperativas>
       </ProveedorNotificacion>
     </ProveedorAutenticacion>
   );

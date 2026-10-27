@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, ChevronDown, Layers, ScanBarcode, Search, SlidersHorizontal, Download, Inbox } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Ticket as IconoTicket, RotateCcw, Camera, Monitor, FileText, Plus, Info, X, Trash2, AlertCircle, ChevronDown, Layers, ScanBarcode, Search, SlidersHorizontal, Download, Inbox } from 'lucide-react';
 import { ListaGenerica } from '../../../components/Listado/ListaGenerica';
 import { TarjetaTicket } from '../../../components/TarjetaTicket';
 import { TarjetaTicketMovil } from './TarjetaTicketMovil';
@@ -11,7 +11,6 @@ import { useEsMovil } from '../../../hooks/useEsMovil';
 import { BarraFiltros, OpcionOrden } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { Modal } from '../../../components/Modal';
-import { ModalConfirmacion } from '../../../components/ModalConfirmacion';
 import { ModalFiltros } from '../../../components/ModalFiltros';
 import { EscanerCodigo } from '../../../components/EscanerCodigo';
 import { ModalDetallesEquipo } from '../../Inventario/ModalDetallesEquipo';
@@ -81,6 +80,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const esMovil = useEsMovil();
 
   const [listaTickets, setListaTickets] = useState<Ticket[]>([]);
+  const listaTicketsRef = useRef<Ticket[]>([]);
+  listaTicketsRef.current = listaTickets;
   const [listaEquipos, setListaEquipos] = useState<EquipoOpcionTicket[]>([]);
   const [listaEdificios, setListaEdificios] = useState<{ id: number; nombre: string }[]>([]);
   const [listaUbicaciones, setListaUbicaciones] = useState<UbicacionOpcionTicket[]>([]);
@@ -177,9 +178,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [fallasOR, setFallasOR] = useState<FallaGenericaOpcion[]>([]);
 
   const esAdmin = modo === 'admin';
+  const esCargaInicialRef = useRef<boolean>(true);
 
   const cargarTickets = useCallback(async (silencioso = false) => {
-    if (!silencioso) {
+    const esCargaInicial = esCargaInicialRef.current;
+    if (!silencioso && esCargaInicial) {
       setEstaCargando(true);
       setMensajeError(null);
     }
@@ -299,10 +302,12 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               url: ev.url,
               activo: true,
             })),
+            motivoDesestimacion: reg.TCK_motivo_desestimacion ?? null,
           };
         }
       );
       setListaTickets(mapeados);
+      esCargaInicialRef.current = false;
 
       // Mantener sincronizado el detalle abierto (móvil y modal desktop)
       setTicketDetalleMovil((prev) => {
@@ -329,7 +334,59 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   }, [esAdmin, usuario?.legajo]);
 
   useEffect(() => {
-    cargarTickets();
+    // 1. Carga inicial: muestra el cubo animado al montar la vista
+    cargarTickets(false);
+
+    // 2. Suscripción a WebSockets en tiempo real con debounce para evitar ráfagas
+    let timerDebounce: NodeJS.Timeout | null = null;
+    const recargarDebounced = () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      timerDebounce = setTimeout(() => {
+        cargarTickets(true);
+      }, 300);
+    };
+
+    const canalTickets = supabaseCliente
+      .channel('prisma_tickets_vista_canal')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'Ticket' }, () => {
+        recargarDebounced();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'OR' }, () => {
+        recargarDebounced();
+      })
+      .subscribe();
+
+    const manejarRecargaSilenciosa = () => {
+      recargarDebounced();
+    };
+
+    const manejarAbrirTicket = (e: Event) => {
+      const eventoCustom = e as CustomEvent<{ ticketId?: number }>;
+      const idObjetivo = eventoCustom.detail?.ticketId
+        ? String(eventoCustom.detail.ticketId)
+        : sessionStorage.getItem('prisma_ticket_abrir');
+      if (idObjetivo) {
+        const enc = listaTicketsRef.current.find((t) => String(t.id) === idObjetivo);
+        if (enc) {
+          setTicketDetalle(enc);
+          sessionStorage.removeItem('prisma_ticket_abrir');
+        } else {
+          recargarDebounced();
+        }
+      }
+    };
+
+    window.addEventListener('prisma:recargar-tickets', manejarRecargaSilenciosa);
+    window.addEventListener('prisma:abrir-ticket', manejarAbrirTicket);
+    window.addEventListener('focus', manejarRecargaSilenciosa);
+
+    return () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      supabaseCliente.removeChannel(canalTickets);
+      window.removeEventListener('prisma:recargar-tickets', manejarRecargaSilenciosa);
+      window.removeEventListener('prisma:abrir-ticket', manejarAbrirTicket);
+      window.removeEventListener('focus', manejarRecargaSilenciosa);
+    };
   }, [cargarTickets]);
 
   // Sincronización en tiempo real mediante Supabase Realtime (WebSocket)
@@ -453,6 +510,18 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     window.addEventListener('prisma:nuevo-ticket', abrirAlta);
     return () => window.removeEventListener('prisma:nuevo-ticket', abrirAlta);
   }, []);
+
+  // Abrir automáticamente ticket si proviene de una notificación
+  useEffect(() => {
+    const idTicketPendiente = sessionStorage.getItem('prisma_ticket_abrir');
+    if (idTicketPendiente && listaTickets.length > 0) {
+      const encontrado = listaTickets.find((t) => String(t.id) === idTicketPendiente);
+      if (encontrado) {
+        setTicketDetalle(encontrado);
+        sessionStorage.removeItem('prisma_ticket_abrir');
+      }
+    }
+  }, [listaTickets]);
 
   // HU-45: al abrir el detalle, trae el estado actual de la OR vinculada (trazabilidad)
   useEffect(() => {
@@ -671,6 +740,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         }
       }
       await cargarTickets();
+      window.dispatchEvent(new CustomEvent('prisma:recargar-alertas'));
       setModalCrearAbierto(false);
       mostrarNotificacion(
         `Se registró el ticket #${idNuevo} con éxito${avisoFotos}`,
@@ -739,11 +809,13 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     setTicketAAnular(ticket);
   };
 
-  const confirmarAnular = async () => {
+  const confirmarAnular = async (motivo: string) => {
     if (!ticketAAnular) return;
     if (ticketAAnular.estado === 1) {
       mostrarNotificacion('No se puede anular un ticket que ya está en curso.', 'error');
       setTicketAAnular(null);
+      window.dispatchEvent(new CustomEvent('prisma:recargar-alertas'));
+      window.dispatchEvent(new CustomEvent('prisma:recargar-tickets'));
       return;
     }
     if (ticketAAnular.estado === 3) {
@@ -759,17 +831,25 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     try {
       const { error } = await supabaseCliente
         .from('Ticket')
-        .update({ TCK_estado: 3, TCK_activo: false })
+        .update({ TCK_estado: 3, TCK_activo: false, TCK_motivo_desestimacion: motivo })
         .eq('TCK_ID', idTicket);
 
       if (error) throw new Error(error.message);
 
       setListaTickets((prev) =>
-        prev.map((t) => (t.id === idTicket ? { ...t, estado: 3 as EstadoTicket, activo: false } : t))
+        prev.map((t) =>
+          t.id === idTicket
+            ? { ...t, estado: 3 as EstadoTicket, activo: false, motivoDesestimacion: motivo }
+            : t
+        )
       );
 
       if (ticketDetalle && ticketDetalle.id === idTicket) {
-        setTicketDetalle((prev) => (prev ? { ...prev, estado: 3 as EstadoTicket, activo: false } : null));
+        setTicketDetalle((prev) =>
+          prev
+            ? { ...prev, estado: 3 as EstadoTicket, activo: false, motivoDesestimacion: motivo }
+            : null
+        );
       }
       if (ticketDetalleMovil && ticketDetalleMovil.id === idTicket) {
         setTicketDetalleMovil((prev) => (prev ? { ...prev, estado: 3 as EstadoTicket, activo: false } : null));
@@ -786,15 +866,23 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
           try {
             await supabaseCliente
               .from('Ticket')
-              .update({ TCK_estado: estadoPrevio, TCK_activo: true })
+              .update({ TCK_estado: estadoPrevio, TCK_activo: true, TCK_motivo_desestimacion: null })
               .eq('TCK_ID', idTicket);
 
             setListaTickets((prev) =>
-              prev.map((t) => (t.id === idTicket ? { ...t, estado: estadoPrevio, activo: true } : t))
+              prev.map((t) =>
+                t.id === idTicket
+                  ? { ...t, estado: estadoPrevio, activo: true, motivoDesestimacion: null }
+                  : t
+              )
             );
 
             if (ticketDetalle && ticketDetalle.id === idTicket) {
-              setTicketDetalle((prev) => (prev ? { ...prev, estado: estadoPrevio, activo: true } : null));
+              setTicketDetalle((prev) =>
+                prev
+                  ? { ...prev, estado: estadoPrevio, activo: true, motivoDesestimacion: null }
+                  : null
+              );
             }
             if (ticketDetalleMovil && ticketDetalleMovil.id === idTicket) {
               setTicketDetalleMovil((prev) => (prev ? { ...prev, estado: estadoPrevio, activo: true } : null));
@@ -1148,6 +1236,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
       const resVinc = await vincularTicketsAOR(ticketsParaOR.map((t) => t.id), idOR, equipoId);
       await cargarTickets();
+      window.dispatchEvent(new CustomEvent('prisma:recargar-alertas'));
+      window.dispatchEvent(new CustomEvent('prisma:recargar-tickets'));
       setIdsSeleccionados(new Set());
       setTicketsParaOR([]);
       setModoSeleccion(false);
@@ -1283,7 +1373,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
           <ListaGenerica
             estaCargando={estaCargando}
             mensajeError={mensajeError}
-            alReintentar={cargarTickets}
+            alReintentar={() => {
+              esCargaInicialRef.current = true;
+              cargarTickets(false);
+            }}
             estaVacio={ticketsFiltrados.length === 0}
             mensajeVacio="No hay tickets"
             iconoVacio={<IconoTicket size={32} />}
@@ -1684,6 +1777,22 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                   )}
                 </div>
               </div>
+
+              {/* Razón de desestimación (si el ticket fue anulado o tiene motivo) */}
+              {(ticketDetalle.estado === 3 || Boolean(ticketDetalle.motivoDesestimacion)) && (
+                <div className={estilosVista.seccionDescripcionFila}>
+                  <div className={estilosVista.columnaDescripcion}>
+                    <div className={estilosVista.sectionHeader}>
+                      <AlertCircle size={12} /> RAZÓN DE DESESTIMACIÓN
+                    </div>
+                    <div className={estilosVista.tarjetaMotivoLectura}>
+                      <p className={estilosVista.descriptionText}>
+                        {ticketDetalle.motivoDesestimacion || 'El ticket fue anulado sin un motivo registrado.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Footer — se oculta si no tiene botones de acción para mostrar */}
@@ -1776,16 +1885,22 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         />
       )}
 
-      <ModalConfirmacion
+      <FormularioTicket
         estaAbierto={ticketAAnular !== null}
-        titulo="Anular ticket"
-        mensaje="¿Estás seguro de anular este ticket?"
-        textoConfirmar="Anular"
-        textoCancelar="Volver"
-        alConfirmar={confirmarAnular}
-        alCancelar={() => setTicketAAnular(null)}
-        estaCargando={estaAnulando}
-        variante="peligro"
+        alCerrar={() => setTicketAAnular(null)}
+        ticket={ticketAAnular}
+        modoDesestimacion={true}
+        alConfirmarDesestimacion={confirmarAnular}
+        estaGuardando={estaAnulando}
+        titulo={
+          ticketAAnular
+            ? `Anular Ticket #${String(ticketAAnular.id).padStart(3, '0')}`
+            : 'Anular Ticket'
+        }
+        textoBotonConfirmar="Anular Ticket"
+        equipos={listaEquipos}
+        edificios={listaEdificios}
+        ubicaciones={listaUbicaciones}
       />
 
       {esAdmin && (

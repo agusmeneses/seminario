@@ -271,7 +271,7 @@ function construirEventosCalendario(
     const plan = mapaPlanes.get(ord.PLMNTPR_ID);
     const equipo = mapaEquipos.get(ord.EQUIPO_ID);
 
-    if (ord.OR_estado === 0 || ord.OR_estado === 4) {
+    if (ord.OR_estado === 0 || ord.OR_estado === 4 || ord.OR_estado === 5) {
       planesConORAbierta.add(clave);
     } else if (ord.OR_estado === 1 && ord.OR_fecha_fin) {
       const fechaFin = ord.OR_fecha_fin.split('T')[0];
@@ -984,7 +984,7 @@ interface BloqueoEdicionPlanEstado {
 
           await supabaseCliente
             .from('Linea_Tarea')
-            .update({ LINTAR_estado: 2 })
+            .update({ LINTAR_estado: 4 })
             .in('OR_ID', ordenesACancelar)
             .eq('LINTAR_activo', true)
             .eq('LINTAR_estado', 0);
@@ -1346,6 +1346,9 @@ interface BloqueoEdicionPlanEstado {
         orden={ordenDetalleSeleccionada}
         tecnicos={tecnicosParaModalOR}
         tareasGenericas={tareasGenericasParaModalOR}
+        alActualizarOrden={() => {
+          cargarDatos();
+        }}
       />
     </div>
   );

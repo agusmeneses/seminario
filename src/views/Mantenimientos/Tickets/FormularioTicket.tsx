@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Monitor, FileText, ChevronDown, MapPin, Camera, Images, X, Building2, ScanBarcode } from 'lucide-react';
+import { Monitor, FileText, ChevronDown, MapPin, Camera, Images, X, Building2, ScanBarcode, AlertTriangle } from 'lucide-react';
 import type { FormularioNuevoTicket } from '../../../types/ticket';
 import { ModalFormulario } from '../../../components/ModalFormulario';
+import { Ticket } from '../../../types/ticket';
 import { BotonAccion } from '../../../components/BotonAccion';
 import { EscanerCodigo } from '../../../components/EscanerCodigo';
 import { VisorImagen } from '../../../components/VisorImagen';
@@ -47,12 +48,18 @@ interface PropiedadesFormularioTicket {
   estaAbierto: boolean;
   estaGuardando?: boolean;
   alCerrar: () => void;
-  alGuardar: (datos: FormularioNuevoTicket) => Promise<void> | void;
-  equipos: EquipoOpcionTicket[];
-  edificios: EdificioOpcionTicket[];
-  ubicaciones: UbicacionOpcionTicket[];
+  alGuardar?: (datos: FormularioNuevoTicket) => Promise<void> | void;
+  equipos?: EquipoOpcionTicket[];
+  edificios?: EdificioOpcionTicket[];
+  ubicaciones?: UbicacionOpcionTicket[];
   equipoFijoId?: number | null;
   modoUsuario?: boolean;
+  ticket?: Ticket | null;
+  tickets?: Ticket[];
+  modoDesestimacion?: boolean;
+  alConfirmarDesestimacion?: (motivo: string) => Promise<void> | void;
+  titulo?: string;
+  textoBotonConfirmar?: string;
 }
 
 type SelectorAbierto = 'edificioId' | 'ubiId' | 'equipoId' | null;
@@ -61,9 +68,9 @@ const nombreUbicacion = (u: UbicacionOpcionTicket) =>
   u.oficina ? `Oficina ${u.oficina}` : u.descripcion;
 
 const textoEquipo = (eq: EquipoOpcionTicket) =>
-  `#${String(eq.id).padStart(3, '0')} · ${eq.nombre}${eq.tipoNombre ? ` (${eq.tipoNombre})` : ''}`;
+  `#${String(eq.id).padStart(3, '0')} Â· ${eq.nombre}${eq.tipoNombre ? ` (${eq.tipoNombre})` : ''}`;
 
-/** Agrupa las ubicaciones por piso, ordenando los pisos numéricamente. */
+/** Agrupa las ubicaciones por piso, ordenando los pisos numÃ©ricamente. */
 const agruparPorPiso = (
   ubicaciones: UbicacionOpcionTicket[]
 ): [string, UbicacionOpcionTicket[]][] => {
@@ -90,12 +97,28 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   estaGuardando = false,
   alCerrar,
   alGuardar,
-  equipos,
-  edificios,
-  ubicaciones,
+  equipos = [],
+  edificios = [],
+  ubicaciones = [],
   equipoFijoId = null,
   modoUsuario = false,
+  ticket = null,
+  tickets = [],
+  modoDesestimacion = false,
+  alConfirmarDesestimacion,
+  titulo: tituloProp,
+  textoBotonConfirmar: textoBotonConfirmarProp,
 }) => {
+  const listaTickets = tickets.length > 0 ? tickets : ticket ? [ticket] : [];
+  const ticketPrincipal = listaTickets[0] || null;
+  const esSoloLectura = Boolean(listaTickets.length > 0 || modoDesestimacion);
+  const [motivoDesestimacion, setMotivoDesestimacion] = useState<string>('');
+  const refTextareaDesestimacion = useRef<HTMLTextAreaElement>(null);
+
+  const evidenciasRemotas = useMemo(() => {
+    if (!ticketPrincipal?.evidencias) return [];
+    return ticketPrincipal.evidencias.filter((e) => e.activo !== false);
+  }, [ticketPrincipal]);
   const [edificioId, setEdificioId] = useState<string>('');
   const [ubiId, setUbiId] = useState<string>('');
   const [equipoId, setEquipoId] = useState<string>('');
@@ -121,43 +144,67 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   useEffect(() => {
     if (estaAbierto) {
       fotos.forEach((f) => URL.revokeObjectURL(f.vistaPrevia));
-      setEdificioId('');
-      setUbiId('');
-      setEquipoId(equipoFijoId ? String(equipoFijoId) : '');
-      setBusquedas({});
-      setDescripcion('');
       setFotos([]);
       setFotoAmpliada(null);
       setErrores({});
       setMenuAbierto(null);
+      setMotivoDesestimacion(ticketPrincipal?.motivoDesestimacion || '');
 
-      if (equipoFijoId) {
-        const eqFijo = equipos.find((eq) => eq.id === equipoFijoId);
-        if (eqFijo) {
-          setBusquedas({ equipoId: textoEquipo(eqFijo) });
-          if (eqFijo.ubiId) {
-            setUbiId(String(eqFijo.ubiId));
-            const ubiObj = ubicaciones.find((u) => u.id === eqFijo.ubiId);
-            if (ubiObj) {
-              const textoUbi = ubiObj.oficina ? `Oficina ${ubiObj.oficina}` : ubiObj.descripcion;
-              const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
-              setBusquedas((prev) => ({
-                ...prev,
-                ubiId: textoUbi,
-                edificioId: edObj ? edObj.nombre : '',
-              }));
-              if (ubiObj.edificioId) {
-                setEdificioId(String(ubiObj.edificioId));
+      if (ticketPrincipal) {
+        setEquipoId(String(ticketPrincipal.eqpId));
+        setBusquedas({
+          equipoId: ticketPrincipal.eqpNombre
+            ? `${ticketPrincipal.eqpNombre}${ticketPrincipal.eqpCodigo ? ` (${ticketPrincipal.eqpCodigo})` : ''}`
+            : '',
+          edificioId: ticketPrincipal.edificioNombre || '',
+          ubiId: ticketPrincipal.ubiDescripcion || '',
+        });
+        const descTicket =
+          ticketPrincipal.lineas && ticketPrincipal.lineas.length > 0
+            ? ticketPrincipal.lineas.map((l) => l.descripcion).filter(Boolean).join('\n')
+            : '';
+        setDescripcion(descTicket);
+      } else {
+        setEdificioId('');
+        setUbiId('');
+        setEquipoId(equipoFijoId ? String(equipoFijoId) : '');
+        setBusquedas({});
+        setDescripcion('');
+
+        if (equipoFijoId) {
+          const eqFijo = equipos.find((eq) => eq.id === equipoFijoId);
+          if (eqFijo) {
+            setBusquedas({ equipoId: textoEquipo(eqFijo) });
+            if (eqFijo.ubiId) {
+              setUbiId(String(eqFijo.ubiId));
+              const ubiObj = ubicaciones.find((u) => u.id === eqFijo.ubiId);
+              if (ubiObj) {
+                const textoUbi = ubiObj.oficina ? `Oficina ${ubiObj.oficina}` : ubiObj.descripcion;
+                const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
+                setBusquedas((prev) => ({
+                  ...prev,
+                  ubiId: textoUbi,
+                  edificioId: edObj ? edObj.nombre : '',
+                }));
+                if (ubiObj.edificioId) {
+                  setEdificioId(String(ubiObj.edificioId));
+                }
               }
             }
           }
         }
       }
+
+      if (modoDesestimacion) {
+        setTimeout(() => {
+          refTextareaDesestimacion.current?.focus();
+        }, 50);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estaAbierto, equipoFijoId]);
+  }, [estaAbierto, equipoFijoId, ticketPrincipal, modoDesestimacion]);
 
-  // Cierra los menús al hacer clic fuera
+  // Cierra los menÃºs al hacer clic fuera
   useEffect(() => {
     const manejarClicFuera = (evento: MouseEvent) => {
       const objetivo = evento.target as Node;
@@ -176,7 +223,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     };
   }, []);
 
-  // Equipos filtrados por ubicación, edificio y texto
+  // Equipos filtrados por ubicaciÃ³n, edificio y texto
   const equiposFiltrados = useMemo(() => {
     const texto = normalizarTexto(busquedas.equipoId || '');
     return equipos.filter((eq) => {
@@ -236,7 +283,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
   const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
 
-  // Código leído con el escáner: busca el equipo por ID (o código) y lo selecciona con sus datos
+  // Código leÃ­do con el escÃ¡ner: busca el equipo por ID (o cÃ³digo) y lo selecciona con sus datos
   const aplicarEquipoEscaneado = (codigo: string) => {
     setEscanerAbierto(false);
     const encontrado = buscarEquipoPorCodigo(codigo, equipos);
@@ -317,15 +364,25 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
   const manejarEnvio = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (modoDesestimacion) {
+      const limpio = motivoDesestimacion.trim();
+      if (!limpio) {
+        setErrores((prev) => ({ ...prev, motivoDesestimacion: 'DebÃ©s ingresar la razÃ³n de desestimaciÃ³n.' }));
+        return;
+      }
+      await alConfirmarDesestimacion?.(limpio);
+      alCerrar();
+      return;
+    }
     const nuevosErrores: Record<string, string> = {};
     if (!equipoId) {
       nuevosErrores.equipo = 'Debe seleccionar un equipo.';
     }
     const textoDescripcion = descripcion.trim();
     if (!textoDescripcion) {
-      nuevosErrores.descripcion = 'Debe proporcionar una descripción de la falla.';
+      nuevosErrores.descripcion = 'Debe proporcionar una descripciÃ³n de la falla.';
     } else if (textoDescripcion.length > 500) {
-      nuevosErrores.descripcion = 'Máximo 500 caracteres.';
+      nuevosErrores.descripcion = 'MÃ¡ximo 500 caracteres.';
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -338,42 +395,63 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       fotos: fotos.map((f) => f.archivo),
       lineas: [{ descripcion: textoDescripcion }],
     };
-    await alGuardar(datos);
+    await alGuardar?.(datos);
   };
 
   const equipoSeleccionado = equipos.find((eq) => String(eq.id) === equipoId);
   const ubicacionSeleccionada = ubicaciones.find((u) => String(u.id) === ubiId);
 
-  const equipoBloqueado = estaGuardando || (!modoUsuario && equipoFijoId !== null);
+  const equipoBloqueado = estaGuardando || (!modoUsuario && equipoFijoId !== null) || esSoloLectura;
   const hayValorEdificio = Boolean(busquedas.edificioId ?? edificioId);
   const hayValorUbi = Boolean(busquedas.ubiId ?? ubiId);
   const hayValorEquipo = Boolean(busquedas.equipoId ?? equipoId);
+  const nombreEquipoAMostrar =
+    busquedas.equipoId ??
+    (equipoSeleccionado
+      ? textoEquipo(equipoSeleccionado)
+      : ticketPrincipal
+      ? `${ticketPrincipal.eqpNombre}${ticketPrincipal.eqpCodigo ? ` (${ticketPrincipal.eqpCodigo})` : ''}`
+      : '');
 
   return (
     <>
       <ModalFormulario
         estaAbierto={estaAbierto}
         alCerrar={alCerrar}
-        titulo="Nuevo ticket de falla"
+        titulo={
+          tituloProp ||
+          (modoDesestimacion
+            ? 'Razón de desestimación'
+            : esSoloLectura
+            ? 'Detalle del Ticket'
+            : 'Nuevo ticket de falla')
+        }
         alEnviar={manejarEnvio}
         estaGuardando={estaGuardando}
-        textoBotonConfirmar="Crear"
+        textoBotonConfirmar={
+          textoBotonConfirmarProp ||
+          (modoDesestimacion
+            ? 'Cancelar OR'
+            : 'Crear')
+        }
+        varianteBotonConfirmar={modoDesestimacion ? 'peligro' : 'confirmar'}
+        iconoBotonConfirmar={modoDesestimacion ? <AlertTriangle size={14} /> : undefined}
         anchoMaximo="520px"
       >
-        {/* Escáner primero (solo en modo admin): si lee bien rellena edificio, ubicación y equipo solo */}
-        {!modoUsuario && equipoFijoId === null && (
+        {/* EscÃ¡ner primero (solo en modo admin): si lee bien rellena edificio, ubicaciÃ³n y equipo solo */}
+        {!modoUsuario && equipoFijoId === null && !esSoloLectura && (
           <BotonAccion
             type="button"
             variante="cancelar"
             icono={<ScanBarcode size={14} />}
             texto="Escanear equipo"
             onClick={() => setEscanerAbierto(true)}
-            disabled={estaGuardando}
-            title="Escanear código de barras o número del equipo"
+            disabled={estaGuardando || esSoloLectura}
+            title="Escanear cÃ³digo de barras o nÃºmero del equipo"
           />
         )}
-        {/* Renglón 1: Edificio y Ubicación (se oculta en vista de usuarios autorizados) */}
-        {!modoUsuario && (
+        {/* RenglÃ³n 1: Edificio y UbicaciÃ³n (se oculta en vista de usuarios autorizados) */}
+        {!modoUsuario && !esSoloLectura && (
           <div className={estilos.fieldRow}>
             <div className={estilos.halfField}>
               <p className={estilos.halfLabel}>
@@ -458,7 +536,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
             <div className={estilos.halfField}>
               <p className={estilos.halfLabel}>
-                <span className={estilos.labelText}>Ubicación</span>
+                <span className={estilos.labelText}>UbicaciÃ³n</span>
               </p>
               <div className={estilos.contenedorSelectPersonalizado} ref={refSelectUbi}>
                 <div
@@ -474,7 +552,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   <input
                     type="text"
                     className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
-                    placeholder="Seleccionar ubicación..."
+                    placeholder="Seleccionar ubicaciÃ³n..."
                     value={busquedas.ubiId ?? (ubicacionSeleccionada ? nombreUbicacion(ubicacionSeleccionada) : '')}
                     onChange={(e) => {
                       const valor = e.target.value;
@@ -537,24 +615,27 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
           </div>
         )}
 
-        {/* Renglón: Selector de Equipo */}
+        {/* RenglÃ³n: Selector de Equipo */}
         <div className={estilos.field}>
           <p className={estilos.label}>
             <span className={estilos.labelText}>Equipo</span>
-            <span className={estilos.required}>*</span>
+            {!esSoloLectura && <span className={estilos.required}>*</span>}
           </p>
           {modoUsuario ? (
-            <div className={estilosTicket.filaEquipoConEscaner}>
-              <button
-                type="button"
-                className={estilosTicket.botonEscanerEquipo}
-                onClick={() => setEscanerAbierto(true)}
-                disabled={equipoBloqueado}
-                title="Escanear código de barras del equipo"
-                aria-label="Escanear equipo"
-              >
-                <ScanBarcode size={18} />
-              </button>
+<div className={esSoloLectura ? undefined : estilosTicket.filaEquipoConEscaner}>
+              {!esSoloLectura && (
+                <button
+                  type="button"
+                  className={estilosTicket.botonEscanerEquipo}
+                  onClick={() => setEscanerAbierto(true)}
+                  disabled={equipoBloqueado}
+                  title="Escanear código de barras del equipo"
+                  aria-label="Escanear equipo"
+                >
+                  <ScanBarcode size={18} />
+                  <span className={estilosTicket.textoBotonEscaner}>Escanear</span>
+                </button>
+              )}
               <div className={estilosTicket.contenedorSelectorEquipo} ref={refSelectEquipo}>
                 <div
                   className={`${estilos.input} ${errores.equipo ? estilos.inputConError : ''} ${
@@ -570,9 +651,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   />
                   <input
                     type="text"
-                    className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
+                    className={`${estilos.inputElemento} ${!esSoloLectura ? estilosTicket.inputConFlecha : ''}`}
                     placeholder="Seleccionar equipo..."
-                    value={busquedas.equipoId ?? (equipoSeleccionado ? textoEquipo(equipoSeleccionado) : '')}
+                    value={nombreEquipoAMostrar}
                     onChange={(e) => {
                       const valor = e.target.value;
                       setBusquedas((prev) => ({ ...prev, equipoId: valor }));
@@ -588,18 +669,20 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                     }}
                     disabled={equipoBloqueado}
                   />
-                  <ChevronDown
-                    size={14}
-                    className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
-                      menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''
-                    }`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (!equipoBloqueado) {
-                        setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'));
-                      }
-                    }}
-                  />
+                  {!esSoloLectura && (
+                    <ChevronDown
+                      size={14}
+                      className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
+                        menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''
+                      }`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!equipoBloqueado) {
+                          setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'));
+                        }
+                      }}
+                    />
+                  )}
                 </div>
                 {menuAbierto === 'equipoId' && (
                   <div className={`${estilos.listaOpcionesPersonalizada} ${estilosTicket.listaOpcionesAlta}`}>
@@ -650,7 +733,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                           >
                             <span className={estilosTicket.opcionEquipoNombre}>{textoEquipo(eq)}</span>
                             <span className={estilosTicket.opcionEquipoMeta}>
-                              {eq.edificioNombre} · {eq.ubiDescripcion}
+                              {eq.edificioNombre} Â· {eq.ubiDescripcion}
                             </span>
                           </button>
                         );
@@ -676,9 +759,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                 />
                 <input
                   type="text"
-                  className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
+                  className={`${estilos.inputElemento} ${!esSoloLectura ? estilosTicket.inputConFlecha : ''}`}
                   placeholder="Seleccionar equipo..."
-                  value={busquedas.equipoId ?? (equipoSeleccionado ? textoEquipo(equipoSeleccionado) : '')}
+                  value={nombreEquipoAMostrar}
                   onChange={(e) => {
                     const valor = e.target.value;
                     setBusquedas((prev) => ({ ...prev, equipoId: valor }));
@@ -694,18 +777,20 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   }}
                   disabled={equipoBloqueado}
                 />
-                <ChevronDown
-                  size={14}
-                  className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
-                    menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''
-                  }`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (!equipoBloqueado) {
-                      setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'));
-                    }
-                  }}
-                />
+                {!esSoloLectura && (
+                  <ChevronDown
+                    size={14}
+                    className={`${estilos.dropdownIconPersonalizado} ${estilosTicket.flechaSelector} ${
+                      menuAbierto === 'equipoId' ? estilos.dropdownIconRotado : ''
+                    }`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!equipoBloqueado) {
+                        setMenuAbierto((prev) => (prev === 'equipoId' ? null : 'equipoId'));
+                      }
+                    }}
+                  />
+                )}
               </div>
               {menuAbierto === 'equipoId' && (
                 <div className={`${estilos.listaOpcionesPersonalizada} ${estilosTicket.listaOpcionesAlta}`}>
@@ -756,7 +841,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                         >
                           <span className={estilosTicket.opcionEquipoNombre}>{textoEquipo(eq)}</span>
                           <span className={estilosTicket.opcionEquipoMeta}>
-                            {eq.edificioNombre} · {eq.ubiDescripcion}
+                            {eq.edificioNombre} Â· {eq.ubiDescripcion}
                           </span>
                         </button>
                       );
@@ -767,21 +852,31 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
             </div>
           )}
           {errores.equipo && <span className={estilos.etiquetaErrorFormato}>{errores.equipo}</span>}
-          {equipoSeleccionado && (
+          {(equipoSeleccionado || ticketPrincipal) && (
             <span className={estilosTicket.infoEquipo}>
-              <MapPin size={12} /> {equipoSeleccionado.edificioNombre} · {equipoSeleccionado.ubiDescripcion}
-              {equipoSeleccionado.tipoNombre ? ` · ${equipoSeleccionado.tipoNombre}` : ''}
+              <MapPin size={12} />{' '}
+              {equipoSeleccionado
+                ? `${equipoSeleccionado.edificioNombre} Â· ${equipoSeleccionado.ubiDescripcion}${
+                    equipoSeleccionado.tipoNombre ? ` Â· ${equipoSeleccionado.tipoNombre}` : ''
+                  }`
+                : `${ticketPrincipal?.edificioNombre || ''} Â· ${ticketPrincipal?.ubiDescripcion || ''}${
+                    ticketPrincipal?.eqpTipoNombre ? ` Â· ${ticketPrincipal.eqpTipoNombre}` : ''
+                  }`}
             </span>
           )}
         </div>
 
-        {/* Renglón 3: Descripción de la falla */}
+        {/* RenglÃ³n 3: DescripciÃ³n de la falla */}
         <div className={estilos.field}>
           <p className={estilos.label}>
-            <span className={estilos.labelText}>Descripción de la falla</span>
-            <span className={estilos.required}>*</span>
+            <span className={estilos.labelText}>DescripciÃ³n de la falla</span>
+            {!esSoloLectura && <span className={estilos.required}>*</span>}
           </p>
-          <div className={`${estilos.textareaContenedor} ${errores.descripcion ? estilos.inputConError : ''}`}>
+          <div
+            className={`${estilos.textareaContenedor} ${
+              errores.descripcion ? estilos.inputConError : ''
+            } ${esSoloLectura ? estilos.inputDeshabilitado : ''}`}
+          >
             <FileText size={14} className={estilos.iconoInputTextarea} />
             <textarea
               rows={3}
@@ -790,7 +885,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
               placeholder="Describa la falla detalladamente..."
               value={descripcion}
               onChange={(ev) => manejarCambioDescripcion(ev.target.value)}
-              disabled={estaGuardando}
+              disabled={estaGuardando || esSoloLectura}
             />
           </div>
           {errores.descripcion && <span className={estilos.etiquetaErrorFormato}>{errores.descripcion}</span>}
@@ -799,80 +894,141 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         {/* Capturas de la falla */}
         <div className={estilos.field}>
           <p className={estilos.label}>
-            <span className={estilos.labelText}>Capturas de la falla ({fotos.length})</span>
+            <span className={estilos.labelText}>
+              Capturas de la falla ({evidenciasRemotas.length + fotos.length})
+            </span>
           </p>
-          <div className={estilosTicket.contenedorGaleria}>
-            <div className={estilosTicket.galeriaScrolleable}>
-              {fotos.map((f) => (
-                <div key={f.id} className={estilosTicket.marcoFoto}>
-                  <img
-                    src={f.vistaPrevia}
-                    alt="Captura de la falla"
-                    className={estilosTicket.miniatura}
-                    onClick={() => setFotoAmpliada(f.vistaPrevia)}
-                  />
-                  <button
-                    type="button"
-                    className={estilosTicket.botonQuitarFoto}
-                    onClick={() => quitarFoto(f.id)}
-                    disabled={estaGuardando}
-                    title="Quitar foto"
-                    aria-label="Quitar foto"
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-              ))}
+          {esSoloLectura && evidenciasRemotas.length === 0 && fotos.length === 0 ? (
+            <p className={estilosTicket.textoSinFotos}>No se adjuntaron capturas de la falla.</p>
+          ) : (
+            <div className={estilosTicket.contenedorGaleria}>
+              <div className={estilosTicket.galeriaScrolleable}>
+                {/* Evidencias del ticket existente */}
+                {evidenciasRemotas.map((ev) => (
+                  <div key={ev.id} className={estilosTicket.marcoFoto}>
+                    <img
+                      src={ev.url}
+                      alt="Captura de la falla"
+                      className={estilosTicket.miniatura}
+                      onClick={() => setFotoAmpliada(ev.url)}
+                      title="Clic para ampliar imagen"
+                    />
+                  </div>
+                ))}
 
-              <input
-                ref={refInputFotos}
-                type="file"
-                accept="image/*"
-                multiple
-                hidden
-                onChange={manejarElegirFotos}
-                disabled={estaGuardando}
-              />
-              <input
-                ref={refInputCamara}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                hidden
-                onChange={manejarElegirFotos}
-                disabled={estaGuardando}
-              />
+                {/* Evidencias locales agregadas */}
+                {fotos.map((f) => (
+                  <div key={f.id} className={estilosTicket.marcoFoto}>
+                    <img
+                      src={f.vistaPrevia}
+                      alt="Captura de la falla"
+                      className={estilosTicket.miniatura}
+                      onClick={() => setFotoAmpliada(f.vistaPrevia)}
+                      title="Clic para ampliar imagen"
+                    />
+                    {!esSoloLectura && (
+                      <button
+                        type="button"
+                        className={estilosTicket.botonQuitarFoto}
+                        onClick={() => quitarFoto(f.id)}
+                        disabled={estaGuardando}
+                        title="Quitar foto"
+                        aria-label="Quitar foto"
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </div>
+                ))}
 
-              {fotos.length < MAX_FOTOS_POR_TICKET && (
-                <>
-                  <button
-                    type="button"
-                    className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
-                    onClick={() => !estaGuardando && refInputCamara.current?.click()}
-                    disabled={estaGuardando}
-                    title="Tomar foto con la cámara"
-                    aria-label="Tomar foto con la cámara"
-                  >
-                    <Camera size={18} strokeWidth={1.5} />
-                    <span>Cámara</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
-                    onClick={() => !estaGuardando && refInputFotos.current?.click()}
-                    disabled={estaGuardando}
-                    title="Elegir fotos de la galería o archivos"
-                    aria-label="Elegir fotos de la galería o archivos"
-                  >
-                    <Images size={18} strokeWidth={1.5} />
-                    <span>Galería</span>
-                  </button>
-                </>
-              )}
+                {!esSoloLectura && (
+                  <>
+                    <input
+                      ref={refInputFotos}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={manejarElegirFotos}
+                      disabled={estaGuardando}
+                    />
+                    <input
+                      ref={refInputCamara}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      hidden
+                      onChange={manejarElegirFotos}
+                      disabled={estaGuardando}
+                    />
+
+                    {fotos.length < MAX_FOTOS_POR_TICKET && (
+                      <>
+                        <button
+                          type="button"
+                          className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
+                          onClick={() => !estaGuardando && refInputCamara.current?.click()}
+                          disabled={estaGuardando}
+                          title="Tomar foto con la cámara"
+                          aria-label="Tomar foto con la cámara"
+                        >
+                          <Camera size={18} strokeWidth={1.5} />
+                          <span>Cámara</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
+                          onClick={() => !estaGuardando && refInputFotos.current?.click()}
+                          disabled={estaGuardando}
+                          title="Elegir fotos de la galería o archivos"
+                          aria-label="Elegir fotos de la galería o archivos"
+                        >
+                          <Images size={18} strokeWidth={1.5} />
+                          <span>Galería</span>
+                        </button>
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+          )}
           {errores.fotos && <span className={estilos.etiquetaErrorFormato}>{errores.fotos}</span>}
         </div>
+        {/* Razón de desestimación (solo en modo desestimaciÃ³n) */}
+        {modoDesestimacion && (
+          <div className={estilos.field}>
+            <p className={estilos.label}>
+              <span className={estilos.labelText}>Razón de desestimación</span>
+              <span className={estilos.required}>*</span>
+            </p>
+            <div className={`${estilos.textareaContenedor} ${errores.motivoDesestimacion ? estilos.inputConError : ''}`}>
+              <FileText size={14} className={estilos.iconoInputTextarea} />
+              <textarea
+                ref={refTextareaDesestimacion}
+                rows={3}
+                maxLength={500}
+                className={estilos.textareaElemento}
+                placeholder="Explicá el motivo por el cual se desestima el ticket..."
+                value={motivoDesestimacion}
+                onChange={(ev) => {
+                  setMotivoDesestimacion(ev.target.value);
+                  if (errores.motivoDesestimacion) {
+                    setErrores((prev) => {
+                      const copia = { ...prev };
+                      delete copia.motivoDesestimacion;
+                      return copia;
+                    });
+                  }
+                }}
+                disabled={estaGuardando}
+              />
+            </div>
+            {errores.motivoDesestimacion && (
+              <span className={estilos.etiquetaErrorFormato}>{errores.motivoDesestimacion}</span>
+            )}
+          </div>
+        )}
       </ModalFormulario>
 
       <VisorImagen url={fotoAmpliada} alCerrar={() => setFotoAmpliada(null)} />

@@ -1,6 +1,6 @@
 // Estados posibles para una Orden de Reparación
-// 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada, 4: Pendiente
-export type EstadoOR = 0 | 1 | 2 | 3 | 4;
+// 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada, 4: Pendiente, 5: Revisión
+export type EstadoOR = 0 | 1 | 2 | 3 | 4 | 5;
 
 export const MAPA_ESTADO_OR: Record<EstadoOR, string> = {
   0: "Abierta",
@@ -8,6 +8,7 @@ export const MAPA_ESTADO_OR: Record<EstadoOR, string> = {
   2: "Suspendida",
   3: "Cancelada",
   4: "Pendiente",
+  5: "Revisión",
 };
 
 // Prioridades posibles para una Orden de Reparación
@@ -21,14 +22,15 @@ export const MAPA_PRIORIDAD_OR: Record<PrioridadOR, string> = {
 };
 
 // Estados posibles para una Línea de Tarea
-// 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada
-export type EstadoLineaTarea = 0 | 1 | 2 | 3;
+// 0: Pendiente, 1: En curso, 2: Suspendida, 3: Completada, 4: Cancelada
+export type EstadoLineaTarea = 0 | 1 | 2 | 3 | 4;
 
 export const MAPA_ESTADO_LINEA_TAREA: Record<EstadoLineaTarea, string> = {
   0: "Pendiente",
   1: "En curso",
   2: "Suspendida",
   3: "Completada",
+  4: "Cancelada",
 };
 
 export interface TareaGenerica {
