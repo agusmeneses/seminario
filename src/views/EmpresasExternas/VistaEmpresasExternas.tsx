@@ -35,7 +35,13 @@ const formatearNombreEmpresa = (nombre: string): string => {
   return nombreLimpio;
 };
 
-export const VistaEmpresasExternas: React.FC = () => {
+export interface PropiedadesVistaEmpresasExternas {
+  alNavegarAOR?: (orId: string) => void;
+}
+
+export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> = ({
+  alNavegarAOR,
+}) => {
   const { mostrarNotificacion } = useNotificacion();
   const [listaEmpresas, setListaEmpresas] = useState<EmpresaExterna[]>([]);
   const [mapaCatalogoEspecialidades, setMapaCatalogoEspecialidades] = useState<
@@ -628,6 +634,12 @@ export const VistaEmpresasExternas: React.FC = () => {
           setEmpresaFichaLaboral(null);
           abrirModalEliminar(e);
         }}
+        alRestaurar={(emp) => {
+          const e = emp as EmpresaExterna;
+          setEmpresaFichaLaboral(null);
+          restaurarEmpresa(e);
+        }}
+        alNavegarAOR={alNavegarAOR}
       />
     </>
   );

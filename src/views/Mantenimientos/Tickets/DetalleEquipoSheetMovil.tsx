@@ -173,14 +173,12 @@ export const DetalleEquipoSheetMovil: React.FC<PropiedadesDetalleEquipoSheetMovi
       case 0:
         return (
           <span className={`${estilos.chipEstado} ${estilos.estadoFuncional}`}>
-            <span className={estilos.puntoPulso} aria-hidden="true" />
             Funcional
           </span>
         );
       case 1:
         return (
           <span className={`${estilos.chipEstado} ${estilos.estadoEnMantenimiento}`}>
-            <span className={estilos.puntoPulso} aria-hidden="true" />
             En mantenimiento
           </span>
         );

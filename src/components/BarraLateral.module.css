@@ -363,14 +363,16 @@
 
 /* ===== Pie: instalar app (PWA) ===== */
 .pieBarra {
-  width: 100%;
-  padding: 12px 0 4px;
-  border-top: 1px solid var(--color-secundario, #226d70);
+  display: none;
 }
 
 /* En móvil el botón queda fijo abajo aunque la lista scrollee */
 @media (max-width: 768px) {
   .pieBarra {
+    display: block;
+    width: 100%;
+    padding: 12px 0 4px;
+    border-top: 1px solid var(--color-secundario, #226d70);
     position: sticky;
     bottom: 0;
     background: linear-gradient(

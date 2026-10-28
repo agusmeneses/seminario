@@ -536,7 +536,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
             <div className={estilos.halfField}>
               <p className={estilos.halfLabel}>
-                <span className={estilos.labelText}>UbicaciÃ³n</span>
+                <span className={estilos.labelText}>Ubicación</span>
               </p>
               <div className={estilos.contenedorSelectPersonalizado} ref={refSelectUbi}>
                 <div
@@ -552,7 +552,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   <input
                     type="text"
                     className={`${estilos.inputElemento} ${estilosTicket.inputConFlecha}`}
-                    placeholder="Seleccionar ubicaciÃ³n..."
+                    placeholder="Seleccionar ubicación..."
                     value={busquedas.ubiId ?? (ubicacionSeleccionada ? nombreUbicacion(ubicacionSeleccionada) : '')}
                     onChange={(e) => {
                       const valor = e.target.value;
@@ -633,7 +633,6 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                   aria-label="Escanear equipo"
                 >
                   <ScanBarcode size={18} />
-                  <span className={estilosTicket.textoBotonEscaner}>Escanear</span>
                 </button>
               )}
               <div className={estilosTicket.contenedorSelectorEquipo} ref={refSelectEquipo}>
@@ -866,10 +865,10 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
           )}
         </div>
 
-        {/* RenglÃ³n 3: DescripciÃ³n de la falla */}
+        {/* Renglón 3: Descripción de la falla */}
         <div className={estilos.field}>
           <p className={estilos.label}>
-            <span className={estilos.labelText}>DescripciÃ³n de la falla</span>
+            <span className={estilos.labelText}>Descripción de la falla</span>
             {!esSoloLectura && <span className={estilos.required}>*</span>}
           </p>
           <div
@@ -964,17 +963,19 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
                     {fotos.length < MAX_FOTOS_POR_TICKET && (
                       <>
-                        <button
-                          type="button"
-                          className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
-                          onClick={() => !estaGuardando && refInputCamara.current?.click()}
-                          disabled={estaGuardando}
-                          title="Tomar foto con la cámara"
-                          aria-label="Tomar foto con la cámara"
-                        >
-                          <Camera size={18} strokeWidth={1.5} />
-                          <span>Cámara</span>
-                        </button>
+                        {!modoUsuario && (
+                          <button
+                            type="button"
+                            className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}
+                            onClick={() => !estaGuardando && refInputCamara.current?.click()}
+                            disabled={estaGuardando}
+                            title="Tomar foto con la cámara"
+                            aria-label="Tomar foto con la cámara"
+                          >
+                            <Camera size={18} strokeWidth={1.5} />
+                            <span>Cámara</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando ? estilosTicket.deshabilitado : ''}`}

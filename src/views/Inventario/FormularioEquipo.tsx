@@ -7,6 +7,7 @@ import {
   MapPin,
   ShieldCheck,
   ChevronDown,
+  Activity,
 } from "lucide-react";
 import { Equipo, FormularioNuevoEquipo } from "../../types/equipo";
 import { TipoEquipo } from "../../types/tipoEquipo";
@@ -40,7 +41,7 @@ const estadoInicial: FormularioNuevoEquipo = {
   provCuit: "",
   fechaCompra: "",
   tipoGarantia: "0",
-  estado: "",
+  estado: "0",
   prioridad: "",
 };
 
@@ -52,6 +53,13 @@ const MAPA_DURACION_GARANTIA: Record<string, string> = {
   "2": "18 meses",
   "3": "24 meses",
 };
+
+const OPCIONES_ESTADO_EQUIPO = [
+  { valor: "0", etiqueta: "Funcional" },
+  { valor: "1", etiqueta: "En mantenimiento" },
+  { valor: "2", etiqueta: "Fuera de servicio" },
+  { valor: "3", etiqueta: "Retirado" },
+];
 
 export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
   estaAbierto,
@@ -78,6 +86,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
   const refSelectEdificioId = useRef<HTMLDivElement>(null);
   const refSelectUbiId = useRef<HTMLDivElement>(null);
   const refSelectTipoGarantia = useRef<HTMLDivElement>(null);
+  const refSelectEstado = useRef<HTMLDivElement>(null);
 
   const esEdicion = !!equipoAEditar;
 
@@ -94,7 +103,10 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           provCuit: String(equipoAEditar.provCuit),
           fechaCompra: equipoAEditar.fechaCompra || "",
           tipoGarantia: String(equipoAEditar.tipoGarantia || "0"),
-          estado: equipoAEditar.estado ? String(equipoAEditar.estado) : "",
+          estado:
+            equipoAEditar.estado !== null && equipoAEditar.estado !== undefined
+              ? String(equipoAEditar.estado)
+              : "0",
           prioridad: equipoAEditar.prioridad
             ? String(equipoAEditar.prioridad)
             : "",
@@ -115,6 +127,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       } else {
         setDatosFormulario({
           ...estadoInicial,
+          estado: "0",
           fechaCompra: new Date().toISOString().split("T")[0],
         });
         setBusquedas({});
@@ -132,6 +145,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         refSelectEdificioId,
         refSelectUbiId,
         refSelectTipoGarantia,
+        refSelectEstado,
       ];
       const clicDentro = contenedores.some(
         (ref) => ref.current && ref.current.contains(evento.target as Node),
@@ -237,6 +251,10 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       }
     }
 
+    if (esEdicion && (!datosFormulario.estado || datosFormulario.estado.trim() === "")) {
+      errores.estado = "Debe seleccionar un estado.";
+    }
+
     if (Object.keys(errores).length > 0) {
       setErroresValidacion(errores);
       return;
@@ -271,11 +289,11 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       alEnviar={manejarEnvio}
       estaGuardando={estaGuardando}
       textoBotonConfirmar={esEdicion ? "Guardar cambios" : "Crear"}
-      anchoMaximo="610px"
+      anchoMaximo={esEdicion ? "640px" : "610px"}
     >
-      {/* Fila 1: Nombre de equipo y Tipo de equipo */}
+      {/* Fila 1: Nombre de equipo, Tipo de equipo y Estado (solo en edición) */}
       <div className={estilos.fieldRow}>
-        <div className={estilos.halfField}>
+        <div className={esEdicion ? estilos.thirdField : estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Nombre </span>
             <span className={estilos.required}>*</span>
@@ -298,7 +316,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           {renderizarErrorCampo("nombre")}
         </div>
 
-        <div className={estilos.halfField}>
+        <div className={esEdicion ? estilos.thirdField : estilos.halfField}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Tipo de equipo </span>
             <span className={estilos.required}>*</span>
@@ -371,6 +389,70 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           </div>
           {renderizarErrorCampo("teqId")}
         </div>
+
+        {esEdicion && (
+          <div className={estilos.thirdField}>
+            <p className={estilos.halfLabel}>
+              <span className={estilos.labelText}>Estado </span>
+              <span className={estilos.required}>*</span>
+            </p>
+            <div
+              className={estilos.contenedorSelectPersonalizado}
+              ref={refSelectEstado}
+            >
+              <div
+                role="button"
+                tabIndex={0}
+                className={`${estilos.botonSelectPersonalizado} ${estilos.botonSelectWrap} ${estaGuardando ? estilos.inputDeshabilitado : ""} ${erroresValidacion.estado ? estilos.inputConError : ""}`}
+                onClick={() =>
+                  !estaGuardando &&
+                  setMenuAbierto(menuAbierto === "estado" ? null : "estado")
+                }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    if (!estaGuardando) {
+                      setMenuAbierto(
+                        menuAbierto === "estado" ? null : "estado"
+                      );
+                    }
+                  }
+                }}
+              >
+                <Activity
+                  size={14}
+                  className={estilos.iconoInputPersonalizado}
+                  style={{ color: "var(--color-secundario-claro, #4fa89f)" }}
+                />
+                <span className={estilos.textoSelectPersonalizado}>
+                  {OPCIONES_ESTADO_EQUIPO.find((o) => o.valor === datosFormulario.estado)?.etiqueta || "Seleccionar..."}
+                </span>
+                <ChevronDown
+                  size={14}
+                  className={`${estilos.dropdownIconPersonalizado} ${menuAbierto === "estado" ? estilos.dropdownIconRotado : ""}`}
+                />
+              </div>
+              {menuAbierto === "estado" && (
+                <div className={estilos.listaOpcionesPersonalizada}>
+                  {OPCIONES_ESTADO_EQUIPO.map((opc) => {
+                    const estaSeleccionado = datosFormulario.estado === opc.valor;
+                    return (
+                      <button
+                        key={opc.valor}
+                        type="button"
+                        className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                        onClick={() => seleccionarCampo("estado", opc.valor)}
+                      >
+                        {opc.etiqueta}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            {renderizarErrorCampo("estado")}
+          </div>
+        )}
       </div>
 
       {/* Fila 2: Modelo y Marca */}

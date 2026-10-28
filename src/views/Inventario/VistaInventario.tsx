@@ -41,17 +41,11 @@ export const VistaInventario: React.FC<VistaInventarioProps> = ({
   return (
     <main className={estilos.areaContenido}>
       <div className={estilos.envoltorioContenido}>
-        <SeccionCabecera titulo="Inventario" />
+        <SeccionCabecera titulo={esTecnico ? 'Equipos' : 'Inventario'} />
 
-        {!esTecnico ? (
+        {!esTecnico && (
           <Tabs
             tabs={configTabs}
-            tabActivo={tabActivo}
-            alCambiarTab={alCambiarSeccion}
-          />
-        ) : (
-          <Tabs
-            tabs={configTabs.filter(tab => tab.id === 'equipos_gestion')}
             tabActivo={tabActivo}
             alCambiarTab={alCambiarSeccion}
           />

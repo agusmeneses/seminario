@@ -16,6 +16,14 @@ export interface EquipoItemOR {
   EQP_codigo?: string | null;
   EQP_modelo?: string;
   EQP_marca?: string | null;
+  TEQ_ID?: number;
+  Tipo_Equipo?: {
+    TEQ_ID: number;
+    TEQ_nombre: string;
+  } | {
+    TEQ_ID: number;
+    TEQ_nombre: string;
+  }[] | null;
   Ubicacion?: UbicacionEquipoItem | UbicacionEquipoItem[] | null;
 }
 
@@ -28,6 +36,7 @@ export interface ORItemLineaTarea {
   OR_fecha_fin?: string | null;
   EQUIPO_ID: number;
   Equipo?: EquipoItemOR | EquipoItemOR[] | null;
+  Ticket?: { TCK_ID: number; TCK_motivo_desestimacion?: string | null } | { TCK_ID: number; TCK_motivo_desestimacion?: string | null }[] | null;
 }
 
 export interface TareaGenericaItemLineaTarea {
@@ -79,14 +88,18 @@ export interface TareaTecnico {
   equipoCodigo?: string | null;
   equipoModelo?: string | null;
   equipoMarca?: string | null;
+  tipoEquipoId?: number | null;
+  tipoEquipoNombre?: string | null;
   ubicacionTexto: string;
   orDescripcion: string;
   orPrioridad: PrioridadOR;
   orEstado: EstadoOR;
   lintarEstado: EstadoLineaTarea;
+  orFechaAlta?: string | null;
   fechaInicioReal?: string | null;
   fechaFinReal?: string | null;
   motivoReapertura?: string | null;
   motivoSuspension?: string | null;
+  motivoCancelacion?: string | null;
   activo: boolean;
 }

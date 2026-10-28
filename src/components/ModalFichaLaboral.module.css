@@ -383,7 +383,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
 }
 
 .seccionMediaTitulo {
@@ -394,12 +393,12 @@
   font-size: 10px;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  color: rgba(255, 255, 255, 0.35);
   font-weight: 500;
 }
 
-.iconoHistorial {
-  color: var(--color-primario-brillante, #3cc2c2);
+.iconoWrench {
+  color: rgba(255, 255, 255, 0.35);
   flex-shrink: 0;
 }
 
@@ -414,6 +413,9 @@
   font-size: 10.5px;
   color: var(--color-primario-brillante, #3cc2c2);
   font-family: 'JetBrains Mono', monospace;
+  background: transparent;
+  border: none;
+  padding: 0;
   white-space: nowrap;
 }
 
@@ -534,28 +536,8 @@
 .contenedorListaOR {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: 280px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.contenedorListaOR::-webkit-scrollbar {
-  width: 6px;
-}
-
-.contenedorListaOR::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 4px;
-}
-
-.contenedorListaOR::-webkit-scrollbar-thumb {
-  background: var(--color-borde-principal, #1b383c);
-  border-radius: 4px;
-}
-
-.contenedorListaOR::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primario, #2d7a7b);
+  gap: 12px;
+  width: 100%;
 }
 
 /* Tarjeta individual estilo ticket */

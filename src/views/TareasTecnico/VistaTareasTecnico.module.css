@@ -1,3 +1,5 @@
+/* VistaTareasTecnico.module.css — Vista de Tareas del Técnico con Layout en Grilla de Cards */
+
 .areaContenido {
   flex: 1;
   display: flex;
@@ -29,191 +31,13 @@
   gap: var(--espacio-lg);
 }
 
-/* Celda Orden */
-.badgeOrden {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espacio-xs);
-  padding: 4px 8px;
-  background-color: rgba(45, 122, 123, 0.12);
-  border: 1px solid var(--color-borde-sutil);
-  border-radius: var(--radio-sm);
-  color: var(--color-primario-brillante);
-  font-family: monospace;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-/* Celda Tarea */
-.celdaTarea {
+/* Lista vertical de Tarjetas de Tareas (uno debajo del otro) */
+.listaTareas {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-.nombreTarea {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--color-texto-principal);
-}
-
-.badgeEspecialidad {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  color: var(--color-texto-secundario);
-  background-color: rgba(255, 255, 255, 0.04);
-  padding: 2px 6px;
-  border-radius: var(--radio-sm);
-  width: fit-content;
-}
-
-/* Celda Equipo */
-.celdaEquipo {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.nombreEquipo {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-texto-principal);
-}
-
-.subtextoEquipo {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
-  color: var(--color-texto-secundario);
-}
-
-/* Badges de Prioridad */
-.badgePrioridad {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 8px;
-  border-radius: var(--radio-sm);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.prioridadBaja {
-  background-color: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.3);
-}
-
-.prioridadMedia {
-  background-color: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.3);
-}
-
-.prioridadAlta {
-  background-color: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-}
-
-/* Badges de Estado */
-.badgeEstado {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: var(--radio-sm);
-  font-size: 11.5px;
-  font-weight: 600;
-  width: fit-content;
-}
-
-.estadoPendiente {
-  background-color: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-}
-
-.estadoEnCurso {
-  background-color: rgba(45, 122, 123, 0.22);
-  color: var(--color-primario-brillante);
-  border: 1px solid var(--color-borde-activo);
-}
-
-.estadoSuspendida {
-  background-color: rgba(245, 158, 11, 0.12);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.25);
-}
-
-.estadoCompletada {
-  background-color: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.25);
-}
-
-.estadoCancelada {
-  background-color: rgba(239, 68, 68, 0.12);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.25);
-}
-
-.puntoPulsante {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: currentColor;
-  animation: pulso 1.5s infinite ease-in-out;
-}
-
-@keyframes pulso {
-  0% { opacity: 0.4; }
-  50% { opacity: 1; }
-  100% { opacity: 0.4; }
-}
-
-/* Celda Fechas */
-.celdaFechas {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 11.5px;
-}
-
-.fechaReal {
-  color: var(--color-primario-brillante);
-  font-weight: 500;
-}
-
-.fechaSinRegistro {
-  color: var(--color-texto-atenuado);
-  font-style: italic;
-}
-
-/* Botón de Acción */
-.botonVerDetalle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background-color: rgba(45, 122, 123, 0.15);
-  border: 1px solid var(--color-borde-sutil);
-  border-radius: var(--radio-md);
-  color: var(--color-primario-brillante);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all var(--transicion-rapida);
-}
-
-.botonVerDetalle:hover {
-  background-color: var(--color-primario);
-  color: #ffffff;
-  border-color: var(--color-primario-brillante);
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Responsividad */
@@ -221,4 +45,10 @@
   .areaContenido {
     padding: var(--espacio-md);
   }
+
+  .listaTareas {
+    gap: 12px;
+  }
 }
+
+

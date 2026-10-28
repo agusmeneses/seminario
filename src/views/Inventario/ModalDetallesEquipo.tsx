@@ -5,7 +5,6 @@ import {
   Building,
   Calendar,
   ShieldAlert,
-  RotateCw,
   Monitor,
   Tag,
   Package,
@@ -29,15 +28,9 @@ import {
   PrioridadOR,
   EstadoOR,
   EstadoLineaTarea,
-  MAPA_ESTADO_OR,
-  MAPA_PRIORIDAD_OR,
 } from '../../types/or';
 import { supabaseCliente } from '../../lib/supabaseCliente';
-import { ModalTareasOR } from '../Mantenimientos/OR/ModalTareasOR';
-import {
-  TecnicoOpcion,
-  TareaGenericaOpcion,
-} from '../Mantenimientos/OR/FormularioOR';
+import { TarjetaHistorialOREquipo } from '../../components/TarjetaHistorialOREquipo';
 import { MAPA_ICONOS } from './TabTipos';
 import estilos from './ModalDetallesEquipo.module.css';
 
@@ -68,13 +61,33 @@ interface EmpresaExternaRelacion {
   EMPEX_nombre: string;
 }
 
+interface EspecialidadRelacion {
+  ESP_ID: number;
+  ESP_nombre: string;
+  ESP_icono?: string | null;
+}
+
+interface TareaGenericaRelacion {
+  TAR_ID: number;
+  TAR_nombre: string;
+  ESP_ID?: number;
+  Especialidad?: EspecialidadRelacion | EspecialidadRelacion[] | null;
+}
+
 interface LineaTareaBD {
+  LINTAR_NRO?: number;
   LINTAR_estado?: number;
   LINTAR_activo: boolean;
+  LINTAR_fecha_hr_ini_real?: string | null;
+  LINTAR_fecha_hr_fin_real?: string | null;
+  LINTAR_motivo_suspension?: string | null;
+  LINTAR_motivo_reapertura?: string | null;
+  TAR_ID?: number | null;
   TEC_LEG?: number | null;
   EMPEX_CUIT?: number | null;
   Tecnico?: TecnicoRelacion | TecnicoRelacion[] | null;
   Empresa_Externa?: EmpresaExternaRelacion | EmpresaExternaRelacion[] | null;
+  Tarea_Generica?: TareaGenericaRelacion | TareaGenericaRelacion[] | null;
 }
 
 interface RegistroORBD {
@@ -86,6 +99,7 @@ interface RegistroORBD {
   OR_prioridad?: number | null;
   OR_fecha_alta?: string | null;
   OR_fecha_fin?: string | null;
+  OR_fecha_programada?: string | null;
   OR_activo?: boolean | null;
   ADM_LEG?: number | null;
   EMP_CUIT?: number | null;
@@ -93,38 +107,24 @@ interface RegistroORBD {
   Linea_Tarea?: LineaTareaBD[];
 }
 
-interface EspecialidadTecnicoRelacion {
-  ESP_ID: number;
+interface FallaDetalleBD {
+  FA_ID: number;
+  FA_nombre: string;
+  FA_descripcion?: string | null;
 }
 
-interface RegistroTecnicoBD {
-  TEC_LEG: number;
-  TEC_nya: string;
-  EMP_CUIT?: number | null;
-  TEC_estaDisponible?: boolean;
-  Especialidades_Tecnicos?: EspecialidadTecnicoRelacion[];
+interface FallaORRegistroBD {
+  FA_ID: number;
+  OR_ID: number;
+  detalle_falla?: string | null;
+  FAOR_activo?: boolean;
+  Falla?: FallaDetalleBD | FallaDetalleBD[] | null;
 }
 
-interface RegistroTareaGenericaBD {
-  TAR_ID: number;
-  TAR_nombre: string;
-  ESP_ID?: number;
+interface TicketRelacionBD {
+  TCK_ID: number;
+  OR_ID?: number | null;
 }
-
-const MAPA_PRIORIDAD_CLASE: Record<PrioridadOR, string> = {
-  0: estilos.prioridadBaja,
-  1: estilos.prioridadMedia,
-  2: estilos.prioridadAlta,
-};
-
-const MAPA_ESTADO_CLASE: Record<EstadoOR, string> = {
-  0: estilos.estadoAbierta,
-  1: estilos.estadoCerrada,
-  2: estilos.estadoSuspendida,
-  3: estilos.estadoCancelada,
-  4: estilos.estadoPendiente,
-  5: estilos.estadoAbierta,
-};
 
 const MAPA_ESTADO_EQUIPO: Record<number, { etiqueta: string; clase: string }> = {
   0: { etiqueta: 'Funcional', clase: estilos.estadoFuncional },
@@ -157,6 +157,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   tiposEquipo,
   proveedores,
   ubicaciones,
+  alNavegarAOR,
   alCerrar,
   alEditar,
   alInhabilitar,
@@ -164,12 +165,25 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   alLevantarTicket,
 }) => {
   const [listaOR, setListaOR] = useState<OR[]>([]);
+  const [orsDesplegadas, setOrsDesplegadas] = useState<Set<string>>(new Set());
   const [estaCargandoOR, setEstaCargandoOR] = useState<boolean>(false);
   const [errorOR, setErrorOR] = useState<string | null>(null);
   const [filtroEstadoOR, setFiltroEstadoOR] = useState<string>('0');
   const [menuFiltroAbierto, setMenuFiltroAbierto] = useState<boolean>(false);
   const [modalCodigoBarrasAbierto, setModalCodigoBarrasAbierto] = useState<boolean>(false);
   const menuFiltroRef = useRef<HTMLDivElement>(null);
+
+  const alternarDespliegueOR = (orId: string) => {
+    setOrsDesplegadas((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(orId)) {
+        nuevo.delete(orId);
+      } else {
+        nuevo.add(orId);
+      }
+      return nuevo;
+    });
+  };
 
   useEffect(() => {
     if (!menuFiltroAbierto) return;
@@ -181,11 +195,6 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
     document.addEventListener('mousedown', manejarClickFuera);
     return () => document.removeEventListener('mousedown', manejarClickFuera);
   }, [menuFiltroAbierto]);
-
-  // Estados para modal secundario de visualización de detalles de OR sin salir del modal actual
-  const [ordenDetalleSeleccionada, setOrdenDetalleSeleccionada] = useState<OR | null>(null);
-  const [listaTecnicos, setListaTecnicos] = useState<TecnicoOpcion[]>([]);
-  const [listaTareasGenericas, setListaTareasGenericas] = useState<TareaGenericaOpcion[]>([]);
 
   const listaORFiltrada = useMemo(() => {
     if (modoUsuarioAutorizado) {
@@ -244,22 +253,24 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
       ? MAPA_ESTADO_EQUIPO[equipo.estado] || MAPA_ESTADO_EQUIPO[0]
       : MAPA_ESTADO_EQUIPO[0];
 
-  // Cargar órdenes de reparación asociadas al equipo y datos auxiliares para detalle de OR
+  // Cargar órdenes de reparación asociadas al equipo con sus tareas, fallas y tickets
   useEffect(() => {
     if (!estaAbierto || !equipo) {
       setListaOR([]);
-      setOrdenDetalleSeleccionada(null);
+      setOrsDesplegadas(new Set());
       return;
     }
 
     setFiltroEstadoOR('0');
+    setOrsDesplegadas(new Set());
     let cancelado = false;
+
     const cargarDatos = async () => {
       setEstaCargandoOR(true);
       setErrorOR(null);
 
       try {
-        const [resOR, resTecnicos, resTareas] = await Promise.all([
+        const [resOR, resTickets] = await Promise.all([
           supabaseCliente
             .from('OR')
             .select(`
@@ -271,6 +282,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
               OR_prioridad,
               OR_fecha_alta,
               OR_fecha_fin,
+              OR_fecha_programada,
               OR_activo,
               ADM_LEG,
               EMP_CUIT,
@@ -279,8 +291,14 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                 ADM_nya
               ),
               Linea_Tarea (
+                LINTAR_NRO,
                 LINTAR_estado,
                 LINTAR_activo,
+                LINTAR_fecha_hr_ini_real,
+                LINTAR_fecha_hr_fin_real,
+                LINTAR_motivo_suspension,
+                LINTAR_motivo_reapertura,
+                TAR_ID,
                 TEC_LEG,
                 EMPEX_CUIT,
                 Tecnico (
@@ -288,21 +306,25 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                 ),
                 Empresa_Externa (
                   EMPEX_nombre
+                ),
+                Tarea_Generica (
+                  TAR_ID,
+                  TAR_nombre,
+                  ESP_ID,
+                  Especialidad (
+                    ESP_ID,
+                    ESP_nombre,
+                    ESP_icono
+                  )
                 )
               )
             `)
             .eq('EQUIPO_ID', equipo.id)
             .order('OR_ID', { ascending: false }),
           supabaseCliente
-            .from('Tecnico')
-            .select('TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)')
-            .eq('TEC_activo', true)
-            .order('TEC_nya', { ascending: true }),
-          supabaseCliente
-            .from('Tarea_Generica')
-            .select('TAR_ID, TAR_nombre, ESP_ID')
-            .eq('TAR_activo', true)
-            .order('TAR_nombre', { ascending: true }),
+            .from('Ticket')
+            .select('TCK_ID, OR_ID')
+            .eq('EQP_ID', equipo.id),
         ]);
 
         if (cancelado) return;
@@ -312,6 +334,62 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
         }
 
         const registros = (resOR.data as unknown as RegistroORBD[]) || [];
+        const orIds = registros.map((r) => r.OR_ID);
+
+        let dataFallas: FallaORRegistroBD[] = [];
+        if (orIds.length > 0) {
+          const resFallas = await supabaseCliente
+            .from('FallaOR')
+            .select('FA_ID, OR_ID, detalle_falla, FAOR_activo, Falla(FA_ID, FA_nombre, FA_descripcion)')
+            .in('OR_ID', orIds)
+            .eq('FAOR_activo', true);
+
+          if (!resFallas.error && resFallas.data) {
+            dataFallas = resFallas.data as unknown as FallaORRegistroBD[];
+          }
+        }
+
+        if (cancelado) return;
+
+        // Agrupar tickets asociados por OR_ID
+        const mapaTicketsPorOR: Record<number, string[]> = {};
+        if (resTickets.data) {
+          const ticketsData = resTickets.data as unknown as TicketRelacionBD[];
+          ticketsData.forEach((t) => {
+            if (t.OR_ID) {
+              if (!mapaTicketsPorOR[t.OR_ID]) mapaTicketsPorOR[t.OR_ID] = [];
+              mapaTicketsPorOR[t.OR_ID].push(String(t.TCK_ID).padStart(3, '0'));
+            }
+          });
+        }
+
+        // Agrupar fallas asociadas por OR_ID
+        const mapaFallasPorOR: Record<
+          number,
+          Array<{
+            FA_ID: number;
+            detalle_falla?: string | null;
+            FAOR_activo?: boolean;
+            Falla?: {
+              FA_ID: number;
+              FA_nombre: string;
+              FA_descripcion?: string | null;
+            } | null;
+          }>
+        > = {};
+
+        dataFallas.forEach((f) => {
+          if (f.OR_ID) {
+            if (!mapaFallasPorOR[f.OR_ID]) mapaFallasPorOR[f.OR_ID] = [];
+            const fallaDetalle = Array.isArray(f.Falla) ? f.Falla[0] : f.Falla;
+            mapaFallasPorOR[f.OR_ID].push({
+              FA_ID: f.FA_ID,
+              detalle_falla: f.detalle_falla,
+              FAOR_activo: f.FAOR_activo,
+              Falla: fallaDetalle || null,
+            });
+          }
+        });
 
         const ordenesMapeadas: OR[] = registros.map((reg) => {
           const adminObj = Array.isArray(reg.Admin) ? reg.Admin[0] : reg.Admin;
@@ -326,49 +404,38 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             prioridad: (reg.OR_prioridad ?? 1) as PrioridadOR,
             fecha_alta: reg.OR_fecha_alta || '',
             fecha_fin: reg.OR_fecha_fin || null,
+            fecha_programada: reg.OR_fecha_programada || null,
             activo: reg.OR_activo ?? true,
             adm_leg: reg.ADM_LEG ? Number(reg.ADM_LEG) : null,
             admin_nya: adminObj?.ADM_nya || null,
             emp_cuit: reg.EMP_CUIT ? Number(reg.EMP_CUIT) : null,
             Admin: adminObj || null,
+            ticketsAsociadosIds: mapaTicketsPorOR[reg.OR_ID] || [],
+            FallaOR: mapaFallasPorOR[reg.OR_ID] || [],
             Linea_Tarea: (reg.Linea_Tarea || []).map((lt) => {
               const tecObj = Array.isArray(lt.Tecnico) ? lt.Tecnico[0] : lt.Tecnico;
               const empexObj = Array.isArray(lt.Empresa_Externa) ? lt.Empresa_Externa[0] : lt.Empresa_Externa;
+              const tarGenObj = Array.isArray(lt.Tarea_Generica) ? lt.Tarea_Generica[0] : lt.Tarea_Generica;
               return {
+                LINTAR_NRO: lt.LINTAR_NRO,
                 LINTAR_estado: (lt.LINTAR_estado ?? 0) as EstadoLineaTarea,
                 LINTAR_activo: lt.LINTAR_activo ?? true,
+                LINTAR_fecha_hr_ini_real: lt.LINTAR_fecha_hr_ini_real ?? null,
+                LINTAR_fecha_hr_fin_real: lt.LINTAR_fecha_hr_fin_real ?? null,
+                LINTAR_motivo_suspension: lt.LINTAR_motivo_suspension ?? null,
+                LINTAR_motivo_reapertura: lt.LINTAR_motivo_reapertura ?? null,
+                TAR_ID: lt.TAR_ID ? Number(lt.TAR_ID) : null,
                 TEC_LEG: lt.TEC_LEG ? Number(lt.TEC_LEG) : null,
                 EMPEX_CUIT: lt.EMPEX_CUIT ? Number(lt.EMPEX_CUIT) : null,
                 Tecnico: tecObj ? { TEC_nya: tecObj.TEC_nya } : null,
                 Empresa_Externa: empexObj ? { EMPEX_nombre: empexObj.EMPEX_nombre } : null,
+                Tarea_Generica: tarGenObj || null,
               };
             }),
           };
         });
 
         setListaOR(ordenesMapeadas);
-
-        // Mapear técnicos para modal de detalle de OR
-        if (resTecnicos.data) {
-          const tecsMapeados: TecnicoOpcion[] = (resTecnicos.data as RegistroTecnicoBD[]).map((t) => ({
-            legajo: t.TEC_LEG,
-            nombre: t.TEC_nya,
-            cuitEmpresa: t.EMP_CUIT ? Number(t.EMP_CUIT) : undefined,
-            especialidades: (t.Especialidades_Tecnicos || []).map((e) => e.ESP_ID),
-            estaDisponible: t.TEC_estaDisponible ?? true,
-          }));
-          setListaTecnicos(tecsMapeados);
-        }
-
-        // Mapear tareas genéricas para modal de detalle de OR
-        if (resTareas.data) {
-          const tarsMapeadas: TareaGenericaOpcion[] = (resTareas.data as RegistroTareaGenericaBD[]).map((t) => ({
-            id: t.TAR_ID,
-            nombre: t.TAR_nombre,
-            especialidadId: t.ESP_ID || 0,
-          }));
-          setListaTareasGenericas(tarsMapeadas);
-        }
       } catch (err) {
         if (!cancelado) {
           const mensaje = err instanceof Error ? err.message : 'Error desconocido al cargar ORs';
@@ -623,81 +690,22 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
               </div>
             ) : (
               <div className={estilos.contenedorListaOR}>
-                {listaORFiltrada.map((orden) => {
-                  const pClase = MAPA_PRIORIDAD_CLASE[orden.prioridad] || estilos.prioridadMedia;
-                  const pEtiqueta = MAPA_PRIORIDAD_OR[orden.prioridad] || 'Media';
-                  const eClase = MAPA_ESTADO_CLASE[orden.estado] || estilos.estadoAbierta;
-                  const eEtiqueta = MAPA_ESTADO_OR[orden.estado] || 'Abierta';
-                  const cantidadTareas = (orden.Linea_Tarea || []).filter((lt) => lt.LINTAR_activo).length;
-
-                  return (
-                    <div
-                      key={orden.or_id}
-                      className={`${estilos.tarjetaOR} ${orden.plmn_id ? estilos.tarjetaORPreventivo : ''} ${
-                        modoUsuarioAutorizado ? estilos.tarjetaORSoloLectura : ''
-                      }`}
-                      onClick={modoUsuarioAutorizado ? undefined : () => setOrdenDetalleSeleccionada(orden)}
-                      role={modoUsuarioAutorizado ? undefined : "button"}
-                      tabIndex={modoUsuarioAutorizado ? undefined : 0}
-                      onKeyDown={
-                        modoUsuarioAutorizado
-                          ? undefined
-                          : (e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                setOrdenDetalleSeleccionada(orden);
-                              }
-                            }
-                      }
-                      title={modoUsuarioAutorizado ? `Orden de Reparación #${orden.or_id}` : `Ver detalles de la Orden de Reparación #${orden.or_id}`}
-                    >
-                      {/* Stub izquierdo estilo ticket */}
-                      <div className={`${estilos.stubOR} ${orden.plmn_id ? estilos.stubORPreventivo : pClase}`}>
-                        <span className={estilos.stubEtiqueta}>ORDEN</span>
-                        <span className={estilos.stubNumero}>
-                          {String(orden.or_id).padStart(3, '0')}
-                        </span>
-                        {orden.plmn_id ? (
-                          <span className={estilos.stubPlan} title={`Plan preventivo #${orden.plmn_id}`}>
-                            Plan #{orden.plmn_id}
-                          </span>
-                        ) : (
-                          <span className={estilos.stubPrioridad}>{pEtiqueta}</span>
-                        )}
-                      </div>
-
-                      {/* Perforación visual */}
-                      <div className={estilos.perforacionContenedor}>
-                        <div className={estilos.perforacionLinea} />
-                      </div>
-
-                      {/* Cuerpo principal */}
-                      <div className={estilos.cuerpoOR}>
-                        <div className={estilos.cabeceraOR}>
-                          {orden.plmn_id ? (
-                            <span className={estilos.tagPreventivo}>
-                              <RotateCw size={11} strokeWidth={2.2} />
-                              <span>PLAN #{orden.plmn_id} (PREVENTIVO)</span>
-                            </span>
-                          ) : (
-                            <span className={estilos.tagCorrectivo}>CORRECTIVO</span>
-                          )}
-                          <span className={`${estilos.badgeEstadoOR} ${eClase}`}>
-                            {eEtiqueta}
-                          </span>
-                        </div>
-
-                        <div className={estilos.descripcionOR} title={orden.descripcion || 'Sin descripción'}>
-                          {orden.descripcion || 'Sin descripción'}
-                        </div>
-
-                        <div className={estilos.fechaOR}>
-                          Alta: {formatoFecha(orden.fecha_alta)}
-                          {cantidadTareas > 0 && ` · ${cantidadTareas} ${cantidadTareas === 1 ? 'tarea' : 'tareas'}`}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {listaORFiltrada.map((orden) => (
+                  <TarjetaHistorialOREquipo
+                    key={orden.or_id}
+                    orden={orden}
+                    estaDesplegada={orsDesplegadas.has(orden.or_id)}
+                    alAlternarDespliegue={() => alternarDespliegueOR(orden.or_id)}
+                    alNavegarAOR={
+                      alNavegarAOR
+                        ? (orId) => {
+                            alCerrar();
+                            alNavegarAOR(orId);
+                          }
+                        : undefined
+                    }
+                  />
+                ))}
               </div>
             )}
           </div>
@@ -777,22 +785,6 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
         nombreTipo={nombreTipo}
         nombreUbicacion={nombreUbicacion}
       />
-
-      {/* Modal de detalle de orden de reparación: solo vista (HU-49: el avance va por el lápiz en OR) */}
-      {!modoUsuarioAutorizado && (
-        <ModalTareasOR
-          estaAbierto={ordenDetalleSeleccionada !== null}
-          alCerrar={() => setOrdenDetalleSeleccionada(null)}
-          orden={ordenDetalleSeleccionada}
-          tecnicos={listaTecnicos}
-          tareasGenericas={listaTareasGenericas}
-          alActualizarOrden={(ordenAct) => {
-            setListaOR((prev) =>
-              prev.map((o) => (o.or_id === ordenAct.or_id ? ordenAct : o))
-            );
-          }}
-        />
-      )}
     </>
   );
 };

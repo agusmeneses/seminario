@@ -9,6 +9,7 @@ import {
   Camera,
   Calendar,
   Trash2,
+  AlertCircle,
 } from 'lucide-react';
 import type { Ticket } from '../../../types/ticket';
 import {
@@ -73,12 +74,7 @@ export const DetalleTicketSheetMovil: React.FC<PropiedadesDetalleTicketSheetMovi
       case 0:
         return <span className={`${estilosTarjeta.chipEstado} ${estilosTarjeta.chipAbierto}`}>Abierto</span>;
       case 1:
-        return (
-          <span className={`${estilosTarjeta.chipEstado} ${estilosTarjeta.chipEnCurso}`}>
-            <span className={estilosTarjeta.puntoPulso} aria-hidden="true" />
-            En curso
-          </span>
-        );
+        return <span className={`${estilosTarjeta.chipEstado} ${estilosTarjeta.chipEnCurso}`}>En curso</span>;
       case 2:
         return <span className={`${estilosTarjeta.chipEstado} ${estilosTarjeta.chipResuelto}`}>Resuelto</span>;
       case 3:
@@ -136,6 +132,18 @@ export const DetalleTicketSheetMovil: React.FC<PropiedadesDetalleTicketSheetMovi
             </div>
             {textoLineas}
           </div>
+
+          {/* Razón de desestimación si el ticket está anulado o tiene motivo */}
+          {(esAnulado || Boolean(ticket.motivoDesestimacion)) && (
+            <div className={estilos.cajaDesestimacion}>
+              <div className={estilos.tituloCajaDesestimacion}>
+                <AlertCircle size={12} /> RAZÓN DE DESESTIMACIÓN
+              </div>
+              <div className={estilos.textoDesestimacion}>
+                {ticket.motivoDesestimacion || 'El ticket fue anulado sin un motivo registrado.'}
+              </div>
+            </div>
+          )}
 
           {/* Seguimiento / Línea de tiempo */}
           <div className={estilos.seccionSeguimiento}>
@@ -216,7 +224,7 @@ export const DetalleTicketSheetMovil: React.FC<PropiedadesDetalleTicketSheetMovi
                 <IconoTicket size={11} /> OR VINCULADA
               </div>
               <div className={`${estilos.valorMetaItem} ${estilos.valorMetaMono}`}>
-                {ticket.orId ? `#${padNumeroTicket(ticket.orId)}` : 'Todavía ninguna'}
+                {ticket.orId ? `#${padNumeroTicket(ticket.orId)}` : esAnulado ? '-' : 'Todavía ninguna'}
               </div>
             </div>
 
