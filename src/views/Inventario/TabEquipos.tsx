@@ -137,62 +137,64 @@ const TarjetaEquipo: React.FC<TarjetaEquipoProps> = ({
           {estadoTexto}
         </div>
 
-        {!esTecnico && (
-          <div className={estilos.acciones}>
-            <button
-              type="button"
-              className={estilos.botonAccion}
-              onClick={(e) => {
-                e.stopPropagation();
-                alVerCodigoBarras(equipo);
-              }}
-              title="Código de barras e imprimir etiqueta"
-              aria-label="Código de barras del equipo"
-            >
-              <ScanBarcode size={14} />
-            </button>
-            <button
-              type="button"
-              className={estilos.botonAccion}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!estaInhabilitado) alEditar(equipo);
-              }}
-              title={estaInhabilitado ? "No se puede editar un equipo inhabilitado" : "Editar equipo"}
-              disabled={estaInhabilitado}
-              aria-label="Editar equipo"
-            >
-              <Pencil size={14} />
-            </button>
-            {estaInhabilitado ? (
+        <div className={estilos.acciones}>
+          <button
+            type="button"
+            className={estilos.botonAccion}
+            onClick={(e) => {
+              e.stopPropagation();
+              alVerCodigoBarras(equipo);
+            }}
+            title="Código de barras e imprimir etiqueta"
+            aria-label="Código de barras del equipo"
+          >
+            <ScanBarcode size={14} />
+          </button>
+          {!esTecnico && (
+            <>
               <button
                 type="button"
-                className={`${estilos.botonAccion} ${estilos.botonAccionRestaurar}`}
+                className={estilos.botonAccion}
                 onClick={(e) => {
                   e.stopPropagation();
-                  alRestaurar(equipo);
+                  if (!estaInhabilitado) alEditar(equipo);
                 }}
-                title="Restaurar equipo"
-                aria-label="Restaurar equipo"
+                title={estaInhabilitado ? "No se puede editar un equipo inhabilitado" : "Editar equipo"}
+                disabled={estaInhabilitado}
+                aria-label="Editar equipo"
               >
-                <RotateCcw size={14} />
+                <Pencil size={14} />
               </button>
-            ) : (
-              <button
-                type="button"
-                className={`${estilos.botonAccion} ${estilos.botonAccionPeligro}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  alEliminar(equipo);
-                }}
-                title="Inhabilitar equipo"
-                aria-label="Inhabilitar equipo"
-              >
-                <Trash2 size={14} />
-              </button>
-            )}
-          </div>
-        )}
+              {estaInhabilitado ? (
+                <button
+                  type="button"
+                  className={`${estilos.botonAccion} ${estilos.botonAccionRestaurar}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    alRestaurar(equipo);
+                  }}
+                  title="Restaurar equipo"
+                  aria-label="Restaurar equipo"
+                >
+                  <RotateCcw size={14} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={`${estilos.botonAccion} ${estilos.botonAccionPeligro}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    alEliminar(equipo);
+                  }}
+                  title="Inhabilitar equipo"
+                  aria-label="Inhabilitar equipo"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -606,11 +608,29 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
             EQP_tipo_garantia: datos.tipoGarantia
               ? Number(datos.tipoGarantia)
               : 0,
+            EQP_estado: datos.estado !== "" ? Number(datos.estado) : (equipoAEditar.estado ?? 0),
           })
           .eq("EQP_ID", equipoAEditar.id);
 
         if (error)
           throw new Error(`Error al actualizar equipo: ${error.message}`);
+
+        setEquipoDetalle((prev) => {
+          if (!prev || prev.id !== equipoAEditar.id) return prev;
+          return {
+            ...prev,
+            nombre: datos.nombre.trim(),
+            codigo: datos.codigo?.trim() ? datos.codigo.trim() : null,
+            modelo: datos.modelo.trim(),
+            marca: datos.marca.trim() || "",
+            teqId: Number(datos.teqId),
+            provCuit: Number(datos.provCuit),
+            ubiId: Number(datos.ubiId),
+            fechaCompra: datos.fechaCompra,
+            tipoGarantia: datos.tipoGarantia ? Number(datos.tipoGarantia) : 0,
+            estado: datos.estado !== "" ? Number(datos.estado) : prev.estado,
+          };
+        });
       } else {
         // Modo Creación
         const { error } = await supabaseCliente.from("Equipo").insert([
@@ -784,14 +804,16 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           alCambiarOrden={setCriterioOrden}
           tooltipOrdenar="Ordenar dentro de los grupos"
           accionesIzquierda={
-            <BotonAccion
-              type="button"
-              variante="cancelar"
-              icono={<FileDown size={17} strokeWidth={1.5} />}
-              onClick={() => setModalExportarAbierto(true)}
-              title="Exportar códigos de barra en PDF"
-              aria-label="Exportar códigos de barra en PDF"
-            />
+            esTecnico ? undefined : (
+              <BotonAccion
+                type="button"
+                variante="cancelar"
+                icono={<FileDown size={17} strokeWidth={1.5} />}
+                onClick={() => setModalExportarAbierto(true)}
+                title="Exportar códigos de barra en PDF"
+                aria-label="Exportar códigos de barra en PDF"
+              />
+            )
           }
         />
 
@@ -915,7 +937,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         tiposEquipo={tiposEquipo}
         proveedores={proveedores}
         ubicaciones={ubicaciones}
-        alNavegarAOR={alNavegarAOR}
+        alNavegarAOR={esTecnico ? undefined : alNavegarAOR}
         alCerrar={manejarCerrarModalDetalles}
         alEditar={esTecnico ? undefined : (eq) => {
           manejarCerrarModalDetalles();

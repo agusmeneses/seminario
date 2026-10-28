@@ -126,6 +126,16 @@ const ContenidoPrincipal: React.FC = () => {
     );
   };
 
+  const manejarNavegarATicket = (ticketId: number) => {
+    sessionStorage.setItem('prisma_ticket_abrir', String(ticketId));
+    cambiarSeccion('tickets');
+    window.dispatchEvent(
+      new CustomEvent('prisma:abrir-ticket', {
+        detail: { ticketId },
+      })
+    );
+  };
+
   // Detectar si el usuario llegó desde un enlace de invitación de Supabase
   useEffect(() => {
     // Verificar el hash inicial al montar el componente
@@ -340,7 +350,7 @@ const ContenidoPrincipal: React.FC = () => {
           />
         );
       case 'empresas_externas':
-        return <VistaEmpresasExternas />;
+        return <VistaEmpresasExternas alNavegarAOR={manejarNavegarAOR} />;
       case 'fallas_genericas':
       case 'tareas_genericas':
         return <VistaCatalogos seccionActiva={seccionActual} alCambiarSeccion={cambiarSeccion} />;
@@ -349,6 +359,8 @@ const ContenidoPrincipal: React.FC = () => {
           <VistaUsuarios
             alCambiarSeccion={cambiarSeccion}
             filtroRolInicial="Especialidades"
+            alNavegarAOR={manejarNavegarAOR}
+            alNavegarATicket={manejarNavegarATicket}
           />
         );
       default:
@@ -356,6 +368,8 @@ const ContenidoPrincipal: React.FC = () => {
           <VistaUsuarios
             alCambiarSeccion={cambiarSeccion}
             filtroRolInicial={filtroRolInicial[seccionActual]}
+            alNavegarAOR={manejarNavegarAOR}
+            alNavegarATicket={manejarNavegarATicket}
           />
         );
     }

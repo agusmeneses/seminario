@@ -8,10 +8,12 @@ import {
   esIOS,
   appYaInstalada,
 } from '../lib/pwaInstalacion';
+import { useEsMovil } from '../hooks/useEsMovil';
 import estilosBarra from './BarraLateral.module.css';
 
 // Botón al pie del panel para instalar la app en cualquier celular
 export const BotonInstalarApp: React.FC = () => {
+  const esMovil = useEsMovil();
   const [, setVersion] = useState<number>(0);
   const [mostrarAyuda, setMostrarAyuda] = useState<boolean>(false);
   const [instalada, setInstalada] = useState<boolean>(false);
@@ -25,7 +27,7 @@ export const BotonInstalarApp: React.FC = () => {
     return suscribirPedidoInstalacion(actualizar);
   }, []);
 
-  if (instalada) return null;
+  if (instalada || !esMovil) return null;
 
   const instalar = async () => {
     const pedido = consumirPedidoInstalacion();

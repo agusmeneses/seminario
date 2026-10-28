@@ -47,12 +47,7 @@ export const TarjetaTicketMovil: React.FC<PropiedadesTarjetaTicketMovil> = ({
       case 0:
         return <span className={`${estilos.chipEstado} ${estilos.chipAbierto}`}>Abierto</span>;
       case 1:
-        return (
-          <span className={`${estilos.chipEstado} ${estilos.chipEnCurso}`}>
-            <span className={estilos.puntoPulso} aria-hidden="true" />
-            En curso
-          </span>
-        );
+        return <span className={`${estilos.chipEstado} ${estilos.chipEnCurso}`}>En curso</span>;
       case 2:
         return <span className={`${estilos.chipEstado} ${estilos.chipResuelto}`}>Resuelto</span>;
       case 3:

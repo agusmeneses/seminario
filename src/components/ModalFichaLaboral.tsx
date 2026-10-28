@@ -5,39 +5,39 @@ import {
   Phone,
   Wrench,
   Building2,
-  Calendar,
-  Layers,
   Briefcase,
   ClipboardList,
   CheckCircle2,
   Clock,
   AlertTriangle,
   UserCheck,
-  Monitor,
+  Shield,
   ChevronDown,
   Check,
-  RotateCw,
+  RotateCcw,
   Pencil,
   Trash2,
 } from 'lucide-react';
 import { Modal } from './Modal';
 import { Avatar, obtenerIniciales } from './Avatar';
 import { BotonAccion } from './BotonAccion';
+import { TarjetaHistorialOREquipo } from './TarjetaHistorialOREquipo';
+import {
+  TarjetaHistorialTicketUsuario,
+  HistorialTicketItem,
+} from './TarjetaHistorialTicketUsuario';
 import { Usuario } from '../types/usuario';
 import { EmpresaExterna } from '../types/empresaExterna';
 import {
+  OR,
   EstadoOR,
   PrioridadOR,
-  EstadoLineaTarea,
-  MAPA_ESTADO_OR,
-  MAPA_PRIORIDAD_OR,
-  MAPA_ESTADO_LINEA_TAREA,
 } from '../types/or';
-import { EstadoTicket, MAPA_ESTADO_TICKET } from '../types/ticket';
+import { EstadoTicket } from '../types/ticket';
 import { supabaseCliente } from '../lib/supabaseCliente';
 import estilos from './ModalFichaLaboral.module.css';
 
-export type TipoFicha = 'tecnico' | 'empresa' | 'autorizado';
+export type TipoFicha = 'tecnico' | 'empresa' | 'autorizado' | 'administrador';
 
 export interface PropiedadesModalFichaLaboral {
   estaAbierto: boolean;
@@ -49,38 +49,11 @@ export interface PropiedadesModalFichaLaboral {
   usuario?: Usuario | null;
   alEditar?: (entidad: Usuario | EmpresaExterna) => void;
   alInhabilitar?: (entidad: Usuario | EmpresaExterna) => void;
+  alRestaurar?: (entidad: Usuario | EmpresaExterna) => void;
+  alNavegarAOR?: (orId: string) => void;
+  alNavegarATicket?: (ticketId: number) => void;
 }
 
-interface TareaAsignada {
-  nro: number;
-  nombre: string;
-  estado: EstadoLineaTarea;
-}
-
-interface HistorialORItem {
-  orId: number;
-  plmnId: number | null;
-  descripcion: string;
-  estado: EstadoOR;
-  prioridad: PrioridadOR;
-  fechaAlta: string;
-  fechaFin: string | null;
-  equipoNombre: string;
-  equipoCodigo?: string | null;
-  tareas: TareaAsignada[];
-}
-
-interface HistorialTicketItem {
-  id: number;
-  eqpId: number;
-  eqpNombre: string;
-  equipoCodigo?: string | null;
-  fechaCreado: string;
-  estado: EstadoTicket;
-  activo: boolean;
-  orId: number | null;
-  descripcion: string;
-}
 
 interface RegistroLineaTicketBD {
   LT_nro_linea: number;
@@ -99,15 +72,7 @@ interface RegistroTicketBD {
   Linea_Ticket?: RegistroLineaTicketBD[];
 }
 
-interface RegistroLineaTareaBD {
-  OR_ID: number;
-  LINTAR_NRO: number;
-  LINTAR_estado?: number | null;
-  LINTAR_activo: boolean;
-  TAR_ID?: number | null;
-}
-
-interface RegistroORBD {
+interface RegistroORQueryBD {
   OR_ID: number;
   PLMNTPR_ID?: number | null;
   EQUIPO_ID: number;
@@ -116,7 +81,16 @@ interface RegistroORBD {
   OR_prioridad?: number | null;
   OR_fecha_alta?: string | null;
   OR_fecha_fin?: string | null;
+  OR_fecha_programada?: string | null;
   OR_activo?: boolean | null;
+  ADM_LEG?: number | null;
+  EMP_CUIT?: number | null;
+  Admin?: {
+    ADM_LEG: number;
+    ADM_nya: string;
+  } | null;
+  Linea_Tarea?: OR['Linea_Tarea'];
+  FallaOR?: OR['FallaOR'];
 }
 
 interface RegistroEquipoBD {
@@ -125,40 +99,6 @@ interface RegistroEquipoBD {
   EQP_codigo?: string | null;
 }
 
-interface RegistroTareaGenericaBD {
-  TAR_ID: number;
-  TAR_nombre: string;
-}
-
-const MAPA_ESTADO_CLASE: Record<EstadoOR, string> = {
-  0: estilos.estadoAbierta,
-  1: estilos.estadoCerrada,
-  2: estilos.estadoSuspendida,
-  3: estilos.estadoCancelada,
-  4: estilos.estadoPendiente,
-  5: estilos.estadoAbierta,
-};
-
-const MAPA_PRIORIDAD_CLASE: Record<PrioridadOR, string> = {
-  0: estilos.prioridadBaja,
-  1: estilos.prioridadMedia,
-  2: estilos.prioridadAlta,
-};
-
-const MAPA_ESTADO_TAREA_CLASE: Record<EstadoLineaTarea, string> = {
-  0: estilos.tareaPendiente,
-  1: estilos.tareaEnCurso,
-  2: estilos.tareaSuspendida,
-  3: estilos.tareaCompletada,
-  4: estilos.tareaCancelada,
-};
-
-const MAPA_ESTADO_TICKET_CLASE: Record<EstadoTicket, string> = {
-  0: estilos.estadoTicketAbierto,
-  1: estilos.estadoTicketEnCurso,
-  2: estilos.estadoTicketResuelto,
-  3: estilos.estadoTicketAnulado,
-};
 
 const OPCIONES_FILTRO_OR = [
   { valor: 'todos', etiqueta: 'Todas' },
@@ -176,37 +116,6 @@ const OPCIONES_FILTRO_TICKET = [
   { valor: '3', etiqueta: 'Anulados' },
 ];
 
-const formatoFecha = (fechaStr?: string | null): string => {
-  if (!fechaStr) return '-';
-  try {
-    const f = new Date(fechaStr);
-    if (isNaN(f.getTime())) return fechaStr;
-    return f.toLocaleDateString('es-AR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return fechaStr;
-  }
-};
-
-const formatoFechaHora = (fechaStr?: string | null): string => {
-  if (!fechaStr) return '-';
-  try {
-    const f = new Date(fechaStr);
-    if (isNaN(f.getTime())) return fechaStr;
-    return f.toLocaleDateString('es-AR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return fechaStr;
-  }
-};
 
 export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
   estaAbierto,
@@ -218,17 +127,46 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
   usuario,
   alEditar,
   alInhabilitar,
+  alRestaurar,
+  alNavegarAOR,
+  alNavegarATicket,
 }) => {
-  const [historialOR, setHistorialOR] = useState<HistorialORItem[]>([]);
+  const [historialOR, setHistorialOR] = useState<OR[]>([]);
+  const [orsDesplegadas, setOrsDesplegadas] = useState<Set<string>>(new Set());
   const [historialTickets, setHistorialTickets] = useState<HistorialTicketItem[]>([]);
+  const [ticketsDesplegados, setTicketsDesplegados] = useState<Set<number>>(new Set());
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
+
+  const alternarDespliegueTicket = (tckId: number) => {
+    setTicketsDesplegados((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(tckId)) {
+        nuevo.delete(tckId);
+      } else {
+        nuevo.add(tckId);
+      }
+      return nuevo;
+    });
+  };
 
   // Estados de filtrado local para el historial
   const [filtroOR, setFiltroOR] = useState<string>('todos');
   const [filtroTicket, setFiltroTicket] = useState<string>('todos');
   const [menuFiltroAbierto, setMenuFiltroAbierto] = useState<boolean>(false);
   const menuFiltroRef = useRef<HTMLDivElement>(null);
+
+  const alternarDespliegueOR = (orId: string) => {
+    setOrsDesplegadas((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(orId)) {
+        nuevo.delete(orId);
+      } else {
+        nuevo.add(orId);
+      }
+      return nuevo;
+    });
+  };
 
   // Manejo de clic exterior para el dropdown del filtro
   useEffect(() => {
@@ -254,7 +192,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
     return () => window.removeEventListener('keydown', manejarTeclaEscape);
   }, [estaAbierto, alCerrar]);
 
-  // Normalizar datos de la entidad activa (Técnico, Empresa Externa o Usuario Autorizado)
+  // Normalizar datos de la entidad activa (Técnico, Empresa Externa, Autorizado o Administrador)
   const datosEntidad = useMemo(() => {
     const uTecnico = tecnico || (tipo === 'tecnico' ? usuario : null);
     if (tipo === 'tecnico' && uTecnico) {
@@ -290,6 +228,23 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
       };
     }
 
+    const uAdmin = tipo === 'administrador' ? usuario : null;
+    if (tipo === 'administrador' && uAdmin) {
+      return {
+        nombre: uAdmin.nombre,
+        idNumerico: Number(uAdmin.legajo),
+        identificadorEtiqueta: 'Legajo N.º',
+        identificadorValor: uAdmin.legajo,
+        correo: uAdmin.correo,
+        telefono: uAdmin.telefono && uAdmin.telefono !== 'Sin teléfono' ? uAdmin.telefono : '',
+        activo: uAdmin.activo ?? true,
+        estaDisponible: undefined,
+        especialidades: [],
+        tipoAvatar: 'administrador' as const,
+        subtituloTipo: 'Administrador',
+      };
+    }
+
     if (tipo === 'empresa' && empresa) {
       return {
         nombre: empresa.nombre,
@@ -309,19 +264,22 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
     return null;
   }, [tipo, tecnico, empresa, autorizado, usuario]);
 
-  // Entidad original para delegar callbacks de edición e inhabilitación
+  // Entidad original para delegar callbacks de edición, inhabilitación y restauración
   const entidadOriginal = useMemo(() => {
     if (tipo === 'tecnico') return tecnico || usuario || null;
     if (tipo === 'autorizado') return autorizado || usuario || null;
+    if (tipo === 'administrador') return usuario || null;
     if (tipo === 'empresa') return empresa || null;
     return null;
   }, [tipo, tecnico, autorizado, usuario, empresa]);
 
-  // Cargar historial de órdenes (para técnicos y empresas) o historial de tickets (para usuario autorizado)
+  // Cargar historial de órdenes (para técnicos, empresas y administradores) o tickets (para autorizado)
   useEffect(() => {
     if (!estaAbierto || !datosEntidad) {
       setHistorialOR([]);
+      setOrsDesplegadas(new Set());
       setHistorialTickets([]);
+      setTicketsDesplegados(new Set());
       setFiltroOR('todos');
       setFiltroTicket('todos');
       setMenuFiltroAbierto(false);
@@ -330,6 +288,8 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
 
     setFiltroOR('todos');
     setFiltroTicket('todos');
+    setOrsDesplegadas(new Set());
+    setTicketsDesplegados(new Set());
     setMenuFiltroAbierto(false);
 
     let cancelado = false;
@@ -398,12 +358,18 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
               const lineasActivas = (t.Linea_Ticket || []).filter(
                 (l) => l.LT_activo !== false
               );
+              const lineasMapeadas = lineasActivas
+                .map((l) => ({
+                  nro: l.LT_nro_linea,
+                  descripcion: l.LT_descripcion || '',
+                }))
+                .filter((l) => l.descripcion.trim().length > 0);
+
               const descripcionFalla =
-                lineasActivas.length > 0
-                  ? lineasActivas
-                      .map((l) => l.LT_descripcion)
-                      .filter(Boolean)
-                      .join(' • ')
+                lineasMapeadas.length > 0
+                  ? lineasMapeadas
+                      .map((l) => l.descripcion.trim().replace(/\.+$/, ''))
+                      .join('. ') + '.'
                   : 'Sin descripción';
 
               return {
@@ -416,6 +382,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
                 activo: t.TCK_activo ?? true,
                 orId: t.OR_ID ?? null,
                 descripcion: descripcionFalla,
+                lineas: lineasMapeadas,
               };
             }
           );
@@ -424,32 +391,34 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
             setHistorialTickets(resultadoTickets);
           }
         } else {
-          // --- CONSULTA PARA TÉCNICOS Y EMPRESAS: ÓRDENES DE REPARACIÓN ---
-          const columnaFiltro = tipo === 'tecnico' ? 'TEC_LEG' : 'EMPEX_CUIT';
+          // --- CONSULTA PARA TÉCNICOS, EMPRESAS Y ADMINISTRADORES: ÓRDENES DE REPARACIÓN ---
+          let idsOR: number[] = [];
 
-          // 1. Obtener líneas de tareas asignadas al técnico o empresa
-          const { data: lineas, error: errorLineas } = await supabaseCliente
-            .from('Linea_Tarea')
-            .select('OR_ID, LINTAR_NRO, LINTAR_estado, LINTAR_activo, TAR_ID')
-            .eq(columnaFiltro, datosEntidad.idNumerico)
-            .eq('LINTAR_activo', true);
+          if (tipo === 'tecnico' || tipo === 'empresa') {
+            const columnaFiltro = tipo === 'tecnico' ? 'TEC_LEG' : 'EMPEX_CUIT';
+            const { data: lineas, error: errorLineas } = await supabaseCliente
+              .from('Linea_Tarea')
+              .select('OR_ID')
+              .eq(columnaFiltro, datosEntidad.idNumerico)
+              .eq('LINTAR_activo', true);
 
-          if (errorLineas) throw new Error(errorLineas.message);
+            if (errorLineas) throw new Error(errorLineas.message);
 
-          const registrosLineas = (lineas as unknown as RegistroLineaTareaBD[]) || [];
+            idsOR = Array.from(
+              new Set(((lineas || []) as { OR_ID: number }[]).map((l) => l.OR_ID))
+            ).filter((id): id is number => typeof id === 'number');
+          } else if (tipo === 'administrador') {
+            const { data: ordenesAdmin, error: errorAdmin } = await supabaseCliente
+              .from('OR')
+              .select('OR_ID')
+              .eq('ADM_LEG', datosEntidad.idNumerico);
 
-          if (registrosLineas.length === 0) {
-            if (!cancelado) {
-              setHistorialOR([]);
-              setEstaCargando(false);
-            }
-            return;
+            if (errorAdmin) throw new Error(errorAdmin.message);
+
+            idsOR = Array.from(
+              new Set(((ordenesAdmin || []) as { OR_ID: number }[]).map((o) => o.OR_ID))
+            ).filter((id): id is number => typeof id === 'number');
           }
-
-          // Obtener IDs únicos de OR
-          const idsOR = Array.from(new Set(registrosLineas.map((l) => l.OR_ID))).filter(
-            (id): id is number => typeof id === 'number'
-          );
 
           if (idsOR.length === 0) {
             if (!cancelado) {
@@ -459,80 +428,124 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
             return;
           }
 
-          // Obtener nombres de tareas genéricas para las líneas
-          const tarIds = Array.from(new Set(registrosLineas.map((l) => l.TAR_ID))).filter(
-            (id): id is number => typeof id === 'number'
-          );
-          const mapaNombresTareas = new Map<number, string>();
-          if (tarIds.length > 0) {
-            const { data: tareasData } = await supabaseCliente
-              .from('Tarea_Generica')
-              .select('TAR_ID, TAR_nombre')
-              .in('TAR_ID', tarIds);
-            ((tareasData as unknown as RegistroTareaGenericaBD[]) || []).forEach((t) => {
-              mapaNombresTareas.set(t.TAR_ID, t.TAR_nombre);
-            });
-          }
-
-          // 2. Obtener las órdenes de reparación correspondientes (incluyendo PLMNTPR_ID)
+          // Cargar las órdenes de reparación con todas sus tareas y fallas
           const { data: ordenesData, error: errorOR } = await supabaseCliente
             .from('OR')
-            .select(
-              'OR_ID, PLMNTPR_ID, EQUIPO_ID, OR_descripcion, OR_estado, OR_prioridad, OR_fecha_alta, OR_fecha_fin, OR_activo'
-            )
+            .select(`
+              OR_ID,
+              PLMNTPR_ID,
+              EQUIPO_ID,
+              OR_descripcion,
+              OR_estado,
+              OR_prioridad,
+              OR_fecha_alta,
+              OR_fecha_fin,
+              OR_fecha_programada,
+              OR_activo,
+              ADM_LEG,
+              EMP_CUIT,
+              Admin (
+                ADM_LEG,
+                ADM_nya
+              ),
+              Linea_Tarea (
+                LINTAR_NRO,
+                LINTAR_estado,
+                LINTAR_activo,
+                LINTAR_fecha_hr_ini_real,
+                LINTAR_fecha_hr_fin_real,
+                LINTAR_motivo_suspension,
+                LINTAR_motivo_reapertura,
+                TAR_ID,
+                TEC_LEG,
+                EMPEX_CUIT,
+                Tecnico (
+                  TEC_nya
+                ),
+                Empresa_Externa (
+                  EMPEX_nombre
+                ),
+                Tarea_Generica (
+                  TAR_ID,
+                  TAR_nombre,
+                  ESP_ID,
+                  Especialidad (
+                    ESP_ID,
+                    ESP_nombre,
+                    ESP_icono
+                  )
+                )
+              ),
+              FallaOR (
+                FA_ID,
+                detalle_falla,
+                FAOR_activo,
+                Falla (
+                  FA_ID,
+                  FA_nombre,
+                  FA_descripcion
+                )
+              )
+            `)
             .in('OR_ID', idsOR)
             .order('OR_ID', { ascending: false });
 
           if (errorOR) throw new Error(errorOR.message);
 
-          const registrosOR = (ordenesData as unknown as RegistroORBD[]) || [];
+          const registrosOR = (ordenesData as unknown as RegistroORQueryBD[]) || [];
 
-          // 3. Obtener nombres de equipos asociados
+          // Obtener nombres y tipos de equipos asociados
           const equipoIds = Array.from(
             new Set(registrosOR.map((o) => o.EQUIPO_ID))
           ).filter((id): id is number => typeof id === 'number' && id > 0);
 
-          const mapaEquipos = new Map<number, { nombre: string; codigo?: string | null }>();
+          const mapaEquipos = new Map<number, { nombre: string; tipo: string }>();
           if (equipoIds.length > 0) {
             const { data: equiposData } = await supabaseCliente
               .from('Equipo')
-              .select('EQP_ID, EQP_nombre, EQP_codigo')
+              .select('EQP_ID, EQP_nombre, Tipo_Equipo(TEQ_nombre)')
               .in('EQP_ID', equipoIds);
-            ((equiposData as unknown as RegistroEquipoBD[]) || []).forEach((eq) => {
+
+            const registrosEquipos = (equiposData as unknown as {
+              EQP_ID: number;
+              EQP_nombre: string;
+              Tipo_Equipo?: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
+            }[]) || [];
+
+            registrosEquipos.forEach((eq) => {
+              const tipoNombre = Array.isArray(eq.Tipo_Equipo)
+                ? eq.Tipo_Equipo[0]?.TEQ_nombre
+                : eq.Tipo_Equipo?.TEQ_nombre;
               mapaEquipos.set(eq.EQP_ID, {
                 nombre: eq.EQP_nombre,
-                codigo: eq.EQP_codigo,
+                tipo: tipoNombre || 'General',
               });
             });
           }
 
-          // 4. Mapear todo al modelo de presentación del historial
-          const resultadoMapeado: HistorialORItem[] = registrosOR.map(
-            (orItem) => {
-              const eqInfo = mapaEquipos.get(orItem.EQUIPO_ID);
-              const lineasDeEstaOR = registrosLineas.filter((l) => l.OR_ID === orItem.OR_ID);
-              const tareasMapeadas: TareaAsignada[] = lineasDeEstaOR.map((l) => ({
-                nro: l.LINTAR_NRO,
-                nombre:
-                  (l.TAR_ID && mapaNombresTareas.get(l.TAR_ID)) ||
-                  `Tarea #${l.LINTAR_NRO}`,
-                estado: (l.LINTAR_estado ?? 0) as EstadoLineaTarea,
-              }));
-
-              return {
-                orId: orItem.OR_ID,
-                plmnId: orItem.PLMNTPR_ID ?? null,
-                descripcion: orItem.OR_descripcion || '',
-                estado: (orItem.OR_estado ?? 0) as EstadoOR,
-                prioridad: (orItem.OR_prioridad ?? 1) as PrioridadOR,
-                fechaAlta: orItem.OR_fecha_alta || '',
-                fechaFin: orItem.OR_fecha_fin || null,
-                equipoNombre: eqInfo?.nombre || `Equipo #${orItem.EQUIPO_ID}`,
-                equipoCodigo: eqInfo?.codigo || null,
-                tareas: tareasMapeadas,
-              };
-            }
-          );
+          const resultadoMapeado: OR[] = registrosOR.map((item) => {
+            const eq = mapaEquipos.get(item.EQUIPO_ID);
+            return {
+              or_id: String(item.OR_ID),
+              plmn_id: item.PLMNTPR_ID ? String(item.PLMNTPR_ID) : '',
+              eqp_id: String(item.EQUIPO_ID),
+              eqp_nombre: eq?.nombre || `Equipo #${item.EQUIPO_ID}`,
+              eqp_tipo_nombre: eq?.tipo || 'General',
+              descripcion: item.OR_descripcion || '',
+              estado: (item.OR_estado ?? 0) as EstadoOR,
+              prioridad: (item.OR_prioridad ?? 1) as PrioridadOR,
+              fecha_alta: item.OR_fecha_alta || '',
+              fecha_programada: item.OR_fecha_programada || null,
+              fecha_fin: item.OR_fecha_fin || null,
+              activo: item.OR_activo ?? true,
+              adm_leg: item.ADM_LEG,
+              admin_nya: item.Admin?.ADM_nya || null,
+              emp_cuit: item.EMP_CUIT,
+              Admin: item.Admin,
+              Linea_Tarea: item.Linea_Tarea,
+              FallaOR: item.FallaOR,
+            };
+          });
 
           if (!cancelado) {
             setHistorialOR(resultadoMapeado);
@@ -597,9 +610,15 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
 
   // Icono dinámico según el tipo de ficha
   const IconoTipo =
-    tipo === 'tecnico' ? Wrench : tipo === 'autorizado' ? UserCheck : Building2;
+    tipo === 'tecnico'
+      ? Wrench
+      : tipo === 'autorizado'
+      ? UserCheck
+      : tipo === 'administrador'
+      ? Shield
+      : Building2;
 
-  // Clase de color del talón según el estado de la entidad
+  // Clase de color del talón según el estado de la entidad (degrade en la cabecera)
   const claseHeaderTone = !datosEntidad.activo
     ? estilos.ticketHeaderInactivo
     : tipo === 'tecnico' && datosEntidad.estaDisponible === false
@@ -615,7 +634,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
       ariaLabelledby="tituloModalFichaLaboral"
       className={estilos.contenedorModal}
     >
-      {/* Cabecera estilo talón unificada con ModalDetallesEquipo */}
+      {/* Cabecera estilo talón con degrade de color */}
       <div className={`${estilos.ticketHeader} ${claseHeaderTone}`}>
         <div className={estilos.ticketNumberBlock}>
           <div className={estilos.ticketNumberLabel}>
@@ -650,15 +669,9 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         </div>
 
         <div className={estilos.columnaDerechaHeader}>
-          <div className={estilos.ticketStatusGroup}>
-            {datosEntidad.activo ? (
-              <span className={estilos.badgeActivo}>Activo</span>
-            ) : (
-              <span className={estilos.badgeInactivo}>Inhabilitado</span>
-            )}
-
-            {tipo === 'tecnico' &&
-              (datosEntidad.estaDisponible === false ? (
+          {tipo === 'tecnico' && (
+            <div className={estilos.ticketStatusGroup}>
+              {datosEntidad.estaDisponible === false ? (
                 <span className={estilos.badgeNoDisponible}>
                   <Clock size={11} />
                   No disponible
@@ -668,8 +681,9 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
                   <CheckCircle2 size={11} />
                   Disponible
                 </span>
-              ))}
-          </div>
+              )}
+            </div>
+          )}
 
           <button
             type="button"
@@ -717,7 +731,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         </div>
 
         {/* Sección de Especialidades (solo para técnicos y empresas) */}
-        {tipo !== 'autorizado' && (
+        {tipo !== 'autorizado' && tipo !== 'administrador' && (
           <>
             <div className={estilos.lineaSeparadoraMeta} />
             <div className={estilos.seccionEspecialidades}>
@@ -749,52 +763,47 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         {/* Sección de Métricas / KPI Stats */}
         <div className={estilos.lineaSeparadoraMeta} />
         <div className={estilos.seccionStats}>
-          {tipo === 'autorizado' ? (
-            <>
-              <div className={estilos.itemStat}>
-                <span className={estilos.etiquetaStat}>TICKETS TOTALES</span>
-                <span className={estilos.valorStat}>{statsTickets.total}</span>
-              </div>
-              <div className={estilos.itemStat}>
-                <span className={estilos.etiquetaStat}>ABIERTOS / EN CURSO</span>
-                <span className={`${estilos.valorStat} ${estilos.statTeal}`}>
-                  {statsTickets.abiertos}
-                </span>
-              </div>
-              <div className={estilos.itemStat}>
-                <span className={estilos.etiquetaStat}>RESUELTOS</span>
-                <span className={estilos.valorStat}>{statsTickets.resueltos}</span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className={estilos.itemStat}>
-                <span className={estilos.etiquetaStat}>ÓRDENES TOTALES</span>
-                <span className={estilos.valorStat}>{statsOR.total}</span>
-              </div>
-              <div className={estilos.itemStat}>
-                <span className={estilos.etiquetaStat}>ABIERTAS</span>
-                <span className={`${estilos.valorStat} ${estilos.statTeal}`}>
-                  {statsOR.abiertas}
-                </span>
-              </div>
-              <div className={estilos.itemStat}>
-                <span className={estilos.etiquetaStat}>CERRADAS</span>
-                <span className={estilos.valorStat}>{statsOR.cerradas}</span>
-              </div>
-            </>
-          )}
+          <div className={estilos.cardStat}>
+            <div className={estilos.valorStat}>
+              {tipo === 'autorizado' ? statsTickets.total : statsOR.total}
+            </div>
+            <div className={estilos.etiquetaStat}>
+              {tipo === 'autorizado' ? 'TICKETS REPORTADOS' : 'ÓRDENES ASOCIADAS'}
+            </div>
+          </div>
+
+          <div className={estilos.cardStat}>
+            <div className={`${estilos.valorStat} ${estilos.statValorAbiertas}`}>
+              {tipo === 'autorizado' ? statsTickets.abiertos : statsOR.abiertas}
+            </div>
+            <div className={estilos.etiquetaStat}>
+              {tipo === 'autorizado' ? 'PENDIENTES / EN CURSO' : 'ÓRDENES ACTIVAS'}
+            </div>
+          </div>
+
+          <div className={estilos.cardStat}>
+            <div className={`${estilos.valorStat} ${estilos.statValorCerradas}`}>
+              {tipo === 'autorizado' ? statsTickets.resueltos : statsOR.cerradas}
+            </div>
+            <div className={estilos.etiquetaStat}>
+              {tipo === 'autorizado' ? 'TICKETS RESUELTOS' : 'ÓRDENES FINALIZADAS'}
+            </div>
+          </div>
         </div>
 
-        {/* Sección de Historial de Órdenes o Tickets */}
+        {/* Historial de Órdenes / Tickets */}
         <div className={estilos.lineaSeparadoraMeta} />
         <div className={estilos.seccionMedia}>
           <div className={estilos.seccionMediaCabecera}>
             <div className={estilos.seccionMediaTitulo}>
-              <ClipboardList size={12} className={estilos.iconoHistorial} />
+              {tipo === 'autorizado' ? (
+                <ClipboardList size={12} className={estilos.iconoWrench} />
+              ) : (
+                <Wrench size={12} className={estilos.iconoWrench} />
+              )}
               <span>
                 {tipo === 'autorizado'
-                  ? 'HISTORIAL DE TICKETS REPORTADOS'
+                  ? 'HISTORIAL DE TICKETS'
                   : 'HISTORIAL DE ÓRDENES DE REPARACIÓN'}
               </span>
             </div>
@@ -902,65 +911,32 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
               </div>
             ) : (
               <div className={estilos.contenedorListaOR}>
-                {ticketsFiltrados.map((ticket) => {
-                  const eClase =
-                    MAPA_ESTADO_TICKET_CLASE[ticket.estado] || estilos.estadoTicketAbierto;
-                  const eEtiqueta = MAPA_ESTADO_TICKET[ticket.estado] || 'Abierto';
-
-                  return (
-                    <div key={ticket.id} className={estilos.tarjetaOR}>
-                      {/* Stub izquierdo estilo ticket con número de ticket */}
-                      <div className={`${estilos.stubOR} ${estilos.stubTicket}`}>
-                        <span className={estilos.stubEtiqueta}>TICKET</span>
-                        <span className={estilos.stubNumero}>
-                          {String(ticket.id).padStart(3, '0')}
-                        </span>
-                        <span className={estilos.stubFalla}>FALLA</span>
-                      </div>
-
-                      {/* Perforación visual */}
-                      <div className={estilos.perforacionContenedor}>
-                        <div className={estilos.perforacionLinea} />
-                      </div>
-
-                      {/* Cuerpo principal con datos del ticket */}
-                      <div className={estilos.cuerpoOR}>
-                        <div className={estilos.cabeceraOR}>
-                          <div className={estilos.equipoOR} title={ticket.eqpNombre}>
-                            <Monitor size={12} />
-                            <span>
-                              {ticket.eqpNombre}
-                              {ticket.equipoCodigo ? ` (${ticket.equipoCodigo})` : ''}
-                            </span>
-                          </div>
-                          <span className={`${estilos.badgeEstadoTicket} ${eClase}`}>
-                            {eEtiqueta}
-                          </span>
-                        </div>
-
-                        <div className={estilos.descripcionOR} title={ticket.descripcion}>
-                          {ticket.descripcion}
-                        </div>
-
-                        <div className={estilos.filaPieOR}>
-                          <div className={estilos.fechaOR}>
-                            <Calendar size={11} />
-                            <span>Reportado: {formatoFechaHora(ticket.fechaCreado)}</span>
-                          </div>
-
-                          {ticket.orId && (
-                            <span
-                              className={estilos.chipORAsociada}
-                              title={`Asociado a Orden de Reparación #${ticket.orId}`}
-                            >
-                              OR #{ticket.orId}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {ticketsFiltrados.map((ticket) => (
+                  <TarjetaHistorialTicketUsuario
+                    key={ticket.id}
+                    ticket={ticket}
+                    estaDesplegada={ticketsDesplegados.has(ticket.id)}
+                    alAlternarDespliegue={() => alternarDespliegueTicket(ticket.id)}
+                    alNavegarATicket={(ticketId) => {
+                      alCerrar();
+                      if (alNavegarATicket) {
+                        alNavegarATicket(ticketId);
+                      } else {
+                        sessionStorage.setItem('prisma_ticket_abrir', String(ticketId));
+                        window.dispatchEvent(
+                          new CustomEvent('prisma:navegar', {
+                            detail: { seccion: 'tickets', ticketId },
+                          })
+                        );
+                        window.dispatchEvent(
+                          new CustomEvent('prisma:abrir-ticket', {
+                            detail: { ticketId },
+                          })
+                        );
+                      }
+                    }}
+                  />
+                ))}
               </div>
             )
           ) : (
@@ -976,119 +952,55 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
               </div>
             ) : (
               <div className={estilos.contenedorListaOR}>
-                {orFiltradas.map((orden) => {
-                  const pClase = MAPA_PRIORIDAD_CLASE[orden.prioridad] || estilos.prioridadMedia;
-                  const pEtiqueta = MAPA_PRIORIDAD_OR[orden.prioridad] || 'Media';
-                  const eClase = MAPA_ESTADO_CLASE[orden.estado] || estilos.estadoAbierta;
-                  const eEtiqueta = MAPA_ESTADO_OR[orden.estado] || 'Abierta';
-
-                  return (
-                    <div
-                      key={orden.orId}
-                      className={`${estilos.tarjetaOR} ${
-                        orden.plmnId ? estilos.tarjetaORPreventivo : ''
-                      }`}
-                    >
-                      {/* Stub izquierdo estilo ticket con número y prioridad o plan */}
-                      <div
-                        className={`${estilos.stubOR} ${
-                          orden.plmnId ? estilos.stubORPreventivo : pClase
-                        }`}
-                      >
-                        <span className={estilos.stubEtiqueta}>ORDEN</span>
-                        <span className={estilos.stubNumero}>
-                          {String(orden.orId).padStart(3, '0')}
-                        </span>
-                        {orden.plmnId ? (
-                          <span
-                            className={estilos.stubPlan}
-                            title={`Plan preventivo #${orden.plmnId}`}
-                          >
-                            Plan #{orden.plmnId}
-                          </span>
-                        ) : (
-                          <span className={estilos.stubPrioridad}>{pEtiqueta}</span>
-                        )}
-                      </div>
-
-                      {/* Perforación visual */}
-                      <div className={estilos.perforacionContenedor}>
-                        <div className={estilos.perforacionLinea} />
-                      </div>
-
-                      {/* Cuerpo principal con datos de la OR y tareas */}
-                      <div className={estilos.cuerpoOR}>
-                        <div className={estilos.cabeceraOR}>
-                          {orden.plmnId ? (
-                            <span className={estilos.tagPreventivo}>
-                              <RotateCw size={11} strokeWidth={2.2} />
-                              <span>PLAN #{orden.plmnId} (PREVENTIVO)</span>
-                            </span>
-                          ) : (
-                            <span className={estilos.tagCorrectivo}>CORRECTIVO</span>
-                          )}
-                          <span className={`${estilos.badgeEstadoOR} ${eClase}`}>
-                            {eEtiqueta}
-                          </span>
-                        </div>
-
-                        <div className={estilos.equipoOR} title={orden.equipoNombre}>
-                          <Layers size={12} />
-                          <span>
-                            {orden.equipoNombre}
-                            {orden.equipoCodigo ? ` (${orden.equipoCodigo})` : ''}
-                          </span>
-                        </div>
-
-                        {orden.descripcion && (
-                          <div className={estilos.descripcionOR} title={orden.descripcion}>
-                            {orden.descripcion}
-                          </div>
-                        )}
-
-                        <div className={estilos.filaPieOR}>
-                          <div className={estilos.fechaOR}>
-                            <Calendar size={11} />
-                            <span>Alta: {formatoFecha(orden.fechaAlta)}</span>
-                            {orden.fechaFin && (
-                              <span> · Fin: {formatoFecha(orden.fechaFin)}</span>
-                            )}
-                          </div>
-
-                          {orden.tareas.length > 0 && (
-                            <div className={estilos.tareasOR}>
-                              {orden.tareas.map((tarea, tIdx) => {
-                                const tClase =
-                                  MAPA_ESTADO_TAREA_CLASE[tarea.estado] ||
-                                  estilos.tareaPendiente;
-                                const tEtiqueta =
-                                  MAPA_ESTADO_LINEA_TAREA[tarea.estado] || 'Pendiente';
-
-                                return (
-                                  <span
-                                    key={tIdx}
-                                    className={`${estilos.chipTarea} ${tClase}`}
-                                    title={`Tarea: ${tarea.nombre} (${tEtiqueta})`}
-                                  >
-                                    {tarea.nombre} · {tEtiqueta}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {orFiltradas.map((orden) => (
+                  <TarjetaHistorialOREquipo
+                    key={orden.or_id}
+                    orden={orden}
+                    estaDesplegada={orsDesplegadas.has(orden.or_id)}
+                    alAlternarDespliegue={() => alternarDespliegueOR(orden.or_id)}
+                    alNavegarAOR={
+                      alNavegarAOR
+                        ? (orId) => {
+                            alCerrar();
+                            alNavegarAOR(orId);
+                          }
+                        : undefined
+                    }
+                  />
+                ))}
               </div>
             )
           )}
         </div>
       </div>
 
-      {/* Pie con acciones unificado a ModalDetallesEquipo */}
-      {alInhabilitar || alEditar ? (
+      {/* Pie con acciones unificado */}
+      {!datosEntidad.activo ? (
+        <div className={estilos.pie}>
+          {alRestaurar && (
+            <BotonAccion
+              variante="confirmar"
+              texto={
+                tipo === 'tecnico'
+                  ? 'Restaurar Técnico'
+                  : tipo === 'autorizado'
+                  ? 'Restaurar Usuario'
+                  : tipo === 'administrador'
+                  ? 'Restaurar Administrador'
+                  : 'Restaurar Empresa'
+              }
+              icono={<RotateCcw size={14} />}
+              posicionIcono="derecha"
+              onClick={() => {
+                if (entidadOriginal && alRestaurar) {
+                  alRestaurar(entidadOriginal);
+                }
+              }}
+              title="Restaurar registro inhabilitado"
+            />
+          )}
+        </div>
+      ) : alInhabilitar || alEditar ? (
         <div className={estilos.pie}>
           {alInhabilitar && (
             <BotonAccion
@@ -1098,21 +1010,18 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
                   ? 'Inhabilitar Técnico'
                   : tipo === 'autorizado'
                   ? 'Inhabilitar Usuario'
+                  : tipo === 'administrador'
+                  ? 'Inhabilitar Administrador'
                   : 'Inhabilitar Empresa'
               }
               icono={<Trash2 size={14} />}
               posicionIcono="derecha"
-              disabled={datosEntidad.activo === false}
               onClick={() => {
                 if (entidadOriginal && alInhabilitar) {
                   alInhabilitar(entidadOriginal);
                 }
               }}
-              title={
-                datosEntidad.activo === false
-                  ? 'El registro ya se encuentra inhabilitado'
-                  : 'Inhabilitar registro'
-              }
+              title="Inhabilitar registro"
             />
           )}
 
@@ -1124,21 +1033,18 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
                   ? 'Editar Técnico'
                   : tipo === 'autorizado'
                   ? 'Editar Usuario'
+                  : tipo === 'administrador'
+                  ? 'Editar Administrador'
                   : 'Editar Empresa'
               }
               icono={<Pencil size={14} />}
               posicionIcono="derecha"
-              disabled={datosEntidad.activo === false}
               onClick={() => {
                 if (entidadOriginal && alEditar) {
                   alEditar(entidadOriginal);
                 }
               }}
-              title={
-                datosEntidad.activo === false
-                  ? 'No se puede editar un registro inhabilitado'
-                  : 'Editar registro'
-              }
+              title="Editar registro"
             />
           )}
         </div>

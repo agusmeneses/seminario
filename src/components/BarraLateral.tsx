@@ -152,7 +152,7 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
         {
           tipo: 'simple',
           id: 'tareas_tecnico',
-          etiqueta: 'Tareas',
+          etiqueta: 'Mis tareas',
           Icono: ClipboardList,
         },
         {

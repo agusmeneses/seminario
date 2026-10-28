@@ -146,6 +146,36 @@
   text-transform: uppercase;
 }
 
+/* Tarjeta de razón de desestimación */
+.cajaDesestimacion {
+  font-size: 13.5px;
+  color: var(--color-texto-principal);
+  line-height: 1.5;
+  padding: 14px;
+  background-color: rgba(208, 89, 76, 0.06);
+  border: 1px solid rgba(208, 89, 76, 0.25);
+  border-left: 3px solid #d0594c;
+  border-radius: var(--radio-lg, 12px);
+}
+
+.tituloCajaDesestimacion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: #d0594c;
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  letter-spacing: 1.2px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.textoDesestimacion {
+  word-break: break-word;
+  white-space: pre-line;
+}
+
 /* Línea de tiempo / Seguimiento vertical */
 .seccionSeguimiento {
   display: flex;

@@ -120,9 +120,9 @@
 }
 
 .badgeEstado[data-estado="3"] {
-  border: 1px solid var(--color-borde-sutil);
-  color: rgba(255, 255, 255, 0.46);
-  background: transparent;
+  border: 1px solid var(--color-texto-error);
+  color: var(--color-texto-error);
+  background: rgba(239, 68, 68, 0.1);
 }
 
 .badgeOrVinculada {

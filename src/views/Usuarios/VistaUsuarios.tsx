@@ -51,7 +51,9 @@ const formatearNombreUsuario = (usuario: Usuario): string => {
 export const VistaUsuarios: React.FC<{
   filtroRolInicial?: TipoFiltroRol;
   alCambiarSeccion?: (seccion: TipoSeccionBarraLateral) => void;
-}> = ({ filtroRolInicial, alCambiarSeccion }) => {
+  alNavegarAOR?: (orId: string) => void;
+  alNavegarATicket?: (ticketId: number) => void;
+}> = ({ filtroRolInicial, alCambiarSeccion, alNavegarAOR, alNavegarATicket }) => {
   const { mostrarNotificacion } = useNotificacion();
   const { usuario } = useAutenticacion();
   const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
@@ -933,7 +935,13 @@ export const VistaUsuarios: React.FC<{
       <ModalFichaLaboral
         estaAbierto={usuarioFichaLaboral !== null}
         alCerrar={() => setUsuarioFichaLaboral(null)}
-        tipo={usuarioFichaLaboral?.tipo === 'Usuario autorizado' ? 'autorizado' : 'tecnico'}
+        tipo={
+          usuarioFichaLaboral?.tipo === 'Usuario autorizado'
+            ? 'autorizado'
+            : usuarioFichaLaboral?.tipo === 'Administrador'
+            ? 'administrador'
+            : 'tecnico'
+        }
         usuario={usuarioFichaLaboral}
         alEditar={(u) => {
           const usr = u as Usuario;
@@ -948,6 +956,31 @@ export const VistaUsuarios: React.FC<{
                 abrirModalEliminar(usr);
               }
             : undefined
+        }
+        alRestaurar={(u) => {
+          setUsuarioFichaLaboral(null);
+          restaurarUsuario(u as Usuario);
+        }}
+        alNavegarAOR={alNavegarAOR}
+        alNavegarATicket={
+          alNavegarATicket ||
+          ((ticketId: number) => {
+            sessionStorage.setItem('prisma_ticket_abrir', String(ticketId));
+            if (alCambiarSeccion) {
+              alCambiarSeccion('tickets');
+            } else {
+              window.dispatchEvent(
+                new CustomEvent('prisma:navegar', {
+                  detail: { seccion: 'tickets', ticketId },
+                })
+              );
+            }
+            window.dispatchEvent(
+              new CustomEvent('prisma:abrir-ticket', {
+                detail: { ticketId },
+              })
+            );
+          })
         }
       />
     </>

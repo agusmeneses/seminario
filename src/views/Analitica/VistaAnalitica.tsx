@@ -1457,7 +1457,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           </div>
         </section>
 
-        {/* GRÁFICO 5: Pareto de Fallas más frecuentes (HU 4) */}
+        {/* GRÁFICO 5: Fallas más frecuentes (HU 4) */}
         <section className={`${estilos.tarjetaGrafico} ${estilos.colSpan7}`}>
           <div className={estilos.graficoCabecera}>
             <div className={estilos.graficoTituloArea}>
@@ -1467,7 +1467,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               <div className={estilos.graficoTitulosTexto}>
                 <h3 className={estilos.graficoTitulo}>Fallas más frecuentes</h3>
                 <span className={estilos.graficoSubtitulo}>
-                  Identificación de las fallas críticas que concentran el 80% de las incidencias
+                  Frecuencia de incidentes reportados según tipo de falla (destacadas las 3 principales)
                 </span>
               </div>
             </div>
@@ -1481,14 +1481,14 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               </div>
             ) : (
               <ResponsiveContainer width="100%" height={280}>
-                <ComposedChart data={datosProcesados.fallasPareto} margin={{ top: 10, right: 6, left: -16, bottom: 0 }}>
+                <BarChart data={datosProcesados.fallasPareto} margin={{ top: 10, right: 16, left: -16, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="gVital" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="gDestacada" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={COLOR_PRIMARIO_BRILLANTE} stopOpacity={0.95} />
-                      <stop offset="100%" stopColor="#2d7a7b" stopOpacity={0.6} />
+                      <stop offset="100%" stopColor="#2d7a7b" stopOpacity={0.65} />
                     </linearGradient>
-                    <linearGradient id="gTrivial" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={COLOR_PRIMARIO_BRILLANTE} stopOpacity={0.45} />
+                    <linearGradient id="gSecundaria" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={COLOR_PRIMARIO_BRILLANTE} stopOpacity={0.4} />
                       <stop offset="100%" stopColor={COLOR_LINEA} stopOpacity={0.5} />
                     </linearGradient>
                   </defs>
@@ -1503,54 +1503,46 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     axisLine={{ stroke: COLOR_LINEA }}
                     tickLine={false}
                   />
-                  <YAxis yAxisId="l" tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <YAxis yAxisId="r" orientation="right" domain={[0, 100]} tick={axisTick} axisLine={false} tickLine={false} unit="%" />
+                  <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip
                     cursor={{ fill: 'rgba(60, 194, 194, 0.08)' }}
                     content={({ active, payload }) => {
                       if (!active || !payload || !payload.length) return null;
-                      const f = payload[0]?.payload as { nombre: string; casos: number; porcentajeAcumulado: number };
+                      const f = payload[0]?.payload as { nombre: string; casos: number };
+                      if (!f) return null;
                       return (
                         <div className={estilos.tooltipPersonalizado}>
                           <div className={estilos.tooltipTitulo}>{f.nombre}</div>
                           <div className={estilos.tooltipItem}>
                             <span className={estilos.tooltipMuestraTickets} />
-                            <span className={estilos.tooltipNombre}>Casos reportados:</span>
+                            <span className={estilos.tooltipNombre}>Cantidad de incidencias:</span>
                             <span className={estilos.tooltipValor}>{f.casos}</span>
-                          </div>
-                          <div className={estilos.tooltipItem}>
-                            <span className={estilos.tooltipMuestraOR} />
-                            <span className={estilos.tooltipNombre}>% Acumulado:</span>
-                            <span className={estilos.tooltipValor}>{formatearNumero(f.porcentajeAcumulado, 1)}%</span>
                           </div>
                         </div>
                       );
                     }}
                   />
-                  <ReferenceLine yAxisId="r" y={80} stroke={COLOR_ALERTA} strokeDasharray="5 4" strokeOpacity={0.8} />
                   <Bar
-                    yAxisId="l"
                     dataKey="casos"
-                    name="Casos"
+                    name="Incidencias"
                     radius={[4, 4, 0, 0]}
                     maxBarSize={32}
                     isAnimationActive={!reducirAnimaciones}
                   >
-                    {datosProcesados.fallasPareto.map((f) => (
-                      <Cell key={f.nombre} fill={f.esVital ? 'url(#gVital)' : 'url(#gTrivial)'} />
-                    ))}
+                    {datosProcesados.fallasPareto.map((f, index) => {
+                      const casosCorteTop3 = datosProcesados.fallasPareto[2]?.casos;
+                      const esDestacada =
+                        index < 3 ||
+                        (casosCorteTop3 !== undefined && f.casos >= casosCorteTop3 && f.casos > 0);
+                      return (
+                        <Cell
+                          key={f.fallaId ?? f.nombre}
+                          fill={esDestacada ? 'url(#gDestacada)' : 'url(#gSecundaria)'}
+                        />
+                      );
+                    })}
                   </Bar>
-                  <Line
-                    yAxisId="r"
-                    type="monotone"
-                    dataKey="porcentajeAcumulado"
-                    name="Acumulado"
-                    stroke={COLOR_BLANCO}
-                    strokeWidth={2}
-                    dot={{ r: 3, fill: '#070e10', stroke: COLOR_BLANCO, strokeWidth: 2 }}
-                    isAnimationActive={!reducirAnimaciones}
-                  />
-                </ComposedChart>
+                </BarChart>
               </ResponsiveContainer>
             )}
           </div>

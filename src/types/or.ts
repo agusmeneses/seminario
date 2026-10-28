@@ -63,25 +63,57 @@ export interface OR {
     ADM_nya: string;
   } | null;
   Linea_Tarea?: { 
-    TAR_ID?: number;
+    LINTAR_NRO?: number | string;
+    TAR_ID?: number | null;
     LINTAR_estado: EstadoLineaTarea; 
     LINTAR_activo: boolean;
+    LINTAR_fecha_hr_ini_real?: string | null;
+    LINTAR_fecha_hr_fin_real?: string | null;
+    LINTAR_motivo_suspension?: string | null;
+    LINTAR_motivo_reapertura?: string | null;
     TEC_LEG?: number | null;
     EMPEX_CUIT?: number | null;
-    Tarea_Generica?: { TAR_nombre: string } | { TAR_nombre: string }[] | null;
+    Tarea_Generica?: { 
+      TAR_ID?: number;
+      TAR_nombre: string;
+      ESP_ID?: number;
+      Especialidad?: {
+        ESP_ID?: number;
+        ESP_nombre?: string;
+        ESP_icono?: string | null;
+      } | {
+        ESP_ID?: number;
+        ESP_nombre?: string;
+        ESP_icono?: string | null;
+      }[] | null;
+    } | { 
+      TAR_ID?: number;
+      TAR_nombre: string;
+      ESP_ID?: number;
+      Especialidad?: {
+        ESP_ID?: number;
+        ESP_nombre?: string;
+        ESP_icono?: string | null;
+      } | {
+        ESP_ID?: number;
+        ESP_nombre?: string;
+        ESP_icono?: string | null;
+      }[] | null;
+    }[] | null;
     Tecnico?: { TEC_nya: string } | null;
     Empresa_Externa?: { EMPEX_nombre: string } | null;
   }[];
   FallaOR?: {
     FA_ID: number;
-    detalle_falla: string;
-    FAOR_activo: boolean;
+    detalle_falla?: string | null;
+    FAOR_activo?: boolean;
     Falla?: {
       FA_ID: number;
       FA_nombre: string;
-      FA_descripcion: string;
+      FA_descripcion?: string | null;
     } | null;
   }[];
+  ticketsAsociadosIds?: string[];
 }
 
 export interface GrupoORPreventiva {

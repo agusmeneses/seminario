@@ -1033,7 +1033,10 @@ export const VistaOR: React.FC<VistaORProps> = ({
       // Cancelar sus líneas de tarea asociadas no completadas (estado 4: Cancelada)
       await supabaseCliente
         .from("Linea_Tarea")
-        .update({ LINTAR_estado: 4 })
+        .update({
+          LINTAR_estado: 4,
+          ...(motivo ? { LINTAR_motivo_suspension: `Cancelación de OR: ${motivo.trim()}` } : {}),
+        })
         .eq("OR_ID", Number(ordenCopia.or_id))
         .neq("LINTAR_estado", 3);
 

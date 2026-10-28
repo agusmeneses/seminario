@@ -119,13 +119,6 @@
   background: rgba(208, 89, 76, 0.12);
 }
 
-.puntoPulso {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: #c9754f;
-  animation: pulseDot 1.6s ease-in-out infinite;
-}
 
 /* ---- Perforación ---- */
 .perforacionHorizontal {
@@ -355,17 +348,7 @@
   margin-left: 8px;
 }
 
-/* Animaciones */
-@keyframes pulseDot {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.3;
-    transform: scale(0.85);
-  }
-}
+
 
 @keyframes stepRing {
   0% {

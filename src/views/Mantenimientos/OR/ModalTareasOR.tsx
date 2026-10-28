@@ -4,7 +4,7 @@ import {
   ListChecks,
   Monitor,
   Check,
-  Minus,
+  Pause,
   Pencil,
   X,
   Trash2,
@@ -482,18 +482,21 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
   const prioridadLabel = MAPA_PRIORIDAD_OR[orden.prioridad] || "Media";
   const referenciaVinculada = orden.plmn_id
     ? `Plan N.º ${orden.plmn_id}`
-    : ticketAsociadoTexto;
+    : `OR #${String(orden.or_id).padStart(3, "0")}`;
   const tituloReferenciaVinculada = orden.plmn_id
     ? `Plan preventivo asociado: #${orden.plmn_id}`
-    : ticketAsociadoTexto !== "Ninguno"
-      ? `Tickets vinculados: ${ticketAsociadoTexto}`
-      : undefined;
+    : `Orden de reparación asociada: #${orden.or_id}${ticketAsociadoTexto !== "Ninguno" ? ` (Ticket de origen: ${ticketAsociadoTexto})` : ""}`;
 
   const tareasTotal = listaTareas.length;
   const tareasHechas = listaTareas.filter(
     (t) => t.LINTAR_estado === 3 && !(modoReapertura && tareasDestildadas.has(String(t.LINTAR_NRO)))
   ).length;
   const progressPct = tareasTotal ? Math.round((tareasHechas / tareasTotal) * 100) : 0;
+
+  const mostrarAccionesRevision = esAdmin && estadoOR === 5;
+  const mostrarBotonCancelar = esAdmin && !!alCancelarOrden && !orden.plmn_id;
+  const mostrarBotonEditar = esAdmin && !!alEditarOrden;
+  const tieneAccionesFooter = mostrarAccionesRevision || mostrarBotonCancelar || mostrarBotonEditar;
 
   return (
     <>
@@ -553,7 +556,6 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                   CLASE_BADGE_ESTADO[estadoOR] || estilos.estadoBadgeAbierta
                 }`}
               >
-                {estadoOR === 1 && <span className={estilos.pulseDot} />}
                 {MAPA_ESTADO_OR[estadoOR] || "Abierta"}
               </div>
             </div>
@@ -586,10 +588,10 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           <div className={estilos.metaGrid}>
             <div>
               <div className={estilos.metaLabel}>
-                {orden.plmn_id ? "PLAN VINCULADO" : "TICKET VINCULADO"}
+                {orden.plmn_id ? "PLAN VINCULADO" : "ORDEN ASOCIADA"}
               </div>
               <div
-                className={`${estilos.metaValue} ${referenciaVinculada !== "Ninguno" ? estilos.metaValueMono : ""}`}
+                className={`${estilos.metaValue} ${estilos.metaValueMono}`}
                 title={tituloReferenciaVinculada}
               >
                 {referenciaVinculada}
@@ -644,7 +646,8 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
             {modoReapertura && (
               <p className={estilos.ayudaReapertura}>
-                Destildá las tareas que querés reabrir para que vuelvan a estado En curso:
+                <AlertTriangle size={14} className={estilos.iconoAyudaReapertura} />
+                <span>Destildá las tareas que querés reabrir para que vuelvan a estado En curso:</span>
               </p>
             )}
 
@@ -697,14 +700,16 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 return (
                   <div
                     key={i}
-                    className={`${estilos.taskItem} ${modoReapertura ? estilos.taskItemSeleccionable : ""}`}
+                    className={`${estilos.taskItem} ${modoReapertura ? estilos.taskItemSeleccionable : ""} ${
+                      puedeMarcarODesmarcar ? estilos.taskItemEmpresaExterna : ""
+                    }`}
                     onClick={modoReapertura ? () => alternarTareaReapertura(nroStr) : undefined}
                   >
                     <div className={estilos.taskColumnaPrincipal}>
                       {puedeMarcarODesmarcar ? (
                         <button
                           type="button"
-                          className={`${estilos.taskCheckbox} ${claseCheckbox} ${estilos.taskCheckboxClickeable}`}
+                          className={`${estilos.taskCheckbox} ${claseCheckbox} ${estilos.taskCheckboxClickeable} ${estilos.taskCheckboxEmpresaExterna}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             alternarTareaEmpresaExterna(l);
@@ -722,16 +727,14 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                           }
                         >
                           {esCompletada && <Check size={11} color="#ffffff" />}
-                          {esSuspendida && <Minus size={11} color="#ffffff" />}
+                          {esSuspendida && <Pause size={10} color="#ffffff" />}
                           {esCancelada && <X size={11} color="#ffffff" />}
-                          {esEnCurso && <span className={estilos.puntoEnVivo} />}
                         </button>
                       ) : (
                         <div className={`${estilos.taskCheckbox} ${claseCheckbox}`}>
                           {esCompletada && <Check size={11} color="#ffffff" />}
-                          {esSuspendida && <Minus size={11} color="#ffffff" />}
+                          {esSuspendida && <Pause size={10} color="#ffffff" />}
                           {esCancelada && <X size={11} color="#ffffff" />}
-                          {esEnCurso && <span className={estilos.puntoEnVivo} />}
                         </div>
                       )}
 
@@ -775,23 +778,6 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                           <span className={estilos.asignadoTexto} title={nombreAsignado}>
                             {nombreAsignado}
                           </span>
-                          {puedeMarcarODesmarcar && (
-                            <button
-                              type="button"
-                              className={`${estilos.botonAccionTareaEmpresa} ${
-                                esCompletada ? estilos.botonAccionTareaEmpresaDone : ""
-                              }`}
-                              onClick={() => alternarTareaEmpresaExterna(l)}
-                              disabled={guardandoTareaNro === l.LINTAR_NRO}
-                              title={
-                                esCompletada
-                                  ? "Desmarcar tarea externa"
-                                  : "Marcar tarea externa como completada"
-                              }
-                            >
-                              {esCompletada ? "Desmarcar" : "Marcar terminada"}
-                            </button>
-                          )}
                         </>
                       )}
                     </div>
@@ -873,95 +859,99 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           )}
         </div>
 
-        <div className={estilos.modalFooter}>
-          {estadoOR === 5 ? (
-            modoReapertura ? (
-              <>
-                <BotonAccion
-                  variante="cancelar"
-                  texto="Volver"
-                  disabled={estaProcesandoRevision}
-                  onClick={() => {
-                    setModoReapertura(false);
-                    setTareasDestildadas(new Set());
-                    setMotivoReapertura("");
-                    setErrorReapertura("");
-                  }}
-                />
-                <BotonAccion
-                  variante="confirmar"
-                  texto={estaProcesandoRevision ? "Reabriendo..." : "Reabrir tareas"}
-                  icono={<RotateCcw size={14} />}
-                  posicionIcono="derecha"
-                  disabled={estaProcesandoRevision}
-                  onClick={manejarConfirmarReapertura}
-                />
-              </>
+        {tieneAccionesFooter && (
+          <div className={estilos.modalFooter}>
+            {mostrarAccionesRevision ? (
+              modoReapertura ? (
+                <>
+                  <BotonAccion
+                    variante="cancelar"
+                    texto="Volver"
+                    disabled={estaProcesandoRevision}
+                    onClick={() => {
+                      setModoReapertura(false);
+                      setTareasDestildadas(new Set());
+                      setMotivoReapertura("");
+                      setErrorReapertura("");
+                    }}
+                  />
+                  <BotonAccion
+                    variante="confirmar"
+                    texto={estaProcesandoRevision ? "Reabriendo..." : "Reabrir tareas"}
+                    icono={<RotateCcw size={14} />}
+                    posicionIcono="derecha"
+                    disabled={estaProcesandoRevision}
+                    onClick={manejarConfirmarReapertura}
+                  />
+                </>
+              ) : (
+                <>
+                  <BotonAccion
+                    variante="peligro"
+                    texto="Reabrir Orden"
+                    icono={<RotateCcw size={14} />}
+                    posicionIcono="derecha"
+                    disabled={estaProcesandoRevision}
+                    onClick={() => setModoReapertura(true)}
+                    title="Reabrir la orden para continuar tareas"
+                  />
+                  <BotonAccion
+                    variante="confirmar"
+                    texto={estaProcesandoRevision ? "Finalizando..." : "Finalizar Orden"}
+                    icono={<Check size={14} />}
+                    posicionIcono="derecha"
+                    disabled={estaProcesandoRevision}
+                    onClick={manejarFinalizarOrden}
+                    title="Aceptar finalización y cerrar la orden"
+                  />
+                </>
+              )
             ) : (
               <>
-                <BotonAccion
-                  variante="peligro"
-                  texto="Cancelar finalización"
-                  icono={<RotateCcw size={14} />}
-                  posicionIcono="derecha"
-                  disabled={estaProcesandoRevision}
-                  onClick={() => setModoReapertura(true)}
-                  title="Destildar tareas para que vuelvan a estado En curso"
-                />
-                <BotonAccion
-                  variante="confirmar"
-                  texto={estaProcesandoRevision ? "Finalizando..." : "Finalizar Orden"}
-                  icono={<Check size={14} />}
-                  posicionIcono="derecha"
-                  disabled={estaProcesandoRevision}
-                  onClick={manejarFinalizarOrden}
-                  title="Aceptar finalización y cerrar la orden"
-                />
+                {mostrarBotonCancelar && (
+                  <BotonAccion
+                    variante="peligro"
+                    texto="Cancelar Orden"
+                    icono={<Trash2 size={14} />}
+                    posicionIcono="derecha"
+                    disabled={estadoOR === 3 || estadoOR === 1}
+                    onClick={() => {
+                      if (orden && alCancelarOrden) alCancelarOrden(orden);
+                    }}
+                    title={
+                      estadoOR === 3
+                        ? "La orden ya está cancelada"
+                        : estadoOR === 1
+                          ? "No se puede cancelar una orden cerrada"
+                          : "Cancelar orden de reparación"
+                    }
+                  />
+                )}
+                {mostrarBotonEditar && (
+                  <BotonAccion
+                    variante="confirmar"
+                    texto="Editar Orden"
+                    icono={<Pencil size={14} />}
+                    posicionIcono="derecha"
+                    disabled={estadoOR === 1 || estadoOR === 3}
+                    onClick={() => {
+                      if (orden && alEditarOrden) alEditarOrden(orden);
+                    }}
+                    title={
+                      estadoOR === 1
+                        ? "No se puede editar una orden cerrada"
+                        : estadoOR === 3
+                          ? "No se puede editar una orden cancelada"
+                          : orden.plmn_id
+                            ? "Editar orden preventiva (asignar tareas)"
+                            : "Editar orden de reparación"
+                    }
+                  />
+                )}
               </>
-            )
-          ) : (
-            <>
-              {!orden.plmn_id && (
-                <BotonAccion
-                  variante="peligro"
-                  texto="Cancelar Orden"
-                  icono={<Trash2 size={14} />}
-                  posicionIcono="derecha"
-                  disabled={estadoOR === 3 || estadoOR === 1}
-                  onClick={() => {
-                    if (orden && alCancelarOrden) alCancelarOrden(orden);
-                  }}
-                  title={
-                    estadoOR === 3
-                      ? "La orden ya está cancelada"
-                      : estadoOR === 1
-                        ? "No se puede cancelar una orden cerrada"
-                        : "Cancelar orden de reparación"
-                  }
-                />
-              )}
-              <BotonAccion
-                variante="confirmar"
-                texto="Editar Orden"
-                icono={<Pencil size={14} />}
-                posicionIcono="derecha"
-                disabled={estadoOR === 1 || estadoOR === 3 || !alEditarOrden}
-                onClick={() => {
-                  if (orden && alEditarOrden) alEditarOrden(orden);
-                }}
-                title={
-                  estadoOR === 1
-                    ? "No se puede editar una orden cerrada"
-                    : estadoOR === 3
-                      ? "No se puede editar una orden cancelada"
-                      : orden.plmn_id
-                        ? "Editar orden preventiva (asignar tareas)"
-                        : "Editar orden de reparación"
-                }
-              />
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
         </>
       </Modal>
 

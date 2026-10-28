@@ -7,18 +7,24 @@ import {
   Wrench,
   Monitor,
   Calendar,
+  Clock,
   Loader2,
   Layers,
   FileText,
   RotateCcw,
+  MapPin,
+  Tag,
+  AlertOctagon,
 } from 'lucide-react';
 import { Modal } from '../../components/Modal';
+import { BotonAccion } from '../../components/BotonAccion';
 import { TareaTecnico } from '../../types/tareaTecnico';
 import {
   EstadoLineaTarea,
   MAPA_ESTADO_LINEA_TAREA,
-  MAPA_PRIORIDAD_OR,
   MAPA_ESTADO_OR,
+  MAPA_PRIORIDAD_OR,
+  PrioridadOR,
 } from '../../types/or';
 import { MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
 import { ordenarMotivosDescendente } from '../../lib/formatoMotivos';
@@ -34,6 +40,7 @@ interface PropiedadesModalDetalleTareaTecnico {
     motivoSuspension?: string
   ) => Promise<void>;
   estaActualizando: boolean;
+  iniciarEnModoSuspension?: boolean;
 }
 
 const formatearFecha = (fechaISO?: string | null): string => {
@@ -43,12 +50,12 @@ const formatearFecha = (fechaISO?: string | null): string => {
     return isNaN(fecha.getTime())
       ? 'No registrada'
       : fecha.toLocaleString('es-AR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
   } catch {
     return 'No registrada';
   }
@@ -62,348 +69,471 @@ export const ModalDetalleTareaTecnico: React.FC<
   alCerrar,
   alActualizarEstado,
   estaActualizando,
+  iniciarEnModoSuspension,
 }) => {
-    const [modoSuspension, setModoSuspension] = useState<boolean>(false);
-    const [motivoSuspensionTexto, setMotivoSuspensionTexto] = useState<string>('');
-    const [errorSuspension, setErrorSuspension] = useState<string>('');
-    const refTextareaSuspension = useRef<HTMLTextAreaElement>(null);
+  const [modoSuspension, setModoSuspension] = useState<boolean>(false);
+  const [motivoSuspensionTexto, setMotivoSuspensionTexto] = useState<string>('');
+  const [errorSuspension, setErrorSuspension] = useState<string>('');
+  const refTextareaSuspension = useRef<HTMLTextAreaElement>(null);
 
-    useEffect(() => {
-      if (estaAbierto) {
-        setModoSuspension(false);
-        setMotivoSuspensionTexto('');
-        setErrorSuspension('');
-      }
-    }, [estaAbierto, tarea?.orId, tarea?.lintarNro]);
-
-    useEffect(() => {
-      if (modoSuspension && refTextareaSuspension.current) {
-        refTextareaSuspension.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        refTextareaSuspension.current.focus();
-      }
-    }, [modoSuspension]);
-
-    if (!tarea) return null;
-
-    const manejarConfirmarSuspension = async () => {
-      const limpio = motivoSuspensionTexto.trim();
-      if (!limpio) {
-        setErrorSuspension('Debés ingresar el justificativo de la suspensión.');
-        return;
-      }
-      await alActualizarEstado(tarea, 2, limpio);
-      setModoSuspension(false);
+  useEffect(() => {
+    if (estaAbierto) {
+      setModoSuspension(Boolean(iniciarEnModoSuspension));
       setMotivoSuspensionTexto('');
       setErrorSuspension('');
-    };
+    }
+  }, [estaAbierto, tarea?.orId, tarea?.lintarNro, iniciarEnModoSuspension]);
 
-    const IconoEspecialidad =
-      tarea.especialidadIcono &&
-        MAPA_ICONOS_ESPECIALIDADES[tarea.especialidadIcono]
-        ? MAPA_ICONOS_ESPECIALIDADES[tarea.especialidadIcono]
-        : Layers;
+  useEffect(() => {
+    if (modoSuspension && refTextareaSuspension.current) {
+      refTextareaSuspension.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      refTextareaSuspension.current.focus();
+    }
+  }, [modoSuspension]);
 
-    const clasePrioridad =
-      tarea.orPrioridad === 2
-        ? estilos.prioridadAlta
-        : tarea.orPrioridad === 1
-          ? estilos.prioridadMedia
-          : estilos.prioridadBaja;
+  if (!tarea) return null;
 
-    const claseEstado =
-      tarea.lintarEstado === 3
-        ? estilos.estadoCompletada
-        : tarea.lintarEstado === 2
-          ? estilos.estadoSuspendida
-          : tarea.lintarEstado === 4
-            ? estilos.estadoCancelada
-          : tarea.lintarEstado === 1
-            ? estilos.estadoEnCurso
-            : estilos.estadoPendiente;
+  const manejarConfirmarSuspension = async () => {
+    const limpio = motivoSuspensionTexto.trim();
+    if (!limpio) {
+      setErrorSuspension('Debés ingresar el justificativo de la suspensión.');
+      return;
+    }
+    await alActualizarEstado(tarea, 2, limpio);
+    setModoSuspension(false);
+    setMotivoSuspensionTexto('');
+    setErrorSuspension('');
+  };
 
-    const noEstaCancelada = tarea.lintarEstado !== 4 && tarea.orEstado !== 3;
-    const puedeIniciar = (tarea.lintarEstado === 0 || tarea.lintarEstado === 2) && noEstaCancelada;
-    const puedeCompletar = tarea.lintarEstado === 1 && noEstaCancelada;
-    const puedeSuspender = tarea.lintarEstado === 1 && noEstaCancelada;
+  const IconoEspecialidad =
+    tarea.especialidadIcono && MAPA_ICONOS_ESPECIALIDADES[tarea.especialidadIcono]
+      ? MAPA_ICONOS_ESPECIALIDADES[tarea.especialidadIcono]
+      : Layers;
 
-    return (
-      <Modal
-        estaAbierto={estaAbierto}
-        alCerrar={alCerrar}
-        ariaLabelledby="tituloModalDetalleTarea"
-        className={estilos.contenedorModal}
-      >
-        <header className={estilos.cabeceraModal}>
-          <div className={estilos.bloqueTitulo}>
-            <div className={estilos.subtituloOrden}>
-              <span>ORDEN DE REPARACIÓN #{String(tarea.orId).padStart(3, '0')}</span>
-              <span className={`${estilos.badgePrioridad} ${clasePrioridad}`}>
-                PRIORIDAD {MAPA_PRIORIDAD_OR[tarea.orPrioridad]}
-              </span>
-            </div>
-            <h2 id="tituloModalDetalleTarea" className={estilos.tituloPrincipal}>
-              {tarea.tarNombre}
-            </h2>
+  const idLineaTarea = (() => {
+    if (typeof tarea.lintarNro === 'number' || /^\d{1,6}$/.test(String(tarea.lintarNro))) {
+      return String(tarea.lintarNro).padStart(3, '0');
+    }
+    if (tarea.tarId) {
+      return String(tarea.tarId).padStart(3, '0');
+    }
+    return '001';
+  })();
+
+  const estadoLinea = Number(tarea.lintarEstado ?? 0);
+  const estadoOR = Number(tarea.orEstado ?? 0);
+  const esCancelada = estadoLinea === 4 || estadoOR === 3;
+
+  const claseEstado =
+    esCancelada
+      ? estilos.estadoBadgeCancelada
+      : estadoLinea === 3
+      ? estilos.estadoBadgeCompletada
+      : estadoLinea === 2
+      ? estilos.estadoBadgeSuspendida
+      : estadoLinea === 1
+      ? estilos.estadoBadgeEnCurso
+      : estilos.estadoBadgePendiente;
+
+  const clasePrioridad =
+    tarea.orPrioridad === 2
+      ? estilos.prioridadAlta
+      : tarea.orPrioridad === 1
+      ? estilos.prioridadMedia
+      : estilos.prioridadBaja;
+
+  const etiquetaPrioridad = MAPA_PRIORIDAD_OR[tarea.orPrioridad as PrioridadOR] || 'Baja';
+
+  const puedeIniciar = !esCancelada && (estadoLinea === 0 || estadoLinea === 2);
+  const puedeCompletar = !esCancelada && estadoLinea === 1;
+  const puedeSuspender = !esCancelada && estadoLinea === 1;
+  const tieneAccionesFooter = !esCancelada && (modoSuspension || puedeIniciar || puedeCompletar || puedeSuspender);
+
+  return (
+    <Modal
+      estaAbierto={estaAbierto}
+      alCerrar={alCerrar}
+      anchoMaximo="720px"
+      ariaLabelledby="tituloModalDetalleTarea"
+      className={estilos.contenedorModal}
+    >
+      {/* Header estilo talón PRISMA */}
+      <div className={estilos.ticketHeader}>
+        <div className={estilos.ticketNumberBlock}>
+          <div className={estilos.ticketNumberLabel}>TAREA N.º</div>
+          <div className={estilos.ticketNumberValue}>{idLineaTarea}</div>
+        </div>
+
+        <div className={estilos.ticketDivider} />
+
+        <div className={estilos.ticketInfo}>
+          <div className={estilos.ticketType} title={tarea.especialidadNombre || 'Mantenimiento'}>
+            <Wrench size={12} strokeWidth={2} />
+            <span>{(tarea.especialidadNombre || tarea.tipoEquipoNombre || 'MANTENIMIENTO').toUpperCase()}</span>
           </div>
+
+          <h2
+            className={estilos.ticketTitle}
+            id="tituloModalDetalleTarea"
+            title={tarea.tarNombre}
+          >
+            {tarea.tarNombre}
+          </h2>
+
+          <div className={estilos.filaContextoHeader}>
+            <span className={estilos.etiquetaContextoInline}>EQUIPO:</span>
+            <span className={estilos.valorContextoInline} title={tarea.equipoNombre}>
+              {tarea.equipoNombre}
+            </span>
+            <span className={estilos.separadorContexto}>·</span>
+            <span className={estilos.etiquetaContextoInline}>OR:</span>
+            <span
+              className={estilos.valorContextoInline}
+              title={`Orden #${tarea.orId} (${MAPA_ESTADO_OR[tarea.orEstado] || 'Abierta'})`}
+            >
+              #{String(tarea.orId).padStart(3, '0')}
+            </span>
+            <span className={estilos.separadorContexto}>·</span>
+            <span className={estilos.etiquetaContextoInline}>PRIORIDAD:</span>
+            <span
+              className={`${estilos.valorContextoInline} ${clasePrioridad}`}
+              title={`Prioridad: ${etiquetaPrioridad}`}
+            >
+              {etiquetaPrioridad}
+            </span>
+          </div>
+        </div>
+
+        <div className={estilos.columnaDerechaHeader}>
+          <div className={estilos.ticketStatusGroup}>
+            <div className={`${estilos.badgeStatus} ${claseEstado}`}>
+              {esCancelada ? 'Cancelada' : (MAPA_ESTADO_LINEA_TAREA[tarea.lintarEstado] || 'Pendiente')}
+            </div>
+          </div>
+
           <button
             type="button"
+            className={estilos.botonCerrarHeader}
             onClick={alCerrar}
-            className={estilos.botonCerrarIcono}
-            aria-label="Cerrar modal de detalle de tarea"
+            title="Cerrar"
+            aria-label="Cerrar modal"
           >
-            <X size={20} />
+            <X size={16} />
           </button>
-        </header>
+        </div>
+      </div>
 
-        <section className={estilos.cuerpoModal}>
-          {/* Tarea y Especialidad */}
-          <div className={estilos.tarjetaSeccion}>
-            <div className={estilos.cabeceraSeccionInterna}>
-              <Wrench size={15} className={estilos.iconoSeccion} />
-              <span>Detalle de la Tarea</span>
-            </div>
-            <p
-              className={
-                tarea.tarDescripcion
-                  ? estilos.textoDescripcion
-                  : estilos.textoDescripcionAtenuado
-              }
-            >
-              {tarea.tarDescripcion || 'Esta tarea no tiene una descripción detallada.'}
-            </p>
-            {tarea.especialidadNombre && (
-              <div className={estilos.badgeEspecialidad}>
-                <IconoEspecialidad size={14} />
-                <span>{tarea.especialidadNombre}</span>
-              </div>
-            )}
+      {/* Cuerpo del modal con diseño limpio PRISMA */}
+      <div className={estilos.modalBody}>
+        {/* Descripción de la tarea */}
+        <div className={estilos.seccionBloque}>
+          <div className={estilos.sectionHeader}>
+            <FileText size={12} />
+            <span>DESCRIPCIÓN DE LA TAREA</span>
           </div>
+          <p
+            className={
+              tarea.tarDescripcion
+                ? estilos.descriptionText
+                : estilos.descriptionTextVacia
+            }
+          >
+            {tarea.tarDescripcion || 'Esta tarea no posee una descripción detallada.'}
+          </p>
+          {tarea.especialidadNombre && (
+            <div className={estilos.badgeEspecialidad}>
+              <IconoEspecialidad size={11} />
+              <span>{tarea.especialidadNombre}</span>
+            </div>
+          )}
+        </div>
 
-          {/* Equipo y Ubicación */}
-          <div className={estilos.tarjetaSeccion}>
-            <div className={estilos.cabeceraSeccionInterna}>
-              <Monitor size={15} className={estilos.iconoSeccion} />
-              <span>Equipo e Intervención</span>
-            </div>
-            <div className={estilos.gridMetadatos}>
-              <div className={estilos.itemMetadato}>
-                <span className={estilos.etiquetaMetadato}>Equipo</span>
-                <span className={estilos.valorMetadato}>{tarea.equipoNombre}</span>
+        {/* Grilla estructurada de metadatos (Estilo PRISMA) */}
+        <div className={estilos.metaGrid}>
+          {/* Fila 1: Equipo, Marca, Modelo */}
+          <div className={estilos.metaGridFila}>
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <Monitor size={11} strokeWidth={2} />
+                <span>EQUIPO</span>
               </div>
-              <div className={estilos.itemMetadato}>
-                <span className={estilos.etiquetaMetadato}>Modelo</span>
-                <span className={estilos.valorMetadato}>
-                  {tarea.equipoModelo || 'No especificado'}
-                </span>
-              </div>
-              <div className={estilos.itemMetadato}>
-                <span className={estilos.etiquetaMetadato}>Marca</span>
-                <span className={estilos.valorMetadato}>
-                  {tarea.equipoMarca || 'No especificada'}
-                </span>
-              </div>
-              <div className={estilos.itemMetadato}>
-                <span className={estilos.etiquetaMetadato}>Ubicación física</span>
-                <span className={estilos.valorMetadato}>
-                  {tarea.ubicacionTexto}
-                </span>
+              <div className={estilos.valorMetadato} title={tarea.equipoNombre}>
+                {tarea.equipoNombre}
               </div>
             </div>
-          </div>
 
-          {/* Orden de Reparación */}
-          <div className={estilos.tarjetaSeccion}>
-            <div className={estilos.cabeceraSeccionInterna}>
-              <FileText size={15} className={estilos.iconoSeccion} />
-              <span>Contexto de la Orden de Reparación</span>
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <Tag size={11} strokeWidth={2} />
+                <span>MARCA</span>
+              </div>
+              <div
+                className={
+                  tarea.equipoMarca?.trim()
+                    ? estilos.valorMetadato
+                    : estilos.valorMetadatoAtenuado
+                }
+                title={tarea.equipoMarca?.trim() || 'No especificada'}
+              >
+                {tarea.equipoMarca?.trim() || 'No especificada'}
+              </div>
             </div>
-            <p
-              className={
-                tarea.orDescripcion
-                  ? estilos.textoDescripcion
-                  : estilos.textoDescripcionAtenuado
-              }
-            >
-              {tarea.orDescripcion || 'Sin descripción adicional en la orden de reparación.'}
-            </p>
-            <div className={estilos.gridMetadatos}>
-              <div className={estilos.itemMetadato}>
-                <span className={estilos.etiquetaMetadato}>Estado de la OR</span>
-                <span className={estilos.valorMetadato}>
-                  {MAPA_ESTADO_OR[tarea.orEstado]}
-                </span>
+
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <Layers size={11} strokeWidth={2} />
+                <span>MODELO</span>
+              </div>
+              <div
+                className={
+                  tarea.equipoModelo?.trim()
+                    ? estilos.valorMetadato
+                    : estilos.valorMetadatoAtenuado
+                }
+                title={tarea.equipoModelo?.trim() || 'No especificado'}
+              >
+                {tarea.equipoModelo?.trim() || 'No especificado'}
               </div>
             </div>
           </div>
 
-          {/* Estado actual y cronología */}
-          <div className={estilos.tarjetaSeccion}>
-            <div className={estilos.cabeceraSeccionInterna}>
-              <Calendar size={15} className={estilos.iconoSeccion} />
-              <span>Estado y Cronología</span>
+          <div className={estilos.lineaSeparadoraMeta} />
+
+          {/* Fila 2: Ubicación física, Fecha inicio, Fecha fin */}
+          <div className={estilos.metaGridFila}>
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <MapPin size={11} strokeWidth={2} />
+                <span>UBICACIÓN</span>
+              </div>
+              <div
+                className={
+                  tarea.ubicacionTexto?.trim()
+                    ? estilos.valorMetadato
+                    : estilos.valorMetadatoAtenuado
+                }
+                title={tarea.ubicacionTexto || 'Sin ubicación registrada'}
+              >
+                {tarea.ubicacionTexto || 'Sin ubicación registrada'}
+              </div>
             </div>
-            <div className={estilos.filaEstadoTiempos}>
-              <div className={estilos.itemMetadato}>
-                <span className={estilos.etiquetaMetadato}>Estado de la tarea</span>
-                <div className={`${estilos.badgeEstado} ${claseEstado}`}>
-                  {tarea.lintarEstado === 1 && <span className={estilos.puntoPulsante} />}
-                  <span>{MAPA_ESTADO_LINEA_TAREA[tarea.lintarEstado]}</span>
-                </div>
+
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <Clock size={11} strokeWidth={2} />
+                <span>FECHA INICIO</span>
               </div>
-              <div className={estilos.itemMetadato}>
-                <span className={estilos.etiquetaMetadato}>Hora de inicio</span>
-                <span className={estilos.valorMetadato}>
-                  {formatearFecha(tarea.fechaInicioReal)}
-                </span>
+              <div
+                className={
+                  tarea.fechaInicioReal
+                    ? estilos.valorMetadato
+                    : estilos.valorMetadatoAtenuado
+                }
+              >
+                {formatearFecha(tarea.fechaInicioReal)}
               </div>
-              <div className={estilos.itemMetadato}>
-                <span className={estilos.etiquetaMetadato}>Hora de fin</span>
-                <span className={estilos.valorMetadato}>
-                  {formatearFecha(tarea.fechaFinReal)}
-                </span>
+            </div>
+
+            <div className={estilos.itemMetadato}>
+              <div className={estilos.etiquetaMetadato}>
+                <Calendar size={11} strokeWidth={2} />
+                <span>FECHA FIN</span>
+              </div>
+              <div
+                className={
+                  tarea.fechaFinReal
+                    ? estilos.valorMetadato
+                    : estilos.valorMetadatoAtenuado
+                }
+              >
+                {formatearFecha(tarea.fechaFinReal)}
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Motivo de suspensión registrado (cuando la tarea está suspendida o tuvo suspensiones) */}
-          {tarea.motivoSuspension && !modoSuspension && (
-            <div className={estilos.tarjetaSeccion}>
-              <div className={estilos.cabeceraSeccionInterna}>
-                <PauseCircle size={15} className={estilos.iconoSeccion} />
-                <span>Motivo de Suspensión</span>
-              </div>
-              <p className={estilos.textoDescripcionReapertura}>
+        {/* Contexto de la Orden si existe */}
+        {tarea.orDescripcion && (
+          <div className={estilos.seccionBloque}>
+            <div className={estilos.sectionHeader}>
+              <FileText size={12} />
+              <span>CONTEXTO DE LA ORDEN DE REPARACIÓN</span>
+            </div>
+            <div className={estilos.tarjetaContextoOR}>
+              <p className={estilos.descriptionText}>
+                {tarea.orDescripcion}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Motivo de cancelación registrado al cancelarse la OR */}
+        {esCancelada && (
+          <div className={estilos.seccionBloque}>
+            <div className={`${estilos.sectionHeader} ${estilos.sectionHeaderCancelada}`}>
+              <AlertOctagon size={12} />
+              <span>MOTIVO DE CANCELACIÓN DE LA OR</span>
+            </div>
+            <div className={estilos.tarjetaMotivoCancelada}>
+              <p className={estilos.descriptionText}>
+                {tarea.motivoCancelacion || 'Esta orden de reparación fue cancelada.'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Motivo de suspensión registrado */}
+        {tarea.motivoSuspension && !modoSuspension && (
+          <div className={estilos.seccionBloque}>
+            <div className={estilos.sectionHeader}>
+              <PauseCircle size={12} />
+              <span>MOTIVO DE SUSPENSIÓN</span>
+            </div>
+            <div className={estilos.tarjetaMotivoLectura}>
+              <p className={estilos.descriptionText}>
                 {ordenarMotivosDescendente(tarea.motivoSuspension)}
               </p>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Motivo de reapertura */}
-          {tarea.motivoReapertura && (
-            <div className={estilos.tarjetaSeccion}>
-              <div className={estilos.cabeceraSeccionInterna}>
-                <RotateCcw size={15} className={estilos.iconoSeccion} />
-                <span>Motivo de Reapertura</span>
-              </div>
-              <p className={estilos.textoDescripcionReapertura}>
+        {/* Motivo de reapertura registrado */}
+        {tarea.motivoReapertura && (
+          <div className={estilos.seccionBloque}>
+            <div className={estilos.sectionHeader}>
+              <RotateCcw size={12} />
+              <span>MOTIVO DE REAPERTURA</span>
+            </div>
+            <div className={estilos.tarjetaMotivoLectura}>
+              <p className={estilos.descriptionText}>
                 {ordenarMotivosDescendente(tarea.motivoReapertura)}
               </p>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Campo editable de Justificar Suspensión cuando el técnico toca Suspender Tarea */}
-          {modoSuspension && (
-            <div className={estilos.tarjetaSeccion}>
-              <div className={estilos.cabeceraSeccionInterna}>
-                <PauseCircle size={15} className={estilos.iconoSeccion} />
-                <span>
-                  Justificar Suspensión
-                  <span className={estilos.asteriscoObligatorio}>*</span>
-                </span>
-              </div>
-              <textarea
-                ref={refTextareaSuspension}
-                rows={3}
-                maxLength={500}
-                className={`${estilos.textareaSuspension} ${errorSuspension ? estilos.textareaSuspensionError : ''}`}
-                placeholder="Explicá el motivo por el cual se suspende esta tarea..."
-                value={motivoSuspensionTexto}
-                onChange={(e) => {
-                  setMotivoSuspensionTexto(e.target.value);
-                  if (errorSuspension) setErrorSuspension('');
+        {/* Justificar suspensión en modo edición */}
+        {modoSuspension && (
+          <div className={estilos.seccionBloque}>
+            <div className={estilos.sectionHeader}>
+              <PauseCircle size={12} />
+              <span>
+                JUSTIFICAR SUSPENSIÓN
+                <span className={estilos.asteriscoObligatorio}>*</span>
+              </span>
+            </div>
+            <textarea
+              ref={refTextareaSuspension}
+              rows={3}
+              maxLength={500}
+              className={`${estilos.textareaSuspension} ${errorSuspension ? estilos.textareaSuspensionError : ''}`}
+              placeholder="Explicá el motivo por el cual se suspende esta tarea..."
+              value={motivoSuspensionTexto}
+              onChange={(e) => {
+                setMotivoSuspensionTexto(e.target.value);
+                if (errorSuspension) setErrorSuspension('');
+              }}
+              disabled={estaActualizando}
+            />
+            {errorSuspension && (
+              <span className={estilos.mensajeErrorSuspension}>{errorSuspension}</span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Footer alineado a la derecha con estilos PRISMA, sin botón de cerrar redundant */}
+      {tieneAccionesFooter && (
+        <div className={estilos.modalFooter}>
+          {modoSuspension ? (
+            <>
+              <BotonAccion
+                variante="cancelar"
+                texto="Cancelar"
+                onClick={() => {
+                  setModoSuspension(false);
+                  setMotivoSuspensionTexto('');
+                  setErrorSuspension('');
                 }}
                 disabled={estaActualizando}
               />
-              {errorSuspension && (
-                <span className={estilos.mensajeErrorSuspension}>{errorSuspension}</span>
-              )}
-            </div>
-          )}
-        </section>
-
-        <footer className={estilos.pieModal}>
-          <div className={estilos.grupoAccionesEstado}>
-            {modoSuspension ? (
-              <button
-                type="button"
-                className={estilos.botonSuspender}
+              <BotonAccion
+                className={estilos.botonConfirmarSuspension}
+                texto={estaActualizando ? 'Suspendiendo...' : 'Confirmar suspensión'}
+                icono={
+                  estaActualizando ? (
+                    <Loader2 size={14} className={estilos.spinnerActualizando} />
+                  ) : (
+                    <PauseCircle size={14} />
+                  )
+                }
+                posicionIcono="derecha"
                 onClick={manejarConfirmarSuspension}
                 disabled={estaActualizando}
-              >
-                {estaActualizando ? (
-                  <Loader2 size={14} className={estilos.spinnerActualizando} />
-                ) : (
-                  <PauseCircle size={14} />
-                )}
-                <span>Suspender Tarea</span>
-              </button>
-            ) : (
-              <>
-                {puedeIniciar && (
-                  <button
-                    type="button"
-                    className={estilos.botonComenzar}
-                    onClick={() => alActualizarEstado(tarea, 1)}
-                    disabled={estaActualizando}
-                  >
-                    {estaActualizando ? (
-                      <Loader2 size={15} className={estilos.spinnerActualizando} />
+                title="Confirmar suspensión de la tarea"
+              />
+            </>
+          ) : (
+            <>
+              {puedeSuspender && (
+                <BotonAccion
+                  className={estilos.botonSuspender}
+                  texto="Suspender tarea"
+                  icono={<PauseCircle size={14} />}
+                  posicionIcono="derecha"
+                  onClick={() => setModoSuspension(true)}
+                  disabled={estaActualizando}
+                  title="Suspender tarea justificando el motivo"
+                />
+              )}
+
+              {puedeIniciar && (
+                <BotonAccion
+                  className={estilos.botonComenzar}
+                  texto={
+                    estaActualizando
+                      ? 'Iniciando...'
+                      : estadoLinea === 2
+                      ? 'Reanudar tarea'
+                      : 'Iniciar tarea'
+                  }
+                  icono={
+                    estaActualizando ? (
+                      <Loader2 size={14} className={estilos.spinnerActualizando} />
                     ) : (
-                      <Play size={15} />
-                    )}
-                    <span>{tarea.lintarEstado === 2 ? 'Reanudar tarea' : 'Comenzar tarea'}</span>
-                  </button>
-                )}
+                      <Play size={14} />
+                    )
+                  }
+                  posicionIcono="derecha"
+                  onClick={() => alActualizarEstado(tarea, 1)}
+                  disabled={estaActualizando}
+                  title={estadoLinea === 2 ? 'Reanudar la tarea' : 'Iniciar la tarea'}
+                />
+              )}
 
-                {puedeCompletar && (
-                  <button
-                    type="button"
-                    className={estilos.botonCompletar}
-                    onClick={() => alActualizarEstado(tarea, 3)}
-                    disabled={estaActualizando}
-                  >
-                    {estaActualizando ? (
-                      <Loader2 size={15} className={estilos.spinnerActualizando} />
+              {puedeCompletar && (
+                <BotonAccion
+                  className={estilos.botonCompletar}
+                  texto={estaActualizando ? 'Completando...' : 'Completar tarea'}
+                  icono={
+                    estaActualizando ? (
+                      <Loader2 size={14} className={estilos.spinnerActualizando} />
                     ) : (
-                      <CheckCircle2 size={15} />
-                    )}
-                    <span>Completar tarea</span>
-                  </button>
-                )}
+                      <CheckCircle2 size={14} />
+                    )
+                  }
+                  posicionIcono="derecha"
+                  onClick={() => alActualizarEstado(tarea, 3)}
+                  disabled={estaActualizando}
+                  title="Marcar la tarea como completada"
+                />
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+};
 
-                {puedeSuspender && (
-                  <button
-                    type="button"
-                    className={estilos.botonSuspender}
-                    onClick={() => setModoSuspension(true)}
-                    disabled={estaActualizando}
-                  >
-                    <PauseCircle size={14} />
-                    <span>Suspender Tarea</span>
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (modoSuspension) {
-                setModoSuspension(false);
-                setMotivoSuspensionTexto('');
-                setErrorSuspension('');
-              } else {
-                alCerrar();
-              }
-            }}
-            className={estilos.botonCerrar}
-            disabled={estaActualizando}
-          >
-            {modoSuspension ? 'Volver' : 'Cerrar'}
-          </button>
-        </footer>
-      </Modal>
-    );
-  };
-
+export default ModalDetalleTareaTecnico;
