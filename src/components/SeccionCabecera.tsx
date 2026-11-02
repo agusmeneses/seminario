@@ -11,6 +11,7 @@ interface PropiedadesSeccionCabecera {
   nombreUsuario?: string;
   rolUsuario?: string;
   inicialesUsuario?: string;
+  alNavegarAPerfil?: () => void;
 }
 
 export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
@@ -18,6 +19,7 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
   nombreUsuario: nombreProp,
   rolUsuario: rolProp,
   inicialesUsuario: inicialesProp,
+  alNavegarAPerfil,
 }) => {
   const { usuario, cerrarSesion } = useAutenticacion();
   const { mostrarNotificacion } = useNotificacion();
@@ -46,11 +48,15 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
   }, []);
 
   const manejarPerfil = () => {
-    mostrarNotificacion(
-      "La visualización y edición del perfil estará disponible en una versión posterior.",
-      "info"
-    );
     setMenuAbierto(false);
+    if (alNavegarAPerfil) {
+      alNavegarAPerfil();
+    }
+    window.dispatchEvent(
+      new CustomEvent("prisma:navegar", {
+        detail: { seccion: "perfil" },
+      })
+    );
   };
 
   const manejarModoOscuro = () => {
@@ -105,12 +111,11 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
 
             <button
               type="button"
-              className={`${estilos.opcionMenu} ${estilos.opcionMenuDeshabilitada}`}
+              className={estilos.opcionMenu}
               onClick={manejarPerfil}
             >
               <User size={15} />
               <span>Perfil</span>
-              <span className={estilos.etiquetaProximamente}>Próximamente</span>
             </button>
 
             <button

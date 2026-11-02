@@ -227,9 +227,9 @@
   color: #fca5a5;
 }
 
-.opcionMenuCerrarSesion:hover {
-  background: rgba(239, 68, 68, 0.15) !important;
-  color: #ef4444 !important;
+.opcionMenu.opcionMenuCerrarSesion:hover {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
 }
 
 .etiquetaProximamente {

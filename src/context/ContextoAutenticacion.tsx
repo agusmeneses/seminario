@@ -23,6 +23,7 @@ export interface UsuarioAutenticado {
   rol: RolSistema;
   legajo: number | string;
   cuitEmpresa: number;
+  telefono?: string | null;
   estaDisponible?: boolean;
   activo: boolean;
 }
@@ -77,6 +78,7 @@ export const ProveedorAutenticacion: React.FC<{
             rol: 'Administrador',
             legajo: adminObj.ADM_LEG,
             cuitEmpresa: adminObj.EMP_CUIT,
+            telefono: adminObj.ADM_telefono,
             activo: adminObj.ADM_activo,
           };
         }
@@ -97,6 +99,7 @@ export const ProveedorAutenticacion: React.FC<{
             rol: 'Técnico',
             legajo: tecObj.TEC_LEG,
             cuitEmpresa: tecObj.EMP_CUIT,
+            telefono: tecObj.TEC_telefono,
             estaDisponible: tecObj.TEC_estaDisponible,
             activo: tecObj.TEC_activo,
           };
@@ -119,6 +122,7 @@ export const ProveedorAutenticacion: React.FC<{
             rol: 'Usuario autorizado',
             legajo: autObj.USRAUT_LEG,
             cuitEmpresa: autObj.EMP_CUIT,
+            telefono: autObj.USRAUT_telefono,
             activo: autObj.USAUT_activo,
           };
         }
@@ -135,6 +139,7 @@ export const ProveedorAutenticacion: React.FC<{
           rol: 'Administrador',
           legajo: 9999,
           cuitEmpresa: 20429945284,
+          telefono: null,
           activo: true, // Perfil por defecto de desarrollo
         };
       } catch (err) {
