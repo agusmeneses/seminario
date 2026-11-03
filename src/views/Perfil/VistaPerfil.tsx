@@ -287,18 +287,8 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
   return (
     <main className={estilos.areaContenido}>
       <div className={estilos.envoltorioContenido}>
-        {/* Cabecera y botón volver */}
-        <div className={estilos.filaCabeceraVolver}>
-          <SeccionCabecera titulo="Mi Perfil" />
-          <button
-            type="button"
-            className={estilos.botonVolver}
-            onClick={manejarVolver}
-          >
-            <ArrowLeft size={16} />
-            <span>Volver</span>
-          </button>
-        </div>
+        {/* Cabecera unificada con la card de usuario oficial a la derecha */}
+        <SeccionCabecera titulo="Mi Perfil" />
 
         {/* Tarjeta Hero / Identidad del usuario */}
         <section className={estilos.tarjetaHero} aria-label="Información del usuario">
@@ -347,6 +337,17 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
                 )}
               </div>
             </div>
+          </div>
+
+          <div className={estilos.ladoHeroDerecho}>
+            <button
+              type="button"
+              className={estilos.botonVolver}
+              onClick={manejarVolver}
+            >
+              <ArrowLeft size={16} />
+              <span>Volver</span>
+            </button>
           </div>
         </section>
 
@@ -639,4 +640,3 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
 };
 
 export default VistaPerfil;
-
