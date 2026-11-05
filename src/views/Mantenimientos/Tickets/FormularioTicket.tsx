@@ -16,7 +16,6 @@ import estilosTicket from './FormularioTicket.module.css';
 export interface EquipoOpcionTicket {
   id: number;
   nombre: string;
-  codigo: string | null;
   ubiId: number;
   ubiDescripcion: string;
   edificioId: number | null;
@@ -154,7 +153,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         setEquipoId(String(ticketPrincipal.eqpId));
         setBusquedas({
           equipoId: ticketPrincipal.eqpNombre
-            ? `${ticketPrincipal.eqpNombre}${ticketPrincipal.eqpCodigo ? ` (${ticketPrincipal.eqpCodigo})` : ''}`
+            ? ticketPrincipal.eqpNombre
             : '',
           edificioId: ticketPrincipal.edificioNombre || '',
           ubiId: ticketPrincipal.ubiDescripcion || '',
@@ -236,7 +235,6 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
         normalizarTexto(eq.nombre).includes(texto) ||
         idStr.includes(texto) ||
         idPadded.includes(texto) ||
-        normalizarTexto(eq.codigo || '').includes(texto) ||
         normalizarTexto(eq.tipoNombre || '').includes(texto) ||
         normalizarTexto(eq.modelo || '').includes(texto)
       );
@@ -283,13 +281,13 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
   const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
 
-  // Código leÃ­do con el escÃ¡ner: busca el equipo por ID (o cÃ³digo) y lo selecciona con sus datos
+  // Código leÃ­do con el escÃ¡ner: busca el equipo por ID y lo selecciona con sus datos
   const aplicarEquipoEscaneado = (codigo: string) => {
     setEscanerAbierto(false);
     const encontrado = buscarEquipoPorCodigo(codigo, equipos);
 
     if (!encontrado) {
-      setErrores((prev) => ({ ...prev, equipo: `Equipo con código/ID "${codigo.trim()}" no registrado.` }));
+      setErrores((prev) => ({ ...prev, equipo: `Equipo con ID "${codigo.trim()}" no registrado.` }));
       mostrarNotificacion(`No se encontró ningún equipo asociado al código "${codigo.trim()}".`, 'info');
       return;
     }
@@ -410,7 +408,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     (equipoSeleccionado
       ? textoEquipo(equipoSeleccionado)
       : ticketPrincipal
-      ? `${ticketPrincipal.eqpNombre}${ticketPrincipal.eqpCodigo ? ` (${ticketPrincipal.eqpCodigo})` : ''}`
+      ? ticketPrincipal.eqpNombre
       : '');
 
   return (

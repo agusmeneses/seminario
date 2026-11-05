@@ -29,4 +29,5 @@ export interface FormularioNuevoUsuario {
   tipo: RolUsuario;
   estaDisponible?: boolean;
   especialidadesIds?: string[];
+  contrasena: string; // En edición, vacía significa no cambiarla
 }

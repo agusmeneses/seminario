@@ -13,7 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const { email, user_metadata } = await req.json()
+    const { email, password, user_metadata } = await req.json()
 
     if (!email) {
       return new Response(
@@ -28,15 +28,71 @@ serve(async (req) => {
       { auth: { autoRefreshToken: false, persistSession: false } }
     )
 
-    // Verificar si el usuario ya existe en Auth y eliminarlo para garantizar
-    // que el invite sea siempre fresco (sin magic link de usuario existente)
-    const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers()
+    // Solo un administrador activo puede crear accesos o cambiar contraseñas
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+    const { data: { user: solicitante } } = await supabaseAdmin.auth.getUser(token)
+    const { data: adminSolicitante } = solicitante?.email
+      ? await supabaseAdmin
+          .from('Admin')
+          .select('ADM_LEG')
+          .ilike('ADM_correo', solicitante.email)
+          .eq('ADM_activo', true)
+          .limit(1)
+          .maybeSingle()
+      : { data: null }
 
-    if (!listError && users) {
-      const existingUser = users.find((u: { email?: string }) => u.email === email)
-      if (existingUser) {
-        await supabaseAdmin.auth.admin.deleteUser(existingUser.id)
+    if (!adminSolicitante) {
+      return new Response(
+        JSON.stringify({ error: "Solo un administrador puede realizar esta acción" }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
+      )
+    }
+
+    const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 })
+
+    if (listError) {
+      return new Response(
+        JSON.stringify({ error: listError.message }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+      )
+    }
+
+    const existingUser = users.find(
+      (u: { email?: string }) => u.email?.toLowerCase() === String(email).toLowerCase()
+    )
+
+    // Con contraseña: el administrador define el acceso y no se envía ningún correo
+    if (password) {
+      const { data, error } = existingUser
+        ? await supabaseAdmin.auth.admin.updateUserById(existingUser.id, {
+            password,
+            email_confirm: true,
+            user_metadata,
+          })
+        : await supabaseAdmin.auth.admin.createUser({
+            email,
+            password,
+            email_confirm: true,
+            user_metadata,
+          })
+
+      if (error) {
+        return new Response(
+          JSON.stringify({ error: error.message }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+        )
       }
+
+      return new Response(
+        JSON.stringify({ success: true, userId: data.user?.id }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+      )
+    }
+
+    // Sin contraseña: invitación por correo. Se elimina el usuario existente para
+    // garantizar que el invite sea siempre fresco (sin magic link de usuario existente)
+    if (existingUser) {
+      await supabaseAdmin.auth.admin.deleteUser(existingUser.id)
     }
 
     // Invitar al usuario por correo electrónico.

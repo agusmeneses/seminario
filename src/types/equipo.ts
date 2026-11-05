@@ -5,7 +5,6 @@ export interface Equipo {
   teqId: number;
   provCuit: number;
   nombre: string;
-  codigo: string | null;
   modelo: string;
   marca: string;
   prioridad: number | null;
@@ -19,7 +18,6 @@ export interface Equipo {
 // Estructura de datos utilizada en el formulario de creacion/edicion de un Equipo
 export interface FormularioNuevoEquipo {
   nombre: string;
-  codigo?: string;
   modelo: string;
   marca: string;
   ubiId: string;

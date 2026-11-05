@@ -29,7 +29,6 @@ import estilosModal from "../../../components/ModalFormulario.module.css";
 export interface EquipoOpcion {
   id: number;
   nombre: string;
-  codigo?: string | null;
   modelo?: string;
   marca?: string | null;
 }
@@ -287,8 +286,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
     return equipos.filter(
       (e) =>
         normalizarTexto(e.nombre).includes(texto) ||
-        String(e.id).includes(texto) ||
-        normalizarTexto(e.codigo).includes(texto)
+        String(e.id).includes(texto)
     );
   }, [equipos, equipoBuscado]);
 
@@ -629,7 +627,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   <input
                     type="text"
                     className={`${estilosModal.inputElemento} ${hayEquipoSeleccionado && !equipoBloqueado && !esPreventivo ? estilos.inputConIconoYClear : estilos.inputConIcono}`}
-                    placeholder="Buscar por nombre, ID o código..."
+                    placeholder="Buscar por nombre o ID..."
                     value={equipoBuscado}
                     onChange={(e) => {
                       setEquipoBuscado(e.target.value);
@@ -676,7 +674,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                     {equiposFiltrados.length > 0 ? (
                       equiposFiltrados.map((eq) => (
                         <div key={eq.id} className={estilosModal.opcionPersonalizada} onClick={() => seleccionarEquipo(eq)}>
-                          {eq.nombre}{eq.codigo ? ` · ${eq.codigo}` : ""} (#{eq.id})
+                          {eq.nombre} (#{eq.id})
                         </div>
                       ))
                     ) : (

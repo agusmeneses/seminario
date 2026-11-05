@@ -9,6 +9,10 @@ import {
   Wrench,
   X,
   Layers,
+  Lock,
+  Eye,
+  EyeOff,
+  KeyRound,
 } from "lucide-react";
 import { FormularioNuevoUsuario, RolUsuario, Usuario } from "../../types/usuario";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -36,7 +40,18 @@ const estadoInicialFormulario: FormularioNuevoUsuario = {
   tipo: "Usuario autorizado",
   estaDisponible: true,
   especialidadesIds: [],
+  contrasena: "",
 };
+
+const LONGITUD_MINIMA_CONTRASENA = 6;
+const LONGITUD_CONTRASENA_GENERADA = 12;
+// Sin caracteres ambiguos (0/O, 1/l/I) porque el administrador la transmite a mano
+const CARACTERES_CONTRASENA = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+const generarContrasena = (): string =>
+  Array.from(crypto.getRandomValues(new Uint32Array(LONGITUD_CONTRASENA_GENERADA)))
+    .map((valor) => CARACTERES_CONTRASENA[valor % CARACTERES_CONTRASENA.length])
+    .join("");
 
 export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   estaAbierto,
@@ -55,6 +70,8 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   const [especialidades, setEspecialidades] = useState<EspecialidadTabla[]>([]);
   const [cargandoEspecialidades, setCargandoEspecialidades] =
     useState<boolean>(false);
+
+  const [mostrarContrasena, setMostrarContrasena] = useState<boolean>(false);
 
   const [menuTipoAbierto, setMenuTipoAbierto] = useState<boolean>(false);
   const [menuEspecialidadAbierto, setMenuEspecialidadAbierto] =
@@ -80,6 +97,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
         });
       }
       setErroresValidacion({});
+      setMostrarContrasena(false);
       setMenuTipoAbierto(false);
       setMenuEspecialidadAbierto(false);
     }
@@ -155,6 +173,16 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
         return nuevos;
       });
     }
+  };
+
+  const manejarGenerarContrasena = () => {
+    setDatosFormulario((prev) => ({ ...prev, contrasena: generarContrasena() }));
+    setMostrarContrasena(true);
+    setErroresValidacion((prev) => {
+      const nuevos = { ...prev };
+      delete nuevos.contrasena;
+      return nuevos;
+    });
   };
 
   const seleccionarTipo = (nuevoTipo: RolUsuario) => {
@@ -247,6 +275,15 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       )
     ) {
       nuevosErrores.correo = "Ya existe ese correo.";
+    }
+
+    if (!esEdicion && !datosFormulario.contrasena) {
+      nuevosErrores.contrasena = "Campo obligatorio.";
+    } else if (
+      datosFormulario.contrasena &&
+      datosFormulario.contrasena.length < LONGITUD_MINIMA_CONTRASENA
+    ) {
+      nuevosErrores.contrasena = `Mínimo ${LONGITUD_MINIMA_CONTRASENA} carac.`;
     }
 
     if (datosFormulario.telefono.trim()) {
@@ -362,6 +399,54 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
           />
         </div>
         {renderizarErrorCampo("correo")}
+      </div>
+
+      <div className={estilos.field}>
+        <p className={estilos.label}>
+          <span className={estilos.labelText}>
+            {esEdicion ? "Nueva contraseña " : "Contraseña "}
+          </span>
+          {!esEdicion && <span className={estilos.required}>*</span>}
+        </p>
+        <div className={estilosVista.filaContrasena}>
+          <div
+            className={`${estilos.input} ${estilosVista.inputContrasena} ${erroresValidacion.contrasena ? estilos.inputConError : ""}`}
+          >
+            <Lock size={14} className={estilos.iconoInput} />
+            <input
+              name="contrasena"
+              type={mostrarContrasena ? "text" : "password"}
+              autoComplete="new-password"
+              className={estilos.inputElemento}
+              placeholder={esEdicion ? "Dejar vacío para no cambiarla" : "Mínimo 6 caracteres"}
+              value={datosFormulario.contrasena}
+              onChange={manejarCambioInput}
+              disabled={estaGuardando}
+            />
+            <button
+              type="button"
+              className={estilosVista.botonVerContrasena}
+              onClick={() => setMostrarContrasena((prev) => !prev)}
+              title={mostrarContrasena ? "Ocultar contraseña" : "Mostrar contraseña"}
+              aria-label={mostrarContrasena ? "Ocultar contraseña" : "Mostrar contraseña"}
+            >
+              {mostrarContrasena ? <EyeOff size={14} /> : <Eye size={14} />}
+            </button>
+          </div>
+          <button
+            type="button"
+            className={estilosVista.botonGenerarContrasena}
+            onClick={manejarGenerarContrasena}
+            disabled={estaGuardando}
+          >
+            <KeyRound size={14} />
+            Generar
+          </button>
+        </div>
+        {renderizarErrorCampo("contrasena")}
+        <span className={estilosVista.ayudaContrasena}>
+          No se envía por correo: compartila con el usuario.
+        </span>
       </div>
 
       <div className={estilos.fieldRow}>
