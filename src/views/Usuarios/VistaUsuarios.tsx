@@ -10,7 +10,6 @@ import { TabEspecialidades } from "../Catalogos/TabEspecialidades";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { ModalFichaLaboral } from "../../components/ModalFichaLaboral";
 import { useNotificacion } from "../../context/ContextoNotificacion";
-import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ModalFiltros } from "../../components/ModalFiltros";
 import { useFiltrosSesion } from "../../lib/cacheFiltrosSesion";
@@ -47,24 +46,6 @@ const CUIT_EMPRESA_POR_DEFECTO = 20429945284;
 const formatearNombreUsuario = (usuario: Usuario): string => {
   const nombre = usuario.nombre.trim();
   return nombre.length > 20 ? `${nombre.slice(0, 20).trimEnd()}...` : nombre;
-};
-
-// Crea el acceso del usuario en Supabase Auth, o le cambia la contraseña si ya existe
-const guardarAccesoUsuario = async (datos: FormularioNuevoUsuario, legajo: number): Promise<void> => {
-  const { error } = await supabaseCliente.functions.invoke('crear-usuario', {
-    body: {
-      email: datos.correo,
-      password: datos.contrasena,
-      user_metadata: { nombre: datos.nombre, legajo, rol: datos.tipo },
-    },
-  });
-  if (!error) return;
-
-  if (error instanceof FunctionsHttpError) {
-    const cuerpo = await error.context.json().catch(() => null) as { error?: string } | null;
-    if (cuerpo?.error) throw new Error(cuerpo.error);
-  }
-  throw new Error(error.message);
 };
 
 export const VistaUsuarios: React.FC<{
@@ -485,10 +466,6 @@ export const VistaUsuarios: React.FC<{
             throw new Error(`Error al actualizar el correo en Auth: ${bodyData.error}`);
           }
         }
-
-        if (datos.contrasena) {
-          await guardarAccesoUsuario(datos, legajoNumerico);
-        }
       } else {
         // CREACIÓN
         if (datos.tipo === "Administrador") {
@@ -546,18 +523,23 @@ export const VistaUsuarios: React.FC<{
           if (resp.error) throw new Error(resp.error.message);
         }
 
-        // El registro ya existe: si falla el acceso se cierra el modal y se reintenta editando al usuario
+        // Invitar al usuario mediante Edge Function (recibirá un correo para crear su contraseña)
         try {
-          await guardarAccesoUsuario(datos, legajoNumerico);
-        } catch (errAcceso) {
-          const detalle = errAcceso instanceof Error ? errAcceso.message : "Error inesperado";
-          await cargarUsuariosDesdeSupabase();
-          setModalAbierto(false);
-          mostrarNotificacion(
-            `El usuario se creó, pero no se pudo asignar la contraseña (${detalle}). Editalo para reintentar.`,
-            "error"
-          );
-          return;
+          const resAuth = await supabaseCliente.functions.invoke('crear-usuario', {
+            body: {
+              email: datos.correo,
+              user_metadata: {
+                nombre: datos.nombre,
+                legajo: legajoNumerico,
+                rol: datos.tipo,
+              }
+            }
+          });
+          if (resAuth.error) {
+            console.warn("Advertencia al invitar usuario:", resAuth.error.message);
+          }
+        } catch (errAuth) {
+          console.warn("Error inesperado al invitar el usuario:", errAuth);
         }
       }
 
