@@ -1,0 +1,1187 @@
+/* FormularioOR.module.css - Estilos para Nueva Orden */
+
+.contenedorModal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 680px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
+  border-radius: 8px;
+  overflow: visible;
+  gap: 0;
+  padding: 0;
+}
+
+.formularioModal {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* Header */
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 15px 12px;
+  border-bottom: 1px solid var(--color-secundario, #226d70);
+  flex-shrink: 0;
+  background-color: var(--color-fondo-panel, #081b1d);
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  position: relative;
+  z-index: 10;
+}
+
+.modalHeaderLeft {
+  display: flex;
+  flex-direction: column;
+}
+
+.modalTitle {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-weight: 500;
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.badgePlanHeader {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background-color: rgba(60, 194, 194, 0.12);
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+}
+
+/* Body */
+.modalBody {
+  padding: 15px 15px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow: visible;
+}
+
+.modalBody::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modalBody::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modalBody::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.modalBody::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #3cc2c2);
+}
+
+.fila {
+  display: flex;
+  gap: 14px;
+}
+
+/* Inputs & Labels */
+.fieldLabel {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.72);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 7px;
+}
+
+.asterisk {
+  color: #4fa89f;
+}
+
+.inputField {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  background-color: var(--color-primario, #1a4c4e);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  min-height: 34px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+.inputField:focus-within {
+  border-color: #3cc2c2;
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.2);
+}
+
+.inputElement {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 11px;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  width: 100%;
+}
+
+.inputElement::placeholder {
+  color: rgba(255, 255, 255, 0.24);
+}
+
+.textareaField {
+  display: flex;
+  gap: 9px;
+  padding: 10px;
+  background-color: var(--color-primario, #1a4c4e);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.textareaField:focus-within {
+  border-color: #3cc2c2;
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.2);
+}
+
+.textareaElement {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 11px;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  width: 100%;
+  min-height: 80px;
+  resize: vertical;
+}
+
+.textareaElement::placeholder {
+  color: rgba(255, 255, 255, 0.24);
+}
+
+/* Seccion Tareas */
+.tareasSection {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  position: relative;
+  border: none;
+  background: transparent;
+  width: 100%;
+  gap: 8px;
+}
+
+.btnAddRow {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-primario, #256c66), #1a504c);
+  cursor: pointer;
+  border: none;
+  color: #ffffff;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.btnAddRow:hover {
+  filter: brightness(1.2);
+}
+
+.btnAddRow:active {
+  transform: scale(0.95);
+}
+
+.tareasList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  max-height: 130px;
+  overflow-y: auto;
+  border-bottom-left-radius: 5px;
+  border-bottom-right-radius: 5px;
+}
+
+.tareasList::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tareasList::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tareasList::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.tareasList::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #3cc2c2);
+}
+
+.tareasListEmpty {
+  padding: 22px 16px;
+  border-bottom-left-radius: 5px;
+  border-bottom-right-radius: 5px;
+}
+
+.emptyText {
+  text-align: center;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.46);
+  font-style: italic;
+}
+
+.taskItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--color-fondo-input, #0a2225);
+  border: 1px solid var(--color-borde-sutil, #124549);
+}
+
+.taskIcon {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(37, 108, 102, 0.18);
+  flex-shrink: 0;
+}
+
+.taskInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.taskName {
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.taskColumnaPrincipal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.taskNumero {
+  color: var(--color-primario-brillante, #65b6b0);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.taskColumnaAsignado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.asignadoTexto {
+  font-size: 11px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtextoEspecialidad {
+  font-size: 10px;
+  color: var(--color-primario-brillante, #4fa89f);
+  margin-top: 4px;
+  padding: 0 4px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.3;
+}
+
+.subtextoEspecialidad strong {
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.alertaSinTecnicos {
+  color: var(--color-texto-alerta, #c9754f);
+  font-style: italic;
+}
+
+.tagEspecialidad {
+  font-size: 10px;
+  color: var(--color-primario-brillante, #4fa89f);
+  margin-left: 6px;
+  background: rgba(79, 168, 159, 0.15);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+
+.opcionInhabilitada {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: auto;
+}
+
+.opcionInhabilitada:hover {
+  background: transparent !important;
+}
+
+.textoTecnicoInhabilitado {
+  font-style: italic;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+}
+
+.opcionConAvatar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.btnAction {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: background 0.15s ease;
+}
+
+.btnAction:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.btnActionDelete {
+  color: rgba(255, 255, 255, 0.24);
+}
+
+.btnActionDelete:hover {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* Composer Inline */
+.inlineComposer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 0 8px 0;
+  border-bottom: 1px dashed var(--color-borde-sutil, #124549);
+  position: relative;
+  z-index: 30;
+}
+
+.inlineComposerInputs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+
+.avisoEspecialidadRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  padding: 4px 2px 0 2px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+}
+
+.etiquetaEspecialidad {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+}
+
+.valorEspecialidadGris {
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 500;
+}
+
+.composerColumna {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.composerColumnaTarea {
+  z-index: 35;
+}
+
+.composerColumnaAsignado {
+  z-index: 34;
+}
+
+.columnaElevada {
+  z-index: 40;
+}
+
+.inputElementoConClear {
+  padding-right: 28px;
+}
+
+.opcionTareaDropdown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.nombreTareaDropdown {
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.especialidadTareaDropdown {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  line-height: 1.2;
+}
+
+.inlineRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.inlineInputBox {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background-color: var(--color-primario, #1a4c4e);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  position: relative;
+  min-height: 34px;
+}
+
+/* Pestañas de asignación (Técnico / Empresa Externa) */
+.contenedorTabsAsignacion {
+  display: flex;
+  background: transparent;
+  padding: 0;
+  gap: 6px;
+  width: fit-content;
+  border-bottom: none;
+}
+
+.tabAsignacion {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  font-size: 11.5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(10, 31, 33, 0.85);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.tabAsignacion:hover {
+  color: #ffffff;
+  background: rgba(26, 76, 78, 0.85);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.tabAsignacionActiva {
+  color: #ffffff;
+  font-weight: 500;
+  background: linear-gradient(137deg, rgba(51, 122, 124, 0.95) 0%, rgba(25, 90, 91, 0.95) 83%);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.btnSaveInline {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(137deg, rgba(51, 122, 124, 1) 0%, rgba(25, 90, 91, 1) 83%);
+  border: 1px solid #226d70;
+  cursor: pointer;
+  color: #ffffff;
+}
+
+.btnSaveInline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btnCancelInline {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--color-borde-sutil);
+  cursor: pointer;
+  color: rgba(255, 255, 255, 1);
+}
+
+.btnClearInput {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+  z-index: 2;
+}
+
+.btnClearInput:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.listaOpcionesFlotante {
+  z-index: 100;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), 0 0 0 1px var(--color-secundario, #226d70);
+  background-color: #0c181a;
+}
+
+/* Footer */
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 15px;
+  border-top: 1px solid var(--color-secundario, #226d70);
+  background-color: var(--color-fondo-panel, #081b1d);
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+
+/* Aviso neutro bajo el selector de equipo bloqueado (HU-49) */
+.notaEquipoBloqueado {
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.6));
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 10px;
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+/* Clases estructurales para reemplazar estilos en línea */
+.filaEquipoPrioridad {
+  position: relative;
+  z-index: 1;
+}
+
+.filaEquipoPrioridadElevada {
+  position: relative;
+  z-index: 40;
+}
+
+.columnaEquipo {
+  flex: 7;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 1;
+}
+
+.columnaEquipoElevada {
+  z-index: 45;
+}
+
+.columnaPrioridad {
+  flex: 3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 1;
+}
+
+.columnaPrioridadElevada {
+  z-index: 45;
+}
+
+.inputPrioridad {
+  cursor: pointer;
+}
+
+.iconoPrioridad {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.iconoPrioridadBaja {
+  color: #4fa89f;
+}
+
+.iconoPrioridadMedia {
+  color: #b38914;
+}
+
+.iconoPrioridadAlta {
+  color: #b94545;
+}
+
+.textoPrioridad {
+  flex: 1;
+  padding-left: 34px;
+  font-size: 11px;
+  color: #ffffff;
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
+}
+
+.chevronPrioridad {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-primario-brillante, #65b6b0);
+}
+
+.campoDescripcion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Secciones Colapsables: Tarjeta unificada */
+.seccionColapsable {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 6px;
+  background: rgba(8, 23, 25, 0.75);
+  position: relative;
+  z-index: 10;
+  overflow: visible;
+  transition: border-color 0.15s ease;
+}
+
+.seccionColapsableElevada {
+  position: relative;
+  z-index: 50;
+  border-color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.cabeceraColapsable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: rgba(10, 31, 33, 0.85);
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  user-select: none;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.cabeceraColapsableAbierta {
+  border-bottom: 1px solid var(--color-borde-sutil, #124549);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.cabeceraColapsable:hover {
+  background: rgba(26, 76, 78, 0.65);
+}
+
+.cabeceraColapsableTitulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iconoCabeceraFallas {
+  color: #e69935;
+  flex-shrink: 0;
+}
+
+.iconoCabeceraTareas {
+  color: var(--color-primario-brillante, #65b6b0);
+  flex-shrink: 0;
+}
+
+.textoCabecera {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.contadorBadge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--color-primario-brillante, #65b6b0);
+  background: rgba(37, 108, 102, 0.22);
+  border: 1px solid rgba(60, 194, 194, 0.22);
+  padding: 1px 7px;
+  border-radius: 10px;
+  margin-left: 6px;
+}
+
+.contadorBadgeFalla {
+  color: #e69935;
+  background: rgba(230, 153, 53, 0.16);
+  border-color: rgba(230, 153, 53, 0.28);
+}
+
+.iconoChevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primario-brillante, #65b6b0);
+  transition: transform 0.2s ease;
+}
+
+.iconoChevronAbierto {
+  transform: rotate(180deg);
+}
+
+.cuerpoColapsable {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  animation: animacionDesplegar 0.18s ease;
+  overflow: visible;
+}
+
+@keyframes animacionDesplegar {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Fallas Section & Composer */
+.fallasSection {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  position: relative;
+  border: none;
+  background: transparent;
+  width: 100%;
+  gap: 8px;
+}
+
+.inlineComposerFallas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 0 8px 0;
+  border-bottom: 1px dashed var(--color-borde-sutil, #124549);
+  position: relative;
+  z-index: 35;
+}
+
+.contenedorSelectFalla {
+  cursor: pointer;
+  position: relative;
+}
+
+.inputElementoConFallaSelect {
+  cursor: pointer;
+  padding-right: 48px;
+}
+
+.chevronFalla {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-primario-brillante, #65b6b0);
+  pointer-events: none;
+  transition: transform 0.2s ease;
+}
+
+.chevronFallaAbierto {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.btnClearInputFalla {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+  z-index: 2;
+}
+
+.btnClearInputFalla:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.opcionFallaDropdown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 12px;
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.opcionFallaDropdown:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.opcionFallaFila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.iconoFallaOpcion {
+  color: #e69935;
+  flex-shrink: 0;
+}
+
+.nombreFallaDropdown {
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1.3;
+  flex: 1;
+}
+
+.iconoCheckYaAgregada {
+  color: #4fa89f;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.opcionFallaYaAgregada {
+  background: rgba(79, 168, 159, 0.12);
+}
+
+.opcionFallaYaAgregada:hover {
+  background: rgba(79, 168, 159, 0.22);
+}
+
+.descripcionFallaDropdown {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  line-height: 1.2;
+  padding-left: 21px;
+}
+
+.fallaIcon {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(230, 153, 53, 0.16);
+  flex-shrink: 0;
+}
+
+.fallaNumero {
+  color: #e69935;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.subtextoFallaItem {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taskColumnaAcciones {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Aviso neutro bajo el selector de equipo bloqueado (HU-49) */
+.notaEquipoBloqueado {
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.6));
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+  font-size: 10px;
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+/* Encabezado adaptado para Mantenimiento Preventivo (HU-53) */
+.headerFilaTitulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badgePlanHeader {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-primario-brillante, #3cc2c2);
+  background: rgba(60, 194, 194, 0.12);
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  border-radius: 4px;
+  padding: 2px 8px;
+}
+
+/* Reemplazo de estilos en línea en FormularioOR */
+.filaSuperior {
+  position: relative;
+  z-index: 1;
+}
+
+.filaSuperiorElevada {
+  position: relative;
+  z-index: 60;
+}
+
+.columnaEquipo {
+  flex: 7;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 1;
+}
+
+.columnaEquipoElevada {
+  flex: 7;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 65;
+}
+
+.columnaPrioridad {
+  flex: 3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 1;
+}
+
+.columnaPrioridadElevada {
+  flex: 3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 65;
+}
+
+.inputConIcono {
+  padding-left: 34px;
+  padding-right: 10px;
+}
+
+.inputConIconoYClear {
+  padding-left: 34px;
+  padding-right: 28px;
+}
+
+.selectorPrioridad {
+  cursor: pointer;
+}
+
+.selectorPrioridadBloqueado {
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.iconoPrioridad {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.iconoPrioridadBaja {
+  color: #4fa89f;
+}
+
+.iconoPrioridadMedia {
+  color: #b38914;
+}
+
+.iconoPrioridadAlta {
+  color: #b94545;
+}
+
+.textoPrioridad {
+  flex: 1;
+  padding-left: 34px;
+  font-size: 11px;
+  color: #ffffff;
+  font-family: "Poppins-Light", "Poppins", Helvetica, sans-serif;
+}
+
+.chevronPrioridad {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #65b6b0;
+}
+
+.seccionFormulario {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.textareaBloqueado {
+  opacity: 0.85;
+  cursor: not-allowed;
+  background: rgba(8, 23, 25, 0.5);
+}
+
+.sinAsignarBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radio-sm, 6px);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.1));
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  font-size: var(--fuente-tamano-xs, 11px);
+}
+
+.btnEditarAsignacion {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: rgba(60, 194, 194, 0.1);
+  border: 1px solid rgba(60, 194, 194, 0.3);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin-left: 6px;
+}
+
+.btnEditarAsignacion:hover {
+  background: rgba(60, 194, 194, 0.22);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  color: #ffffff;
+}
+
+.btnEditarAsignacionActivo {
+  background: rgba(60, 194, 194, 0.3);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  color: #ffffff;
+}
+
+.taskItemEditando {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  box-shadow: 0 0 0 1px rgba(60, 194, 194, 0.35);
+  background: rgba(14, 38, 41, 0.9);
+}
+
+.avisoComposerPreventivo {
+  font-size: 11px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+
+.tagEspecialidadItem {
+  font-size: 10px;
+  color: var(--color-primario-brillante, #4fa89f);
+  margin-left: 6px;
+}
+
+.subtextoTareaItem {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  margin-top: 2px;
+}

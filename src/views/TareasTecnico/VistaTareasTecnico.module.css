@@ -1,0 +1,54 @@
+/* VistaTareasTecnico.module.css — Vista de Tareas del Técnico con Layout en Grilla de Cards */
+
+.areaContenido {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--espacio-xl) var(--espacio-4xl);
+  box-sizing: border-box;
+}
+
+:global(body.modal-abierto) .areaContenido {
+  overflow: hidden;
+}
+
+.envoltorioContenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+  max-width: 100%;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.contenidoLista {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: var(--espacio-lg);
+}
+
+/* Lista vertical de Tarjetas de Tareas (uno debajo del otro) */
+.listaTareas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Responsividad */
+@media (max-width: 768px) {
+  .areaContenido {
+    padding: var(--espacio-md);
+  }
+
+  .listaTareas {
+    gap: 12px;
+  }
+}
+
+

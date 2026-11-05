@@ -1,0 +1,1011 @@
+/* ModalFichaLaboral.module.css — Rediseño ficha laboral / detalle de técnicos y usuarios (estilo PRISMA) */
+
+.contenedorModal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
+  border-radius: var(--radio-md, 8px);
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Header estilo talón (Idéntico a ModalDetallesEquipo / DetallePlan)
+   ========================================================================== */
+.ticketHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--color-borde-sutil, #124549);
+  position: relative;
+  border-top-left-radius: var(--radio-md, 8px);
+  border-top-right-radius: var(--radio-md, 8px);
+  flex-shrink: 0;
+}
+
+.ticketHeaderActivo {
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.16) 0%, #081b1d 60%);
+}
+
+.ticketHeaderInactivo {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.22) 0%, #081b1d 60%);
+}
+
+.ticketHeaderNoDisponible {
+  background: linear-gradient(135deg, rgba(139, 163, 166, 0.22) 0%, #081b1d 60%);
+}
+
+.ticketNumberBlock {
+  text-align: center;
+  flex-shrink: 0;
+  min-width: 52px;
+}
+
+.ticketNumberLabel {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  text-transform: uppercase;
+}
+
+.ticketNumberValue {
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.ticketDivider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-borde-sutil, #124549);
+  flex-shrink: 0;
+}
+
+.ticketAvatarWrapper {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ticketInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.ticketType {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.ticketTitle {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--color-texto-principal, #ffffff);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.columnaDerechaHeader {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.ticketStatusGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.badgeActivo {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: var(--radio-redondo, 9999px);
+  background: rgba(34, 197, 94, 0.12);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.badgeInactivo {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: var(--radio-redondo, 9999px);
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.badgeDisponible {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: var(--radio-redondo, 9999px);
+  background: rgba(60, 194, 194, 0.12);
+  color: var(--color-primario-brillante, #3cc2c2);
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.badgeNoDisponible {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: var(--radio-redondo, 9999px);
+  background: rgba(139, 163, 166, 0.14);
+  color: var(--color-texto-secundario, #8ba3a6);
+  border: 1px solid rgba(139, 163, 166, 0.35);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.botonCerrarHeader {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radio-sm, 6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transicion-rapida, 0.15s ease), background-color var(--transicion-rapida, 0.15s ease);
+}
+
+.botonCerrarHeader:hover {
+  color: var(--color-texto-principal, #ffffff);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.botonCerrarHeader:focus-visible {
+  outline: 2px solid var(--color-primario-brillante, #3cc2c2);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Cuerpo del Modal y Grillas de Datos
+   ========================================================================== */
+.modalBody {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(88vh - 160px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.modalBody::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modalBody::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+}
+
+.modalBody::-webkit-scrollbar-thumb {
+  background: var(--color-borde-principal, #1b383c);
+  border-radius: 4px;
+}
+
+.modalBody::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario, #2d7a7b);
+}
+
+/* Grilla de Metadatos de Contacto */
+.metaGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.metaGridFila {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px 20px;
+}
+
+.itemMetadato {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.etiquetaMetadato {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1.2px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.etiquetaMetadato svg {
+  color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.valorMetadato {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lineaSeparadoraMeta {
+  height: 1px;
+  background: var(--color-borde-sutil, #124549);
+  width: 100%;
+}
+
+/* ==========================================================================
+   Sección de Especialidades
+   ========================================================================== */
+.seccionEspecialidades {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.seccionEspecialidadesCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.listaEspecialidades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chipEspecialidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: rgba(60, 194, 194, 0.08);
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  border-radius: var(--radio-redondo, 9999px);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.iconoEspecialidad {
+  color: var(--color-primario-brillante, #3cc2c2);
+  flex-shrink: 0;
+}
+
+.sinEspecialidades {
+  font-size: 12.5px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  font-style: italic;
+  padding: 2px 0;
+}
+
+/* ==========================================================================
+   Sección de Métricas / KPI Stats
+   ========================================================================== */
+.seccionStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.itemStat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.etiquetaStat {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1.2px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  text-transform: uppercase;
+}
+
+.valorStat {
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.statTeal {
+  color: var(--color-primario-brillante, #3cc2c2);
+}
+
+/* ==========================================================================
+   Sección Historial (Órdenes de Reparación / Tickets)
+   ========================================================================== */
+.seccionMedia {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.seccionMediaCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.seccionMediaTitulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+  font-weight: 500;
+}
+
+.iconoWrench {
+  color: rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
+
+.accionesCabeceraOR {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.contadorOrdenes {
+  font-size: 10.5px;
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-family: 'JetBrains Mono', monospace;
+  background: transparent;
+  border: none;
+  padding: 0;
+  white-space: nowrap;
+}
+
+/* Dropdown de Filtro */
+.contenedorMiniSelect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.botonDisparadorMiniFiltro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--color-fondo-superficie, #0b1719);
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 6px);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  outline: none;
+  cursor: pointer;
+  transition: all var(--transicion-rapida, 0.15s ease);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  user-select: none;
+}
+
+.botonDisparadorMiniFiltro:hover {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  background-color: var(--color-fondo-superficie-hover, #102124);
+  color: #ffffff;
+}
+
+.botonDisparadorMiniFiltroActivo {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  background-color: var(--color-fondo-superficie-hover, #102124);
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.18);
+  color: #ffffff;
+}
+
+.miniSelectChevron {
+  color: var(--color-primario-brillante, #3cc2c2);
+  transition: transform var(--transicion-rapida, 0.2s ease), color var(--transicion-rapida, 0.15s ease);
+  flex-shrink: 0;
+}
+
+.miniSelectChevronRotado {
+  transform: rotate(180deg);
+  color: #ffffff;
+}
+
+.miniFiltroDropdown {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 50;
+  min-width: 145px;
+  background: var(--color-fondo-panel, #081b1d);
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  backdrop-filter: blur(10px);
+}
+
+.tituloMiniFiltroDropdown {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  padding: 4px 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--color-borde-sutil, rgba(27, 56, 60, 0.5));
+  user-select: none;
+}
+
+.opcionMiniFiltro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: var(--radio-sm, 5px);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  text-align: left;
+  transition: background 0.12s ease, color 0.12s ease;
+  user-select: none;
+}
+
+.opcionMiniFiltro:hover {
+  background: rgba(60, 194, 194, 0.1);
+  color: #ffffff;
+}
+
+.opcionMiniFiltroActiva {
+  background: rgba(60, 194, 194, 0.16);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-weight: 600;
+}
+
+.iconoCheckMiniFiltro {
+  color: var(--color-primario-brillante, #3cc2c2);
+  flex-shrink: 0;
+}
+
+/* Lista de Tarjetas del Historial */
+.contenedorListaOR {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+/* Tarjeta individual estilo ticket */
+.tarjetaOR {
+  display: flex;
+  flex-shrink: 0;
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-fondo-superficie, #0b1719);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+  min-height: 72px;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.tarjetaOR:hover {
+  border-color: var(--color-primario, #2d7a7b);
+  transform: translateY(-1px);
+}
+
+.tarjetaORPreventivo {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0%, var(--color-fondo-superficie, #0b1719) 35%);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.tarjetaORPreventivo:hover {
+  border-color: #38bdf8;
+}
+
+/* Stub izquierdo con número y prioridad */
+.stubOR {
+  width: 82px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 4px;
+  position: relative;
+}
+
+.prioridadBaja {
+  background: linear-gradient(160deg, rgba(60, 194, 194, 0.14), var(--color-fondo-principal, #070e10));
+}
+
+.prioridadMedia {
+  background: linear-gradient(160deg, rgba(201, 176, 79, 0.14), var(--color-fondo-principal, #070e10));
+}
+
+.prioridadAlta {
+  background: linear-gradient(160deg, rgba(201, 117, 79, 0.16), var(--color-fondo-principal, #070e10));
+}
+
+.stubORPreventivo {
+  background: linear-gradient(160deg, rgba(56, 189, 248, 0.28) 0%, rgba(14, 165, 233, 0.12) 55%, var(--color-fondo-principal, #070e10) 100%);
+}
+
+.stubTicket {
+  background: linear-gradient(160deg, rgba(60, 194, 194, 0.16) 0%, rgba(30, 90, 120, 0.12) 55%, var(--color-fondo-principal, #070e10) 100%);
+}
+
+.stubEtiqueta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 1.2px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+  text-transform: uppercase;
+}
+
+.stubNumero {
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-texto-principal, #ffffff);
+  line-height: 1.1;
+}
+
+.stubPrioridad {
+  margin-top: 3px;
+  font-size: 7.5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  letter-spacing: 0.8px;
+  border-radius: 12px;
+  padding: 2px 7px;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.prioridadBaja .stubPrioridad {
+  color: var(--color-primario-brillante, #3cc2c2);
+  border: 1px solid rgba(60, 194, 194, 0.55);
+}
+
+.prioridadMedia .stubPrioridad {
+  color: #c9b04f;
+  border: 1px solid rgba(201, 176, 79, 0.55);
+}
+
+.prioridadAlta .stubPrioridad {
+  color: #c9754f;
+  border: 1px solid rgba(201, 117, 79, 0.55);
+}
+
+.stubPlan {
+  margin-top: 3px;
+  font-size: 7.5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  letter-spacing: 0.6px;
+  border-radius: 12px;
+  padding: 2px 7px;
+  text-transform: uppercase;
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  background: rgba(56, 189, 248, 0.12);
+  white-space: nowrap;
+}
+
+.stubFalla {
+  margin-top: 3px;
+  font-size: 7.5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  letter-spacing: 0.8px;
+  border-radius: 10px;
+  padding: 2px 6px;
+  text-transform: uppercase;
+  color: var(--color-primario-brillante, #3cc2c2);
+  border: 1px solid rgba(60, 194, 194, 0.55);
+  font-weight: 500;
+}
+
+/* Perforación visual del ticket */
+.perforacionContenedor {
+  position: relative;
+  width: 0;
+  flex-shrink: 0;
+}
+
+.perforacionContenedor::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-fondo-panel, #081b1d);
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  z-index: 1;
+}
+
+.perforacionContenedor::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-fondo-panel, #081b1d);
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  z-index: 1;
+}
+
+.perforacionLinea {
+  width: 1px;
+  height: 100%;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 2px,
+    var(--color-borde-principal, #1b383c) 2px,
+    var(--color-borde-principal, #1b383c) 5px
+  );
+}
+
+/* Cuerpo central de la tarjeta */
+.cuerpoOR {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 14px;
+  min-width: 0;
+  gap: 4px;
+}
+
+.cabeceraOR {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.tagPreventivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.8px;
+  color: #4fa89f;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tagCorrectivo {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.8px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.badgeEstadoOR,
+.badgeEstadoTicket {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.estadoAbierta {
+  border: 1px solid #4fa89f;
+  color: #4fa89f;
+  background: rgba(79, 168, 159, 0.1);
+}
+
+.estadoCerrada {
+  border: 1px solid var(--color-borde-principal, #1b383c);
+  color: var(--color-texto-secundario, #8ba3a6);
+  background: transparent;
+}
+
+.estadoSuspendida {
+  border: 1px solid #c9754f;
+  color: #c9754f;
+  background: rgba(201, 117, 79, 0.1);
+}
+
+.estadoCancelada {
+  border: 1px solid #ef4444;
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.estadoPendiente {
+  border: 1px solid #eab308;
+  color: #eab308;
+  background: rgba(234, 179, 8, 0.1);
+}
+
+.estadoTicketAbierto {
+  border: 1px solid #4fa89f;
+  color: #4fa89f;
+  background: rgba(79, 168, 159, 0.1);
+}
+
+.estadoTicketEnCurso {
+  border: 1px solid #c9b04f;
+  color: #c9b04f;
+  background: rgba(201, 176, 79, 0.1);
+}
+
+.estadoTicketResuelto {
+  border: 1px solid #4ade80;
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.1);
+}
+
+.estadoTicketAnulado {
+  border: 1px solid #ef4444;
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.equipoOR {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-texto-principal, #ffffff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.equipoOR svg {
+  color: var(--color-primario-brillante, #3cc2c2);
+  flex-shrink: 0;
+}
+
+.descripcionOR {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-texto-secundario, #8ba3a6);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.filaPieOR {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+  flex-wrap: wrap;
+}
+
+.fechaOR {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+}
+
+.tareasOR {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.chipTarea {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--color-borde-sutil, rgba(45, 122, 122, 0.25));
+  color: var(--color-texto-secundario, #8ba3a6);
+}
+
+.tareaPendiente {
+  color: var(--color-texto-secundario, #8ba3a6);
+}
+
+.tareaEnCurso {
+  color: var(--color-primario-brillante, #3cc2c2);
+  border-color: rgba(60, 194, 194, 0.4);
+}
+
+.tareaSuspendida {
+  color: #c9754f;
+  border-color: rgba(201, 117, 79, 0.4);
+}
+
+.tareaCompletada {
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.tareaCancelada {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.chipORAsociada {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: rgba(60, 194, 194, 0.12);
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  color: var(--color-primario-brillante, #3cc2c2);
+}
+
+/* ==========================================================================
+   Estados de Carga y Vacío
+   ========================================================================== */
+.listaVacia {
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+  font-size: 12.5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  border: 1px dashed var(--color-borde-principal, #1b383c);
+  border-radius: var(--radio-md, 8px);
+  background: rgba(255, 255, 255, 0.02);
+  text-align: center;
+}
+
+.cargandoContenedor {
+  padding: 24px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.5));
+  font-size: 12.5px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+}
+
+.iconoVacio {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.35));
+}
+
+/* ==========================================================================
+   Pie del Modal
+   ========================================================================== */
+.pie {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--color-borde-sutil, #124549);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Responsividad
+   ========================================================================== */
+@media (max-width: 640px) {
+  .ticketHeader {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .columnaDerechaHeader {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+    order: 5;
+  }
+
+  .metaGridFila {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .seccionStats {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .modalBody {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .stubOR {
+    width: 72px;
+  }
+}

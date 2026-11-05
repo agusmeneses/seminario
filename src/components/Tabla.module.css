@@ -73,6 +73,23 @@
   background-color: rgba(18, 54, 56, 0.4);
 }
 
+.filaClickeable {
+  cursor: pointer;
+}
+
+.filaClickeable:hover {
+  background-color: rgba(60, 194, 194, 0.09);
+}
+
+.filaSeleccionada {
+  background-color: rgba(60, 194, 194, 0.18) !important;
+  box-shadow: inset 3px 0 0 #3cc2c2;
+}
+
+.filaSeleccionada .celdaDato {
+  border-bottom-color: rgba(60, 194, 194, 0.35);
+}
+
 /* Celdas de datos */
 .celdaDato {
   padding: 5px 10px;
@@ -152,9 +169,22 @@
   color: #65b6b0;
 }
 
-.botonEliminar:hover {
+.botonEliminar:hover:not(:disabled) {
   color: #ef4444;
   background-color: rgba(239, 68, 68, 0.12);
+}
+
+.botonEliminar:disabled {
+  color: #4a5d5e;
+  cursor: not-allowed;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Envuelve un botón deshabilitado para que el hover muestre el motivo */
+.envoltorioDeshabilitado {
+  display: inline-flex;
+  cursor: not-allowed;
 }
 
 /* Estado de carga */
@@ -274,4 +304,14 @@
   width: 100%;
   height: 100%;
   min-height: 300px;
+}
+
+/* En celular la tabla scrollea horizontal en vez de apretarse */
+@media (max-width: 768px) {
+  .envoltorioScroll {
+    overflow-x: auto;
+  }
+  .tablaPrincipal {
+    min-width: 620px;
+  }
 }

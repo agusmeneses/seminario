@@ -24,20 +24,23 @@
 }
 
 .iconoPeligro {
-  background-color: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.35);
   color: #ef4444;
 }
 
 .iconoAdvertencia {
-  background-color: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.35);
   color: #f59e0b;
 }
 
 .titulo {
   color: #ffffff;
-  font-family: var(--fuente-titular, "Chillax-Medium", "Chillax", "Poppins", Helvetica, sans-serif);
+  font-family: var(
+    --fuente-titular,
+    "Chillax-Medium",
+    "Chillax",
+    "Poppins",
+    Helvetica,
+    sans-serif
+  );
   font-size: 15px;
   font-weight: 500;
   letter-spacing: 0;
@@ -58,7 +61,13 @@
 
 .mensaje {
   color: rgba(255, 255, 255, 0.85);
-  font-family: var(--fuente-cuerpo, "Poppins-Light", "Poppins", Helvetica, sans-serif);
+  font-family: var(
+    --fuente-cuerpo,
+    "Poppins-Light",
+    "Poppins",
+    Helvetica,
+    sans-serif
+  );
   font-size: 12px;
   font-weight: 300;
   line-height: 1.6;

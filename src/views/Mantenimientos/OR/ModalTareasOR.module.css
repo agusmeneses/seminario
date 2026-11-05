@@ -1,0 +1,1205 @@
+/* ModalTareasOR — Estilos del pop-up de visualización de detalles de OR */
+
+.contenedorModal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  max-height: min(88vh, 800px);
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
+  border-radius: 8px;
+  overflow: hidden;
+  gap: 0;
+  padding: 0;
+}
+
+.modalBody {
+  padding: 20px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.modalBody::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modalBody::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modalBody::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.modalBody::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #3cc2c2);
+}
+
+.ticketHeader {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--color-borde-sutil);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: #081b1d;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.ticketHeaderPreventivo {
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.22) 0%, #081b1d 60%);
+}
+
+.ticketNumberBlock {
+  text-align: center;
+}
+
+.ticketNumberLabel {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: rgba(255, 255, 255, 0.24);
+}
+
+.ticketNumberValue {
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.ticketDivider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-borde-sutil);
+}
+
+.ticketInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.ticketType {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #4fa89f;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.ticketTitle {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-weight: 500;
+  font-size: 15px;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filaAutorHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.etiquetaAutorInline {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1.2px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.valorAutorInline {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bloqueAutorHeader {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 16px;
+  border-left: 1px solid var(--color-borde-sutil);
+  flex-shrink: 0;
+  width: 170px;
+  box-sizing: border-box;
+}
+
+.columnaDerechaHeader {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  margin-top: 2px;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.badgePlanPreventivo,
+.badgePlanEquipos {
+  border-radius: 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.7px;
+  padding: 5px 9px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.badgePlanPreventivo {
+  border: 1px solid rgba(79, 168, 159, 0.55);
+  color: #4fa89f;
+  background: rgba(79, 168, 159, 0.1);
+}
+
+.badgePlanEquipos {
+  border: 1px solid var(--color-borde-sutil);
+  color: var(--color-texto-secundario);
+}
+
+.botonCerrarHeader {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radio-sm, 6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transicion-rapida, 0.15s ease), background-color var(--transicion-rapida, 0.15s ease);
+}
+
+.botonCerrarHeader:hover {
+  color: var(--color-texto-principal, #ffffff);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ticketStatusGroup {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.modalBody {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Descripción y Autor de Ticket */
+.seccionDescripcionFila {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  width: 100%;
+}
+
+.columnaDescripcion {
+  flex: 1;
+  min-width: 0;
+}
+
+.sectionHeader {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.24);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  line-height: 16px;
+}
+
+.bloqueAutorTicket {
+  display: flex;
+  flex-direction: column;
+  width: 170px;
+  flex-shrink: 0;
+  padding: 0 16px;
+  border-left: 1px solid var(--color-borde-sutil);
+  box-sizing: border-box;
+}
+
+.espaciadorStatusHeader {
+  width: 150px;
+  flex-shrink: 0;
+}
+
+.etiquetaAutor {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 1.2px;
+  color: rgba(255, 255, 255, 0.38);
+  text-transform: uppercase;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  height: 16px;
+  line-height: 16px;
+  margin-bottom: 8px;
+}
+
+.bloqueAutorHeader .etiquetaAutor {
+  height: auto;
+  line-height: 1;
+  margin-bottom: 0;
+}
+
+.valorAutor {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+  line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+
+.bloqueAutorHeader .valorAutor {
+  line-height: 1.3;
+}
+
+.descriptionText {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.6;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  white-space: pre-line;
+}
+
+/* Meta Grid */
+.metaGrid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-borde-sutil);
+  border-bottom: 1px solid var(--color-borde-sutil);
+  align-items: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.metaGrid > div {
+  min-width: 0;
+}
+
+.metaLabel {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.24);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+}
+
+.metaValue {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 4px;
+}
+
+.metaValueMono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.metaValueFaint {
+  color: #4fa89f;
+  font-style: italic;
+}
+
+/* Avatares */
+.avatarList {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.avatarItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatarCircle {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-primario), var(--color-borde-sutil));
+  border: 1.5px solid var(--color-fondo-panel);
+  flex-shrink: 0;
+}
+
+.avatarName {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Progress bar de tareas */
+.tasksHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tasksLabel {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.24);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.tasksCount {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: #4fa89f;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.progressBarContainer {
+  height: 4px;
+  border-radius: 3px;
+  background: var(--color-borde-sutil);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.progressBarFill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-primario), #4fa89f);
+}
+
+.progressBarPlan,
+.progressBarTareaPlan {
+  width: 100%;
+  height: 4px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--color-borde-sutil);
+}
+
+.progressBarPlan {
+  margin-bottom: 14px;
+}
+
+.progressBarPlan::-webkit-progress-bar,
+.progressBarTareaPlan::-webkit-progress-bar {
+  border-radius: 3px;
+  background: var(--color-borde-sutil);
+}
+
+.progressBarPlan::-webkit-progress-value,
+.progressBarTareaPlan::-webkit-progress-value {
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-primario), #4fa89f);
+}
+
+.progressBarPlan::-moz-progress-bar,
+.progressBarTareaPlan::-moz-progress-bar {
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-primario), #4fa89f);
+}
+
+/* Tareas List */
+.tasksList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.tasksList::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tasksList::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+
+.tasksList::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.tasksList::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primario-brillante, #4fa89f);
+}
+
+.taskItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--color-fondo-input, #0a2225);
+  border: 1px solid var(--color-borde-sutil);
+}
+
+.tareaPlanGrupo {
+  overflow: hidden;
+  border: 1px solid var(--color-borde-sutil);
+  border-radius: 7px;
+  background: var(--color-fondo-input, #0a2225);
+}
+
+.botonTareaPlan {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  color: var(--color-texto-principal);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.botonTareaPlan:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.botonTareaPlan:focus-visible {
+  outline: 2px solid var(--color-primario-brillante);
+  outline-offset: -2px;
+}
+
+.detalleTareaPlan {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.contadorTareaPlan {
+  flex: 0 0 auto;
+  color: var(--color-texto-secundario);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.listaOrdenesTareaPlan {
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 8px 44px;
+}
+
+.filaOrdenTareaPlan {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 7px 0;
+  border: 0;
+  border-top: 1px solid var(--color-borde-sutil);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.filaOrdenTareaPlan:hover {
+  background: var(--color-fondo-superficie-hover);
+}
+
+.filaOrdenTareaPlan:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -2px;
+}
+
+.infoOrdenTareaPlan {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.numeroOrdenTareaPlan {
+  color: var(--color-texto-atenuado);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+}
+
+.estadoEquipoPlan {
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  padding: 3px 8px;
+  font-size: 10px;
+}
+
+.estadoEquipoAbierta {
+  border-color: rgba(79, 168, 159, 0.65);
+  color: #4fa89f;
+}
+
+.estadoEquipoCerrada {
+  border-color: rgba(46, 204, 113, 0.45);
+  color: #6bcf91;
+}
+
+.estadoEquipoSuspendida {
+  border-color: rgba(201, 117, 79, 0.55);
+  color: #c9754f;
+}
+
+.estadoEquipoCancelada {
+  border-color: var(--color-borde-sutil);
+  color: var(--color-texto-atenuado);
+}
+
+.taskCheckbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.taskCheckboxDone {
+  border: 1.5px solid #4fa89f;
+  background: linear-gradient(135deg, #4fa89f, var(--color-primario));
+}
+
+.taskCheckboxPending {
+  border: 1.5px solid var(--color-borde-sutil);
+  background: transparent;
+}
+
+.taskCheckboxInProgress {
+  border: 1px solid rgba(60, 194, 194, 0.3);
+  background: rgba(60, 194, 194, 0.08);
+}
+
+
+.taskCheckboxSuspended {
+  border: 1.5px solid #e6a835;
+  background: linear-gradient(135deg, #e6a835, #8a5a10);
+}
+
+.taskCheckboxCancelled {
+  border: 1.5px solid #ef4444;
+  background: linear-gradient(135deg, #ef4444, #991b1b);
+}
+
+.filaNombreTarea {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.botonVerMotivo {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.botonVerMotivo:hover {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #fbbf24;
+}
+
+.cabeceraModalMotivo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-borde-sutil);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, #081b1d 70%);
+}
+
+.tituloModalMotivo {
+  margin: 0;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.cuerpoModalMotivo {
+  padding: 18px 20px;
+}
+
+.textoModalMotivo {
+  margin: 0;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 13px;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--color-texto-principal, #ffffff);
+  white-space: pre-line;
+}
+
+.taskCheckboxClickeable {
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--transicion-rapida, 0.15s ease), border-color var(--transicion-rapida, 0.15s ease), box-shadow var(--transicion-rapida, 0.15s ease);
+}
+
+.taskCheckboxClickeable:hover:not(:disabled) {
+  transform: scale(1.14);
+  border-color: var(--color-primario-brillante, #4fa89f);
+  box-shadow: 0 0 10px rgba(79, 168, 159, 0.4);
+}
+
+.taskCheckboxClickeable:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.taskCheckboxBloqueado {
+  cursor: default;
+}
+
+.taskItemEmpresaExterna {
+  border: 2px solid rgba(60, 194, 194, 0.5);
+  transition: border-color var(--transicion-rapida, 0.15s ease), box-shadow var(--transicion-rapida, 0.15s ease);
+}
+
+.taskItemEmpresaExterna:hover {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  box-shadow: 0 0 10px rgba(60, 194, 194, 0.15);
+}
+
+.taskCheckboxEmpresaExterna {
+  border-width: 2.5px;
+}
+
+.taskCheckboxEmpresaExterna.taskCheckboxPending {
+  border: 2.5px solid var(--color-primario-brillante, #3cc2c2);
+}
+
+.taskCheckboxEmpresaExterna.taskCheckboxDone {
+  border: 2.5px solid #4fa89f;
+}
+
+.taskCheckboxEmpresaExterna.taskCheckboxInProgress {
+  border: 2.5px solid var(--color-primario-brillante, #3cc2c2);
+}
+
+.taskCheckboxEmpresaExterna.taskCheckboxSuspended {
+  border: 2.5px solid #e6a835;
+}
+
+.taskInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.taskNameDone {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.46);
+  text-decoration: line-through;
+}
+
+.taskNameCancelled {
+  font-size: 12px;
+  color: #f87171;
+  text-decoration: line-through;
+}
+
+.taskNamePending {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.taskColumnaPrincipal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.especialidadTextoGris {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  margin-top: 2px;
+}
+
+.taskColumnaAsignado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.asignadoTexto {
+  font-size: 11px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+
+/* Sección de Fallas en Modal de Detalle */
+.seccionFallasDetalle {
+  margin-top: 4px;
+}
+
+.fallaBulletIcon {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(230, 153, 53, 0.14);
+  border: 1px solid rgba(230, 153, 53, 0.35);
+  color: #e69935;
+}
+
+.fallaNombre {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.fallaDescripcion {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.48));
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.emptyTasks {
+  text-align: center;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.24);
+  font-style: italic;
+  padding: 10px 0;
+}
+
+/* Pie de modal */
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--color-borde-sutil);
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: #041012;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  flex-wrap: wrap;
+}
+
+.modalFooterPlan {
+  justify-content: flex-end;
+}
+
+.seccionAvanzarEstado {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.labelAvanzarEstado {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-texto-principal, #ffffff);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.envoltorioSelect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.selectEstado {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: var(--color-primario, #1a4c4e);
+  color: #ffffff;
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 6px;
+  padding: 6px 32px 6px 12px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  font-weight: 400;
+  cursor: pointer;
+  outline: none;
+  min-height: 32px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.selectEstado:focus {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.2);
+}
+
+.selectEstado:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.selectEstado option {
+  background-color: #0b1719;
+  color: #ffffff;
+}
+
+.iconoSelect {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+  color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.textoActualizando {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-style: italic;
+}
+
+.spinner {
+  animation: girarSpinner 1s linear infinite;
+}
+
+@keyframes girarSpinner {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.grupoAccionesFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.botonCerrar {
+  padding: 8px 18px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid var(--color-secundario, #226d70);
+  background: transparent;
+  color: rgba(255, 255, 255, 1);
+  font-size: 12.5px;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.botonCerrar:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #3cc2c2;
+}
+
+.botonCrearORFooter {
+  padding: 8px 18px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: linear-gradient(to right, #08292b, #1c5052, #08292b);
+  background-size: 200% auto;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-family: var(--fuente-titular, 'Chillax', sans-serif);
+  cursor: pointer;
+  transition: all var(--transicion-media);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+}
+
+.botonCrearORFooter:hover {
+  background-position: right center;
+  border-color: var(--color-pestana-activa-borde);
+  box-shadow: 0 0 0 2px rgba(60, 194, 194, 0.15);
+}
+
+/* Helper styles for Badges */
+.badgeStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.badgePriority {
+  font-size: 10.5px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+  border-radius: 20px;
+  padding: 3px 10px;
+  text-transform: uppercase;
+}
+
+
+.sinAsignarBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radio-sm, 6px);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.1));
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  font-size: var(--fuente-tamano-xs, 11px);
+}
+
+.ticketHeaderBaja {
+  background: linear-gradient(135deg, rgba(60, 194, 194, 0.26) 0%, #081b1d 60%);
+}
+
+.ticketHeaderMedia {
+  background: linear-gradient(135deg, rgba(201, 176, 79, 0.26) 0%, #081b1d 60%);
+}
+
+.ticketHeaderAlta {
+  background: linear-gradient(135deg, rgba(201, 117, 79, 0.26) 0%, #081b1d 60%);
+}
+
+.prioridadBadgeBaja {
+  color: #3cc2c2;
+  border: 1px solid rgba(60, 194, 194, 0.4);
+}
+
+.prioridadBadgeMedia {
+  color: #c9b04f;
+  border: 1px solid rgba(201, 176, 79, 0.4);
+}
+
+.prioridadBadgeAlta {
+  color: #c9754f;
+  border: 1px solid rgba(201, 117, 79, 0.4);
+}
+
+.estadoBadgeAbierta {
+  border: 1px solid #4fa89f;
+  color: #4fa89f;
+  background: rgba(79, 168, 159, 0.1);
+}
+
+.estadoBadgeCerrada {
+  border: 1px solid #256c66;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-primario), #14413d);
+}
+
+.estadoBadgeSuspendida {
+  border: 1px solid #c9754f;
+  color: #c9754f;
+  background: rgba(201, 117, 79, 0.1);
+}
+
+.estadoBadgeCancelada {
+  border: 1px solid var(--color-borde-sutil);
+  color: rgba(255, 255, 255, 0.46);
+  background: transparent;
+}
+
+.estadoBadgePendiente {
+  border: 1px solid #eab308;
+  color: #eab308;
+  background: rgba(234, 179, 8, 0.1);
+}
+
+.estadoBadgeRevision {
+  border: 1px solid #a78bfa;
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.12);
+}
+
+.taskItemSeleccionable {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.taskItemSeleccionable:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.seccionReapertura {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.asteriscoObligatorio {
+  color: var(--color-texto-error, #ef4444);
+  margin-left: 2px;
+}
+
+.ayudaReapertura {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--color-primario-brillante, #3cc2c2);
+  margin: 0 0 8px 0;
+}
+
+.iconoAyudaReapertura {
+  flex-shrink: 0;
+}
+
+.textareaReapertura {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.12));
+  border-radius: 6px;
+  padding: 10px 12px;
+  color: var(--color-texto-principal, #ffffff);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 12.5px;
+  resize: vertical;
+  min-height: 74px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.textareaReapertura:focus {
+  border-color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.textareaReaperturaError {
+  border-color: var(--color-texto-error, #ef4444);
+}
+
+.mensajeErrorReapertura {
+  font-size: 11.5px;
+  color: var(--color-texto-error, #ef4444);
+}
+
+
+@media (max-width: 640px) {
+  .metaGrid {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ticketHeader {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .bloqueAutorHeader {
+    border-left: none;
+    border-top: 1px solid var(--color-borde-sutil);
+    padding: 10px 0 0 0;
+    width: 100%;
+    order: 4;
+  }
+
+  .ticketStatusGroup {
+    width: auto;
+  }
+
+  .seccionDescripcionFila {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .bloqueAutorTicket {
+    border-left: none;
+    border-top: 1px solid var(--color-borde-sutil);
+    padding: 10px 0 0 0;
+    width: 100%;
+  }
+
+  .espaciadorStatusHeader {
+    display: none;
+  }
+}

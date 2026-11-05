@@ -1,0 +1,363 @@
+/* TarjetaTicketMovil — Tarjeta en formato talón horizontal optimizada para móvil */
+
+.tarjetaMovil {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-borde-principal);
+  border-radius: var(--radio-xl, 16px);
+  overflow: hidden;
+  background-color: var(--color-fondo-superficie);
+  padding: 0;
+  color: var(--color-texto-principal);
+  font-family: var(--fuente-cuerpo);
+  position: relative;
+  cursor: pointer;
+  transition: transform var(--transicion-rapida, 0.15s ease), border-color var(--transicion-rapida, 0.15s ease);
+  box-sizing: border-box;
+}
+
+.tarjetaMovil:active {
+  transform: scale(0.985);
+  border-color: var(--color-primario);
+}
+
+.tarjetaAnulada {
+  opacity: 0.65;
+}
+
+/* ---- Talón Superior ---- */
+.talonCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: linear-gradient(120deg, rgba(60, 194, 194, 0.12) 0%, var(--color-fondo-superficie) 70%);
+}
+
+.talonAbierto {
+  background: linear-gradient(120deg, rgba(79, 168, 159, 0.18) 0%, var(--color-fondo-superficie) 70%);
+}
+
+.talonEnCurso {
+  background: linear-gradient(120deg, rgba(201, 117, 79, 0.22) 0%, var(--color-fondo-superficie) 70%);
+}
+
+.talonResuelto {
+  background: linear-gradient(120deg, rgba(37, 108, 102, 0.25) 0%, var(--color-fondo-superficie) 70%);
+}
+
+.talonAnulado {
+  background: linear-gradient(120deg, rgba(208, 89, 76, 0.16) 0%, var(--color-fondo-superficie) 70%);
+}
+
+.talonInfoIzquierda {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.talonEtiqueta {
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  color: var(--color-texto-atenuado);
+  text-transform: uppercase;
+}
+
+.talonNumero {
+  font-family: var(--fuente-titular);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--color-texto-principal);
+  line-height: 1;
+}
+
+.talonTiempo {
+  font-size: 11.5px;
+  color: var(--color-texto-secundario);
+  white-space: nowrap;
+}
+
+/* Chips de estado */
+.chipEstado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border-radius: var(--radio-redondo, 9999px);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.chipAbierto {
+  border: 1px solid var(--color-primario-brillante, #4fa89f);
+  color: var(--color-primario-brillante, #4fa89f);
+  background: rgba(79, 168, 159, 0.14);
+}
+
+.chipEnCurso {
+  border: 1px solid #c9754f;
+  color: #c9754f;
+  background: rgba(201, 117, 79, 0.15);
+}
+
+.chipResuelto {
+  border: 1px solid var(--color-primario);
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-primario), #14413d);
+}
+
+.chipAnulado {
+  border: 1px solid rgba(208, 89, 76, 0.6);
+  color: #d0594c;
+  background: rgba(208, 89, 76, 0.12);
+}
+
+
+/* ---- Perforación ---- */
+.perforacionHorizontal {
+  position: relative;
+  height: 0;
+  border-top: 1.5px dashed var(--color-borde-principal);
+  width: 100%;
+}
+
+.muescaIzquierda {
+  position: absolute;
+  left: -8px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--color-fondo-principal);
+  border: 1px solid var(--color-borde-principal);
+}
+
+.muescaDerecha {
+  position: absolute;
+  right: -8px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--color-fondo-principal);
+  border: 1px solid var(--color-borde-principal);
+}
+
+/* ---- Cuerpo de la tarjeta ---- */
+.cuerpoTarjeta {
+  padding: 13px 14px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.tipoEquipoFila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--color-primario-brillante, #4fa89f);
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  text-transform: uppercase;
+}
+
+.nombreEquipo {
+  font-size: 17px;
+  font-weight: 500;
+  font-family: var(--fuente-titular);
+  margin-top: 4px;
+  line-height: 1.25;
+  color: var(--color-texto-principal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.descripcionFalla {
+  font-size: 13px;
+  color: var(--color-texto-secundario);
+  margin-top: 6px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---- Stepper ---- */
+.contenedorStepper {
+  margin-top: 14px;
+  width: 100%;
+}
+
+.stepperAnulado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #d0594c;
+  background: rgba(208, 89, 76, 0.08);
+  border: 1px solid rgba(208, 89, 76, 0.3);
+  padding: 6px 10px;
+  border-radius: var(--radio-md);
+}
+
+.stepperPista {
+  position: relative;
+  width: 100%;
+}
+
+.lineaProgresoFondo {
+  position: absolute;
+  top: 7px;
+  left: 16.66%;
+  right: 16.66%;
+  height: 2px;
+  background-color: var(--color-borde-principal);
+  border-radius: 2px;
+  z-index: 0;
+}
+
+.lineaProgresoRelleno {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primario), var(--color-primario-brillante));
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
+.lineaProgresoRelleno[data-paso="0"] {
+  width: 0%;
+}
+
+.lineaProgresoRelleno[data-paso="1"] {
+  width: 50%;
+  background: linear-gradient(90deg, var(--color-primario-brillante), #c9754f);
+}
+
+.lineaProgresoRelleno[data-paso="2"] {
+  width: 100%;
+  background: linear-gradient(90deg, var(--color-primario-brillante), #256c66);
+}
+
+.pasosGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  position: relative;
+  z-index: 1;
+}
+
+.pasoColumna {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.puntoPaso {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-fondo-principal);
+  border: 2px solid var(--color-borde-principal);
+  transition: all 0.25s ease;
+}
+
+.puntoPasoHecho {
+  background-color: var(--color-primario-brillante, #4fa89f);
+  border-color: var(--color-primario-brillante, #4fa89f);
+  color: var(--color-fondo-principal);
+}
+
+.puntoPasoActualCurso {
+  background-color: #c9754f;
+  border-color: #c9754f;
+  animation: stepRing 2s ease-out infinite;
+}
+
+.etiquetaPaso {
+  font-size: 11px;
+  color: var(--color-texto-atenuado);
+  font-family: var(--fuente-cuerpo);
+  transition: color 0.2s ease;
+}
+
+.etiquetaPasoActivo {
+  color: var(--color-texto-principal);
+  font-weight: 500;
+}
+
+.etiquetaPasoHecho {
+  color: var(--color-texto-secundario);
+}
+
+.etiquetaPasoActivoRecibido {
+  color: var(--color-primario-brillante, #4fa89f);
+  font-weight: 600;
+}
+
+.etiquetaPasoActivoCurso {
+  color: #c9754f;
+  font-weight: 600;
+}
+
+.etiquetaPasoActivoResuelto {
+  color: var(--color-primario-brillante, #4fa89f);
+  font-weight: 600;
+}
+
+/* ---- Pie de tarjeta ---- */
+.pieTarjeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px solid var(--color-borde-principal);
+}
+
+.infoOrEstado {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--color-texto-secundario);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.infoOrDestacado {
+  color: var(--color-primario-brillante, #4fa89f);
+  font-weight: 500;
+}
+
+.iconoFlecha {
+  color: var(--color-texto-atenuado);
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+
+
+@keyframes stepRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(201, 117, 79, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(201, 117, 79, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(201, 117, 79, 0);
+  }
+}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import estilos from './Modal.module.css';
 
 interface PropiedadesModal {
@@ -7,6 +7,8 @@ interface PropiedadesModal {
   ariaLabelledby?: string;
   anchoMaximo?: string;
   className?: string;
+  // Si es true, tocar fuera del contenido también cierra (ej. lightbox). Por defecto false.
+  cerrarAlClicFuera?: boolean;
   children: React.ReactNode;
 }
 
@@ -16,8 +18,23 @@ export const Modal: React.FC<PropiedadesModal> = ({
   ariaLabelledby,
   anchoMaximo,
   className = '',
+  cerrarAlClicFuera = false,
   children,
 }) => {
+  useEffect(() => {
+    if (estaAbierto) {
+      document.body.style.overflow = 'hidden';
+      document.body.classList.add('modal-abierto');
+    } else {
+      document.body.style.overflow = '';
+      document.body.classList.remove('modal-abierto');
+    }
+    return () => {
+      document.body.style.overflow = '';
+      document.body.classList.remove('modal-abierto');
+    };
+  }, [estaAbierto]);
+
   if (!estaAbierto) {
     return null;
   }
@@ -28,7 +45,7 @@ export const Modal: React.FC<PropiedadesModal> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby={ariaLabelledby}
-      onClick={alCerrar}
+      onClick={cerrarAlClicFuera ? alCerrar : undefined}
     >
       <div
         className={`${estilos.contenidoModal} ${className}`.trim()}

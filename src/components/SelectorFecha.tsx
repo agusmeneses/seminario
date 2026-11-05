@@ -13,18 +13,8 @@ interface PropiedadesSelectorFecha {
 
 const NOMBRES_DIAS = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
 const NOMBRES_MESES = [
-  'Enero',
-  'Febrero',
-  'Marzo',
-  'Abril',
-  'Mayo',
-  'Junio',
-  'Julio',
-  'Agosto',
-  'Septiembre',
-  'Octubre',
-  'Noviembre',
-  'Diciembre',
+  'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
+  'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'
 ];
 
 const descomponerFecha = (fecha: string) => {
@@ -103,18 +93,27 @@ export const SelectorFecha: React.FC<PropiedadesSelectorFecha> = ({
 
   return (
     <div className={estilos.contenedorSelectPersonalizado} ref={refContenedor}>
-      <button
-        type="button"
-        className={`${estilos.botonSelectPersonalizado} ${conError ? estilos.inputConError : ''}`}
-        onClick={abrirPanel}
-        disabled={deshabilitado}
+      <div
+        role="button"
+        tabIndex={deshabilitado ? -1 : 0}
+        className={`${estilos.botonSelectPersonalizado} ${conError ? estilos.inputConError : ''} ${deshabilitado ? estilos.inputDeshabilitado : ''}`}
+        onClick={deshabilitado ? undefined : abrirPanel}
+        onKeyDown={(e) => {
+          if (deshabilitado) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            abrirPanel();
+          }
+        }}
+        aria-disabled={deshabilitado}
       >
         <Calendar size={14} className={estilos.iconoInputPersonalizado} />
         <span className={`${estilos.textoSelectPersonalizado} ${!fechaFormateada ? `${estilos.textoPlaceholder} ${estilos.textoPlaceholderClaro}` : ''}`}>
           {fechaFormateada || placeholder}
         </span>
+
         <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${panelAbierto ? estilos.dropdownIconRotado : ''}`} />
-      </button>
+      </div>
       {panelAbierto && (
         <div className={estilos.panelCalendario}>
           <div className={estilos.cabeceraCalendario}>

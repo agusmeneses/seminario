@@ -1,0 +1,700 @@
+.contenedorCalendario {
+  border: 1px solid var(--color-borde-principal);
+  border-radius: var(--radio-md);
+  background: var(--color-fondo-superficie);
+  overflow: hidden;
+  box-shadow: var(--sombra-card);
+}
+
+.cabeceraMes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px var(--espacio-lg);
+  border-bottom: 1px solid var(--color-borde-principal);
+}
+
+.tituloMes {
+  font-family: var(--fuente-titular);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-texto-principal);
+  text-transform: capitalize;
+}
+
+.botonNavegacion {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radio-md);
+  border: 1px solid var(--color-borde-principal);
+  background: transparent;
+  color: var(--color-texto-secundario);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonNavegacion:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-texto-principal);
+  border-color: var(--color-borde-activo);
+}
+
+.gridSemana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1px solid var(--color-borde-principal);
+}
+
+.diaSemana {
+  text-align: center;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+  color: var(--color-texto-atenuado);
+  padding: 8px 0;
+  font-weight: 500;
+}
+
+.gridDias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.celdaDia {
+  min-height: 84px;
+  padding: 8px;
+  border-bottom: 1px solid var(--color-borde-principal);
+  border-right: 1px solid var(--color-borde-principal);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: background var(--transicion-rapida);
+}
+
+.celdaDia:nth-child(7n) {
+  border-right: none;
+}
+
+.celdaDiaVacia {
+  opacity: 0.3;
+  background: transparent;
+}
+
+.celdaConEventos {
+  background: linear-gradient(160deg, rgba(45, 122, 122, 0.14), rgba(45, 122, 122, 0.02));
+}
+
+.numeroDia {
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-size: 12px;
+  color: var(--color-texto-secundario);
+  margin-bottom: 8px;
+  font-weight: 400;
+}
+
+.numeroDiaConEventos {
+  color: var(--color-texto-principal);
+  font-weight: 600;
+}
+
+.numeroDiaHoy {
+  color: var(--color-primario-brillante);
+  font-weight: 700;
+}
+
+.contenedorMarcadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.marcadorEvento {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-primario-brillante), var(--color-primario));
+  border: 2px solid rgba(45, 122, 122, 0.35);
+  cursor: pointer;
+  position: relative;
+  transition: transform var(--transicion-rapida);
+  animation: popMarcador 0.35s ease backwards;
+  padding: 0;
+  color: #ffffff;
+}
+
+.marcadorEvento::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid rgba(60, 194, 194, 0.35);
+  animation: pulsoAnillo 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.marcadorEvento:hover {
+  transform: scale(1.18);
+  z-index: 2;
+}
+
+.marcadorExceso {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-fondo-input);
+  border: 1px solid var(--color-borde-principal);
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+  color: var(--color-primario-brillante);
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--transicion-rapida);
+}
+
+.marcadorExceso:hover {
+  transform: scale(1.15);
+  border-color: var(--color-primario-brillante);
+}
+
+.marcadorColapsar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-fondo-input);
+  border: 1px solid var(--color-borde-principal);
+  font-size: 13px;
+  font-family: 'JetBrains Mono', monospace, sans-serif;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  padding: 0;
+  transition: all var(--transicion-rapida);
+}
+
+.marcadorColapsar:hover {
+  transform: scale(1.15);
+  border-color: var(--color-primario-brillante);
+  color: var(--color-primario-brillante);
+}
+
+.marcadorProgramado {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.95), rgba(139, 92, 246, 0.95));
+  border: 2px solid rgba(168, 85, 247, 0.55);
+  color: #ffffff;
+}
+
+.marcadorProgramado::before {
+  border-color: rgba(168, 85, 247, 0.4);
+}
+
+.marcadorORPendiente {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.95), rgba(202, 138, 4, 0.95));
+  border: 2px solid rgba(234, 179, 8, 0.6);
+  color: #ffffff;
+}
+
+.marcadorORPendiente::before {
+  border-color: rgba(234, 179, 8, 0.4);
+}
+
+.marcadorORAbierta {
+  background: linear-gradient(135deg, var(--color-primario-brillante), var(--color-primario));
+  border: 2px solid rgba(45, 122, 122, 0.5);
+  color: #ffffff;
+}
+
+.marcadorORAbierta::before {
+  border-color: rgba(60, 194, 194, 0.4);
+}
+
+.marcadorORCerrada {
+  background: linear-gradient(135deg, rgba(139, 163, 166, 0.85), rgba(90, 115, 118, 0.85));
+  border: 2px solid var(--color-borde-principal);
+  color: #ffffff;
+}
+
+.marcadorORCerrada::before {
+  border-color: rgba(139, 163, 166, 0.35);
+}
+
+/* Modal Detalle Evento */
+.overlayModal {
+  position: fixed;
+  inset: 0;
+  background: var(--color-fondo-overlay);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--espacio-md);
+  animation: fadeIn 0.2s ease;
+}
+
+.contenedorModal {
+  background: var(--color-fondo-modal);
+  border: 1px solid var(--color-borde-principal);
+  border-radius: var(--radio-lg);
+  width: 100%;
+  max-width: 480px;
+  box-shadow: var(--sombra-modal);
+  overflow: hidden;
+  animation: slideUp 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.cabeceraModal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-borde-principal);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.tituloModalContenedor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.iconoModalTipo {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radio-md);
+  background: rgba(45, 122, 122, 0.2);
+  border: 1px solid var(--color-borde-activo);
+  color: var(--color-primario-brillante);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tituloModalTexto {
+  font-family: var(--fuente-titular);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-texto-principal);
+}
+
+.subtituloModalTexto {
+  font-size: 12px;
+  color: var(--color-texto-secundario);
+}
+
+.botonCerrarModal {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radio-sm);
+  background: transparent;
+  border: none;
+  color: var(--color-texto-secundario);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonCerrarModal:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-texto-principal);
+}
+
+.cuerpoModal {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.filaInfoModal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.etiquetaModal {
+  font-size: 12px;
+  color: var(--color-texto-secundario);
+  flex-shrink: 0;
+}
+
+.valorModal {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-texto-principal);
+  text-align: right;
+}
+
+.badgeEstadoProgramado {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(168, 85, 247, 0.14);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+}
+
+.bloqueTareasModal {
+  margin-top: 4px;
+}
+
+.tituloTareasModal {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.listaTareasModal {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.tareaItemModal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--color-fondo-input);
+  border: 1px solid var(--color-borde-input);
+  border-radius: var(--radio-sm);
+  font-size: 12px;
+  color: var(--color-texto-principal);
+}
+
+.tareaInfoModal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tareaNombreModal {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tareaBulletModal {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-primario-brillante);
+  flex-shrink: 0;
+}
+
+.tareaAsignadoModal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.asignadoTextoModal {
+  font-size: 11px;
+  color: var(--color-texto-secundario);
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sinAsignarBadgeModal {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radio-sm);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--color-texto-secundario);
+  font-size: 10.5px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes popMarcador {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pulsoAnillo {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+/* Leyenda inferior del calendario */
+.barraLeyenda {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--espacio-lg);
+  padding: 12px var(--espacio-md);
+  border-top: 1px solid var(--color-borde-principal);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.itemLeyenda {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--color-texto-secundario);
+}
+
+.indicadorLeyenda {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.indicadorProgramado {
+  background: #a855f7;
+  box-shadow: 0 0 6px rgba(168, 85, 247, 0.5);
+}
+
+.indicadorPendiente {
+  background: #eab308;
+  box-shadow: 0 0 6px rgba(234, 179, 8, 0.5);
+}
+
+.indicadorAbierta {
+  background: var(--color-primario-brillante);
+  box-shadow: 0 0 6px rgba(60, 194, 194, 0.5);
+}
+
+.indicadorCerrada {
+  background: var(--color-texto-secundario);
+  box-shadow: 0 0 6px rgba(139, 163, 166, 0.4);
+}
+
+/* Selector de eventos del día en modal si hay más de uno */
+.selectorEventosDia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-borde-principal);
+  border-radius: var(--radio-md);
+  margin-bottom: 6px;
+}
+
+.textoSelectorEventos {
+  font-size: 11.5px;
+  color: var(--color-texto-secundario);
+}
+
+.botonesSelector {
+  display: flex;
+  gap: 4px;
+}
+
+.botonPaginador {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--color-borde-principal);
+  background: transparent;
+  color: var(--color-texto-principal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonPaginador:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--color-borde-activo);
+}
+
+.botonPaginador:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Vista Lista de Mantenimientos del Día */
+.listaEventosDia {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.tarjetaItemDia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: var(--radio-md);
+  background: var(--color-fondo-input);
+  border: 1px solid var(--color-borde-input);
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+  text-align: left;
+  width: 100%;
+}
+
+.tarjetaItemDia:hover {
+  border-color: var(--color-primario-brillante);
+  background: rgba(255, 255, 255, 0.05);
+  transform: translateX(2px);
+}
+
+.itemDiaIzquierda {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.iconoItemDia {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radio-sm);
+  background: rgba(45, 122, 122, 0.15);
+  border: 1px solid var(--color-borde-activo);
+  color: var(--color-primario-brillante);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.infoItemDia {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nombreEquipoItem {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-texto-principal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subInfoItem {
+  font-size: 11.5px;
+  color: var(--color-texto-secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.itemDiaDerecha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.chevronItemDia {
+  color: var(--color-texto-atenuado);
+  transition: transform var(--transicion-rapida);
+}
+
+.tarjetaItemDia:hover .chevronItemDia {
+  color: var(--color-primario-brillante);
+  transform: translateX(2px);
+}
+
+.botonVolverLista {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-primario-brillante);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 6px;
+  transition: opacity var(--transicion-rapida);
+}
+
+.botonVolverLista:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+.botonVerTodosEnCabecera {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-texto-secundario);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-borde-principal);
+  border-radius: var(--radio-sm);
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonVerTodosEnCabecera:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--color-texto-principal);
+  border-color: var(--color-borde-activo);
+}
+
+

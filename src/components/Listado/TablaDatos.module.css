@@ -1,0 +1,126 @@
+.tablaEstructurada {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tablaEstructurada th {
+  padding: 10px 16px;
+  font-size: 11px;
+  font-weight: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #ffffff;
+  border-bottom: 1px solid var(--color-borde-principal);
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.cabeceraOrdenable {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transicion-rapida, 0.15s ease);
+}
+
+.cabeceraOrdenable:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.cabeceraOrdenable:focus-visible {
+  outline: 2px solid var(--color-primario-brillante, #3cc2c2);
+  outline-offset: -2px;
+}
+
+.cabeceraContenido {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.cabeceraTexto {
+  font-weight: normal;
+  transition: font-weight 0.15s ease;
+}
+
+/* Al acercar el puntero a las cabeceras correspondientes, se coloca en negrita */
+.cabeceraOrdenable:hover .cabeceraTexto {
+  font-weight: 700;
+}
+
+.envoltorioIcono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Icono ArrowDownUp cuando no está activa la columna */
+.iconoOrdenHover {
+  opacity: 0;
+  color: var(--color-texto-secundario, #8ba3a6);
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+/* Al acercar el puntero aparece ArrowDownUp */
+.cabeceraOrdenable:not(.cabeceraActiva):hover .iconoOrdenHover {
+  opacity: 1;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+/* Cuando está seleccionada una columna, está fija la etiqueta en negrita */
+.cabeceraActiva .cabeceraTexto {
+  font-weight: 700;
+}
+
+/* Al costado de la etiqueta seleccionada el icono se reemplaza por ArrowUp si es asc y ArrowDown si es desc */
+.iconoOrdenActivo {
+  opacity: 1;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.tablaEstructurada td {
+  padding: 12px 16px;
+  font-size: 11.5px;
+  color: var(--color-texto-secundario);
+  border-bottom: 1px solid var(--color-borde-sutil, rgba(60, 194, 194, 0.1));
+  vertical-align: middle;
+}
+
+.tablaEstructurada tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.filaTabla {
+  transition: background-color 0.2s ease;
+}
+
+.filaClicleable {
+  cursor: pointer;
+}
+
+.filaClicleable:hover {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+.celdaAcciones {
+  white-space: nowrap;
+}
+
+.celdaAcciones > * {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.filaInhabilitada td {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+/* La celda de acciones nunca se atenúa: el botón Restaurar debe verse siempre activo */
+.filaInhabilitada td.celdaAcciones {
+  opacity: 1;
+  filter: none;
+}

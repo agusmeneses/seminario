@@ -1,0 +1,424 @@
+/* ===== Listado ===== */
+.contenedorListado {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: var(--color-fondo-panel, #081b1d);
+  border: 1px solid var(--color-borde-principal, #124549);
+  border-radius: var(--radio-md, 8px);
+  overflow: hidden;
+}
+
+.contenedorListadoTransparente {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.contenedorCargaGlobal,
+.contenedorEstadoVacio,
+.contenedorError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-md, 12px);
+  min-height: 200px;
+  width: 100%;
+  background-color: var(--color-fondo-superficie);
+  border-radius: var(--radio-lg);
+  border: 1px solid var(--color-borde-principal);
+  padding: 32px;
+  text-align: center;
+}
+
+.textoCarga {
+  color: var(--color-texto-principal);
+  font-size: 0.95rem;
+  font-weight: 300;
+}
+
+.iconoVacio {
+  color: var(--color-texto-atenuado);
+  background: var(--color-fondo-panel);
+  padding: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.textoEstadoVacio {
+  color: var(--color-texto-principal);
+  font-weight: 500;
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.subtextoEstadoVacio {
+  color: var(--color-texto-secundario);
+  font-size: 0.85rem;
+}
+
+.iconoError {
+  color: #ef4444;
+}
+.textoError {
+  color: #fff;
+  font-weight: 500;
+  margin: 0;
+}
+.descripcionError {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+  max-width: 300px;
+}
+.botonReintentar {
+  margin-top: 12px;
+  background-color: var(--color-borde-principal);
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s ease;
+}
+.botonReintentar:hover {
+  background-color: var(--color-secundario);
+}
+
+
+/* ===== FilaLista ===== */
+.filaContenedorWrapper {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--color-borde-principal, #124549);
+  transition: background-color 0.2s ease;
+}
+.filaContenedorWrapper:last-child {
+  border-bottom: none;
+}
+
+.filaContenedor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  gap: 16px;
+  transition: background-color 0.2s ease;
+}
+
+/* Gradientes de fondo según estado del equipo (replican los colores de las cards OR) */
+.filaFondoReparacion {
+  background: linear-gradient(160deg, rgba(201, 176, 79, 0.14), transparent);
+}
+
+.filaFondoRetirado {
+  background: linear-gradient(160deg, rgba(201, 117, 79, 0.16), transparent);
+}
+
+.filaClicleable {
+  cursor: pointer;
+}
+.filaClicleable:hover {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+/* Filas inhabilitadas: fondo gris, texto opaco pero legible, nombre en itálica */
+.filaInhabilitada {
+  background-color: rgba(148, 158, 160, 0.07);
+}
+
+.filaInhabilitada .nombreFila,
+.filaInhabilitada .subtituloFila,
+.filaInhabilitada .detalleItem,
+.filaInhabilitada .prefijoNombre,
+.filaInhabilitada .badgeGenerico {
+  opacity: 0.55;
+}
+
+.filaInhabilitada .nombreFila {
+  font-style: italic;
+}
+
+.filaContenidoExtra {
+  padding: 0 16px 16px 16px;
+  border-top: 1px dashed rgba(255,255,255,0.05);
+  margin-top: 4px;
+}
+
+.filaContenidoExtraSinBorde {
+  border-top: 1px solid var(--color-borde-principal, #124549);
+  margin-top: 0;
+  padding: 0;
+  background-color: #040c0e;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Filas expandibles (detalle) */
+.filaExpandida {
+  padding: 4px 2px 0 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+
+.columnaDetalle {
+  display: flex;
+  flex-direction: column;
+}
+
+.labelDetalle {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.24));
+  font-family: var(--fuente-mono, "JetBrains Mono", monospace);
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.valorDetalle {
+  font-size: 11.5px;
+  color: var(--color-texto-principal, #fff);
+  margin-top: 4px;
+}
+
+.valorDetalleMono {
+  font-size: 11px;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
+  margin-top: 4px;
+  font-family: var(--fuente-mono, "JetBrains Mono", monospace);
+}
+
+.textoVencido {
+  color: #bb5f5f !important;
+}
+
+.seccionPrincipal {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+}
+
+.iconoContenedor {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background-color: var(--color-fondo-panel, #081b1d);
+  border: 1px solid var(--color-borde-principal, #124549);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primario-brillante, #3cc2c2);
+  flex-shrink: 0;
+}
+
+.datosPrincipales {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tituloFilaContenedor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.badgesTituloContenedor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nombreFila {
+  margin: 0;
+  font-family: var(--fuente-cuerpo, "Inter", sans-serif);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--color-texto-principal, #fff);
+}
+
+.prefijoNombre {
+  font-family: var(--fuente-mono, 'JetBrains Mono', monospace);
+  font-size: 11.5px;
+  color: var(--color-texto-atenuado, rgba(255,255,255,0.24));
+}
+
+.subtituloFila {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
+  display: block;
+}
+
+.detallesAdicionales {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.detalleItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
+  white-space: nowrap;
+}
+
+.detalleItem svg {
+  flex-shrink: 0;
+}
+
+.detalleMono {
+  font-family: var(--fuente-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.24));
+}
+
+.seccionSecundaria {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.badgesContenedor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.accionesFila {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.accionesCelda {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.botonAccion {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-borde-principal, #124549);
+  cursor: pointer;
+  background: transparent;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
+  transition: background 0.15s ease;
+}
+
+.botonAccion:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Restaurar: siempre habilitado y destacado sobre filas inhabilitadas */
+.botonAccionRestaurar {
+  color: var(--color-primario-brillante, #3cc2c2);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  background: rgba(60, 194, 194, 0.1);
+}
+
+.botonAccionRestaurar:hover:not(:disabled) {
+  background: rgba(60, 194, 194, 0.2);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+}
+
+/* Editar: deshabilitado en elementos inhabilitados */
+.botonAccionDeshabilitado {
+  opacity: 0.35;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}
+
+.botonAccionDeshabilitado:hover {
+  background: transparent;
+}
+
+/* Status Badges */
+.badgeGenerico {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: var(--radio-md, 5px);
+  flex-shrink: 0;
+}
+
+.badgeEspecialidad {
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
+  background-color: rgba(103, 184, 216, 0.12);
+  border: 1px solid rgba(103, 184, 216, 0.28);
+  padding: 7px 9px;
+}
+
+.badgeEspecialidad svg {
+  color: #7cc7dd;
+}
+
+.badgeDisponibilidad {
+  color: #4fa89f;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 0;
+}
+.puntoVerde {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #4fa89f;
+  box-shadow: 0 0 4px rgba(79, 168, 159, 0.5);
+}
+
+/* Estados de equipos */
+.estado0 {
+  color: #4fa89f;
+  background-color: rgba(79, 168, 159, 0.12);
+  border: 1px solid rgba(79, 168, 159, 0.3);
+}
+.estado1 {
+  color: #c9b04f;
+  background-color: rgba(201, 176, 79, 0.12);
+  border: 1px solid rgba(201, 176, 79, 0.3);
+}
+.estado2, .estado3 {
+  color: #c9754f;
+  background-color: rgba(201, 117, 79, 0.12);
+  border: 1px solid rgba(201, 117, 79, 0.3);
+}
+
+.estadoInhabilitado {
+  color: #e5ecee;
+  background-color: #202729;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-weight: 500;
+}
+
+.filaInhabilitada .estadoInhabilitado,
+.filaInhabilitada .badgeGenerico.estadoInhabilitado {
+  opacity: 1;
+}
+

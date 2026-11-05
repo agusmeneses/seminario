@@ -23,6 +23,7 @@
   --color-primario-hover: #368e8f;
   --color-primario-activo: #246566;
   --color-primario-brillante: #3cc2c2;
+  --color-primario-opaco: #48a68b;
   --color-acento-gradiente-inicio: #194f50;
   --color-acento-gradiente-fin: #3cc2c2;
 
@@ -75,23 +76,21 @@ html, body {
   font-family: var(--fuente-cuerpo);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  scrollbar-gutter: stable;
 }
 
 /* Estilos de la barra de desplazamiento global */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-fondo-principal);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--color-borde-principal);
   border-radius: var(--radio-md);
-  border: 2px solid var(--color-fondo-principal);
 }
 
 ::-webkit-scrollbar-thumb:hover {

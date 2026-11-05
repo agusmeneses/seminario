@@ -1,0 +1,424 @@
+.filaNombreYTipo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-md, 12px);
+  width: 100%;
+  align-items: flex-start;
+}
+
+.columnaNombrePlan {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.columnaTipoEquipo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  position: relative;
+  z-index: 60;
+}
+
+.campoTipoEquipo {
+  position: relative;
+  z-index: 60;
+}
+
+.placeholderBlanco {
+  color: var(--color-texto-principal);
+}
+
+.opcionConIcono {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.iconoOpcionTipo {
+  color: var(--color-secundario-claro, #4fa89f);
+  flex-shrink: 0;
+}
+
+.textoOpcionTipo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.opcionConAvatar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.sufijoTexto {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
+/* Sección Línea de Tarea (Idéntica a FormularioOR) */
+.contenedorTabsAsignacion {
+  display: flex;
+  background: transparent;
+  padding: 0;
+  gap: 6px;
+  width: fit-content;
+  border-bottom: none;
+  margin-bottom: 8px;
+}
+
+.tabAsignacion {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(10, 31, 33, 0.85);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: var(--radio-sm);
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.tabAsignacion:hover {
+  color: var(--color-texto-principal);
+  background: rgba(26, 76, 78, 0.85);
+  border-color: var(--color-primario-brillante);
+}
+
+.tabAsignacionActiva {
+  color: var(--color-texto-principal);
+  font-weight: 500;
+  background: linear-gradient(137deg, rgba(51, 122, 124, 0.95) 0%, rgba(25, 90, 91, 0.95) 83%);
+  border-color: var(--color-primario-brillante);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.tareasSection {
+  border: 1px solid var(--color-borde-sutil, #124549);
+  border-radius: var(--radio-sm);
+  background: rgba(8, 23, 25, 0.7);
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.inlineComposer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-bottom: 1px dashed var(--color-borde-sutil, #124549);
+  position: relative;
+  z-index: 30;
+  border-top-left-radius: var(--radio-sm);
+  border-top-right-radius: var(--radio-sm);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.inlineComposerInputs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+
+.avisoEspecialidadRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  padding: 4px 2px 0 2px;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+}
+
+.etiquetaEspecialidad {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+}
+
+.valorEspecialidadGris {
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 500;
+}
+
+.composerColumna {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.composerColumnaTarea {
+  z-index: 35;
+}
+
+.composerColumnaAsignado {
+  z-index: 34;
+}
+
+.btnSaveInline {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: var(--radio-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(137deg, rgba(51, 122, 124, 1) 0%, rgba(25, 90, 91, 1) 83%);
+  border: 1px solid var(--color-secundario, #226d70);
+  cursor: pointer;
+  color: var(--color-texto-principal);
+  flex-shrink: 0;
+  transition: filter var(--transicion-rapida), transform var(--transicion-rapida);
+}
+
+.btnSaveInline:hover:not(:disabled) {
+  filter: brightness(1.2);
+  transform: translateY(-1px);
+}
+
+.btnSaveInline:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btnClearInput {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: var(--radio-sm);
+  border: none;
+  background: transparent;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  cursor: pointer;
+  transition: color var(--transicion-rapida), background var(--transicion-rapida);
+  z-index: 2;
+}
+
+.btnClearInput:hover {
+  color: var(--color-texto-principal);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.listaOpcionesFlotante {
+  z-index: 100;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), 0 0 0 1px var(--color-secundario, #226d70);
+  background-color: #0c181a;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.opcionTareaDropdown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.nombreTareaDropdown {
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.especialidadTareaDropdown {
+  font-size: 10px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  line-height: 1.2;
+}
+
+.alertaSinTecnicos {
+  color: var(--color-texto-alerta, #c9754f);
+  font-style: italic;
+}
+
+.opcionInhabilitada {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: auto;
+}
+
+.opcionInhabilitada:hover {
+  background: transparent !important;
+}
+
+.textoTecnicoInhabilitado {
+  font-style: italic;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+}
+
+.tareasList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  max-height: 200px;
+  overflow-y: auto;
+  border-bottom-left-radius: var(--radio-sm);
+  border-bottom-right-radius: var(--radio-sm);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.tareasListEmpty {
+  padding: 18px 14px;
+  border-bottom-left-radius: var(--radio-sm);
+  border-bottom-right-radius: var(--radio-sm);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.emptyText {
+  text-align: center;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.46));
+  font-style: italic;
+}
+
+.taskItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radio-sm);
+  background: var(--color-fondo-input, #0a2225);
+  border: 1px solid var(--color-borde-sutil, #124549);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.taskColumnaPrincipal {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 0;
+}
+
+.taskIcon {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radio-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(37, 108, 102, 0.2);
+  flex-shrink: 0;
+}
+
+.taskNumero {
+  color: var(--color-primario-brillante);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.taskInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.taskName {
+  font-size: 11px;
+  color: var(--color-texto-principal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taskColumnaAsignado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.asignadoTexto {
+  font-size: 11px;
+  color: var(--color-texto-secundario);
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btnAction {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radio-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: background var(--transicion-rapida), color var(--transicion-rapida);
+}
+
+.btnAction:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.btnActionDelete {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+}
+
+.btnActionDelete:hover {
+  color: var(--color-texto-error, #ef4444);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+@media (max-width: 600px) {
+  .inlineComposer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btnSaveInline {
+    width: 100%;
+    height: 34px;
+  }
+}
+
+.sinAsignarBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radio-sm, 6px);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.1));
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  font-size: var(--fuente-tamano-xs, 11px);
+}

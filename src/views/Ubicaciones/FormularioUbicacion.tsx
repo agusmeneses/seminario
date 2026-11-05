@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Building2, Layers, DoorClosed, ChevronDown } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Layers, DoorClosed } from 'lucide-react';
 import { FormularioNuevaUbicacion, Ubicacion } from '../../types/ubicacion';
 import { Edificio } from '../../types/edificio';
 import { ModalFormulario } from '../../components/ModalFormulario';
-import { useNotificacion } from '../../context/ContextoNotificacion';
-import { construirMensajeErrorValidacion } from '../../lib/utilsValidacion';
+import { sonTextosIguales } from '../../lib/utilsBusqueda';
 import estilos from '../../components/ModalFormulario.module.css';
 
 interface PropiedadesFormularioUbicacion {
@@ -34,13 +33,10 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
   ubicacionesExistentes,
   ubicacionIdActual,
 }) => {
-  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] = useState<FormularioNuevaUbicacion>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<Record<string, string>>({});
-  const [menuEdificioAbierto, setMenuEdificioAbierto] = useState<boolean>(false);
 
-  const refSelectEdificio = useRef<HTMLDivElement>(null);
-  const esEdicion = !!datosIniciales && Object.keys(datosIniciales).length > 0;
+  const esEdicion = !!ubicacionIdActual;
 
   useEffect(() => {
     if (estaAbierto) {
@@ -50,20 +46,8 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
         setDatosFormulario(estadoInicialFormulario);
       }
       setErroresValidacion({});
-      setMenuEdificioAbierto(false);
     }
-  }, [estaAbierto, datosIniciales]);
-
-  useEffect(() => {
-    const manejarClicFuera = (evento: MouseEvent) => {
-      if (refSelectEdificio.current && !refSelectEdificio.current.contains(evento.target as Node)) {
-        setMenuEdificioAbierto(false);
-      }
-    };
-
-    document.addEventListener('mousedown', manejarClicFuera);
-    return () => document.removeEventListener('mousedown', manejarClicFuera);
-  }, []);
+  }, [estaAbierto, datosIniciales, listaEdificios]);
 
   const manejarCambioInput = (evento: React.ChangeEvent<HTMLInputElement>) => {
     const { name: nombreCampo, value: valorCampo } = evento.target;
@@ -81,20 +65,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
     }
   };
 
-  const seleccionarEdificio = (idEdificioSeleccionado: string) => {
-    setDatosFormulario((prev) => ({
-      ...prev,
-      idEdificio: idEdificioSeleccionado,
-    }));
-    setMenuEdificioAbierto(false);
-    if (erroresValidacion.idEdificio) {
-      setErroresValidacion((prev) => {
-        const nuevos = { ...prev };
-        delete nuevos.idEdificio;
-        return nuevos;
-      });
-    }
-  };
+
 
   const manejarEnvio = async (eventoSubmit: React.FormEvent<HTMLFormElement>) => {
     eventoSubmit.preventDefault();
@@ -105,13 +76,13 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
     }
 
     if (!datosFormulario.piso.trim()) {
-      nuevosErrores.piso = 'Obligatorio.';
+      nuevosErrores.piso = 'Campo obligatorio.';
     } else if (!/^-?\d+$/.test(datosFormulario.piso.trim())) {
       nuevosErrores.piso = 'Debe ser entero.';
     }
 
     if (!datosFormulario.oficina.trim()) {
-      nuevosErrores.oficina = 'Obligatorio.';
+      nuevosErrores.oficina = 'Campo obligatorio.';
     }
 
     if (
@@ -123,24 +94,27 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
           ubicacion.id !== ubicacionIdActual &&
           String(ubicacion.idEdificio) === datosFormulario.idEdificio.trim() &&
           String(ubicacion.piso) === datosFormulario.piso.trim() &&
-          ubicacion.oficina.trim().toLowerCase() ===
-            datosFormulario.oficina.trim().toLowerCase(),
+          sonTextosIguales(ubicacion.oficina, datosFormulario.oficina),
       )
     ) {
-      nuevosErrores.idEdificio =
+      nuevosErrores.oficina =
         'Ya existe esa combinación de piso y oficina en este edificio.';
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
-      mostrarNotificacion(construirMensajeErrorValidacion(nuevosErrores, esEdicion), 'error');
       return;
     }
 
     await alGuardar(datosFormulario);
   };
 
-  const edificioSeleccionado = listaEdificios.find((item) => String(item.id) === datosFormulario.idEdificio);
+  const renderizarErrorCampo = (campo: keyof FormularioNuevaUbicacion) => {
+    const error = erroresValidacion[campo];
+    if (!error) return null;
+
+    return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
+  };
 
   return (
     <ModalFormulario
@@ -151,48 +125,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
       estaGuardando={estaGuardando}
       textoBotonConfirmar={esEdicion ? 'Guardar cambios' : 'Crear'}
     >
-      <div className={estilos.field}>
-        <p className={estilos.label}>
-          <span className={estilos.labelText}>Edificio </span>
-          <span className={estilos.required}>*</span>
-        </p>
-        <div className={estilos.contenedorSelectPersonalizado} ref={refSelectEdificio}>
-          <button
-            type="button"
-            className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.idEdificio ? estilos.inputConError : ''}`}
-            onClick={() => setMenuEdificioAbierto((previo) => !previo)}
-            disabled={estaGuardando}
-          >
-            <Building2 size={14} className={estilos.iconoInputPersonalizado} />
-            <span className={`${estilos.textoSelectPersonalizado} ${!edificioSeleccionado ? estilos.textoPlaceholderClaro : ''}`}>
-              {edificioSeleccionado ? edificioSeleccionado.nombre : 'Seleccione un edificio...'}
-            </span>
-            <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${menuEdificioAbierto ? estilos.dropdownIconRotado : ''}`} />
-          </button>
 
-          {menuEdificioAbierto && (
-            <div className={estilos.listaOpcionesPersonalizada}>
-              {listaEdificios.length === 0 ? (
-                <div className={estilos.opcionVacia}>No hay edificios disponibles</div>
-              ) : (
-                listaEdificios.map((edificioItem) => {
-                  const estaSeleccionado = String(edificioItem.id) === datosFormulario.idEdificio;
-                  return (
-                    <button
-                      key={edificioItem.id}
-                      type="button"
-                      className={`${estilos.opcionPersonalizada} ${estaSeleccionado ? estilos.opcionPersonalizadaSeleccionada : ''}`}
-                      onClick={() => seleccionarEdificio(String(edificioItem.id))}
-                    >
-                      {edificioItem.nombre}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          )}
-        </div>
-      </div>
 
       <div className={estilos.fieldRow}>
         <div className={estilos.halfField}>
@@ -213,6 +146,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
               disabled={estaGuardando}
             />
           </div>
+          {renderizarErrorCampo('piso')}
         </div>
 
         <div className={estilos.halfField}>
@@ -233,6 +167,7 @@ export const FormularioUbicacion: React.FC<PropiedadesFormularioUbicacion> = ({
               disabled={estaGuardando}
             />
           </div>
+          {renderizarErrorCampo('oficina')}
         </div>
       </div>
     </ModalFormulario>

@@ -21,7 +21,7 @@
 .envoltorioContenido {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espacio-sm);
   max-width: 100%;
   width: 100%;
   margin: 0 auto;
@@ -57,5 +57,61 @@
 }
 
 .textoNoDisponible {
-  color: #bb5f5fff;
+  color: var(--color-error, #bb5f5f);
+}
+
+.contenidoTab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+}
+
+/* Estilos para celdas de la tabla */
+.celdaUsuario {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-sm, 12px);
+}
+
+.nombreUsuario {
+  font-size: 12.5px;
+}
+
+.etiquetaNoDisponible {
+  margin-left: var(--espacio-xs, 8px);
+  color: var(--color-texto-atenuado);
+  font-style: italic;
+  font-size: 11px;
+}
+
+.celdaConIcono {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-xs, 6px);
+}
+
+.iconoCelda {
+  color: var(--color-texto-secundario);
+}
+
+.celdaAcciones {
+  display: flex;
+  gap: var(--espacio-xs, 6px);
+  justify-content: flex-end;
+}
+
+/* Fila de técnico no disponible */
+.filaNoDisponible {
+  background: linear-gradient(160deg, rgba(148, 158, 160, 0.16), transparent);
+}
+
+.filaNoDisponible td {
+  color: var(--color-texto-atenuado, #7b8e8f);
+  font-style: italic;
+}
+
+.filaNoDisponible span,
+.filaNoDisponible svg,
+.filaNoDisponible button {
+  color: var(--color-texto-atenuado, #7b8e8f);
 }

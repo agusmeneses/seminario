@@ -11,6 +11,9 @@ interface PropiedadesModalFormulario {
   alEnviar: (e: React.FormEvent<HTMLFormElement>) => void;
   estaGuardando?: boolean;
   textoBotonConfirmar?: string;
+  varianteBotonConfirmar?: 'confirmar' | 'cancelar' | 'peligro' | 'peligroOutline';
+  iconoBotonConfirmar?: React.ReactNode;
+  textoBotonCancelar?: string;
   anchoMaximo?: string;
   className?: string;
   children: React.ReactNode;
@@ -23,6 +26,9 @@ export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
   alEnviar,
   estaGuardando = false,
   textoBotonConfirmar = "Crear",
+  varianteBotonConfirmar = "confirmar",
+  iconoBotonConfirmar,
+  textoBotonCancelar = "Cancelar",
   anchoMaximo,
   className,
   children,
@@ -59,16 +65,17 @@ export const ModalFormulario: React.FC<PropiedadesModalFormulario> = ({
         <BotonAccion
           variante="cancelar"
           type="button"
-          texto="Cancelar"
+          texto={textoBotonCancelar}
           onClick={alCerrar}
           disabled={estaGuardando}
         />
         <BotonAccion
-          variante="confirmar"
+          variante={varianteBotonConfirmar}
           type="submit"
           form={idFormulario}
-          texto={estaGuardando ? "Guardando..." : (esEdicion ? "Guardar" : "Crear")}
-          icono={esEdicion ? <Check size={14} /> : <Plus size={14} />}
+          texto={estaGuardando ? "Guardando..." : (esEdicion ? textoBotonConfirmar : "Crear")}
+          icono={iconoBotonConfirmar ?? (esEdicion ? <Check size={14} /> : <Plus size={14} />)}
+          posicionIcono="derecha"
           disabled={estaGuardando}
         />
       </div>

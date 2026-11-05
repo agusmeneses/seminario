@@ -1,8 +1,8 @@
 /* Variables locales del componente PrismaLogo */
 .contenedorLogo {
-  --espacio-gap-logo: 5px;
-  --color-texto-logo: var(--color-texto-principal);
-  --fuente-logo: var(--fuente-titular);
+  --espacio-gap-logo: 12px;
+  --color-texto-logo: var(--color-texto-principal, #ffffff);
+  --fuente-logo: var(--fuente-titular, 'Chillax', 'Inter', sans-serif);
 
   display: inline-flex;
   align-items: center;
@@ -13,14 +13,31 @@
 .iconoCubo {
   display: block;
   flex-shrink: 0;
+  object-fit: contain;
+}
+
+.columnaTexto {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .textoMarca {
   font-family: var(--fuente-logo);
   color: var(--color-texto-logo);
   font-weight: 400;
-  letter-spacing: 0;
-  line-height: normal;
+  letter-spacing: 0.5px;
+  line-height: 1.1;
+}
+
+.subtituloMarca {
+  font-family: 'Poppins', 'Inter', sans-serif;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.5);
+  font-weight: 300;
+  letter-spacing: 0.2px;
+  margin-top: 2px;
+  white-space: nowrap;
 }
 
 /* Variantes de tamaño */
@@ -33,17 +50,17 @@
 }
 
 .mediano .iconoCubo {
-  width: 39px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
 }
 .mediano .textoMarca {
-  font-size: 25px;
+  font-size: 24px;
 }
 
 .grande .iconoCubo {
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
 }
 .grande .textoMarca {
-  font-size: 2.25rem;
+  font-size: 26px;
 }

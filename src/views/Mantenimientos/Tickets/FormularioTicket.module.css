@@ -1,0 +1,207 @@
+/* FormularioTicket — selectores con búsqueda, opción de equipo con ubicación y galería de capturas */
+
+/* ---- Selectores con búsqueda (edificio / ubicación / equipo) ---- */
+.inputConFlecha {
+  padding-right: 28px;
+}
+
+.flechaSelector {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+
+.iconoInputConValor {
+  color: var(--color-secundario-claro, #4fa89f);
+}
+
+.listaOpcionesAlta {
+  max-height: 200px;
+}
+
+/* ---- Opción de equipo con ubicación ---- */
+.opcionEquipo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.opcionEquipoNombre {
+  display: block;
+  color: #ffffff;
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
+  font-size: 11px;
+}
+
+.opcionEquipoMeta {
+  display: block;
+  color: var(--color-texto-secundario, rgba(255, 255, 255, 0.46));
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
+  font-size: 10px;
+}
+
+/* Ubicación del equipo elegido */
+.infoEquipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: rgba(255, 255, 255, 0.6);
+  font-family: var(--fuente-cuerpo, "Poppins", sans-serif);
+  font-size: 10px;
+  margin-top: 2px;
+}
+
+/* ---- Galería de capturas ---- */
+.contenedorGaleria {
+  display: flex;
+  width: 100%;
+}
+
+.galeriaScrolleable {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  flex-grow: 1;
+  padding-bottom: 4px;
+}
+
+.galeriaScrolleable::-webkit-scrollbar {
+  height: 6px;
+}
+.galeriaScrolleable::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+.galeriaScrolleable::-webkit-scrollbar-thumb {
+  background: var(--color-secundario, #226d70);
+  border-radius: 4px;
+}
+
+.botonAgregarFotoCuadrado {
+  width: 72px;
+  height: 72px;
+  border-radius: 5px;
+  border: 1px dashed var(--color-secundario, #226d70);
+  background: var(--color-fondo-panel, #0c181a);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--color-primario-brillante);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+  font-size: 10px;
+  text-align: center;
+  position: sticky;
+  right: 0;
+  z-index: 5;
+}
+
+.botonAgregarFotoCuadrado:not(.deshabilitado):hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--color-primario-brillante);
+}
+
+.botonAgregarFotoCuadrado.deshabilitado {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.marcoFoto {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--color-secundario, #226d70);
+  background-color: var(--color-fondo-panel, #0c181a);
+  flex-shrink: 0;
+}
+
+.miniatura {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: zoom-in;
+  display: block;
+}
+
+.botonQuitarFoto {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #ffffff;
+  background: rgba(12, 24, 26, 0.85);
+  border: 1px solid var(--color-borde-sutil, #124549);
+  transition: background 0.15s ease;
+}
+
+.botonQuitarFoto:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.7);
+}
+
+.botonQuitarFoto:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.textoSinFotos {
+  font-size: 11px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  font-style: italic;
+  padding: 8px 0;
+}
+/* Fila de equipo con botón de escáner a la izquierda (20%) y selector (80%) */
+.filaEquipoConEscaner {
+  display: flex;
+  align-items: stretch;
+  gap: var(--espacio-sm, 8px);
+  width: 100%;
+}
+
+.botonEscanerEquipo {
+  width: 36px;
+  min-width: 36px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: 5px;
+  color: var(--color-primario-brillante, #3cc2c2);
+  cursor: pointer;
+  padding: 0;
+  min-height: 34px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease, transform 0.12s ease;
+}
+
+.botonEscanerEquipo:hover:not(:disabled) {
+  background-color: rgba(60, 194, 194, 0.12);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.botonEscanerEquipo:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.botonEscanerEquipo:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.contenedorSelectorEquipo {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}

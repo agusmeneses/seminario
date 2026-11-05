@@ -1,0 +1,183 @@
+/* VistaOR — Estilos del módulo de Órdenes de Reparación */
+
+.areaContenido {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--espacio-xl, 24px) var(--espacio-4xl, 32px);
+  box-sizing: border-box;
+}
+
+:global(body.modal-abierto) .areaContenido {
+  overflow: hidden;
+}
+
+.envoltorioContenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg, 16px);
+  max-width: 100%;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Badges de Prioridad */
+.badgePrioridad {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  text-transform: capitalize;
+  letter-spacing: 0.02em;
+}
+
+.prioridadBaja {
+  background: rgba(46, 204, 113, 0.12);
+  color: #2ecc71;
+  border: 1px solid rgba(46, 204, 113, 0.3);
+}
+
+.prioridadMedia {
+  background: rgba(52, 152, 219, 0.12);
+  color: #3498db;
+  border: 1px solid rgba(52, 152, 219, 0.3);
+}
+
+.prioridadAlta {
+  background: rgba(243, 156, 18, 0.14);
+  color: #f39c12;
+  border: 1px solid rgba(243, 156, 18, 0.35);
+}
+
+.prioridadUrgente {
+  background: rgba(231, 76, 60, 0.15);
+  color: #e74c3c;
+  border: 1px solid rgba(231, 76, 60, 0.35);
+}
+
+/* Badges de Estado de OR: 0: Abierta, 1: Cerrada, 2: Suspendida, 3: Cancelada */
+.badgeEstado {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 9999px;
+}
+
+.estadoAbierta {
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.estadoCerrada {
+  background: rgba(46, 204, 113, 0.12);
+  color: #2ecc71;
+  border: 1px solid rgba(46, 204, 113, 0.35);
+}
+
+.estadoSuspendida {
+  background: rgba(241, 196, 15, 0.12);
+  color: #f1c40f;
+  border: 1px solid rgba(241, 196, 15, 0.35);
+}
+
+.estadoCancelada {
+  background: rgba(231, 76, 60, 0.14);
+  color: #e74c3c;
+  border: 1px solid rgba(231, 76, 60, 0.35);
+}
+
+.estadoPendiente {
+  background: rgba(234, 179, 8, 0.12);
+  color: #eab308;
+  border: 1px solid rgba(234, 179, 8, 0.35);
+}
+
+/* Texto de descripción en tabla */
+.descripcionTexto {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-texto-principal, #ffffff);
+}
+
+/* Indicador de estado en curso */
+.textoEnCurso {
+  color: #38bdf8;
+  font-style: italic;
+  font-size: 0.78rem;
+}
+
+.textoSinPlan {
+  color: var(--color-texto-secundario, #8ba3a6);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 1200px) {
+  .areaContenido {
+    padding: var(--espacio-lg, 16px) var(--espacio-xl, 24px);
+  }
+  .envoltorioContenido {
+    gap: var(--espacio-md, 12px);
+  }
+}
+
+@media (max-width: 768px) {
+  .areaContenido {
+    padding: var(--espacio-md, 12px) var(--espacio-sm, 8px);
+  }
+}
+
+.listaTarjetas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.estadoCarga,
+.estadoError,
+.estadoVacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-4xl);
+  text-align: center;
+  color: var(--color-texto-secundario);
+  background: var(--color-fondo-superficie);
+  border: 1px dashed var(--color-borde-principal);
+  border-radius: var(--radio-lg);
+  margin-top: var(--espacio-xl);
+}
+
+.iconoVacio {
+  margin-bottom: var(--espacio-md);
+  color: var(--color-borde-activo);
+  opacity: 0.5;
+}
+
+.botonReintentar {
+  margin-top: var(--espacio-md);
+  padding: var(--espacio-xs) var(--espacio-md);
+  background: var(--color-fondo-principal);
+  border: 1px solid var(--color-borde-principal);
+  color: var(--color-texto-principal);
+  border-radius: var(--radio-sm);
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+}
+
+.botonReintentar:hover {
+  background: var(--color-borde-sutil);
+  border-color: var(--color-primario);
+}

@@ -1,0 +1,431 @@
+/* DetalleEquipoSheetMovil — Bottom sheet adaptado a móvil para consulta rápida de equipo y órdenes activas */
+
+.overlaySheet {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  background-color: rgba(3, 7, 8, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fadeIn 0.2s ease both;
+}
+
+.contenedorSheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(
+    180deg,
+    var(--color-fondo-superficie, #081b1d) 0%,
+    var(--color-fondo-principal, #041012) 100%
+  );
+  border: 1px solid var(--color-borde-principal);
+  border-bottom: none;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.6);
+  animation: sheetUp 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  overflow: hidden;
+}
+
+.manijaArrastreContenedor {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 4px;
+}
+
+.manijaArrastre {
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background-color: var(--color-borde-principal);
+}
+
+.cabeceraSheet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px 14px;
+  border-bottom: 1px solid var(--color-borde-principal);
+}
+
+.kicker {
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 1.8px;
+  color: var(--color-primario-brillante, #4fa89f);
+  margin-bottom: 2px;
+  text-transform: uppercase;
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--fuente-titular);
+  font-weight: 500;
+  font-size: 19px;
+  color: var(--color-texto-principal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.botonCerrar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.botonCerrar:hover,
+.botonCerrar:active {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--color-texto-principal);
+}
+
+.cuerpoScroll {
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Fila de etiquetas y chips superiores */
+.filaChipsSuperiores {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chipTipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radio-redondo);
+  background: rgba(37, 108, 102, 0.16);
+  border: 1px solid rgba(79, 168, 159, 0.3);
+  color: var(--color-primario-brillante, #4fa89f);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.chipCodigo {
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  font-size: 11.5px;
+  padding: 4px 9px;
+  border-radius: var(--radio-redondo);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-borde-principal);
+  color: var(--color-texto-secundario);
+  font-weight: 600;
+}
+
+.chipEstado {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radio-redondo);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.estadoFuncional {
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: #4ade80;
+}
+
+.estadoEnMantenimiento {
+  background: rgba(201, 117, 79, 0.16);
+  border: 1px solid rgba(201, 117, 79, 0.35);
+  color: #fb923c;
+}
+
+.estadoFueraServicio {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #f87171;
+}
+
+.estadoRetirado {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--color-borde-principal);
+  color: var(--color-texto-atenuado);
+}
+
+
+/* Grilla de información del equipo */
+.grillaInfoEquipo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tarjetaInfo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radio-lg, 14px);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-borde-principal);
+}
+
+.tarjetaInfoAnchoCompleto {
+  grid-column: 1 / -1;
+}
+
+.iconoInfoWrapper {
+  color: var(--color-primario-brillante, #4fa89f);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.contenidoInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.labelInfo {
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--color-texto-atenuado);
+  margin-bottom: 2px;
+}
+
+.valorInfo {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-texto-principal);
+  word-break: break-word;
+}
+
+.subvalorInfo {
+  font-size: 11.5px;
+  color: var(--color-texto-secundario);
+  margin-top: 2px;
+}
+
+/* Sección de Órdenes de Reparación Activas */
+.seccionOR {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cabeceraSeccionOR {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tituloSeccionOR {
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: var(--color-texto-secundario);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badgeContadorOR {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: var(--radio-redondo);
+  font-weight: 700;
+}
+
+.contadorActivo {
+  background: rgba(201, 117, 79, 0.2);
+  color: #fb923c;
+  border: 1px solid rgba(201, 117, 79, 0.4);
+}
+
+.contadorCero {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-texto-atenuado);
+  border: 1px solid var(--color-borde-principal);
+}
+
+.listaOR {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tarjetaOR {
+  padding: 12px 14px;
+  border-radius: var(--radio-lg, 14px);
+  background: rgba(201, 117, 79, 0.07);
+  border: 1px solid rgba(201, 117, 79, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cabeceraTarjetaOR {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.numeroOR {
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fb923c;
+}
+
+.badgeEstadoOR {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--radio-redondo);
+  background: rgba(201, 117, 79, 0.18);
+  color: #fb923c;
+  font-weight: 600;
+}
+
+.badgeEstadoSuspendida {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+.descripcionOR {
+  font-size: 12.5px;
+  color: var(--color-texto-principal);
+  line-height: 1.4;
+}
+
+.metaOR {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--color-texto-secundario);
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.itemMetaOR {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.estadoVacioOR {
+  padding: 18px 16px;
+  border-radius: var(--radio-lg, 14px);
+  background: rgba(37, 108, 102, 0.08);
+  border: 1px dashed rgba(79, 168, 159, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.iconoVacioORWrapper {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(79, 168, 159, 0.14);
+  color: var(--color-primario-brillante, #4fa89f);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tituloVacioOR {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-texto-principal);
+}
+
+.subtituloVacioOR {
+  font-size: 11.5px;
+  color: var(--color-texto-secundario);
+  margin-top: 2px;
+}
+
+.cargandoContenedor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  color: var(--color-texto-secundario);
+  font-size: 13px;
+}
+
+/* Pie del sheet con botón de acción */
+.pieSheet {
+  padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-borde-principal);
+  background: var(--color-fondo-superficie, #081b1d);
+  box-sizing: border-box;
+}
+
+.botonCrearTicket {
+  width: 100%;
+  height: 48px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(135deg, var(--color-primario, #256c66), var(--color-primario-brillante, #4fa89f));
+  color: #ffffff;
+  font-family: var(--fuente-cuerpo);
+  font-size: 14.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(79, 168, 159, 0.28);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.botonCrearTicket:active {
+  transform: scale(0.985);
+  opacity: 0.92;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}

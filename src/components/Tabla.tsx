@@ -35,6 +35,14 @@ export interface PropiedadesDataTable<T> {
   // Acciones por fila (botones visibles)
   alEditar?: (fila: T) => void;
   alEliminar?: (fila: T) => void;
+  deshabilitarEliminar?: (fila: T) => boolean;
+  // Textos del botón eliminar (por defecto "Inhabilitar") y motivo al estar deshabilitado
+  tituloEliminar?: string;
+  motivoDeshabilitarEliminar?: (fila: T) => string | undefined;
+
+  // Interacción y selección por fila
+  alHacerClicFila?: (fila: T) => void;
+  idFilaSeleccionada?: string | number | null;
 }
 
 export function Tabla<T>({
@@ -52,6 +60,11 @@ export function Tabla<T>({
   ariaLabel = 'Tabla de datos',
   alEditar,
   alEliminar,
+  deshabilitarEliminar,
+  tituloEliminar = 'Inhabilitar',
+  motivoDeshabilitarEliminar,
+  alHacerClicFila,
+  idFilaSeleccionada,
 }: PropiedadesDataTable<T>) {
   const tieneAcciones = !!(alEditar || alEliminar);
   const totalColumnas = columnas.length + (tieneAcciones ? 1 : 0);
@@ -134,9 +147,19 @@ export function Tabla<T>({
                 filas.length > 0 &&
                 filas.map((fila) => {
                 const idFila = obtenerIdFila(fila);
+                const estaSeleccionada =
+                  idFilaSeleccionada != null &&
+                  String(idFila) === String(idFilaSeleccionada);
+                const esClickeable = !!alHacerClicFila;
 
                 return (
-                  <tr key={idFila} className={estilos.filaDato}>
+                  <tr
+                    key={idFila}
+                    className={`${estilos.filaDato} ${
+                      esClickeable ? estilos.filaClickeable : ''
+                    } ${estaSeleccionada ? estilos.filaSeleccionada : ''}`}
+                    onClick={() => alHacerClicFila && alHacerClicFila(fila)}
+                  >
                     {columnas.map((columna) => {
                       const valor = (fila as Record<string, unknown>)[columna.clave];
                       return (
@@ -146,9 +169,9 @@ export function Tabla<T>({
                         >
                           {columna.renderizar
                             ? columna.renderizar(fila, valor)
-                            : valor != null
+                            : valor != null && String(valor).trim() !== ''
                               ? String(valor)
-                              : '-'}
+                              : <span className={estilos.textoSecundario}>Sin {columna.titulo.toLowerCase()}</span>}
                         </td>
                       );
                     })}
@@ -161,22 +184,39 @@ export function Tabla<T>({
                               className={estilos.botonEditar}
                               title="Editar"
                               aria-label="Editar registro"
-                              onClick={() => alEditar(fila)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                alEditar(fila);
+                              }}
                             >
                               <Edit2 size={14} />
                             </button>
                           )}
-                          {alEliminar && (
-                            <button
-                              type="button"
-                              className={estilos.botonEliminar}
-                              title="Eliminar"
-                              aria-label="Eliminar registro"
-                              onClick={() => alEliminar(fila)}
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          )}
+                          {alEliminar && (() => {
+                            const estaDeshabilitado = deshabilitarEliminar ? deshabilitarEliminar(fila) : false;
+                            const motivo = estaDeshabilitado && motivoDeshabilitarEliminar
+                              ? motivoDeshabilitarEliminar(fila)
+                              : undefined;
+                            const boton = (
+                              <button
+                                type="button"
+                                className={estilos.botonEliminar}
+                                title={motivo || tituloEliminar}
+                                aria-label={`${tituloEliminar} registro`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  alEliminar(fila);
+                                }}
+                                disabled={estaDeshabilitado}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            );
+                            // El botón deshabilitado no muestra hover: se envuelve para explicar el motivo
+                            return motivo
+                              ? <span className={estilos.envoltorioDeshabilitado} title={motivo}>{boton}</span>
+                              : boton;
+                          })()}
                         </div>
                       </td>
                     )}

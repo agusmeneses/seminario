@@ -7,22 +7,24 @@ import {
   UserCheck,
   ChevronDown,
   Wrench,
+  X,
+  Layers,
 } from "lucide-react";
 import { FormularioNuevoUsuario, RolUsuario, Usuario } from "../../types/usuario";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { EspecialidadTabla } from "../../types/database";
 import { ModalFormulario } from "../../components/ModalFormulario";
-import { useNotificacion } from "../../context/ContextoNotificacion";
-import { construirMensajeErrorValidacion } from "../../lib/utilsValidacion";
+import { MAPA_ICONOS_ESPECIALIDADES } from "../../utils/iconosEspecialidades";
+import { sonTextosIguales } from "../../lib/utilsBusqueda";
 import estilos from "../../components/ModalFormulario.module.css"; // Reutilizamos los estilos del ModalFormulario para los campos
 import estilosVista from "./VistaUsuarios.module.css";
-
 interface PropiedadesFormularioUsuario {
   estaAbierto: boolean;
   estaGuardando?: boolean;
   alCerrar: () => void;
   alGuardar: (datosUsuario: FormularioNuevoUsuario) => Promise<void> | void;
   datosIniciales?: Partial<FormularioNuevoUsuario>;
+  tipoPorDefecto?: RolUsuario;
   usuariosExistentes: Usuario[];
 }
 
@@ -32,7 +34,8 @@ const estadoInicialFormulario: FormularioNuevoUsuario = {
   legajo: "",
   telefono: "",
   tipo: "Usuario autorizado",
-  especialidadId: "",
+  estaDisponible: true,
+  especialidadesIds: [],
 };
 
 export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
@@ -41,9 +44,9 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   alCerrar,
   alGuardar,
   datosIniciales,
+  tipoPorDefecto,
   usuariosExistentes,
 }) => {
-  const { mostrarNotificacion } = useNotificacion();
   const [datosFormulario, setDatosFormulario] =
     useState<FormularioNuevoUsuario>(estadoInicialFormulario);
   const [erroresValidacion, setErroresValidacion] = useState<
@@ -56,9 +59,12 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   const [menuTipoAbierto, setMenuTipoAbierto] = useState<boolean>(false);
   const [menuEspecialidadAbierto, setMenuEspecialidadAbierto] =
     useState<boolean>(false);
+  const [menuDisponibilidadAbierto, setMenuDisponibilidadAbierto] =
+    useState<boolean>(false);
 
   const refSelectTipo = useRef<HTMLDivElement>(null);
   const refSelectEspecialidad = useRef<HTMLDivElement>(null);
+  const refSelectDisponibilidad = useRef<HTMLDivElement>(null);
 
   const esEdicion = !!datosIniciales && Object.keys(datosIniciales).length > 0;
 
@@ -68,13 +74,16 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       if (datosIniciales) {
         setDatosFormulario({ ...estadoInicialFormulario, ...datosIniciales });
       } else {
-        setDatosFormulario(estadoInicialFormulario);
+        setDatosFormulario({
+          ...estadoInicialFormulario,
+          tipo: tipoPorDefecto || estadoInicialFormulario.tipo,
+        });
       }
       setErroresValidacion({});
       setMenuTipoAbierto(false);
       setMenuEspecialidadAbierto(false);
     }
-  }, [estaAbierto, datosIniciales]);
+  }, [estaAbierto, datosIniciales, tipoPorDefecto]);
 
   // Cargar las especialidades desde Supabase al abrir el modal
   useEffect(() => {
@@ -84,7 +93,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
         try {
           const { data, error } = await supabaseCliente
             .from("Especialidad")
-            .select("ESP_ID, ESP_nombre, ESP_descripcion")
+            .select("ESP_ID, ESP_nombre, ESP_descripcion, ESP_icono")
             .eq("ESP_activo", true)
             .order("ESP_nombre", { ascending: true });
 
@@ -116,6 +125,12 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       ) {
         setMenuEspecialidadAbierto(false);
       }
+      if (
+        refSelectDisponibilidad.current &&
+        !refSelectDisponibilidad.current.contains(evento.target as Node)
+      ) {
+        setMenuDisponibilidadAbierto(false);
+      }
     };
 
     document.addEventListener("mousedown", manejarClicFuera);
@@ -146,7 +161,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
     setDatosFormulario((prev) => ({
       ...prev,
       tipo: nuevoTipo,
-      especialidadId: nuevoTipo === "Técnico" ? prev.especialidadId : "",
+      especialidadesIds: nuevoTipo === "Técnico" ? prev.especialidadesIds : [],
     }));
     setMenuTipoAbierto(false);
     if (erroresValidacion.tipo) {
@@ -159,15 +174,23 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   };
 
   const seleccionarEspecialidad = (idEsp: string) => {
-    setDatosFormulario((prev) => ({
-      ...prev,
-      especialidadId: idEsp,
-    }));
-    setMenuEspecialidadAbierto(false);
-    if (erroresValidacion.especialidadId) {
+    setDatosFormulario((prev) => {
+      const idsActuales = prev.especialidadesIds || [];
+      const nuevosIds = idsActuales.includes(idEsp)
+        ? idsActuales.filter((id) => id !== idEsp)
+        : [...idsActuales, idEsp];
+
+      return {
+        ...prev,
+        especialidadesIds: nuevosIds,
+      };
+    });
+    // No cerramos el menú porque es selección múltiple
+
+    if (erroresValidacion.especialidadesIds) {
       setErroresValidacion((prev) => {
         const nuevos = { ...prev };
-        delete nuevos.especialidadId;
+        delete nuevos.especialidadesIds;
         return nuevos;
       });
     }
@@ -181,14 +204,14 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
     const nuevosErrores: Record<string, string> = {};
 
     if (!datosFormulario.nombre.trim()) {
-      nuevosErrores.nombre = "Obligatorio.";
+      nuevosErrores.nombre = "Campo obligatorio.";
     } else if (datosFormulario.nombre.trim().length > 60) {
       nuevosErrores.nombre = "Máx 60 carac.";
     }
 
     const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!datosFormulario.correo.trim()) {
-      nuevosErrores.correo = "Obligatorio.";
+      nuevosErrores.correo = "Campo obligatorio.";
     } else if (datosFormulario.correo.trim().length > 60) {
       nuevosErrores.correo = "Máx 60 carac.";
     } else if (!regexEmail.test(datosFormulario.correo.trim())) {
@@ -196,7 +219,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
     }
 
     if (!datosFormulario.legajo.trim()) {
-      nuevosErrores.legajo = "Obligatorio.";
+      nuevosErrores.legajo = "Campo obligatorio.";
     } else if (!/^\d+$/.test(datosFormulario.legajo.trim())) {
       nuevosErrores.legajo = "Solo números.";
     }
@@ -220,8 +243,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       usuariosExistentes.some(
         (usuario) =>
           usuario.legajo !== legajoActualEdicion &&
-          usuario.correo.trim().toLowerCase() ===
-            datosFormulario.correo.trim().toLowerCase(),
+          sonTextosIguales(usuario.correo, datosFormulario.correo),
       )
     ) {
       nuevosErrores.correo = "Ya existe ese correo.";
@@ -236,20 +258,22 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       }
     }
 
-    if (datosFormulario.tipo === "Técnico" && !datosFormulario.especialidadId) {
-      nuevosErrores.especialidadId = "Obligatoria para técnicos.";
+    if (datosFormulario.tipo === "Técnico" && (!datosFormulario.especialidadesIds || datosFormulario.especialidadesIds.length === 0)) {
+      nuevosErrores.especialidadesIds = "Campo obligatorio.";
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
       setErroresValidacion(nuevosErrores);
-      mostrarNotificacion(
-        construirMensajeErrorValidacion(nuevosErrores, esEdicion),
-        "error",
-      );
       return;
     }
 
     await alGuardar(datosFormulario);
+  };
+
+  const renderizarErrorCampo = (campo: keyof FormularioNuevoUsuario) => {
+    const error = erroresValidacion[campo];
+    if (!error) return null;
+    return <span className={estilos.etiquetaErrorFormato}>{error}</span>;
   };
 
   const rolesDisponibles: RolUsuario[] = [
@@ -266,6 +290,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       alEnviar={manejarEnvio}
       estaGuardando={estaGuardando}
       textoBotonConfirmar={esEdicion ? "Guardar cambios" : "Crear"}
+      anchoMaximo="460px"
     >
       <div className={estilos.fieldRow}>
         <div className={`${estilos.halfField} ${estilosVista.campoLegajo}`}>
@@ -289,6 +314,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               disabled={estaGuardando || esEdicion} // El legajo no debería cambiarse idealmente si es PK
             />
           </div>
+          {renderizarErrorCampo("legajo")}
         </div>
 
         <div className={`${estilos.halfField} ${estilosVista.campoNombre}`}>
@@ -311,6 +337,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               disabled={estaGuardando}
             />
           </div>
+          {renderizarErrorCampo("nombre")}
         </div>
       </div>
 
@@ -334,6 +361,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
             disabled={estaGuardando}
           />
         </div>
+        {renderizarErrorCampo("correo")}
       </div>
 
       <div className={estilos.fieldRow}>
@@ -357,6 +385,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               disabled={estaGuardando}
             />
           </div>
+          {renderizarErrorCampo("telefono")}
         </div>
 
         <div className={estilos.halfField}>
@@ -386,7 +415,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
                 className={`${estilos.dropdownIconPersonalizado} ${menuTipoAbierto ? estilos.dropdownIconRotado : ""}`}
               />
             </button>
-            {menuTipoAbierto && (
+            {menuTipoAbierto && !esEdicion && (
               <div className={estilos.listaOpcionesPersonalizada}>
                 {rolesDisponibles.map((rolItem) => (
                   <button
@@ -405,54 +434,131 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       </div>
 
       {datosFormulario.tipo === "Técnico" && (
-        <div className={estilos.field}>
-          <p className={estilos.label}>
-            <span className={estilos.labelText}>Especialidad </span>
-            <span className={estilos.required}>*</span>
-          </p>
-          <div
-            className={estilos.contenedorSelectPersonalizado}
-            ref={refSelectEspecialidad}
-          >
-            <button
-              type="button"
-              className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.especialidadId ? estilos.inputConError : ""}`}
-              onClick={() =>
-                setMenuEspecialidadAbierto(!menuEspecialidadAbierto)
-              }
-              disabled={estaGuardando || cargandoEspecialidades}
+        <div className={esEdicion ? estilos.fieldRow : estilos.field}>
+          <div className={esEdicion ? estilos.halfField : ""} style={esEdicion ? { flex: '0 0 68%' } : { width: '100%', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <p className={esEdicion ? estilos.halfLabel : estilos.label}>
+              <span className={estilos.labelText}>Especialidades </span>
+              <span className={estilos.required}>*</span>
+            </p>
+            <div
+              className={estilos.contenedorSelectPersonalizado}
+              ref={refSelectEspecialidad}
             >
-              <Wrench size={14} className={estilos.iconoInputPersonalizado} />
-              <span
-                className={`${estilos.textoSelectPersonalizado} ${!datosFormulario.especialidadId ? estilos.textoPlaceholderClaro : ""}`}
+              <div
+                role="button"
+                tabIndex={0}
+                className={`${estilos.botonSelectPersonalizado} ${erroresValidacion.especialidadesIds ? estilos.inputConError : ""} ${estaGuardando || cargandoEspecialidades ? estilos.inputDeshabilitado : ""}`}
+                onClick={() =>
+                  !estaGuardando && !cargandoEspecialidades && setMenuEspecialidadAbierto(!menuEspecialidadAbierto)
+                }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    if (!estaGuardando && !cargandoEspecialidades) {
+                      setMenuEspecialidadAbierto(!menuEspecialidadAbierto);
+                    }
+                  }
+                }}
               >
-                {cargandoEspecialidades
-                  ? "Cargando..."
-                  : especialidades.find(
-                      (esp) =>
-                        String(esp.ESP_ID) === datosFormulario.especialidadId,
-                    )?.ESP_nombre || "Seleccione especialidad"}
-              </span>
-              <ChevronDown
-                size={14}
-                className={`${estilos.dropdownIconPersonalizado} ${menuEspecialidadAbierto ? estilos.dropdownIconRotado : ""}`}
-              />
-            </button>
-            {menuEspecialidadAbierto && (
-              <div className={estilos.listaOpcionesPersonalizada}>
-                {especialidades.map((esp) => (
+                <Wrench size={14} className={estilos.iconoInputPersonalizado} />
+                <span
+                  className={`${estilos.textoSelectPersonalizado} ${!(datosFormulario.especialidadesIds && datosFormulario.especialidadesIds.length > 0) ? estilos.textoPlaceholderClaro : ""}`}
+                >
+                  {cargandoEspecialidades
+                    ? "Cargando..."
+                    : datosFormulario.especialidadesIds && datosFormulario.especialidadesIds.length > 0
+                      ? `${datosFormulario.especialidadesIds.length} seleccionada(s)`
+                      : "Seleccione especialidades"}
+                </span>
+                {datosFormulario.especialidadesIds && datosFormulario.especialidadesIds.length > 0 && !estaGuardando && (
                   <button
-                    key={esp.ESP_ID}
                     type="button"
-                    className={`${estilos.opcionPersonalizada} ${String(esp.ESP_ID) === datosFormulario.especialidadId ? estilos.opcionPersonalizadaSeleccionada : ""}`}
-                    onClick={() => seleccionarEspecialidad(String(esp.ESP_ID))}
+                    className={estilos.btnClearInputRelativo}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      setDatosFormulario(prev => ({ ...prev, especialidadesIds: [] }));
+                      setMenuEspecialidadAbierto(true);
+                    }}
+                    title="Borrar todas las especialidades seleccionadas"
+                    aria-label="Borrar todas las especialidades seleccionadas"
                   >
-                    {esp.ESP_nombre}
+                    <X size={13} />
                   </button>
-                ))}
+                )}
+                <ChevronDown
+                  size={14}
+                  className={`${estilos.dropdownIconPersonalizado} ${menuEspecialidadAbierto ? estilos.dropdownIconRotado : ""}`}
+                />
               </div>
-            )}
+              {menuEspecialidadAbierto && (
+                <div className={estilos.listaOpcionesPersonalizada}>
+                  {especialidades.map((esp) => {
+                    const Icono = esp.ESP_icono && MAPA_ICONOS_ESPECIALIDADES[esp.ESP_icono] ? MAPA_ICONOS_ESPECIALIDADES[esp.ESP_icono] : Layers;
+                    return (
+                      <button
+                        key={esp.ESP_ID}
+                        type="button"
+                        className={`${estilos.opcionPersonalizada} ${(datosFormulario.especialidadesIds || []).includes(String(esp.ESP_ID)) ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                        onClick={() => seleccionarEspecialidad(String(esp.ESP_ID))}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <input
+                            type="checkbox"
+                            checked={(datosFormulario.especialidadesIds || []).includes(String(esp.ESP_ID))}
+                            readOnly
+                            className={estilos.checkboxPersonalizado}
+                          />
+                          <Icono size={14} />
+                          {esp.ESP_nombre}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            {renderizarErrorCampo("especialidadesIds")}
           </div>
+
+          {esEdicion && (
+            <div className={estilos.halfField} style={{ flex: '1' }}>
+              <p className={estilos.halfLabel}>
+                <span className={estilos.labelText}>Disponibilidad</span>
+              </p>
+              <div className={estilos.contenedorSelectPersonalizado} ref={refSelectDisponibilidad}>
+                <button
+                  type="button"
+                  className={estilos.botonSelectPersonalizado}
+                  onClick={() => setMenuDisponibilidadAbierto(!menuDisponibilidadAbierto)}
+                  disabled={estaGuardando}
+                >
+                  <span className={estilos.textoSelectPersonalizado}>
+                    {datosFormulario.estaDisponible === false ? "No disponible" : "Disponible"}
+                  </span>
+                  <ChevronDown size={14} className={`${estilos.dropdownIconPersonalizado} ${menuDisponibilidadAbierto ? estilos.dropdownIconRotado : ""}`} />
+                </button>
+                {menuDisponibilidadAbierto && (
+                  <div className={estilos.listaOpcionesPersonalizada}>
+                    <button
+                      type="button"
+                      className={`${estilos.opcionPersonalizada} ${datosFormulario.estaDisponible !== false ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                      onClick={() => { setDatosFormulario({ ...datosFormulario, estaDisponible: true }); setMenuDisponibilidadAbierto(false); }}
+                    >
+                      Disponible
+                    </button>
+                    <button
+                      type="button"
+                      className={`${estilos.opcionPersonalizada} ${datosFormulario.estaDisponible === false ? estilos.opcionPersonalizadaSeleccionada : ""}`}
+                      onClick={() => { setDatosFormulario({ ...datosFormulario, estaDisponible: false }); setMenuDisponibilidadAbierto(false); }}
+                    >
+                      No disponible
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </ModalFormulario>

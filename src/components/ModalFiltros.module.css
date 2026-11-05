@@ -1,0 +1,525 @@
+/* ModalFiltros / PanelFiltrosDesplegable — Estilos del desplegable horizontal de filtrado */
+
+.desplegableFiltros {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d) 0%, var(--color-fondo-superficie, #051416) 100%);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radio-md, 8px);
+  padding: 12px 16px;
+  margin-top: 4px;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+  animation: desplegarEntrada 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes desplegarEntrada {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.envoltorioContenido {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.contenedorGrupos {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.grupoFiltro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: fit-content;
+}
+
+.cabeceraGrupo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.etiquetaGrupo {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  text-transform: uppercase;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.filaChips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  align-items: center;
+  background: var(--color-fondo-principal, #041012);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radio-redondo, 9999px);
+  color: var(--color-texto-secundario, #8ba3a6);
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  font-weight: 400;
+  gap: 5px;
+  padding: 5px 12px;
+  transition: all var(--transicion-rapida, 0.15s ease-in-out);
+  white-space: nowrap;
+}
+
+.chip:hover {
+  border-color: var(--color-borde-activo, #2d7a7b);
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.chipActivo {
+  background: rgba(60, 194, 194, 0.14);
+  border-color: rgba(60, 194, 194, 0.5);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-weight: 500;
+}
+
+.divisorAcciones {
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-borde-sutil, rgba(255, 255, 255, 0.08));
+  min-height: 32px;
+}
+
+.bloqueAcciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* Select con buscador y selección múltiple */
+.contenedorSelect {
+  position: relative;
+  min-width: 140px;
+  max-width: 220px;
+}
+
+.botonSelect {
+  align-items: center;
+  background: var(--color-fondo-principal, #041012);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radio-md, 6px);
+  color: var(--color-texto-principal, #ffffff);
+  cursor: pointer;
+  display: flex;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  gap: 6px;
+  justify-content: space-between;
+  min-height: 28px;
+  padding: 4px 10px;
+  transition: all var(--transicion-rapida, 0.15s ease-in-out);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.botonSelect:hover {
+  border-color: var(--color-borde-activo, #2d7a7b);
+}
+
+.botonSelectActivo {
+  background: rgba(60, 194, 194, 0.08);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.textoSelect {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.textoPlaceholder {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+}
+
+.badgeCantidad {
+  background: rgba(60, 194, 194, 0.2);
+  border-radius: 9999px;
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+
+.btnClearSelect {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  cursor: pointer;
+  display: flex;
+  height: 16px;
+  justify-content: center;
+  padding: 0;
+  width: 16px;
+  flex-shrink: 0;
+  transition: all var(--transicion-rapida, 0.15s ease-in-out);
+}
+
+.btnClearSelect:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.iconoChevron {
+  color: var(--color-texto-secundario, #8ba3a6);
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.iconoChevronRotado {
+  transform: rotate(180deg);
+  color: var(--color-primario-brillante, #3cc2c2);
+}
+
+.menuDesplegable {
+  animation: desplegarMenu 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--color-fondo-panel, #081b1d);
+  border: 1px solid var(--color-borde-activo, #2d7a7b);
+  border-radius: var(--radio-md, 6px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  left: 0;
+  max-width: 280px;
+  min-width: 190px;
+  padding: 6px;
+  position: absolute;
+  top: calc(100% + 4px);
+  width: max-content;
+  z-index: 120;
+  box-sizing: border-box;
+}
+
+@keyframes desplegarMenu {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.contenedorBuscador {
+  align-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.1));
+  border-radius: 4px;
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px;
+}
+
+.iconoBuscador {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  flex-shrink: 0;
+}
+
+.inputBuscador {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-principal, #ffffff);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  outline: none;
+  width: 100%;
+}
+
+.inputBuscador::placeholder {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+}
+
+.listaOpciones {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.itemOpcion {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  cursor: pointer;
+  display: flex;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  gap: 8px;
+  padding: 6px 8px;
+  text-align: left;
+  transition: all var(--transicion-rapida, 0.12s ease-in-out);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.itemOpcion:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-texto-principal, #ffffff);
+}
+
+.itemOpcionSeleccionado {
+  background: rgba(60, 194, 194, 0.12);
+  color: var(--color-primario-brillante, #3cc2c2);
+  font-weight: 500;
+}
+
+.casillaCheckbox {
+  align-items: center;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.2));
+  border-radius: 3px;
+  color: transparent;
+  display: flex;
+  height: 14px;
+  justify-content: center;
+  width: 14px;
+  flex-shrink: 0;
+  transition: all var(--transicion-rapida, 0.12s ease-in-out);
+}
+
+.casillaCheckboxMarcada {
+  background: var(--color-primario-brillante, #3cc2c2);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  color: #041012;
+}
+
+.separadorMenu {
+  background: var(--color-borde-sutil, rgba(255, 255, 255, 0.08));
+  height: 1px;
+  margin: 2px 0;
+  width: 100%;
+}
+
+.sinResultados {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  font-style: italic;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+/* Selector de Rango de Fecha / Período */
+.contenedorPeriodo {
+  position: relative;
+  min-width: 140px;
+  max-width: 220px;
+}
+
+.panelCalendarioRango {
+  animation: desplegarMenu 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--color-fondo-panel, #081b1d);
+  border: 1px solid var(--color-borde-activo, #2d7a7b);
+  border-radius: var(--radio-md, 6px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  left: 0;
+  min-width: 250px;
+  padding: 10px;
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 120;
+  box-sizing: border-box;
+}
+
+.cabeceraCalendario {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.tituloCalendario {
+  color: var(--color-texto-principal, #ffffff);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.botonNavCalendario {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.1));
+  border-radius: 4px;
+  color: var(--color-texto-secundario, #8ba3a6);
+  cursor: pointer;
+  display: flex;
+  height: 24px;
+  justify-content: center;
+  padding: 0;
+  transition: all var(--transicion-rapida, 0.12s ease-in-out);
+  width: 24px;
+}
+
+.botonNavCalendario:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-texto-principal, #ffffff);
+  border-color: var(--color-borde-activo, #2d7a7b);
+}
+
+.botonNavCalendario:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+
+.indicadorGuiaRango {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.6));
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10.5px;
+  text-align: center;
+}
+
+.gridCalendario {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.celdaDiaSemana {
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.4));
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 3px 0;
+  text-align: center;
+}
+
+.celdaDia {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--color-texto-principal, #ffffff);
+  cursor: pointer;
+  display: flex;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  height: 26px;
+  justify-content: center;
+  padding: 0;
+  transition: all var(--transicion-rapida, 0.1s ease);
+  width: 100%;
+}
+
+.celdaDia:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.celdaDiaFuturo {
+  opacity: 0.25;
+  cursor: not-allowed;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.3));
+}
+
+.celdaDiaFuturo:hover {
+  background: transparent;
+}
+
+.celdaDiaExtremo {
+  background: var(--color-primario-brillante, #3cc2c2);
+  color: #041012;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.celdaDiaExtremo:hover {
+  background: var(--color-primario-brillante, #3cc2c2);
+  filter: brightness(1.1);
+}
+
+.celdaDiaEnRango {
+  background: rgba(60, 194, 194, 0.16);
+  color: var(--color-primario-brillante, #3cc2c2);
+  border-radius: 0;
+}
+
+.pieCalendario {
+  align-items: center;
+  border-top: 1px solid var(--color-borde-sutil, rgba(255, 255, 255, 0.08));
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.btnAccionCalendario {
+  background: transparent;
+  border: none;
+  color: var(--color-primario-brillante, #3cc2c2);
+  cursor: pointer;
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 10.5px;
+  padding: 2px 4px;
+  transition: opacity 0.15s ease;
+}
+
+.btnAccionCalendario:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .desplegableFiltros {
+    width: 100%;
+  }
+
+  .envoltorioContenido {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .divisorAcciones {
+    width: 100%;
+    height: 1px;
+    min-height: 1px;
+  }
+
+  .bloqueAcciones {
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+}

@@ -1,0 +1,6 @@
+.contenedorFiltrosYLista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-md, 16px);
+  height: 100%;
+}
