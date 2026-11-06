@@ -22,6 +22,7 @@ export interface EquipoOpcionTicket {
   edificioNombre: string;
   modelo?: string | null;
   tipoNombre?: string;
+  estado?: number | null;
 }
 
 export interface EdificioOpcionTicket {
@@ -287,8 +288,8 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     const encontrado = buscarEquipoPorCodigo(codigo, equipos);
 
     if (!encontrado) {
-      setErrores((prev) => ({ ...prev, equipo: `Equipo con ID "${codigo.trim()}" no registrado.` }));
-      mostrarNotificacion(`No se encontró ningún equipo asociado al código "${codigo.trim()}".`, 'info');
+      setErrores((prev) => ({ ...prev, equipo: 'Equipo no disponible o fuera de servicio.' }));
+      mostrarNotificacion('El equipo escaneado no se encuentra operativo o no permite crear tickets.', 'error');
       return;
     }
 

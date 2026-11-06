@@ -82,7 +82,6 @@ interface RegistroORQueryBD {
   OR_fecha_alta?: string | null;
   OR_fecha_fin?: string | null;
   OR_fecha_programada?: string | null;
-  OR_activo?: boolean | null;
   ADM_LEG?: number | null;
   EMP_CUIT?: number | null;
   Admin?: {
@@ -438,7 +437,6 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
               OR_fecha_alta,
               OR_fecha_fin,
               OR_fecha_programada,
-              OR_activo,
               ADM_LEG,
               EMP_CUIT,
               Admin (
@@ -534,7 +532,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
               fecha_alta: item.OR_fecha_alta || '',
               fecha_programada: item.OR_fecha_programada || null,
               fecha_fin: item.OR_fecha_fin || null,
-              activo: item.OR_activo ?? true,
+              activo: true,
               adm_leg: item.ADM_LEG,
               admin_nya: item.Admin?.ADM_nya || null,
               emp_cuit: item.EMP_CUIT,

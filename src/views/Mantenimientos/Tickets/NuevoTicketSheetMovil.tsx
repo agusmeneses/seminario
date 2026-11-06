@@ -144,8 +144,8 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
       mostrarNotificacion(`Equipo "${hallado.nombre}" seleccionado`, 'exito');
     } else {
       mostrarNotificacion(
-        `No se encontró ningún equipo asociado al código "${codigo.trim()}".`,
-        'info'
+        'El equipo escaneado no se encuentra operativo o no permite crear tickets.',
+        'error'
       );
     }
   };

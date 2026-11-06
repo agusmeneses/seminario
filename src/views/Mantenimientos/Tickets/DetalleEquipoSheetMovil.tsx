@@ -100,7 +100,6 @@ export const DetalleEquipoSheetMovil: React.FC<PropiedadesDetalleEquipoSheetMovi
             )
           `)
           .eq('EQUIPO_ID', equipo.id)
-          .eq('OR_activo', true)
           .order('OR_ID', { ascending: false });
 
         if (cancelado) return;
@@ -390,14 +389,33 @@ export const DetalleEquipoSheetMovil: React.FC<PropiedadesDetalleEquipoSheetMovi
 
         {/* Pie con botón de crear ticket */}
         <div className={estilos.pieSheet}>
-          <button
-            type="button"
-            className={estilos.botonCrearTicket}
-            onClick={() => alCrearTicket(equipo)}
-          >
-            <Plus size={18} strokeWidth={2.4} />
-            <span>Crear ticket para este equipo</span>
-          </button>
+          {(() => {
+            const noDisponible = !equipo || equipo.activo === false || equipo.estado === 2 || equipo.estado === 3;
+            const motivoNoDisponible = !equipo
+              ? undefined
+              : equipo.activo === false
+              ? 'No disponible (Equipo inactivo)'
+              : equipo.estado === 2
+              ? 'No disponible (Equipo fuera de servicio)'
+              : equipo.estado === 3
+              ? 'No disponible (Equipo retirado)'
+              : undefined;
+
+            return (
+              <button
+                type="button"
+                className={`${estilos.botonCrearTicket} ${noDisponible ? estilos.botonDeshabilitado : ''}`}
+                disabled={noDisponible}
+                onClick={() => {
+                  if (!noDisponible) alCrearTicket(equipo);
+                }}
+                title={motivoNoDisponible}
+              >
+                <Plus size={18} strokeWidth={2.4} />
+                <span>{motivoNoDisponible || 'Crear ticket para este equipo'}</span>
+              </button>
+            );
+          })()}
         </div>
       </div>
     </div>

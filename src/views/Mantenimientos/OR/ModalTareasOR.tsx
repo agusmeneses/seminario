@@ -428,6 +428,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
       })} ${ahora.toLocaleTimeString("es-AR", {
         hour: "2-digit",
         minute: "2-digit",
+        hour12: false,
       })}`;
       const nuevaEntrada = `[${fechaHoraStr}] ${motivoLimpio}`;
 

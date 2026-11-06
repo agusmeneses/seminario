@@ -46,6 +46,7 @@ interface FilaEquipoConTipo {
   EQP_ID: number;
   EQP_nombre: string;
   EQP_modelo: string | null;
+  EQP_estado?: number;
   UBI_ID: number;
   Tipo_Equipo: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
 }
@@ -169,6 +170,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [modoSeleccion, setModoSeleccion] = useState<boolean>(false);
   const [ticketsParaOR, setTicketsParaOR] = useState<Ticket[]>([]);
   const [modalORAbierto, setModalORAbierto] = useState<boolean>(false);
+
+  const listaEquiposHabilitados = useMemo(() => {
+    return listaEquipos.filter((eq) => eq.estado !== 2 && eq.estado !== 3);
+  }, [listaEquipos]);
   const [estaCreandoOR, setEstaCreandoOR] = useState<boolean>(false);
   const [equiposOR, setEquiposOR] = useState<EquipoOpcion[]>([]);
   const [tecnicosOR, setTecnicosOR] = useState<TecnicoOpcion[]>([]);
@@ -198,7 +203,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
       const [resTickets, resEquipos, resUsuarios, resUbis, resEdificios, resEvidencias] = await Promise.all([
         consulta,
-        supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, UBI_ID, Tipo_Equipo(TEQ_nombre)').eq('EQP_activo', true),
+        supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, EQP_modelo, EQP_estado, UBI_ID, Tipo_Equipo(TEQ_nombre)').eq('EQP_activo', true),
         supabaseCliente.from('Usuario_Autorizado').select('USRAUT_LEG, USRAUT_nya, EMP_CUIT'),
         supabaseCliente.from('Ubicacion').select('UBI_ID, UBI_piso, UBI_oficina, ED_ID').eq('UBI_activo', true),
         supabaseCliente.from('Edificio').select('ED_ID, ED_nombre, ED_direccion').eq('ED_activo', true),
@@ -245,6 +250,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             edificioId: ubi?.edificioId ?? null,
             edificioNombre: ed?.nombre || '—',
             modelo: eq.EQP_modelo,
+            estado: eq.EQP_estado,
           };
         })
       );
@@ -687,6 +693,25 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     }
     setEstaGuardando(true);
     try {
+      const { data: equipoBD, error: errEquipoBD } = await supabaseCliente
+        .from('Equipo')
+        .select('EQP_estado, EQP_activo')
+        .eq('EQP_ID', Number(datos.eqpId))
+        .single();
+
+      if (errEquipoBD || !equipoBD || !equipoBD.EQP_activo || equipoBD.EQP_estado === 2 || equipoBD.EQP_estado === 3) {
+        mostrarNotificacion(
+          equipoBD?.EQP_estado === 2
+            ? 'No se puede crear un ticket para un equipo fuera de servicio.'
+            : equipoBD?.EQP_estado === 3
+            ? 'No se puede crear un ticket para un equipo retirado.'
+            : 'El equipo seleccionado no se encuentra operativo o fue inhabilitado.',
+          'error'
+        );
+        setEstaGuardando(false);
+        return;
+      }
+
       const legajoReportero = esAdminCreador ? Number(datos.usrautLeg) : Number(usuario.legajo);
       const cuitReportero = esAdminCreador
         ? (mapaCuitReporteros.get(legajoReportero) ?? usuario.cuitEmpresa)
@@ -1034,6 +1059,17 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   };
 
   const manejarLevantarTicketParaEquipo = (equipo: Equipo) => {
+    if (equipo.activo === false || equipo.estado === 2 || equipo.estado === 3) {
+      mostrarNotificacion(
+        equipo.estado === 2
+          ? 'El equipo se encuentra fuera de servicio y no admite nuevos tickets.'
+          : equipo.estado === 3
+          ? 'El equipo se encuentra retirado y no admite nuevos tickets.'
+          : 'El equipo no se encuentra activo y no admite nuevos tickets.',
+        'error'
+      );
+      return;
+    }
     setModalEquipoDetalleAbierto(false);
     setEquipoSeleccionadoParaTicket(equipo.id);
     setModalCrearAbierto(true);
@@ -1104,6 +1140,26 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       mostrarNotificacion(validacion.motivo, 'error');
       return;
     }
+    const equipoId = lista[0].eqpId;
+
+    // Verificar si el equipo ya tiene una OR correctiva activa
+    const { data: orActiva } = await supabaseCliente
+      .from('OR')
+      .select('OR_ID')
+      .eq('EQUIPO_ID', equipoId)
+      .is('PLMNTPR_ID', null)
+      .in('OR_estado', [0, 2, 4, 5])
+      .limit(1)
+      .maybeSingle();
+
+    if (orActiva) {
+      mostrarNotificacion(
+        `El equipo ya tiene la OR correctiva #${orActiva.OR_ID} activa. Edita esa orden para agregar nuevas tareas o fallas.`,
+        'error'
+      );
+      return;
+    }
+
     // Carga auxiliares para FormularioOR (mismo patrón que VistaOR)
     try {
       const [resTec, resTar, resEmp, resFallas] = await Promise.all([
@@ -1172,6 +1228,25 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     if (!equipoId) return;
     setEstaCreandoOR(true);
     try {
+      // Verificar nuevamente si el equipo ya tiene una OR correctiva activa
+      const { data: orActiva } = await supabaseCliente
+        .from('OR')
+        .select('OR_ID')
+        .eq('EQUIPO_ID', equipoId)
+        .is('PLMNTPR_ID', null)
+        .in('OR_estado', [0, 2, 4, 5])
+        .limit(1)
+        .maybeSingle();
+
+      if (orActiva) {
+        mostrarNotificacion(
+          `El equipo ya tiene la OR correctiva #${orActiva.OR_ID} activa. Edita esa orden para agregar nuevas tareas o fallas.`,
+          'error'
+        );
+        setEstaCreandoOR(false);
+        return;
+      }
+
       const nuevaOR = {
         EQUIPO_ID: equipoId,
         OR_descripcion: datos.descripcion.trim(),
@@ -1179,7 +1254,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         OR_estado: 0 as EstadoOR,
         OR_fecha_alta: new Date().toISOString(),
         OR_fecha_fin: null,
-        OR_activo: true,
         PLMNTPR_ID: null,
       };
       const { data: creada, error: errOR } = await supabaseCliente.from('OR').insert([nuevaOR]).select();
@@ -1616,7 +1690,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             await manejarGuardarTicket(datos);
             setEquipoSeleccionadoParaTicket(null);
           }}
-          equipos={listaEquipos}
+          equipos={listaEquiposHabilitados}
           equipoFijoId={equipoSeleccionadoParaTicket}
         />
       ) : (
@@ -1631,7 +1705,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             await manejarGuardarTicket(datos);
             setEquipoSeleccionadoParaTicket(null);
           }}
-          equipos={listaEquipos}
+          equipos={listaEquiposHabilitados}
           edificios={listaEdificios}
           ubicaciones={listaUbicaciones}
           equipoFijoId={equipoSeleccionadoParaTicket}

@@ -313,7 +313,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           if (orIds.length > 0) {
             const resOR = await supabaseCliente
               .from("OR")
-              .select("EQUIPO_ID, OR_estado, OR_activo")
+              .select("EQUIPO_ID, OR_estado")
               .in("OR_ID", orIds)
               .eq("OR_estado", 0);
 
@@ -322,7 +322,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
             }
 
             const equiposIds = (resOR.data || [])
-              .filter((o: any) => o.OR_activo !== false && o.EQUIPO_ID !== null && o.EQUIPO_ID !== undefined)
+              .filter((o: any) => o.EQUIPO_ID !== null && o.EQUIPO_ID !== undefined)
               .map((o: any) => Number(o.EQUIPO_ID));
 
             idsEquiposPermitidos = new Set(equiposIds);
@@ -727,8 +727,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         .from("OR")
         .select("OR_ID", { count: "exact", head: true })
         .eq("EQUIPO_ID", equipoCopia.id)
-        .eq("OR_activo", true)
-        .neq("OR_estado", 1);
+        .not("OR_estado", "in", "(1,3)");
 
       if (errorVerificacion) {
         throw new Error(errorVerificacion.message);

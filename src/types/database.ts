@@ -151,7 +151,6 @@ export interface ORTabla {
   OR_fecha_alta: string;
   OR_fecha_programada?: string | null;
   OR_fecha_fin?: string | null;
-  OR_activo: boolean;
 }
 
 export interface ORInsercion {
@@ -165,7 +164,6 @@ export interface ORInsercion {
   OR_fecha_alta?: string;
   OR_fecha_programada?: string | null;
   OR_fecha_fin?: string | null;
-  OR_activo?: boolean;
 }
 
 // Definición del modelo de datos de la tabla public."Linea_Tarea"

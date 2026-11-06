@@ -28,7 +28,6 @@ export interface RegistroORCrudo {
   OR_prioridad: number;
   OR_fecha_alta: string;
   OR_fecha_fin: string | null;
-  OR_activo: boolean;
   Equipo?: {
     EQP_ID: number;
     EQP_nombre: string;
@@ -251,7 +250,6 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
 
   // 2. Acumular Órdenes de Reparación (Cerradas)
   listaOR.forEach((orden) => {
-    if (!orden.OR_activo) return;
     const esPreventiva = Boolean(orden.PLMNTPR_ID);
     if (filtroTipoOR === 'correctivas' && esPreventiva) return;
     if (filtroTipoOR === 'preventivas' && !esPreventiva) return;
