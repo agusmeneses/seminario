@@ -67,6 +67,78 @@
 
 .contenedorAvatar {
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-xs);
+}
+
+.avatarEditable {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+}
+
+.fotoPerfil {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--color-borde-activo);
+  background: var(--color-fondo-input);
+  box-sizing: border-box;
+}
+
+.botonCamaraAvatar {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primario);
+  border: 2px solid var(--color-fondo-superficie);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color var(--transicion-rapida);
+}
+
+.botonCamaraAvatar:hover:not(:disabled) {
+  background-color: var(--color-primario-hover);
+}
+
+.botonCamaraAvatar:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+.botonQuitarFoto {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 4px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color var(--transicion-rapida);
+}
+
+.botonQuitarFoto:hover:not(:disabled) {
+  color: var(--color-texto-principal);
+}
+
+.botonQuitarFoto:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.inputArchivoOculto {
+  display: none;
 }
 
 .detallesHero {
@@ -305,6 +377,95 @@
 .botonCancelarEdicion:hover {
   background-color: var(--color-fondo-superficie-hover);
   color: var(--color-texto-principal);
+}
+
+/* Logo de la empresa */
+.filaLogoEmpresa {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-md);
+  flex-wrap: wrap;
+  margin-top: var(--espacio-xs);
+}
+
+.visorLogoEmpresa {
+  width: 84px;
+  height: 56px;
+  border-radius: var(--radio-sm);
+  background: var(--color-fondo-input);
+  border: 1px solid var(--color-borde-sutil);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.imagenLogoEmpresa {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.logoEmpresaVacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--color-texto-atenuado);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.accionesLogoEmpresa {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-xs);
+  flex-wrap: wrap;
+}
+
+.botonSecundario,
+.botonPeligro {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--radio-sm);
+  padding: 6px 10px;
+  font-family: var(--fuente-cuerpo);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color var(--transicion-rapida),
+    border-color var(--transicion-rapida), color var(--transicion-rapida);
+}
+
+.botonSecundario {
+  background: transparent;
+  border: 1px solid var(--color-borde-principal);
+  color: var(--color-texto-secundario);
+}
+
+.botonSecundario:hover:not(:disabled) {
+  border-color: var(--color-primario);
+  color: var(--color-texto-principal);
+  background-color: var(--color-fondo-superficie-hover);
+}
+
+.botonPeligro {
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
+.botonPeligro:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.botonSecundario:disabled,
+.botonPeligro:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 /* Especialidades */

@@ -4,6 +4,7 @@ export interface EmpresaTabla {
   EMP_nombre: string;
   EMP_telefono: string | null;
   EMP_correo: string | null;
+  url_logo?: string | null;
 }
 
 // Definición del modelo de datos de la tabla public."Admin"
@@ -14,6 +15,7 @@ export interface AdminTabla {
   ADM_correo: string;
   ADM_telefono: string | null;
   ADM_activo: boolean;
+  url_foto?: string | null;
 }
 
 // Definición del modelo de datos de la tabla public."Tecnico"
@@ -25,6 +27,7 @@ export interface TecnicoTabla {
   TEC_estaDisponible: boolean;
   TEC_telefono: string | null;
   TEC_activo: boolean;
+  url_foto?: string | null;
 }
 
 // Definición del modelo de datos de la tabla public."Usuario_Autorizado"
@@ -35,6 +38,7 @@ export interface UsuarioAutorizadoTabla {
   USRAUT_correo: string;
   USRAUT_telefono: string | null;
   USAUT_activo: boolean;
+  url_foto?: string | null;
 }
 
 // Definición del modelo de datos de la tabla public."Especialidad"

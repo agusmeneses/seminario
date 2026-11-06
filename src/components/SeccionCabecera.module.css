@@ -68,6 +68,14 @@
   flex-shrink: 0;
 }
 
+.avatarImagen {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  display: block;
+}
+
 .avatar::after {
   content: "";
   position: absolute;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Mail,
   Phone,
@@ -21,6 +21,9 @@ import {
   Circle,
   Loader2,
   User,
+  Camera,
+  Upload,
+  Trash2,
 } from 'lucide-react';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Avatar, obtenerIniciales, TipoAvatar } from '../../components/Avatar';
@@ -28,6 +31,8 @@ import { BotonAccion } from '../../components/BotonAccion';
 import { useAutenticacion } from '../../context/ContextoAutenticacion';
 import { useNotificacion } from '../../context/ContextoNotificacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
+import { subirLogo, eliminarLogo } from '../../lib/logo';
+import { subirFotoPerfil, eliminarFotoPerfil } from '../../lib/perfil';
 import { MAPA_ICONOS_ESPECIALIDADES } from '../../utils/iconosEspecialidades';
 import { TipoSeccionBarraLateral } from '../../components/BarraLateral';
 import estilos from './VistaPerfil.module.css';
@@ -48,6 +53,9 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
   const { usuario, recargarPerfil } = useAutenticacion();
   const { mostrarNotificacion } = useNotificacion();
 
+  // Solo los administradores pueden editar los datos de la empresa
+  const esAdministrador = usuario?.rol === 'Administrador';
+
   // Estados de datos adicionales
   const [nombreEmpresa, setNombreEmpresa] = useState<string>('');
   const [especialidades, setEspecialidades] = useState<ItemEspecialidad[]>([]);
@@ -57,6 +65,20 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
   const [editandoTelefono, setEditandoTelefono] = useState<boolean>(false);
   const [nuevoTelefono, setNuevoTelefono] = useState<string>('');
   const [guardandoTelefono, setGuardandoTelefono] = useState<boolean>(false);
+
+  // Estados para edición del nombre de la empresa
+  const [editandoNombreEmpresa, setEditandoNombreEmpresa] = useState<boolean>(false);
+  const [nuevoNombreEmpresa, setNuevoNombreEmpresa] = useState<string>('');
+  const [guardandoNombreEmpresa, setGuardandoNombreEmpresa] = useState<boolean>(false);
+
+  // Estados para el logo de la empresa y la foto de perfil
+  const [urlLogo, setUrlLogo] = useState<string | null>(null);
+  const [urlFoto, setUrlFoto] = useState<string | null>(null);
+  const [guardandoLogo, setGuardandoLogo] = useState<boolean>(false);
+  const [guardandoFoto, setGuardandoFoto] = useState<boolean>(false);
+
+  const inputLogoRef = useRef<HTMLInputElement>(null);
+  const inputFotoRef = useRef<HTMLInputElement>(null);
 
   // Estados para cambio de contraseña
   const [nuevaContrasena, setNuevaContrasena] = useState<string>('');
@@ -76,6 +98,11 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
     }
   }, [usuario?.telefono]);
 
+  // Sincronizar la foto de perfil con el usuario autenticado
+  useEffect(() => {
+    setUrlFoto(usuario?.urlFoto ?? null);
+  }, [usuario?.urlFoto]);
+
   // Cargar datos complementarios (empresa y especialidades si es técnico)
   useEffect(() => {
     let cancelado = false;
@@ -85,15 +112,18 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
       setEstaCargandoDatos(true);
 
       try {
-        // 1. Obtener nombre de la empresa
+        // 1. Obtener nombre y logo de la empresa
         const { data: datosEmpresa } = await supabaseCliente
           .from('Empresa')
-          .select('EMP_nombre')
+          .select('EMP_nombre, url_logo')
           .eq('EMP_CUIT', usuario.cuitEmpresa)
           .maybeSingle();
 
-        if (!cancelado && datosEmpresa && datosEmpresa.EMP_nombre) {
-          setNombreEmpresa(datosEmpresa.EMP_nombre);
+        if (!cancelado && datosEmpresa) {
+          if (datosEmpresa.EMP_nombre) {
+            setNombreEmpresa(datosEmpresa.EMP_nombre);
+          }
+          setUrlLogo(datosEmpresa.url_logo ?? null);
         }
 
         // 2. Si el rol es Técnico, obtener sus especialidades activas
@@ -214,6 +244,138 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
     }
   };
 
+  // Guardar el nombre de la empresa
+  const manejarGuardarNombreEmpresa = async () => {
+    if (!usuario || usuario.rol !== 'Administrador') return;
+
+    const nombre = nuevoNombreEmpresa.trim();
+    if (!nombre) {
+      mostrarNotificacion('El nombre de la empresa no puede estar vacío.', 'error');
+      return;
+    }
+
+    setGuardandoNombreEmpresa(true);
+    try {
+      const { error } = await supabaseCliente
+        .from('Empresa')
+        .update({ EMP_nombre: nombre })
+        .eq('EMP_CUIT', usuario.cuitEmpresa);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      setNombreEmpresa(nombre);
+      setEditandoNombreEmpresa(false);
+      mostrarNotificacion('Nombre de la empresa actualizado.', 'exito');
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Error inesperado al guardar el nombre de la empresa';
+      mostrarNotificacion(msg, 'error');
+    } finally {
+      setGuardandoNombreEmpresa(false);
+    }
+  };
+
+  // Subir o reemplazar el logo de la empresa
+  const manejarCambiarLogo = async (evento: React.ChangeEvent<HTMLInputElement>) => {
+    if (!usuario || usuario.rol !== 'Administrador') return;
+
+    const archivo = evento.target.files?.[0];
+    evento.target.value = '';
+    if (!archivo) return;
+
+    setGuardandoLogo(true);
+    try {
+      const url = await subirLogo(usuario.cuitEmpresa, archivo);
+      setUrlLogo(url);
+      mostrarNotificacion('Logo de la empresa actualizado.', 'exito');
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Error inesperado al subir el logo';
+      mostrarNotificacion(msg, 'error');
+    } finally {
+      setGuardandoLogo(false);
+    }
+  };
+
+  // Quitar el logo de la empresa
+  const manejarQuitarLogo = async () => {
+    if (!usuario || usuario.rol !== 'Administrador') return;
+
+    setGuardandoLogo(true);
+    try {
+      await eliminarLogo(usuario.cuitEmpresa);
+      setUrlLogo(null);
+      mostrarNotificacion('Logo de la empresa eliminado.', 'exito');
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Error inesperado al quitar el logo';
+      mostrarNotificacion(msg, 'error');
+    } finally {
+      setGuardandoLogo(false);
+    }
+  };
+
+  // Subir o reemplazar la foto de perfil
+  const manejarCambiarFotoPerfil = async (
+    evento: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    if (!usuario) return;
+
+    const archivo = evento.target.files?.[0];
+    evento.target.value = '';
+    if (!archivo) return;
+
+    setGuardandoFoto(true);
+    try {
+      const url = await subirFotoPerfil(
+        usuario.rol,
+        Number(usuario.legajo),
+        usuario.cuitEmpresa,
+        archivo
+      );
+      setUrlFoto(url);
+      await recargarPerfil();
+      mostrarNotificacion('Foto de perfil actualizada.', 'exito');
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Error inesperado al subir la foto de perfil';
+      mostrarNotificacion(msg, 'error');
+    } finally {
+      setGuardandoFoto(false);
+    }
+  };
+
+  // Quitar la foto de perfil
+  const manejarQuitarFotoPerfil = async () => {
+    if (!usuario) return;
+
+    setGuardandoFoto(true);
+    try {
+      await eliminarFotoPerfil(
+        usuario.rol,
+        Number(usuario.legajo),
+        usuario.cuitEmpresa
+      );
+      setUrlFoto(null);
+      await recargarPerfil();
+      mostrarNotificacion('Foto de perfil eliminada.', 'exito');
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Error inesperado al quitar la foto de perfil';
+      mostrarNotificacion(msg, 'error');
+    } finally {
+      setGuardandoFoto(false);
+    }
+  };
+
   // Cambiar contraseña en Supabase Auth
   const manejarCambiarContrasena = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -294,12 +456,58 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
         <section className={estilos.tarjetaHero} aria-label="Información del usuario">
           <div className={estilos.ladoHeroIzquierdo}>
             <div className={estilos.contenedorAvatar}>
-              <Avatar
-                initials={obtenerIniciales(usuario?.nombre)}
-                title={usuario?.nombre}
-                size={70}
-                tipo={tipoAvatar}
-              />
+              <div className={estilos.avatarEditable}>
+                {urlFoto ? (
+                  <img
+                    src={urlFoto}
+                    alt={`Foto de perfil de ${usuario?.nombre || 'usuario'}`}
+                    className={estilos.fotoPerfil}
+                  />
+                ) : (
+                  <Avatar
+                    initials={obtenerIniciales(usuario?.nombre)}
+                    title={usuario?.nombre}
+                    size={70}
+                    tipo={tipoAvatar}
+                  />
+                )}
+
+                <button
+                  type="button"
+                  className={estilos.botonCamaraAvatar}
+                  onClick={() => inputFotoRef.current?.click()}
+                  disabled={guardandoFoto}
+                  title="Cambiar foto de perfil"
+                  aria-label="Cambiar foto de perfil"
+                >
+                  {guardandoFoto ? (
+                    <Loader2 size={14} className={estilos.girando} />
+                  ) : (
+                    <Camera size={14} />
+                  )}
+                </button>
+
+                <input
+                  ref={inputFotoRef}
+                  type="file"
+                  accept="image/*"
+                  className={estilos.inputArchivoOculto}
+                  onChange={manejarCambiarFotoPerfil}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+              </div>
+
+              {urlFoto && (
+                <button
+                  type="button"
+                  className={estilos.botonQuitarFoto}
+                  onClick={manejarQuitarFotoPerfil}
+                  disabled={guardandoFoto}
+                >
+                  Quitar foto
+                </button>
+              )}
             </div>
 
             <div className={estilos.detallesHero}>
@@ -465,12 +673,65 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
             <div className={estilos.listaCampos}>
               <div className={estilos.itemCampo}>
                 <span className={estilos.etiquetaCampo}>Empresa</span>
-                <div className={estilos.filaValorCampo}>
-                  <div className={estilos.valorCampoConIcono}>
-                    <Building2 size={15} className={estilos.iconoCampo} />
-                    <span>{nombreEmpresa || 'Empresa asignada'}</span>
+                {!esAdministrador || !editandoNombreEmpresa ? (
+                  <div className={estilos.filaValorCampo}>
+                    <div className={estilos.valorCampoConIcono}>
+                      <Building2 size={15} className={estilos.iconoCampo} />
+                      <span>{nombreEmpresa || 'Empresa asignada'}</span>
+                    </div>
+                    {esAdministrador && (
+                      <button
+                        type="button"
+                        className={estilos.botonEditarCampo}
+                        onClick={() => {
+                          setNuevoNombreEmpresa(nombreEmpresa);
+                          setEditandoNombreEmpresa(true);
+                        }}
+                        title="Editar nombre de la empresa"
+                      >
+                        <Pencil size={13} />
+                        <span>Editar</span>
+                      </button>
+                    )}
                   </div>
-                </div>
+                ) : (
+                  <div className={estilos.formularioEdicionCampo}>
+                    <input
+                      type="text"
+                      className={estilos.inputEdicionCampo}
+                      placeholder="Nombre de la empresa"
+                      value={nuevoNombreEmpresa}
+                      onChange={(e) => setNuevoNombreEmpresa(e.target.value)}
+                      disabled={guardandoNombreEmpresa}
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      className={estilos.botonGuardarEdicion}
+                      onClick={manejarGuardarNombreEmpresa}
+                      disabled={guardandoNombreEmpresa}
+                      title="Guardar nombre de la empresa"
+                    >
+                      {guardandoNombreEmpresa ? (
+                        <Loader2 size={14} className={estilos.girando} />
+                      ) : (
+                        <Check size={14} />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className={estilos.botonCancelarEdicion}
+                      onClick={() => {
+                        setNuevoNombreEmpresa(nombreEmpresa);
+                        setEditandoNombreEmpresa(false);
+                      }}
+                      disabled={guardandoNombreEmpresa}
+                      title="Cancelar"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className={estilos.itemCampo}>
@@ -480,6 +741,66 @@ export const VistaPerfil: React.FC<PropiedadesVistaPerfil> = ({
                     <Hash size={15} className={estilos.iconoCampo} />
                     <span>{usuario?.cuitEmpresa || '—'}</span>
                   </div>
+                </div>
+              </div>
+
+              <div className={estilos.itemCampo}>
+                <span className={estilos.etiquetaCampo}>Logo de la empresa</span>
+                <div className={estilos.filaLogoEmpresa}>
+                  <div className={estilos.visorLogoEmpresa}>
+                    {urlLogo ? (
+                      <img
+                        src={urlLogo}
+                        alt={`Logo de ${nombreEmpresa || 'la empresa'}`}
+                        className={estilos.imagenLogoEmpresa}
+                      />
+                    ) : (
+                      <div className={estilos.logoEmpresaVacio}>
+                        <Building2 size={20} />
+                        <span>Sin logo</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {esAdministrador && (
+                    <div className={estilos.accionesLogoEmpresa}>
+                      <button
+                        type="button"
+                        className={estilos.botonSecundario}
+                        onClick={() => inputLogoRef.current?.click()}
+                        disabled={guardandoLogo}
+                      >
+                        {guardandoLogo ? (
+                          <Loader2 size={14} className={estilos.girando} />
+                        ) : (
+                          <Upload size={14} />
+                        )}
+                        <span>{urlLogo ? 'Cambiar logo' : 'Subir logo'}</span>
+                      </button>
+
+                      {urlLogo && (
+                        <button
+                          type="button"
+                          className={estilos.botonPeligro}
+                          onClick={manejarQuitarLogo}
+                          disabled={guardandoLogo}
+                        >
+                          <Trash2 size={14} />
+                          <span>Quitar</span>
+                        </button>
+                      )}
+
+                      <input
+                        ref={inputLogoRef}
+                        type="file"
+                        accept="image/*"
+                        className={estilos.inputArchivoOculto}
+                        onChange={manejarCambiarLogo}
+                        tabIndex={-1}
+                        aria-hidden="true"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 

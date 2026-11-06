@@ -31,6 +31,7 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
   const rolMostrar = usuario?.rol || rolProp || "Administrador";
   const inicialesMostrar =
     inicialesProp || obtenerIniciales(nombreMostrar, "PR");
+  const urlFotoMostrar = usuario?.urlFoto ?? null;
 
   useEffect(() => {
     const manejarClicFuera = (e: MouseEvent) => {
@@ -95,7 +96,15 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
             <span className={estilos.rolUsuario}>{rolMostrar}</span>
           </div>
           <div className={estilos.avatar} aria-hidden="true">
-            {inicialesMostrar}
+            {urlFotoMostrar ? (
+              <img
+                src={urlFotoMostrar}
+                alt=""
+                className={estilos.avatarImagen}
+              />
+            ) : (
+              inicialesMostrar
+            )}
           </div>
         </div>
 

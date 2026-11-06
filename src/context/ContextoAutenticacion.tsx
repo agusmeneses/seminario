@@ -26,6 +26,7 @@ export interface UsuarioAutenticado {
   telefono?: string | null;
   estaDisponible?: boolean;
   activo: boolean;
+  urlFoto?: string | null;
 }
 
 interface ContextoAutenticacionValores {
@@ -80,6 +81,7 @@ export const ProveedorAutenticacion: React.FC<{
             cuitEmpresa: adminObj.EMP_CUIT,
             telefono: adminObj.ADM_telefono,
             activo: adminObj.ADM_activo,
+            urlFoto: adminObj.url_foto ?? null,
           };
         }
 
@@ -102,6 +104,7 @@ export const ProveedorAutenticacion: React.FC<{
             telefono: tecObj.TEC_telefono,
             estaDisponible: tecObj.TEC_estaDisponible,
             activo: tecObj.TEC_activo,
+            urlFoto: tecObj.url_foto ?? null,
           };
         }
 
@@ -124,6 +127,7 @@ export const ProveedorAutenticacion: React.FC<{
             cuitEmpresa: autObj.EMP_CUIT,
             telefono: autObj.USRAUT_telefono,
             activo: autObj.USAUT_activo,
+            urlFoto: autObj.url_foto ?? null,
           };
         }
 
@@ -141,6 +145,7 @@ export const ProveedorAutenticacion: React.FC<{
           cuitEmpresa: 20429945284,
           telefono: null,
           activo: true, // Perfil por defecto de desarrollo
+          urlFoto: null,
         };
       } catch (err) {
         console.error('Error buscando perfil de usuario:', err);
