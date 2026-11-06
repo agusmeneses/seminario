@@ -100,7 +100,6 @@ interface RegistroORBD {
   OR_fecha_alta?: string | null;
   OR_fecha_fin?: string | null;
   OR_fecha_programada?: string | null;
-  OR_activo?: boolean | null;
   ADM_LEG?: number | null;
   EMP_CUIT?: number | null;
   Admin?: AdminRelacion | AdminRelacion[] | null;
@@ -283,7 +282,6 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
               OR_fecha_alta,
               OR_fecha_fin,
               OR_fecha_programada,
-              OR_activo,
               ADM_LEG,
               EMP_CUIT,
               Admin (
@@ -405,7 +403,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             fecha_alta: reg.OR_fecha_alta || '',
             fecha_fin: reg.OR_fecha_fin || null,
             fecha_programada: reg.OR_fecha_programada || null,
-            activo: reg.OR_activo ?? true,
+            activo: true,
             adm_leg: reg.ADM_LEG ? Number(reg.ADM_LEG) : null,
             admin_nya: adminObj?.ADM_nya || null,
             emp_cuit: reg.EMP_CUIT ? Number(reg.EMP_CUIT) : null,
@@ -716,13 +714,36 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
           <div className={estilos.pie}>
             <BotonAccion
               variante="confirmar"
-              texto="Crear ticket"
+              texto={
+                !equipo
+                  ? "Crear ticket"
+                  : equipo.activo === false
+                  ? "No disponible (Equipo inactivo)"
+                  : equipo.estado === 2
+                  ? "No disponible (Equipo fuera de servicio)"
+                  : equipo.estado === 3
+                  ? "No disponible (Equipo retirado)"
+                  : "Crear ticket"
+              }
               icono={<Plus size={14} />}
               posicionIcono="derecha"
+              disabled={!equipo || equipo.activo === false || equipo.estado === 2 || equipo.estado === 3}
               onClick={() => {
-                if (equipo && alLevantarTicket) alLevantarTicket(equipo);
+                if (equipo && alLevantarTicket && equipo.activo !== false && equipo.estado !== 2 && equipo.estado !== 3) {
+                  alLevantarTicket(equipo);
+                }
               }}
-              title="Crear ticket"
+              title={
+                !equipo
+                  ? "Crear ticket"
+                  : equipo.activo === false
+                  ? "No disponible (Equipo inactivo)"
+                  : equipo.estado === 2
+                  ? "No disponible (Equipo fuera de servicio)"
+                  : equipo.estado === 3
+                  ? "No disponible (Equipo retirado)"
+                  : "Crear ticket"
+              }
             />
           </div>
         ) : (
@@ -730,13 +751,36 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             {alLevantarTicket && (
               <BotonAccion
                 variante="confirmar"
-                texto="Crear ticket"
+                texto={
+                  !equipo
+                    ? "Crear ticket"
+                    : equipo.activo === false
+                    ? "No disponible (Equipo inactivo)"
+                    : equipo.estado === 2
+                    ? "No disponible (Equipo fuera de servicio)"
+                    : equipo.estado === 3
+                    ? "No disponible (Equipo retirado)"
+                    : "Crear ticket"
+                }
                 icono={<Plus size={14} />}
                 posicionIcono="derecha"
+                disabled={!equipo || equipo.activo === false || equipo.estado === 2 || equipo.estado === 3}
                 onClick={() => {
-                  if (equipo && alLevantarTicket) alLevantarTicket(equipo);
+                  if (equipo && alLevantarTicket && equipo.activo !== false && equipo.estado !== 2 && equipo.estado !== 3) {
+                    alLevantarTicket(equipo);
+                  }
                 }}
-                title="Crear ticket"
+                title={
+                  !equipo
+                    ? "Crear ticket"
+                    : equipo.activo === false
+                    ? "No disponible (Equipo inactivo)"
+                    : equipo.estado === 2
+                    ? "No disponible (Equipo fuera de servicio)"
+                    : equipo.estado === 3
+                    ? "No disponible (Equipo retirado)"
+                    : "Crear ticket"
+                }
               />
             )}
             {alInhabilitar && (

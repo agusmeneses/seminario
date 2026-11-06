@@ -63,7 +63,6 @@ export interface EventoCalendarioPreventivo {
   fecha: string; // YYYY-MM-DD
   equipoId: number;
   equipoNombre: string;
-  equipoCodigo?: string | null;
   equipoModelo?: string | null;
   tipoEquipoId: number;
   tipoEquipoNombre: string;

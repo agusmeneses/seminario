@@ -17,6 +17,7 @@ import { ModalFormulario } from "../../components/ModalFormulario";
 import { SelectorFecha } from "../../components/SelectorFecha";
 import { MAPA_ICONOS } from "./TabTipos";
 import { sonTextosIguales, normalizarTexto } from "../../lib/utilsBusqueda";
+import { obtenerFechaLocalISO } from "../../lib/utilsFechas";
 import estilos from "../../components/ModalFormulario.module.css";
 
 interface PropiedadesFormularioEquipo {
@@ -33,7 +34,6 @@ interface PropiedadesFormularioEquipo {
 
 const estadoInicial: FormularioNuevoEquipo = {
   nombre: "",
-  codigo: "",
   modelo: "",
   marca: "",
   ubiId: "",
@@ -95,7 +95,6 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       if (equipoAEditar) {
         setDatosFormulario({
           nombre: equipoAEditar.nombre,
-          codigo: equipoAEditar.codigo || "",
           modelo: equipoAEditar.modelo || "",
           marca: equipoAEditar.marca || "",
           ubiId: String(equipoAEditar.ubiId),
@@ -128,7 +127,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         setDatosFormulario({
           ...estadoInicial,
           estado: "0",
-          fechaCompra: new Date().toISOString().split("T")[0],
+          fechaCompra: obtenerFechaLocalISO(),
         });
         setBusquedas({});
       }
