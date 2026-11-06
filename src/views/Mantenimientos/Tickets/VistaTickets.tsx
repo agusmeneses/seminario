@@ -204,7 +204,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       const [resTickets, resEquipos, resUsuarios, resUbis, resEdificios, resEvidencias] = await Promise.all([
         consulta,
         supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, EQP_modelo, EQP_estado, UBI_ID, Tipo_Equipo(TEQ_nombre)').eq('EQP_activo', true),
-        supabaseCliente.from('Usuario_Autorizado').select('USRAUT_LEG, USRAUT_nya, EMP_CUIT'),
+        supabaseCliente.from('Usuario_Autorizado').select('USRAUT_LEG, USRAUT_nya, EMP_CUIT, url_foto'),
         supabaseCliente.from('Ubicacion').select('UBI_ID, UBI_piso, UBI_oficina, ED_ID').eq('UBI_activo', true),
         supabaseCliente.from('Edificio').select('ED_ID, ED_nombre, ED_direccion').eq('ED_activo', true),
         supabaseCliente.from('Evidencia_Ticket').select('EVT_ID, TCK_ID, EVT_url').eq('EVT_activo', true),
@@ -257,9 +257,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
       const mapaUsuarios = new Map<number, string>();
       const mapaCuitUsuarios = new Map<number, number>();
-      ((resUsuarios.data as { USRAUT_LEG: number; USRAUT_nya: string; EMP_CUIT: number }[]) || []).forEach((u) => {
+      const mapaFotosUsuarios = new Map<number, string | null>();
+      ((resUsuarios.data as { USRAUT_LEG: number; USRAUT_nya: string; EMP_CUIT: number; url_foto?: string | null }[]) || []).forEach((u) => {
         mapaUsuarios.set(u.USRAUT_LEG, u.USRAUT_nya);
         mapaCuitUsuarios.set(u.USRAUT_LEG, u.EMP_CUIT);
+        mapaFotosUsuarios.set(u.USRAUT_LEG, u.url_foto ?? null);
       });
       setMapaCuitReporteros(mapaCuitUsuarios);
 
@@ -285,6 +287,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             edificioDireccion: ed?.direccion || '',
             usrautLeg: reg.USRAUT_LEG,
             usrautNombre: mapaUsuarios.get(reg.USRAUT_LEG) || `Legajo ${reg.USRAUT_LEG}`,
+            usrautFoto: mapaFotosUsuarios.get(reg.USRAUT_LEG) ?? null,
             empCuit: reg.EMP_CUIT,
             fechaCreado: reg.TCK_fecha_Hora_creado,
             estado: reg.TCK_estado as EstadoTicket,
@@ -1163,7 +1166,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     // Carga auxiliares para FormularioOR (mismo patrón que VistaOR)
     try {
       const [resTec, resTar, resEmp, resFallas] = await Promise.all([
-        supabaseCliente.from('Tecnico').select('TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)').eq('TEC_activo', true),
+        supabaseCliente.from('Tecnico').select('TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID), url_foto').eq('TEC_activo', true),
         supabaseCliente.from('Tarea_Generica').select('TAR_ID, TAR_nombre, ESP_ID, Especialidad(ESP_nombre)').eq('TAR_activo', true),
         supabaseCliente.from('Empresa_Externa').select('EMPEX_CUIT, EMPEX_nombre, Especialidades_EmpresaExterna(ESP_ID)').eq('EMPEX_activo', true),
         supabaseCliente.from('Falla').select('FA_ID, FA_nombre, FA_descripcion').eq('FA_activo', true).order('FA_nombre', { ascending: true }),
@@ -1172,13 +1175,14 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         listaEquipos.map((e) => ({ id: e.id, nombre: e.nombre }))
       );
       setTecnicosOR(
-        ((resTec.data as { TEC_LEG: number; TEC_nya: string; EMP_CUIT: number; TEC_estaDisponible?: boolean | null; Especialidades_Tecnicos?: { ESP_ID: number }[] }[]) || []).map(
+        ((resTec.data as { TEC_LEG: number; TEC_nya: string; EMP_CUIT: number; TEC_estaDisponible?: boolean | null; url_foto?: string | null; Especialidades_Tecnicos?: { ESP_ID: number }[] }[]) || []).map(
           (t) => ({
             legajo: t.TEC_LEG,
             nombre: t.TEC_nya,
             cuitEmpresa: t.EMP_CUIT,
             especialidades: (t.Especialidades_Tecnicos || []).map((x) => x.ESP_ID),
             estaDisponible: t.TEC_estaDisponible ?? true,
+            urlFoto: t.url_foto ?? null,
           })
         )
       );

@@ -74,7 +74,7 @@ export const BarraSuperiorMovil: React.FC = () => {
               <div className={estilos.infoUsuarioCabecera}>
                 <span className={estilos.kickerPerfil}>MI CUENTA</span>
                 <div className={estilos.filaDatosUsuario}>
-                  <Avatar initials={iniciales} size={46} tipo="autorizado" />
+                  <Avatar initials={iniciales} size={46} tipo="autorizado" urlImagen={usuario?.urlFoto} />
                   <div className={estilos.textosUsuario}>
                     <h3 className={estilos.nombreUsuarioGrande}>{nombreCompleto}</h3>
                     <div className={estilos.rolUsuarioSubtexto}>

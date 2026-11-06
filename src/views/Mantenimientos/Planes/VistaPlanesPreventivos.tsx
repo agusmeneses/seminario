@@ -498,7 +498,7 @@ interface BloqueoEdicionPlanEstado {
 
         supabaseCliente
           .from('Tecnico')
-          .select('TEC_LEG, TEC_nya, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)')
+          .select('TEC_LEG, TEC_nya, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID), url_foto')
           .eq('TEC_activo', true)
           .order('TEC_nya'),
 
@@ -532,9 +532,11 @@ interface BloqueoEdicionPlanEstado {
       }
 
       const mapaTecnicos = new Map<number, string>();
+      const mapaFotosTecnicos = new Map<number, string | null>();
       if (respTecnicos.data) {
-        (respTecnicos.data as { TEC_LEG: number; TEC_nya: string }[]).forEach((t) => {
+        (respTecnicos.data as { TEC_LEG: number; TEC_nya: string; url_foto?: string | null }[]).forEach((t) => {
           mapaTecnicos.set(t.TEC_LEG, t.TEC_nya);
+          mapaFotosTecnicos.set(t.TEC_LEG, t.url_foto ?? null);
         });
       }
 
@@ -572,6 +574,10 @@ interface BloqueoEdicionPlanEstado {
             ? (tp.EMPEX_CUIT ? mapaEmpresas.get(tp.EMPEX_CUIT) : null) || `Empresa #${tp.EMPEX_CUIT}`
             : 'Sin asignar';
 
+          const asignadoFoto = tieneTecnico && tp.TEC_LEG
+            ? mapaFotosTecnicos.get(tp.TEC_LEG) ?? null
+            : null;
+
           tareasPorPlan[planId].push({
             targenplanId: tp.TARGENPLAN_ID,
             tarId: tp.TAR_ID,
@@ -582,6 +588,7 @@ interface BloqueoEdicionPlanEstado {
             tecLeg: tp.TEC_LEG,
             empexCuit: tp.EMPEX_CUIT,
             asignadoNombre,
+            asignadoFoto,
             activo: tp.TARGENPLAN_activo,
           });
         });
@@ -675,6 +682,7 @@ interface BloqueoEdicionPlanEstado {
             TEC_LEG: number;
             TEC_nya: string;
             TEC_estaDisponible?: boolean | null;
+            url_foto?: string | null;
             Especialidades_Tecnicos?: { ESP_ID: number }[];
           }[]) || []
         ).map((tec) => ({
@@ -682,6 +690,7 @@ interface BloqueoEdicionPlanEstado {
           nombre: tec.TEC_nya,
           estaDisponible: tec.TEC_estaDisponible ?? true,
           especialidadesIds: (tec.Especialidades_Tecnicos || []).map((x) => x.ESP_ID),
+          urlFoto: tec.url_foto ?? null,
         }))
       );
 

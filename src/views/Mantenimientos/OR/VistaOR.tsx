@@ -78,7 +78,7 @@ interface RegistroORConRelaciones extends ORTabla {
     TEC_LEG?: number | null;
     EMPEX_CUIT?: number | null;
     Tarea_Generica?: { TAR_nombre: string } | { TAR_nombre: string }[] | null;
-    Tecnico?: { TEC_nya: string } | null;
+    Tecnico?: { TEC_nya: string; url_foto?: string | null } | null;
     Empresa_Externa?: { EMPEX_nombre: string } | null;
   }[];
 }
@@ -159,7 +159,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       if (silencioso && catalogosCargadosRef.current) {
         const resOR = await supabaseCliente
           .from("OR")
-          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya, url_foto), Empresa_Externa(EMPEX_nombre))")
           .order("OR_ID", { ascending: false });
 
         if (resOR.error) {
@@ -203,7 +203,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo, resFallas] = await Promise.all([
         supabaseCliente
           .from("OR")
-          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya, url_foto), Empresa_Externa(EMPEX_nombre))")
           .order("OR_ID", { ascending: false }),
         supabaseCliente
           .from("Equipo")
@@ -212,7 +212,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
           .order("EQP_nombre", { ascending: true }),
         supabaseCliente
           .from("Tecnico")
-          .select("TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)")
+          .select("TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID), url_foto")
           .eq("TEC_activo", true)
           .order("TEC_nya", { ascending: true }),
         supabaseCliente
@@ -277,6 +277,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         TEC_nya: string;
         EMP_CUIT?: number;
         TEC_estaDisponible?: boolean;
+        url_foto?: string | null;
         Especialidades_Tecnicos?: { ESP_ID: number }[];
       }
       const tecnicosMapeados: TecnicoOpcion[] = (
@@ -287,6 +288,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         cuitEmpresa: tec.EMP_CUIT,
         especialidades: tec.Especialidades_Tecnicos?.map((e) => e.ESP_ID) || [],
         estaDisponible: tec.TEC_estaDisponible,
+        urlFoto: tec.url_foto ?? null,
       }));
       setListaTecnicos(tecnicosMapeados);
 
@@ -456,7 +458,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         // buscarla específicamente por ID en la base de datos
         supabaseCliente
           .from("OR")
-          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya, url_foto), Empresa_Externa(EMPEX_nombre))")
           .eq("OR_ID", Number(targetId))
           .maybeSingle()
           .then(({ data }) => {

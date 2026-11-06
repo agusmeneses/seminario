@@ -147,7 +147,13 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
 
           <div className={estilos.grupoReporteroAcciones}>
             {esAdmin && (
-              <Avatar initials={initials} size={28} tipo="autorizado" title={`Reportado por: ${ticket.usrautNombre}`} />
+              <Avatar
+                initials={initials}
+                size={28}
+                tipo="autorizado"
+                title={`Reportado por: ${ticket.usrautNombre}`}
+                urlImagen={ticket.usrautFoto}
+              />
             )}
 
             <div className={`${estilos.acciones} ${estilos.accionesTicket}`}>

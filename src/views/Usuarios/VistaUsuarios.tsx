@@ -134,6 +134,7 @@ export const VistaUsuarios: React.FC<{
         telefono: registro.ADM_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
         activo: registro.ADM_activo,
+        urlFoto: registro.url_foto ?? null,
       }));
 
       const respuestaEspecialidadesTecnicos = await supabaseCliente
@@ -194,6 +195,7 @@ export const VistaUsuarios: React.FC<{
         especialidadesIds: especialidadesIdsPorTecnico[registro.TEC_LEG] || [],
         especialidadesIconos: especialidadesIconosPorTecnico[registro.TEC_LEG] || [],
         activo: registro.TEC_activo,
+        urlFoto: registro.url_foto ?? null,
       }));
 
       const autorizadosMapeados: Usuario[] = (
@@ -207,6 +209,7 @@ export const VistaUsuarios: React.FC<{
         telefono: registro.USRAUT_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
         activo: registro.USAUT_activo,
+        urlFoto: registro.url_foto ?? null,
       }));
 
       const todosLosUsuarios: Usuario[] = [
@@ -231,6 +234,19 @@ export const VistaUsuarios: React.FC<{
   useEffect(() => {
     cargarUsuariosDesdeSupabase();
   }, [cargarUsuariosDesdeSupabase]);
+
+  // Mantiene sincronizada la foto del usuario autenticado en la lista
+  useEffect(() => {
+    if (!usuario?.email) return;
+
+    setListaUsuarios((previos) =>
+      previos.map((usuarioListado) =>
+        usuarioListado.correo === usuario.email
+          ? { ...usuarioListado, urlFoto: usuario.urlFoto ?? null }
+          : usuarioListado,
+      ),
+    );
+  }, [usuario?.email, usuario?.urlFoto]);
 
   useEffect(() => {
     if (filtroRolInicial) {
@@ -806,7 +822,13 @@ export const VistaUsuarios: React.FC<{
                         const tipoAvatar = u.tipo === "Administrador" ? "administrador" : u.tipo === "Técnico" ? "tecnico" : "autorizado";
                         return (
                           <div className={estilos.celdaUsuario}>
-                            <Avatar initials={obtenerIniciales(u.nombre)} title={u.nombre} size={28} tipo={tipoAvatar} />
+                            <Avatar
+                              initials={obtenerIniciales(u.nombre)}
+                              title={u.nombre}
+                              size={28}
+                              tipo={tipoAvatar}
+                              urlImagen={u.urlFoto}
+                            />
                             <span className={estilos.nombreUsuario}>
                               {u.nombre}
                               {u.tipo === "Técnico" && u.estaDisponible === false && (

@@ -204,6 +204,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: uTecnico.activo ?? true,
         estaDisponible: uTecnico.estaDisponible,
         especialidades: uTecnico.especialidades || [],
+        urlFoto: uTecnico.urlFoto ?? null,
         tipoAvatar: 'tecnico' as const,
         subtituloTipo: 'Técnico',
       };
@@ -221,6 +222,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: uAutorizado.activo ?? true,
         estaDisponible: undefined,
         especialidades: [],
+        urlFoto: uAutorizado.urlFoto ?? null,
         tipoAvatar: 'autorizado' as const,
         subtituloTipo: 'Usuario autorizado',
       };
@@ -238,6 +240,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: uAdmin.activo ?? true,
         estaDisponible: undefined,
         especialidades: [],
+        urlFoto: uAdmin.urlFoto ?? null,
         tipoAvatar: 'administrador' as const,
         subtituloTipo: 'Administrador',
       };
@@ -254,6 +257,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: empresa.activo ?? true,
         estaDisponible: undefined,
         especialidades: empresa.especialidades || [],
+        urlFoto: null,
         tipoAvatar: 'empresa' as const,
         subtituloTipo: 'Empresa externa',
       };
@@ -650,6 +654,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
             size={40}
             tipo={datosEntidad.tipoAvatar}
             title={datosEntidad.nombre}
+            urlImagen={datosEntidad.urlFoto}
           />
         </div>
 
