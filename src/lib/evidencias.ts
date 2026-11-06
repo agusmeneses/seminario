@@ -1,4 +1,5 @@
 import { supabaseCliente } from './supabaseCliente';
+import { optimizarImagen } from '../utils/optimizarImagen';
 
 // Bucket de Supabase Storage para las fotos de fallas (creado por migración)
 export const BUCKET_EVIDENCIAS = 'ticket-evidencias';
@@ -38,11 +39,12 @@ export async function subirEvidencias(ticketId: number, archivos: File[]): Promi
     if (errorValidacion) {
       throw new Error(errorValidacion);
     }
-    const extension = EXTENSIONES_IMAGEN[archivo.type] || 'jpg';
+    const archivoOptimizado = await optimizarImagen(archivo);
+    const extension = EXTENSIONES_IMAGEN[archivoOptimizado.type] || 'webp';
     const nombreUnico = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
     const ruta = `${ticketId}/${nombreUnico}`;
-    const { error } = await supabaseCliente.storage.from(BUCKET_EVIDENCIAS).upload(ruta, archivo, {
-      contentType: archivo.type,
+    const { error } = await supabaseCliente.storage.from(BUCKET_EVIDENCIAS).upload(ruta, archivoOptimizado, {
+      contentType: archivoOptimizado.type,
       upsert: false,
     });
     if (error) {

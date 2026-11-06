@@ -1,4 +1,5 @@
 import { supabaseCliente } from './supabaseCliente';
+import { optimizarImagen } from '../utils/optimizarImagen';
 import type { EmpresaTabla } from '../types/database';
 
 // Bucket de Supabase Storage para los logos de las empresas
@@ -60,15 +61,16 @@ export async function subirLogo(cuitEmpresa: number, archivo: File): Promise<str
   }
 
   const rutaAnterior = await obtenerRutaLogoActual(cuitEmpresa);
+  const archivoOptimizado = await optimizarImagen(archivo);
 
-  const extension = EXTENSIONES_IMAGEN[archivo.type] || 'jpg';
+  const extension = EXTENSIONES_IMAGEN[archivoOptimizado.type] || 'webp';
   const nombreUnico = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
   const ruta = `${cuitEmpresa}/${nombreUnico}`;
 
   const { error: errorSubida } = await supabaseCliente.storage
     .from(BUCKET_LOGO)
-    .upload(ruta, archivo, {
-      contentType: archivo.type,
+    .upload(ruta, archivoOptimizado, {
+      contentType: archivoOptimizado.type,
       upsert: false,
     });
 

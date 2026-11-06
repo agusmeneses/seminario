@@ -1,4 +1,5 @@
 import { supabaseCliente } from './supabaseCliente';
+import { optimizarImagen } from '../utils/optimizarImagen';
 import type { RolUsuario } from '../types/usuario';
 import type {
   AdminTabla,
@@ -95,15 +96,16 @@ export async function subirFotoPerfil(
 
   const configuracion = CONFIGURACION_POR_ROL[rol];
   const rutaAnterior = await obtenerRutaFotoActual(rol, legajo, cuitEmpresa);
+  const archivoOptimizado = await optimizarImagen(archivo);
 
-  const extension = EXTENSIONES_IMAGEN[archivo.type] || 'jpg';
+  const extension = EXTENSIONES_IMAGEN[archivoOptimizado.type] || 'webp';
   const nombreUnico = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
   const ruta = `${cuitEmpresa}/${legajo}/${nombreUnico}`;
 
   const { error: errorSubida } = await supabaseCliente.storage
     .from(BUCKET_PERFIL)
-    .upload(ruta, archivo, {
-      contentType: archivo.type,
+    .upload(ruta, archivoOptimizado, {
+      contentType: archivoOptimizado.type,
       upsert: false,
     });
 
