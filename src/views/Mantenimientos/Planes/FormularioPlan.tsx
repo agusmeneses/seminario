@@ -19,6 +19,7 @@ import { supabaseCliente } from '../../../lib/supabaseCliente';
 import { useAutenticacion } from '../../../context/ContextoAutenticacion';
 import { useNotificacion } from '../../../context/ContextoNotificacion';
 import { normalizarTexto } from '../../../lib/utilsBusqueda';
+import { obtenerFechaLocalISO } from '../../../lib/utilsFechas';
 import { MAPA_ICONOS } from '../../Inventario/TabTipos';
 import estilos from './FormularioPlan.module.css';
 import estilosModal from '../../../components/ModalFormulario.module.css';
@@ -127,7 +128,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       setTeqId(planAEditar.teqId);
       setTitulo(planAEditar.titulo || planAEditar.descripcion || '');
       setDescripcion(planAEditar.descripcion || '');
-      setFechaInicio(planAEditar.fechaInicio || new Date().toISOString().split('T')[0]);
+      setFechaInicio(planAEditar.fechaInicio || obtenerFechaLocalISO());
       setPeriodoMeses(planAEditar.periodoMeses);
       setTareas(
         planAEditar.tareas.map((t, idx) => ({
@@ -145,7 +146,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       setTeqId('');
       setTitulo('');
       setDescripcion('');
-      setFechaInicio(new Date().toISOString().split('T')[0]);
+      setFechaInicio(obtenerFechaLocalISO());
       setPeriodoMeses(1);
       setTareas([]);
     }
@@ -324,7 +325,6 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
           .from('OR')
           .select('OR_ID')
           .eq('PLMNTPR_ID', planAEditar.id)
-          .eq('OR_activo', true)
           .in('OR_estado', [0, 2]);
 
         if (!errorVerif && orsAbiertas && orsAbiertas.length > 0) {

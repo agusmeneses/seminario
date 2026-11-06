@@ -43,6 +43,7 @@ import {
 import { useAutenticacion } from '../../context/ContextoAutenticacion';
 import { useNotificacion } from '../../context/ContextoNotificacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
+import { obtenerFechaLocalISO } from '../../lib/utilsFechas';
 import { CuboAnimado } from '../../components/CuboAnimado';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { TipoSeccionBarraLateral } from '../../components/BarraLateral';
@@ -187,7 +188,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
   const [rangoPersonalizado, setRangoPersonalizado] = useState<RangoFechaPersonalizado | null>(null);
   const [modalCalendarioAbierto, setModalCalendarioAbierto] = useState<boolean>(false);
 
-  const hoyISO = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const hoyISO = useMemo(() => obtenerFechaLocalISO(), []);
   const [mesVisible, setMesVisible] = useState<Date>(() => {
     const hoy = new Date();
     return new Date(hoy.getFullYear(), hoy.getMonth(), 1);
@@ -218,7 +219,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
   };
 
   const manejarNavegarAPreventivos = () => {
-    const hace7Dias = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const hace7Dias = obtenerFechaLocalISO(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
     guardarFiltroSesion('filtro_planes_valores', {
       ...filtrosIniciales,
       periodo: [hace7Dias, hoyISO],
@@ -262,10 +263,9 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
 
     try {
       const hoy = new Date();
-      const hoyISO = hoy.toISOString();
       const haceSieteDias = new Date(hoy.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      const enSieteDias = new Date(hoy.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-      const hoyFechaSolo = hoyISO.slice(0, 10);
+      const enSieteDias = obtenerFechaLocalISO(new Date(hoy.getTime() + 7 * 24 * 60 * 60 * 1000));
+      const hoyFechaSolo = obtenerFechaLocalISO(hoy);
 
       const [
         respOR,
@@ -279,8 +279,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
       ] = await Promise.all([
         supabaseCliente
           .from('OR')
-          .select('OR_ID, PLMNTPR_ID, EQUIPO_ID, OR_descripcion, OR_estado, OR_prioridad, OR_fecha_alta, OR_fecha_fin, OR_activo, Equipo(EQP_ID, EQP_nombre, Tipo_Equipo(TEQ_ID, TEQ_nombre))')
-          .eq('OR_activo', true),
+          .select('OR_ID, PLMNTPR_ID, EQUIPO_ID, OR_descripcion, OR_estado, OR_prioridad, OR_fecha_alta, OR_fecha_fin, Equipo(EQP_ID, EQP_nombre, Tipo_Equipo(TEQ_ID, TEQ_nombre))'),
 
         supabaseCliente
           .from('Ticket')
@@ -307,7 +306,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
         supabaseCliente
           .from('OR')
           .select('OR_ID', { count: 'exact', head: true })
-          .eq('OR_activo', true)
           .in('OR_estado', [0, 4])
           .lt('OR_fecha_alta', haceSieteDias),
 

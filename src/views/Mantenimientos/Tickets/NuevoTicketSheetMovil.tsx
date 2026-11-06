@@ -86,7 +86,6 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
         (e) =>
           e.nombre.toLowerCase().includes(q) ||
           (e.tipoNombre && e.tipoNombre.toLowerCase().includes(q)) ||
-          (e.codigo && e.codigo.toLowerCase().includes(q)) ||
           e.ubiDescripcion.toLowerCase().includes(q)
       )
       .slice(0, 6);
@@ -145,8 +144,8 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
       mostrarNotificacion(`Equipo "${hallado.nombre}" seleccionado`, 'exito');
     } else {
       mostrarNotificacion(
-        `No se encontró ningún equipo asociado al código "${codigo.trim()}".`,
-        'info'
+        'El equipo escaneado no se encuentra operativo o no permite crear tickets.',
+        'error'
       );
     }
   };
@@ -233,7 +232,7 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
                         type="text"
                         value={busquedaEquipo}
                         onChange={(e) => setBusquedaEquipo(e.target.value)}
-                        placeholder="Buscar equipo por nombre o código..."
+                        placeholder="Buscar equipo por nombre..."
                         className={estilos.inputBusqueda}
                         autoFocus
                       />

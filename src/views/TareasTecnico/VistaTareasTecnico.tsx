@@ -226,7 +226,6 @@ export const VistaTareasTecnico: React.FC = () => {
             Equipo:EQUIPO_ID (
               EQP_ID,
               EQP_nombre,
-              EQP_codigo,
               EQP_modelo,
               EQP_marca,
               TEQ_ID,
@@ -328,10 +327,24 @@ export const VistaTareasTecnico: React.FC = () => {
         const ticketConMotivo = ticketsOR.find(
           (t) => t.TCK_motivo_desestimacion && t.TCK_motivo_desestimacion.trim().length > 0
         );
-        const motivoCancelacion =
-          ticketConMotivo?.TCK_motivo_desestimacion ||
-          (fila.LINTAR_motivo_suspension?.startsWith('Cancelación') ? fila.LINTAR_motivo_suspension : null) ||
-          null;
+        let motivoCancelacion: string | null = null;
+        if (ticketConMotivo?.TCK_motivo_desestimacion) {
+          motivoCancelacion = ticketConMotivo.TCK_motivo_desestimacion.trim();
+        } else if (fila.LINTAR_motivo_suspension) {
+          const lineas = fila.LINTAR_motivo_suspension.split('\n');
+          const lineaCanc = lineas.find((l) => l.trim().startsWith('Cancelación'));
+          if (lineaCanc) {
+            motivoCancelacion = lineaCanc.trim().replace(/^Cancelación(?: de OR)?:\s*/i, '');
+          }
+        }
+
+        let motivoSuspensionLimpio: string | null = null;
+        if (fila.LINTAR_motivo_suspension) {
+          const lineasSinCancelacion = fila.LINTAR_motivo_suspension
+            .split('\n')
+            .filter((l) => !l.trim().startsWith('Cancelación'));
+          motivoSuspensionLimpio = lineasSinCancelacion.length > 0 ? lineasSinCancelacion.join('\n') : null;
+        }
 
         return {
           orId: fila.OR_ID,
@@ -344,7 +357,6 @@ export const VistaTareasTecnico: React.FC = () => {
           especialidadIcono: espObj?.ESP_icono ?? null,
           equipoId: orData.EQUIPO_ID || eqData.EQP_ID || 0,
           equipoNombre: eqData.EQP_nombre || `Equipo #${orData.EQUIPO_ID || 'S/N'}`,
-          equipoCodigo: eqData.EQP_codigo || null,
           equipoModelo: eqData.EQP_modelo || null,
           equipoMarca: eqData.EQP_marca || null,
           tipoEquipoId: tipoEqObj?.TEQ_ID ?? eqData.TEQ_ID ?? null,
@@ -358,7 +370,7 @@ export const VistaTareasTecnico: React.FC = () => {
           fechaInicioReal: fila.LINTAR_fecha_hr_ini_real,
           fechaFinReal: fila.LINTAR_fecha_hr_fin_real,
           motivoReapertura: fila.LINTAR_motivo_reapertura ?? null,
-          motivoSuspension: fila.LINTAR_motivo_suspension ?? null,
+          motivoSuspension: motivoSuspensionLimpio,
           motivoCancelacion,
           activo: fila.LINTAR_activo,
         };
@@ -516,6 +528,7 @@ export const VistaTareasTecnico: React.FC = () => {
         })} ${ahora.toLocaleTimeString('es-AR', {
           hour: '2-digit',
           minute: '2-digit',
+          hour12: false,
         })}`;
         const nuevaEntrada = `[${fechaHoraStr}] ${motivoSuspensionInput.trim()}`;
         nuevoMotivoSuspension = tarea.motivoSuspension
@@ -681,12 +694,11 @@ export const VistaTareasTecnico: React.FC = () => {
         return false;
       }
 
-      // 6. Búsqueda por término (Tarea, Equipo, Código, OR, Especialidad, Tipo)
+      // 6. Búsqueda por término (Tarea, Equipo, OR, Especialidad, Tipo)
       const camposBusqueda = [
         tarea.tarNombre,
         tarea.tarDescripcion,
         tarea.equipoNombre,
-        tarea.equipoCodigo,
         tarea.equipoModelo,
         tarea.tipoEquipoNombre,
         tarea.ubicacionTexto,

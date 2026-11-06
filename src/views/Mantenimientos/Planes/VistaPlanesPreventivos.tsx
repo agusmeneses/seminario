@@ -35,6 +35,7 @@ import {
 } from '../../../lib/utilsFiltros';
 import { coincideBusqueda } from '../../../lib/utilsBusqueda';
 import { supabaseCliente } from '../../../lib/supabaseCliente';
+import { obtenerFechaLocalISO } from '../../../lib/utilsFechas';
 import { useNotificacion } from '../../../context/ContextoNotificacion';
 import { useFiltrosSesion } from '../../../lib/cacheFiltrosSesion';
 import {
@@ -72,7 +73,6 @@ interface RegistroORConsultaDetalle {
   OR_fecha_alta: string | null;
   OR_fecha_programada: string | null;
   OR_fecha_fin: string | null;
-  OR_activo: boolean | null;
   ADM_LEG: number | null;
   EMP_CUIT: number | null;
   Admin?: { ADM_LEG: number; ADM_nya: string } | { ADM_LEG: number; ADM_nya: string }[] | null;
@@ -197,7 +197,6 @@ interface FilaEquipoConsulta {
   TEQ_ID: number;
   EQP_nombre: string;
   EQP_modelo?: string | null;
-  EQP_codigo?: string | null;
   EQP_fecha_compra?: string | null;
   EQP_activo: boolean;
   EQP_estado?: number | null;
@@ -219,7 +218,6 @@ interface FilaORSupabase {
   OR_fecha_programada?: string | null;
   OR_fecha_alta?: string;
   OR_fecha_fin?: string | null;
-  OR_activo: boolean;
 }
 
 function calcularProximaFechaFlotante(fechaBaseStr: string, periodoMeses: number): string {
@@ -265,7 +263,7 @@ function construirEventosCalendario(
 
   // 1. Procesar ORs preventivas reales no canceladas (OR_estado !== 3)
   filasOR.forEach((ord) => {
-    if (!ord.OR_activo || ord.OR_estado === 3) return;
+    if (ord.OR_estado === 3) return;
 
     const clave = `${ord.PLMNTPR_ID}-${ord.EQUIPO_ID}`;
     const plan = mapaPlanes.get(ord.PLMNTPR_ID);
@@ -292,7 +290,6 @@ function construirEventosCalendario(
       fecha: fechaOR,
       equipoId: equipo.EQP_ID,
       equipoNombre: equipo.EQP_nombre,
-      equipoCodigo: equipo.EQP_codigo,
       equipoModelo: equipo.EQP_modelo,
       tipoEquipoId: plan ? plan.teqId : equipo.TEQ_ID,
       tipoEquipoNombre: plan ? plan.tipoEquipoNombre : '',
@@ -324,7 +321,6 @@ function construirEventosCalendario(
       fecha: eqp.HMP_proxima_fecha.split('T')[0],
       equipoId: equipo.EQP_ID,
       equipoNombre: equipo.EQP_nombre,
-      equipoCodigo: equipo.EQP_codigo,
       equipoModelo: equipo.EQP_modelo,
       tipoEquipoId: plan.teqId,
       tipoEquipoNombre: plan.tipoEquipoNombre,
@@ -359,7 +355,7 @@ function construirEventosCalendario(
       }
 
       const fechaUltimoCierre = mapaUltimoCierreOR.get(clave);
-      const hoyStr = new Date().toISOString().split('T')[0];
+      const hoyStr = obtenerFechaLocalISO();
       const fechaBase = fechaUltimoCierre || equipo.EQP_fecha_compra || hoyStr;
 
       const proximaFecha = calcularProximaFechaFlotante(fechaBase, plan.periodoMeses);
@@ -370,7 +366,6 @@ function construirEventosCalendario(
         fecha: proximaFecha,
         equipoId: equipo.EQP_ID,
         equipoNombre: equipo.EQP_nombre,
-        equipoCodigo: equipo.EQP_codigo,
         equipoModelo: equipo.EQP_modelo,
         tipoEquipoId: plan.teqId,
         tipoEquipoNombre: plan.tipoEquipoNombre,
@@ -482,7 +477,7 @@ interface BloqueoEdicionPlanEstado {
 
         supabaseCliente
           .from('Equipo')
-          .select('EQP_ID, TEQ_ID, EQP_nombre, EQP_modelo, EQP_codigo, EQP_fecha_compra, EQP_activo, EQP_estado')
+          .select('EQP_ID, TEQ_ID, EQP_nombre, EQP_modelo, EQP_fecha_compra, EQP_activo, EQP_estado')
           .eq('EQP_activo', true),
 
         supabaseCliente
@@ -492,9 +487,8 @@ interface BloqueoEdicionPlanEstado {
 
         supabaseCliente
           .from('OR')
-          .select('OR_ID, EQUIPO_ID, PLMNTPR_ID, OR_estado, OR_fecha_programada, OR_fecha_alta, OR_fecha_fin, OR_activo')
-          .not('PLMNTPR_ID', 'is', null)
-          .eq('OR_activo', true),
+          .select('OR_ID, EQUIPO_ID, PLMNTPR_ID, OR_estado, OR_fecha_programada, OR_fecha_alta, OR_fecha_fin')
+          .not('PLMNTPR_ID', 'is', null),
 
         supabaseCliente
           .from('Tarea_Generica')
@@ -624,7 +618,7 @@ interface BloqueoEdicionPlanEstado {
           descripcion,
           periodoMeses: p.PLMNTPR_periodo,
           fechaInicio:
-            p.PLMNTPR_fecha_inicio || new Date().toISOString().split('T')[0],
+            p.PLMNTPR_fecha_inicio || obtenerFechaLocalISO(),
           activo: p.PLMNTPR_activo,
           admLeg: p.ADM_LEG,
           creadoPor: nombreAdmin || 'admin',
@@ -803,7 +797,6 @@ interface BloqueoEdicionPlanEstado {
       return coincideBusqueda(
         [
           ev.equipoNombre,
-          ev.equipoCodigo,
           ev.equipoModelo,
           ev.planTitulo,
           ev.tipoEquipoNombre,
@@ -890,7 +883,6 @@ interface BloqueoEdicionPlanEstado {
         .from('OR')
         .select('OR_ID')
         .eq('PLMNTPR_ID', plan.id)
-        .eq('OR_activo', true)
         .in('OR_estado', [0, 2, 4]);
 
       if (error) throw new Error(error.message);
@@ -918,7 +910,6 @@ interface BloqueoEdicionPlanEstado {
         .from('OR')
         .select('OR_ID')
         .eq('PLMNTPR_ID', plan.id)
-        .eq('OR_activo', true)
         .in('OR_estado', [0, 2, 4]);
 
       if (error) throw new Error(error.message);
@@ -956,7 +947,6 @@ interface BloqueoEdicionPlanEstado {
           .from('OR')
           .select('OR_ID, OR_estado, Linea_Tarea(LINTAR_estado, LINTAR_activo)')
           .eq('PLMNTPR_ID', plan.id)
-          .eq('OR_activo', true)
           .in('OR_estado', [0, 2, 4]);
 
         interface FilaORPlan {
@@ -1065,7 +1055,6 @@ interface BloqueoEdicionPlanEstado {
             OR_fecha_alta,
             OR_fecha_programada,
             OR_fecha_fin,
-            OR_activo,
             ADM_LEG,
             EMP_CUIT,
             Admin (
@@ -1113,7 +1102,7 @@ interface BloqueoEdicionPlanEstado {
           fecha_alta: reg.OR_fecha_alta || '',
           fecha_programada: reg.OR_fecha_programada || null,
           fecha_fin: reg.OR_fecha_fin || null,
-          activo: reg.OR_activo ?? true,
+          activo: true,
           adm_leg: reg.ADM_LEG ? Number(reg.ADM_LEG) : null,
           admin_nya: adminObj?.ADM_nya || null,
           emp_cuit: reg.EMP_CUIT ? Number(reg.EMP_CUIT) : null,

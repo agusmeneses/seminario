@@ -429,3 +429,9 @@
     transform: translateY(0);
   }
 }
+
+.botonDeshabilitado {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}

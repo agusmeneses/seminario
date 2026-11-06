@@ -61,7 +61,6 @@ export interface EquipoTabla {
   UBI_ID: number;
   TEQ_ID: number;
   PROV_CUIT: number;
-  EQP_codigo?: string | null;
   EQP_nombre: string;
   EQP_modelo: string;
   EQP_marca: string | null;
@@ -152,7 +151,6 @@ export interface ORTabla {
   OR_fecha_alta: string;
   OR_fecha_programada?: string | null;
   OR_fecha_fin?: string | null;
-  OR_activo: boolean;
 }
 
 export interface ORInsercion {
@@ -166,7 +164,6 @@ export interface ORInsercion {
   OR_fecha_alta?: string;
   OR_fecha_programada?: string | null;
   OR_fecha_fin?: string | null;
-  OR_activo?: boolean;
 }
 
 // Definición del modelo de datos de la tabla public."Linea_Tarea"
