@@ -96,7 +96,7 @@ interface RegistroORQueryBD {
 interface RegistroEquipoBD {
   EQP_ID: number;
   EQP_nombre: string;
-  EQP_codigo?: string | null;
+
 }
 
 
@@ -337,17 +337,17 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
             new Set(registrosTickets.map((t) => t.EQP_ID))
           ).filter((id): id is number => typeof id === 'number' && id > 0);
 
-          const mapaEquipos = new Map<number, { nombre: string; codigo?: string | null }>();
+          const mapaEquipos = new Map<number, { nombre: string }>();
           if (eqpIds.length > 0) {
             const { data: equiposData } = await supabaseCliente
               .from('Equipo')
-              .select('EQP_ID, EQP_nombre, EQP_codigo')
+              .select('EQP_ID, EQP_nombre')
               .in('EQP_ID', eqpIds);
 
             ((equiposData as unknown as RegistroEquipoBD[]) || []).forEach((eq) => {
               mapaEquipos.set(eq.EQP_ID, {
                 nombre: eq.EQP_nombre,
-                codigo: eq.EQP_codigo,
+
               });
             });
           }
@@ -376,7 +376,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
                 id: t.TCK_ID,
                 eqpId: t.EQP_ID,
                 eqpNombre: eqInfo?.nombre || `Equipo #${t.EQP_ID}`,
-                equipoCodigo: eqInfo?.codigo || null,
+                equipoCodigo: null,
                 fechaCreado: t.TCK_fecha_Hora_creado,
                 estado: (t.TCK_estado ?? 0) as EstadoTicket,
                 activo: t.TCK_activo ?? true,

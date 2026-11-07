@@ -45,7 +45,7 @@ interface UbicacionConEdificioBD extends UbicacionTabla {
 interface FilaEquipoConTipo {
   EQP_ID: number;
   EQP_nombre: string;
-  EQP_codigo: string | null;
+
   EQP_modelo: string | null;
   UBI_ID: number;
   Tipo_Equipo: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
@@ -199,7 +199,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
       const [resTickets, resEquipos, resUsuarios, resUbis, resEdificios, resEvidencias] = await Promise.all([
         consulta,
-        supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, EQP_codigo, UBI_ID, Tipo_Equipo(TEQ_nombre)').eq('EQP_activo', true),
+        supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, UBI_ID, Tipo_Equipo(TEQ_nombre)').eq('EQP_activo', true),
         supabaseCliente.from('Usuario_Autorizado').select('USRAUT_LEG, USRAUT_nya, EMP_CUIT'),
         supabaseCliente.from('Ubicacion').select('UBI_ID, UBI_piso, UBI_oficina, ED_ID').eq('UBI_activo', true),
         supabaseCliente.from('Edificio').select('ED_ID, ED_nombre, ED_direccion').eq('ED_activo', true),
@@ -241,7 +241,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             id: eq.EQP_ID,
             nombre: eq.EQP_nombre,
             tipoNombre: extraerNombreTipoEquipo(eq.Tipo_Equipo),
-            codigo: eq.EQP_codigo || null,
+            codigo: null,
             ubiId: eq.UBI_ID,
             ubiDescripcion: ubi?.descripcion || `Ubicación #${eq.UBI_ID}`,
             edificioId: ubi?.edificioId ?? null,
@@ -276,7 +276,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             eqpId: reg.EQP_ID,
             eqpNombre: eq?.EQP_nombre || `Equipo #${reg.EQP_ID}`,
             eqpTipoNombre: eq ? extraerNombreTipoEquipo(eq.Tipo_Equipo) : 'Equipo',
-            eqpCodigo: eq?.EQP_codigo || null,
+            eqpCodigo: null,
             ubiDescripcion: ubi?.descripcion || '—',
             edificioNombre: ed?.nombre || '—',
             edificioDireccion: ed?.direccion || '',
@@ -919,7 +919,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         const parsed = JSON.parse(texto) as Record<string, unknown>;
         const idJson = parsed.id ?? parsed.eqpId ?? parsed.EQP_ID;
         if (idJson !== undefined && idJson !== null) numId = Number(idJson);
-        const codJson = parsed.codigo ?? parsed.EQP_codigo;
+        const codJson = parsed.codigo;
         if (codJson && typeof codJson === 'string') codigoBuscado = codJson.trim();
       } catch {
         // Ignorar fallo de parseo JSON
@@ -951,9 +951,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     try {
       let consulta = supabaseCliente.from('Equipo').select('*');
       if (!isNaN(numId)) {
-        consulta = consulta.or(`EQP_ID.eq.${numId},EQP_codigo.eq.${codigoBuscado}`);
+        consulta = consulta.eq('EQP_ID', numId);
       } else {
-        consulta = consulta.eq('EQP_codigo', codigoBuscado);
+        mostrarNotificacion(`No se encontró ningún equipo con código/ID "${texto}".`, 'info');
+        return;
       }
 
       const { data: equipoData, error: errEquipo } = await consulta.maybeSingle();
@@ -970,7 +971,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         ubiId: eqData.UBI_ID,
         teqId: eqData.TEQ_ID,
         provCuit: eqData.PROV_CUIT,
-        codigo: eqData.EQP_codigo || null,
+        codigo: null,
         nombre: eqData.EQP_nombre,
         modelo: eqData.EQP_modelo,
         marca: eqData.EQP_marca || '',

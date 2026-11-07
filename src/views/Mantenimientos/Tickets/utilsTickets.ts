@@ -84,7 +84,7 @@ export function buscarEquipoPorCodigo<T extends IdentificableEquipo>(
     try {
       const parsed = JSON.parse(texto) as Record<string, unknown>;
       const idJson = parsed.id ?? parsed.eqpId ?? parsed.EQP_ID;
-      const codJson = parsed.codigo ?? parsed.EQP_codigo;
+      const codJson = parsed.codigo;
       if (idJson !== undefined && idJson !== null) {
         encontrado = equipos.find((eq) => eq.id === Number(idJson));
         if (encontrado) return encontrado;

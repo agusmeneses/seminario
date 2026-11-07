@@ -61,7 +61,7 @@ export interface EquipoTabla {
   UBI_ID: number;
   TEQ_ID: number;
   PROV_CUIT: number;
-  EQP_codigo?: string | null;
+
   EQP_nombre: string;
   EQP_modelo: string;
   EQP_marca: string | null;

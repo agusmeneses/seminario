@@ -13,7 +13,7 @@ export interface UbicacionEquipoItem {
 export interface EquipoItemOR {
   EQP_ID: number;
   EQP_nombre: string;
-  EQP_codigo?: string | null;
+
   EQP_modelo?: string;
   EQP_marca?: string | null;
   TEQ_ID?: number;

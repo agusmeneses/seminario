@@ -207,7 +207,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
           .order("OR_ID", { ascending: false }),
         supabaseCliente
           .from("Equipo")
-          .select("EQP_ID, EQP_nombre, EQP_codigo, EQP_modelo, EQP_marca, TEQ_ID")
+          .select("EQP_ID, EQP_nombre, EQP_modelo, EQP_marca, TEQ_ID")
           .eq("EQP_activo", true)
           .order("EQP_nombre", { ascending: true }),
         supabaseCliente
@@ -254,7 +254,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       ).map((eq) => ({
         id: eq.EQP_ID,
         nombre: eq.EQP_nombre,
-        codigo: eq.EQP_codigo || null,
+        codigo: null,
         modelo: eq.EQP_modelo,
         marca: eq.EQP_marca,
       }));
@@ -1117,7 +1117,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         const [resEquipos, resUsuarios, resEvidencias] = await Promise.all([
           supabaseCliente
             .from('Equipo')
-            .select('EQP_ID, EQP_nombre, EQP_codigo, Tipo_Equipo(TEQ_nombre), Ubicacion(UBI_piso, UBI_oficina, Edificio(ED_nombre, ED_direccion))')
+            .select('EQP_ID, EQP_nombre, Tipo_Equipo(TEQ_nombre), Ubicacion(UBI_piso, UBI_oficina, Edificio(ED_nombre, ED_direccion))')
             .in('EQP_ID', eqpIds),
           supabaseCliente
             .from('Usuario_Autorizado')
@@ -1133,7 +1133,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         type EquipoAux = {
           EQP_ID: number;
           EQP_nombre: string;
-          EQP_codigo: string | null;
+
           Tipo_Equipo?: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
           Ubicacion?: {
             UBI_piso: number;
@@ -1169,7 +1169,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
             eqpId: reg.EQP_ID,
             eqpNombre: eq?.EQP_nombre || ordenCopia.eqp_nombre || `Equipo #${reg.EQP_ID}`,
             eqpTipoNombre: tipoEq || ordenCopia.eqp_tipo_nombre || 'Equipo',
-            eqpCodigo: eq?.EQP_codigo || null,
+            eqpCodigo: null,
             ubiDescripcion: ubiDesc,
             edificioNombre: edif?.ED_nombre || '—',
             edificioDireccion: edif?.ED_direccion || '',

@@ -226,7 +226,7 @@ export const VistaTareasTecnico: React.FC = () => {
             Equipo:EQUIPO_ID (
               EQP_ID,
               EQP_nombre,
-              EQP_codigo,
+
               EQP_modelo,
               EQP_marca,
               TEQ_ID,
@@ -344,7 +344,7 @@ export const VistaTareasTecnico: React.FC = () => {
           especialidadIcono: espObj?.ESP_icono ?? null,
           equipoId: orData.EQUIPO_ID || eqData.EQP_ID || 0,
           equipoNombre: eqData.EQP_nombre || `Equipo #${orData.EQUIPO_ID || 'S/N'}`,
-          equipoCodigo: eqData.EQP_codigo || null,
+          equipoCodigo: null,
           equipoModelo: eqData.EQP_modelo || null,
           equipoMarca: eqData.EQP_marca || null,
           tipoEquipoId: tipoEqObj?.TEQ_ID ?? eqData.TEQ_ID ?? null,
