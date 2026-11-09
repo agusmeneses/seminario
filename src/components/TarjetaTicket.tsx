@@ -14,8 +14,10 @@ interface PropiedadesTarjetaTicket {
   modoSeleccion?: boolean;
   estaSeleccionado?: boolean;
   deshabilitadoSeleccion?: boolean;
+  motivoDeshabilitarSeleccion?: string;
   alAlternarSeleccion?: (id: number) => void;
   motivoDeshabilitarEliminar?: (ticket: Ticket) => string | undefined;
+  orCorrectivaActivaId?: number | null;
 }
 
 const MAPA_ESTADO = {
@@ -34,8 +36,10 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
   modoSeleccion = false,
   estaSeleccionado = false,
   deshabilitadoSeleccion = false,
+  motivoDeshabilitarSeleccion,
   alAlternarSeleccion,
   motivoDeshabilitarEliminar,
+  orCorrectivaActivaId = null,
 }) => {
   const eMeta = MAPA_ESTADO[ticket.estado as keyof typeof MAPA_ESTADO] || MAPA_ESTADO[0];
   
@@ -66,8 +70,9 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
     if (motivoCustom) motivoAnular = motivoCustom;
   }
 
-  // Crear una nueva OR a partir de este ticket (solo administradores y para tickets abiertos sin OR)
-  const puedeCrearOR = esAdmin && ticket.estado === 0 && Boolean(alCrearOR);
+  // Crear una nueva OR a partir de este ticket (solo administradores y para tickets abiertos sin OR ni otra OR correctiva activa en el equipo)
+  const tieneOrCorrectivaActiva = Boolean(orCorrectivaActivaId);
+  const puedeCrearOR = esAdmin && ticket.estado === 0 && !tieneOrCorrectivaActiva && Boolean(alCrearOR);
   let tituloCrearOR = "Crear Orden de Reparación para este ticket";
   if (!esAdmin) {
     tituloCrearOR = "Solo administradores pueden crear órdenes de reparación";
@@ -77,6 +82,8 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
     tituloCrearOR = "No se puede generar una orden de reparación para un ticket resuelto";
   } else if (ticket.estado === 3) {
     tituloCrearOR = "No se puede generar una orden de reparación para un ticket anulado";
+  } else if (tieneOrCorrectivaActiva) {
+    tituloCrearOR = `No se puede crear otra OR: el equipo ya tiene una OR de mantenimiento correctivo activa (#${String(orCorrectivaActivaId).padStart(3, "0")})`;
   }
 
   const anularDisponible = puedeAnular;
@@ -166,7 +173,7 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
                   disabled={deshabilitadoSeleccion}
                   title={
                     deshabilitadoSeleccion
-                      ? "Solo podés seleccionar tickets del mismo equipo"
+                      ? (motivoDeshabilitarSeleccion || "Solo podés seleccionar tickets del mismo equipo")
                       : estaSeleccionado
                       ? "Deseleccionar ticket"
                       : "Seleccionar ticket para la Orden de Reparación"
