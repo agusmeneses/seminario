@@ -19,7 +19,11 @@ import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExt
 import { VistaCatalogos } from './views/Catalogos/VistaCatalogos';
 import { VistaMisTickets } from './views/Mantenimientos/Tickets/VistaMisTickets';
 import { VistaTareasTecnico } from './views/TareasTecnico/VistaTareasTecnico';
-import { BarraSuperiorMovil, PieMovilUsuario } from './components/BarraMovilUsuario';
+import {
+  BarraSuperiorMovil,
+  PieMovilUsuario,
+  PieMovilTecnico,
+} from './components/BarraMovilUsuario';
 import { useEsMovil } from './hooks/useEsMovil';
 import { TipoFiltroRol } from './types/usuario';
 import { LimiteError } from './components/LimiteError';
@@ -105,9 +109,11 @@ const ContenidoPrincipal: React.FC = () => {
   );
   const [esInvitacion, setEsInvitacion] = useState<boolean>(false);
   const [idORInicial, setIdORInicial] = useState<string | null>(null);
+  const [drawerMovilAbierto, setDrawerMovilAbierto] = useState<boolean>(false);
 
   const cambiarSeccion = React.useCallback((nuevaSeccion: TipoSeccionBarraLateral) => {
     setSeccionActiva(nuevaSeccion);
+    setDrawerMovilAbierto(false);
     sessionStorage.setItem('prisma_seccion_activa', nuevaSeccion);
     if (window.location.hash !== `#${nuevaSeccion}`) {
       window.history.replaceState(null, '', `#${nuevaSeccion}`);
@@ -375,11 +381,36 @@ const ContenidoPrincipal: React.FC = () => {
     }
   };
 
+  if (esMovil && usuario.rol === 'Técnico') {
+    return (
+      <div className={estilosMovil.contenedorMovil}>
+        <BarraSuperiorMovil />
+        <div className={estilosMovil.contenidoMovil}>
+          <LimiteError key={seccionActual}>
+            {renderizarVista()}
+          </LimiteError>
+        </div>
+        <PieMovilTecnico
+          seccionActiva={seccionActual}
+          alCambiarSeccion={cambiarSeccion}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={estilos.layoutPrincipal}>
+      {esMovil && (
+        <BarraSuperiorMovil
+          alAbrirMenu={() => setDrawerMovilAbierto(true)}
+          mostrarBotonPerfil={true}
+        />
+      )}
       <BarraLateral
         seccionActiva={seccionActual}
         alCambiarSeccion={cambiarSeccion}
+        abiertoEnMovil={drawerMovilAbierto}
+        alCerrarMovil={() => setDrawerMovilAbierto(false)}
       />
       <div className={estilos.areaContenidoPrincipal}>
         <LimiteError key={seccionActual}>

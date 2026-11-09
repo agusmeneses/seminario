@@ -60,6 +60,10 @@
   --sombra-modal: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--color-borde-sutil);
   --transicion-rapida: 0.15s ease-in-out;
   --transicion-media: 0.25s ease-in-out;
+
+  /* Dimensiones de Layout Móvil */
+  --altura-barra-movil: 58px;
+  --espacio-dock-movil: 92px;
 }
 
 * {
@@ -71,6 +75,8 @@
 html, body {
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
   background-color: var(--color-fondo-principal);
   color: var(--color-texto-principal);
   font-family: var(--fuente-cuerpo);
