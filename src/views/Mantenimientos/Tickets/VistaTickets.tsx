@@ -47,6 +47,7 @@ interface FilaEquipoConTipo {
   EQP_nombre: string;
   EQP_codigo: string | null;
   EQP_modelo: string | null;
+  EQP_estado: number | null;
   UBI_ID: number;
   Tipo_Equipo: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
 }
@@ -199,7 +200,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
       const [resTickets, resEquipos, resUsuarios, resUbis, resEdificios, resEvidencias] = await Promise.all([
         consulta,
-        supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, EQP_codigo, UBI_ID, Tipo_Equipo(TEQ_nombre)').eq('EQP_activo', true),
+        supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, EQP_codigo, EQP_modelo, EQP_estado, UBI_ID, Tipo_Equipo(TEQ_nombre)').eq('EQP_activo', true),
         supabaseCliente.from('Usuario_Autorizado').select('USRAUT_LEG, USRAUT_nya, EMP_CUIT'),
         supabaseCliente.from('Ubicacion').select('UBI_ID, UBI_piso, UBI_oficina, ED_ID').eq('UBI_activo', true),
         supabaseCliente.from('Edificio').select('ED_ID, ED_nombre, ED_direccion').eq('ED_activo', true),
@@ -247,6 +248,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             edificioId: ubi?.edificioId ?? null,
             edificioNombre: ed?.nombre || '—',
             modelo: eq.EQP_modelo,
+            estado: eq.EQP_estado ?? 0,
           };
         })
       );
@@ -688,6 +690,12 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       mostrarNotificacion('Selecciona el usuario autorizado que reporta.', 'error');
       return;
     }
+    const equipoObjetivo = listaEquipos.find((eq) => eq.id === Number(datos.eqpId));
+    if (equipoObjetivo && (equipoObjetivo.estado === 2 || equipoObjetivo.estado === 3)) {
+      const textoEstado = equipoObjetivo.estado === 2 ? 'fuera de servicio' : 'retirado';
+      mostrarNotificacion(`No se pueden levantar tickets sobre un equipo ${textoEstado}.`, 'error');
+      return;
+    }
     setEstaGuardando(true);
     try {
       const legajoReportero = esAdminCreador ? Number(datos.usrautLeg) : Number(usuario.legajo);
@@ -1048,6 +1056,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   };
 
   const manejarLevantarTicketParaEquipo = (equipo: Equipo) => {
+    if (equipo.estado === 2 || equipo.estado === 3) {
+      const textoEstado = equipo.estado === 2 ? 'fuera de servicio' : 'retirado';
+      mostrarNotificacion(`No se pueden levantar tickets sobre un equipo ${textoEstado}.`, 'error');
+      return;
+    }
     setModalEquipoDetalleAbierto(false);
     setEquipoSeleccionadoParaTicket(equipo.id);
     setModalCrearAbierto(true);

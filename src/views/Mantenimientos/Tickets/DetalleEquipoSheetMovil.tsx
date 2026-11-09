@@ -399,10 +399,24 @@ export const DetalleEquipoSheetMovil: React.FC<PropiedadesDetalleEquipoSheetMovi
           <button
             type="button"
             className={estilos.botonCrearTicket}
+            disabled={equipo.estado === 2 || equipo.estado === 3 || equipo.activo === false}
             onClick={() => alCrearTicket(equipo)}
+            title={
+              equipo.estado === 2
+                ? 'No se pueden levantar tickets sobre un equipo fuera de servicio'
+                : equipo.estado === 3
+                ? 'No se pueden levantar tickets sobre un equipo retirado'
+                : 'Crear ticket para este equipo'
+            }
           >
             <Plus size={18} strokeWidth={2.4} />
-            <span>Crear ticket para este equipo</span>
+            <span>
+              {equipo.estado === 2
+                ? 'Equipo fuera de servicio'
+                : equipo.estado === 3
+                ? 'Equipo retirado'
+                : 'Crear ticket para este equipo'}
+            </span>
           </button>
         </div>
       </div>
