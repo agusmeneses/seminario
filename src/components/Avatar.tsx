@@ -7,6 +7,7 @@ interface Props {
   size?: number;
   tipo?: TipoAvatar;
   title?: string;
+  urlImagen?: string | null;
 }
 
 const MAPA_TIPO_CLASE: Record<TipoAvatar, string> = {
@@ -24,7 +25,13 @@ export function obtenerIniciales(nombre?: string | null, fallback = "US"): strin
   return (partes[0][0] + partes[1][0]).toUpperCase();
 }
 
-export function Avatar({ initials, size = 26, tipo = "tecnico", title }: Props) {
+export function Avatar({
+  initials,
+  size = 26,
+  tipo = "tecnico",
+  title,
+  urlImagen,
+}: Props) {
   const tipoClase = MAPA_TIPO_CLASE[tipo] || estilos.tecnico;
   const textoIniciales = initials || (title ? obtenerIniciales(title) : "US");
 
@@ -38,7 +45,15 @@ export function Avatar({ initials, size = 26, tipo = "tecnico", title }: Props) 
         fontSize: size * 0.4,
       }}
     >
-      {textoIniciales}
+      {urlImagen ? (
+        <img
+          src={urlImagen}
+          alt={title || ""}
+          className={estilos.avatarImagen}
+        />
+      ) : (
+        textoIniciales
+      )}
     </div>
   );
 }

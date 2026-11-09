@@ -459,6 +459,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                                   size={18}
                                   tipo={esTecnico ? 'tecnico' : 'empresa'}
                                   title={tarea.asignadoNombre}
+                                  urlImagen={tarea.asignadoFoto}
                                 />
                                 <span
                                   className={estilos.asignadoTextoModal}

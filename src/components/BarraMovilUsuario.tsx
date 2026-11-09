@@ -74,7 +74,7 @@ export const BarraSuperiorMovil: React.FC = () => {
               <div className={estilos.infoUsuarioCabecera}>
                 <span className={estilos.kickerPerfil}>MI CUENTA</span>
                 <div className={estilos.filaDatosUsuario}>
-                  <Avatar initials={iniciales} size={46} tipo="autorizado" />
+                  <Avatar initials={iniciales} size={46} tipo="autorizado" urlImagen={usuario?.urlFoto} />
                   <div className={estilos.textosUsuario}>
                     <h3 className={estilos.nombreUsuarioGrande}>{nombreCompleto}</h3>
                     <div className={estilos.rolUsuarioSubtexto}>
@@ -95,6 +95,26 @@ export const BarraSuperiorMovil: React.FC = () => {
 
             <div className={estilos.cuerpoSheetPerfil}>
               <div className={estilos.listaOpcionesPerfil}>
+                <button
+                  type="button"
+                  className={estilos.botonFilaPerfil}
+                  onClick={() => {
+                    setPerfilAbierto(false);
+                    window.dispatchEvent(
+                      new CustomEvent('prisma:navegar', {
+                        detail: { seccion: 'perfil' },
+                      })
+                    );
+                  }}
+                >
+                  <User size={18} color="var(--color-primario-brillante, #4fa89f)" />
+                  <div className={estilos.textosFilaPerfil}>
+                    <span>Ver mi perfil</span>
+                    <span className={estilos.subtextoFilaPerfil}>
+                      Datos de cuenta y contraseña
+                    </span>
+                  </div>
+                </button>
                 {!instalada && (
                   <button
                     type="button"
