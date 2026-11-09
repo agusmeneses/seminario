@@ -1,5 +1,9 @@
 /* VisorImagen — imagen ampliada sobre el modal del sistema */
 
+.overlayVisor {
+  z-index: 1100;
+}
+
 .modalVisor.modalVisor {
   background: transparent;
   border: none;
@@ -10,38 +14,74 @@
 .contenedorVisor {
   position: relative;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   padding: 12px;
+  gap: 12px;
 }
 
 .imagenAmpliada {
   max-width: 100%;
   max-height: 76vh;
-  border-radius: 7px;
+  border-radius: var(--radio-md, 8px);
   border: 1px solid var(--color-secundario, #226d70);
   object-fit: contain;
-  background-color: #0c181a;
+  background-color: var(--color-fondo-superficie, #0b1719);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75);
 }
 
 .botonCerrar {
   position: absolute;
   top: 0;
   right: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radio-md, 8px);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #ffffff;
-  background: rgba(12, 24, 26, 0.9);
+  color: var(--color-texto-principal, #ffffff);
+  background: rgba(11, 23, 25, 0.92);
   border: 1px solid var(--color-secundario, #226d70);
-  transition: background 0.15s ease;
-  z-index: 1;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  z-index: 2;
 }
 
 .botonCerrar:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  transform: scale(1.05);
+}
+
+.barraAcciones {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.botonVolver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  background: rgba(11, 23, 25, 0.92);
+  border: 1px solid var(--color-secundario, #226d70);
+  border-radius: var(--radio-md, 8px);
+  color: var(--color-texto-principal, #ffffff);
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.botonVolver:hover {
+  background: var(--color-fondo-superficie-hover, #102124);
+  border-color: var(--color-primario-brillante, #3cc2c2);
+  color: var(--color-primario-brillante, #3cc2c2);
+  transform: translateY(-1px);
 }

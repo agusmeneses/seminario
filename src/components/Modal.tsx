@@ -7,10 +7,13 @@ interface PropiedadesModal {
   ariaLabelledby?: string;
   anchoMaximo?: string;
   className?: string;
+  claseOverlay?: string;
   // Si es true, tocar fuera del contenido también cierra (ej. lightbox). Por defecto false.
   cerrarAlClicFuera?: boolean;
   children: React.ReactNode;
 }
+
+let contadorModalesAbiertos = 0;
 
 export const Modal: React.FC<PropiedadesModal> = ({
   estaAbierto,
@@ -18,20 +21,24 @@ export const Modal: React.FC<PropiedadesModal> = ({
   ariaLabelledby,
   anchoMaximo,
   className = '',
+  claseOverlay = '',
   cerrarAlClicFuera = false,
   children,
 }) => {
   useEffect(() => {
     if (estaAbierto) {
+      contadorModalesAbiertos++;
       document.body.style.overflow = 'hidden';
       document.body.classList.add('modal-abierto');
-    } else {
-      document.body.style.overflow = '';
-      document.body.classList.remove('modal-abierto');
     }
     return () => {
-      document.body.style.overflow = '';
-      document.body.classList.remove('modal-abierto');
+      if (estaAbierto) {
+        contadorModalesAbiertos = Math.max(0, contadorModalesAbiertos - 1);
+        if (contadorModalesAbiertos === 0) {
+          document.body.style.overflow = '';
+          document.body.classList.remove('modal-abierto');
+        }
+      }
     };
   }, [estaAbierto]);
 
@@ -41,7 +48,7 @@ export const Modal: React.FC<PropiedadesModal> = ({
 
   return (
     <div
-      className={estilos.overlayBackdrop}
+      className={`${estilos.overlayBackdrop} ${claseOverlay}`.trim()}
       role="dialog"
       aria-modal="true"
       aria-labelledby={ariaLabelledby}
