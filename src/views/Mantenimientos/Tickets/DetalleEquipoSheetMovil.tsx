@@ -262,12 +262,6 @@ export const DetalleEquipoSheetMovil: React.FC<PropiedadesDetalleEquipoSheetMovi
               EQP #{padNumeroTicket(equipo.id)}
             </span>
 
-            {equipo.codigo && (
-              <span className={estilos.chipCodigo} title="Código interno de inventario">
-                {equipo.codigo}
-              </span>
-            )}
-
             {renderizarChipEstadoEquipo()}
           </div>
 

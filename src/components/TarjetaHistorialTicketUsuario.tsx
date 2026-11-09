@@ -14,7 +14,6 @@ export interface HistorialTicketItem {
   id: number;
   eqpId: number;
   eqpNombre: string;
-  equipoCodigo?: string | null;
   fechaCreado: string;
   estado: EstadoTicket;
   activo: boolean;

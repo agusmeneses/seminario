@@ -29,7 +29,6 @@ import estilosModal from "../../../components/ModalFormulario.module.css";
 export interface EquipoOpcion {
   id: number;
   nombre: string;
-  codigo?: string | null;
   modelo?: string;
   marca?: string | null;
 }
@@ -288,7 +287,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
       (e) =>
         normalizarTexto(e.nombre).includes(texto) ||
         String(e.id).includes(texto) ||
-        normalizarTexto(e.codigo).includes(texto)
+        String(e.id).padStart(3, "0").includes(texto)
     );
   }, [equipos, equipoBuscado]);
 
@@ -676,7 +675,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                     {equiposFiltrados.length > 0 ? (
                       equiposFiltrados.map((eq) => (
                         <div key={eq.id} className={estilosModal.opcionPersonalizada} onClick={() => seleccionarEquipo(eq)}>
-                          {eq.nombre}{eq.codigo ? ` · ${eq.codigo}` : ""} (#{eq.id})
+                          {eq.nombre} (#{eq.id})
                         </div>
                       ))
                     ) : (

@@ -341,7 +341,6 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         ubiId: e.UBI_ID,
         teqId: e.TEQ_ID,
         provCuit: e.PROV_CUIT,
-        codigo: e.EQP_codigo || null,
         nombre: e.EQP_nombre,
         modelo: e.EQP_modelo,
         marca: e.EQP_marca || "",
@@ -517,7 +516,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         ) &&
         coincideMultiseleccion(valoresFiltros["ubicacion"], item.ubiId) &&
         coincideBusqueda(
-          [item.nombre, item.codigo || ''],
+          [item.nombre, String(item.id), String(item.id).padStart(3, '0')],
           terminoBusqueda,
         )
       );
@@ -598,7 +597,6 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           .from("Equipo")
           .update({
             EQP_nombre: datos.nombre.trim(),
-            EQP_codigo: datos.codigo?.trim() ? datos.codigo.trim() : null,
             EQP_modelo: datos.modelo.trim(),
             EQP_marca: datos.marca.trim() || null,
             TEQ_ID: Number(datos.teqId),
@@ -620,7 +618,6 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           return {
             ...prev,
             nombre: datos.nombre.trim(),
-            codigo: datos.codigo?.trim() ? datos.codigo.trim() : null,
             modelo: datos.modelo.trim(),
             marca: datos.marca.trim() || "",
             teqId: Number(datos.teqId),
@@ -636,7 +633,6 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         const { error } = await supabaseCliente.from("Equipo").insert([
           {
             EQP_nombre: datos.nombre.trim(),
-            EQP_codigo: datos.codigo?.trim() ? datos.codigo.trim() : null,
             EQP_modelo: datos.modelo.trim(),
             EQP_marca: datos.marca.trim() || null,
             TEQ_ID: Number(datos.teqId),

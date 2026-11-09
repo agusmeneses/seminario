@@ -90,8 +90,9 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
           e.estado !== 2 &&
           e.estado !== 3 &&
           (e.nombre.toLowerCase().includes(q) ||
+            String(e.id).includes(q) ||
+            String(e.id).padStart(3, '0').includes(q) ||
             (e.tipoNombre && e.tipoNombre.toLowerCase().includes(q)) ||
-            (e.codigo && e.codigo.toLowerCase().includes(q)) ||
             e.ubiDescripcion.toLowerCase().includes(q))
       )
       .slice(0, 6);

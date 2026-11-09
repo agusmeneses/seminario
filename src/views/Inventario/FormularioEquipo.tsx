@@ -33,7 +33,6 @@ interface PropiedadesFormularioEquipo {
 
 const estadoInicial: FormularioNuevoEquipo = {
   nombre: "",
-  codigo: "",
   modelo: "",
   marca: "",
   ubiId: "",
@@ -95,7 +94,6 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       if (equipoAEditar) {
         setDatosFormulario({
           nombre: equipoAEditar.nombre,
-          codigo: equipoAEditar.codigo || "",
           modelo: equipoAEditar.modelo || "",
           marca: equipoAEditar.marca || "",
           ubiId: String(equipoAEditar.ubiId),
