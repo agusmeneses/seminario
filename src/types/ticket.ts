@@ -35,7 +35,6 @@ export interface Ticket {
   eqpId: number;
   eqpNombre: string;
   eqpTipoNombre: string;
-  eqpCodigo: string | null;
   ubiDescripcion: string;
   edificioNombre: string;
   edificioDireccion: string;

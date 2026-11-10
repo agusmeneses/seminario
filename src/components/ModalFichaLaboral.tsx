@@ -96,7 +96,6 @@ interface RegistroORQueryBD {
 interface RegistroEquipoBD {
   EQP_ID: number;
   EQP_nombre: string;
-
 }
 
 
@@ -347,7 +346,6 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
             ((equiposData as unknown as RegistroEquipoBD[]) || []).forEach((eq) => {
               mapaEquipos.set(eq.EQP_ID, {
                 nombre: eq.EQP_nombre,
-
               });
             });
           }
@@ -376,7 +374,6 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
                 id: t.TCK_ID,
                 eqpId: t.EQP_ID,
                 eqpNombre: eqInfo?.nombre || `Equipo #${t.EQP_ID}`,
-                equipoCodigo: null,
                 fechaCreado: t.TCK_fecha_Hora_creado,
                 estado: (t.TCK_estado ?? 0) as EstadoTicket,
                 activo: t.TCK_activo ?? true,

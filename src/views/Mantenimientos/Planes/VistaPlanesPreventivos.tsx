@@ -197,7 +197,6 @@ interface FilaEquipoConsulta {
   TEQ_ID: number;
   EQP_nombre: string;
   EQP_modelo?: string | null;
-
   EQP_fecha_compra?: string | null;
   EQP_activo: boolean;
   EQP_estado?: number | null;
@@ -292,7 +291,6 @@ function construirEventosCalendario(
       fecha: fechaOR,
       equipoId: equipo.EQP_ID,
       equipoNombre: equipo.EQP_nombre,
-      equipoCodigo: null,
       equipoModelo: equipo.EQP_modelo,
       tipoEquipoId: plan ? plan.teqId : equipo.TEQ_ID,
       tipoEquipoNombre: plan ? plan.tipoEquipoNombre : '',
@@ -324,7 +322,6 @@ function construirEventosCalendario(
       fecha: eqp.HMP_proxima_fecha.split('T')[0],
       equipoId: equipo.EQP_ID,
       equipoNombre: equipo.EQP_nombre,
-      equipoCodigo: null,
       equipoModelo: equipo.EQP_modelo,
       tipoEquipoId: plan.teqId,
       tipoEquipoNombre: plan.tipoEquipoNombre,
@@ -370,7 +367,6 @@ function construirEventosCalendario(
         fecha: proximaFecha,
         equipoId: equipo.EQP_ID,
         equipoNombre: equipo.EQP_nombre,
-        equipoCodigo: null,
         equipoModelo: equipo.EQP_modelo,
         tipoEquipoId: plan.teqId,
         tipoEquipoNombre: plan.tipoEquipoNombre,
@@ -803,7 +799,6 @@ interface BloqueoEdicionPlanEstado {
       return coincideBusqueda(
         [
           ev.equipoNombre,
-          ev.equipoCodigo,
           ev.equipoModelo,
           ev.planTitulo,
           ev.tipoEquipoNombre,

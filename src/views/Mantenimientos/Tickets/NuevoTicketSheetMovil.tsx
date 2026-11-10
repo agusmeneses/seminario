@@ -54,11 +54,14 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
   const inputCamaraRef = useRef<HTMLInputElement>(null);
   const inputGaleriaRef = useRef<HTMLInputElement>(null);
 
-  // Inicializar equipo si viene fijo o al abrir
+  // Inicializar equipo si viene fijo o al abrir (excluyendo fuera de servicio o retirado)
   useEffect(() => {
     if (estaAbierto) {
       if (equipoFijoId) {
-        const hallado = equipos.find((e) => e.id === equipoFijoId) || null;
+        const hallado =
+          equipos.find(
+            (e) => e.id === equipoFijoId && e.estado !== 2 && e.estado !== 3
+          ) || null;
         setEquipoSeleccionado(hallado);
       } else {
         setEquipoSeleccionado(null);
@@ -77,17 +80,20 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
     };
   }, [previsualizaciones]);
 
-  // Filtrado de equipos solo cuando hay texto en la búsqueda (sin accesos directos estáticos)
+  // Filtrado de equipos solo cuando hay texto en la búsqueda (excluyendo fuera de servicio y retirados)
   const equiposFiltrados = useMemo(() => {
     const q = busquedaEquipo.trim().toLowerCase();
     if (!q) return [];
     return equipos
       .filter(
         (e) =>
-          e.nombre.toLowerCase().includes(q) ||
-          (e.tipoNombre && e.tipoNombre.toLowerCase().includes(q)) ||
-          (e.codigo && e.codigo.toLowerCase().includes(q)) ||
-          e.ubiDescripcion.toLowerCase().includes(q)
+          e.estado !== 2 &&
+          e.estado !== 3 &&
+          (e.nombre.toLowerCase().includes(q) ||
+            String(e.id).includes(q) ||
+            String(e.id).padStart(3, '0').includes(q) ||
+            (e.tipoNombre && e.tipoNombre.toLowerCase().includes(q)) ||
+            e.ubiDescripcion.toLowerCase().includes(q))
       )
       .slice(0, 6);
   }, [equipos, busquedaEquipo]);
@@ -140,6 +146,14 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
     setEscanerAbierto(false);
     const hallado = buscarEquipoPorCodigo(codigo, equipos);
     if (hallado) {
+      if (hallado.estado === 2 || hallado.estado === 3) {
+        const textoEstado = hallado.estado === 2 ? 'fuera de servicio' : 'retirado';
+        mostrarNotificacion(
+          `No se pueden levantar tickets sobre el equipo "${hallado.nombre}" porque está ${textoEstado}.`,
+          'error'
+        );
+        return;
+      }
       setEquipoSeleccionado(hallado);
       setBusquedaEquipo('');
       mostrarNotificacion(`Equipo "${hallado.nombre}" seleccionado`, 'exito');
@@ -155,7 +169,12 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
     setTexto((prev) => (prev ? `${prev}. ${falla}` : falla));
   };
 
-  const valido = Boolean(equipoSeleccionado && texto.trim().length >= 5);
+  const valido = Boolean(
+    equipoSeleccionado &&
+      equipoSeleccionado.estado !== 2 &&
+      equipoSeleccionado.estado !== 3 &&
+      texto.trim().length >= 5
+  );
 
   const manejarEnviar = async () => {
     if (!valido || !equipoSeleccionado || estaGuardando) return;

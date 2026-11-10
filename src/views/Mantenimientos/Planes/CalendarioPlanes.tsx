@@ -349,7 +349,6 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                   <div className={estilos.subtituloModalTexto}>
                     {eventoActual.tipoEquipoNombre}
                     {eventoActual.equipoModelo ? ` · ${eventoActual.equipoModelo}` : ''}
-                    {eventoActual.equipoCodigo ? ` (${eventoActual.equipoCodigo})` : ''}
                   </div>
                 </div>
               </div>

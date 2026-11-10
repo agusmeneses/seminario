@@ -719,10 +719,19 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
               texto="Crear ticket"
               icono={<Plus size={14} />}
               posicionIcono="derecha"
+              disabled={equipo?.activo === false || equipo?.estado === 2 || equipo?.estado === 3}
               onClick={() => {
                 if (equipo && alLevantarTicket) alLevantarTicket(equipo);
               }}
-              title="Crear ticket"
+              title={
+                equipo?.activo === false
+                  ? 'No se puede crear un ticket para un equipo inhabilitado'
+                  : equipo?.estado === 2
+                  ? 'No se pueden levantar tickets sobre un equipo fuera de servicio'
+                  : equipo?.estado === 3
+                  ? 'No se pueden levantar tickets sobre un equipo retirado'
+                  : 'Crear ticket'
+              }
             />
           </div>
         ) : (
@@ -733,10 +742,19 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                 texto="Crear ticket"
                 icono={<Plus size={14} />}
                 posicionIcono="derecha"
+                disabled={equipo?.activo === false || equipo?.estado === 2 || equipo?.estado === 3}
                 onClick={() => {
                   if (equipo && alLevantarTicket) alLevantarTicket(equipo);
                 }}
-                title="Crear ticket"
+                title={
+                  equipo?.activo === false
+                    ? 'No se puede crear un ticket para un equipo inhabilitado'
+                    : equipo?.estado === 2
+                    ? 'No se pueden levantar tickets sobre un equipo fuera de servicio'
+                    : equipo?.estado === 3
+                    ? 'No se pueden levantar tickets sobre un equipo retirado'
+                    : 'Crear ticket'
+                }
               />
             )}
             {alInhabilitar && (
