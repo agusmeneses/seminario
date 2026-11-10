@@ -12,7 +12,7 @@ import {
 import type { FormularioNuevoTicket } from '../../../types/ticket';
 import type { EquipoOpcionTicket } from './FormularioTicket';
 import { EscanerCodigo } from '../../../components/EscanerCodigo';
-import { validarFoto, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
+import { prepararFotoEvidencia, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
 import { useNotificacion } from '../../../context/ContextoNotificacion';
 import { obtenerIconoTipoEquipo, buscarEquipoPorCodigo } from './utilsTickets';
 import estilos from './NuevoTicketSheetMovil.module.css';
@@ -50,13 +50,20 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
   const [texto, setTexto] = useState<string>('');
   const [fotos, setFotos] = useState<File[]>([]);
   const [previsualizaciones, setPrevisualizaciones] = useState<string[]>([]);
+  const [procesandoFotos, setProcesandoFotos] = useState<boolean>(false);
   const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
   const inputCamaraRef = useRef<HTMLInputElement>(null);
   const inputGaleriaRef = useRef<HTMLInputElement>(null);
+  const estaAbiertoPrevioRef = useRef<boolean>(false);
+  const previsualizacionesRef = useRef<string[]>([]);
+  previsualizacionesRef.current = previsualizaciones;
 
-  // Inicializar equipo si viene fijo o al abrir
+  // Inicializar solo en la transición de cerrado -> abierto.
+  // Evita que un refresco silencioso en segundo plano (ej: al volver el foco desde
+  // la cámara o la galería del celular, que recrea el array `equipos` en VistaTickets)
+  // borre el equipo elegido, el texto escrito y las fotos recién adjuntadas.
   useEffect(() => {
-    if (estaAbierto) {
+    if (estaAbierto && !estaAbiertoPrevioRef.current) {
       if (equipoFijoId) {
         const hallado = equipos.find((e) => e.id === equipoFijoId) || null;
         setEquipoSeleccionado(hallado);
@@ -66,16 +73,26 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
       setBusquedaEquipo('');
       setTexto('');
       setFotos([]);
-      setPrevisualizaciones([]);
+      setPrevisualizaciones((prev) => {
+        prev.forEach((url) => URL.revokeObjectURL(url));
+        return [];
+      });
+      setProcesandoFotos(false);
+    } else if (estaAbierto && equipoFijoId && !equipoSeleccionado) {
+      const hallado = equipos.find((e) => e.id === equipoFijoId) || null;
+      if (hallado) {
+        setEquipoSeleccionado(hallado);
+      }
     }
-  }, [estaAbierto, equipoFijoId, equipos]);
+    estaAbiertoPrevioRef.current = estaAbierto;
+  }, [estaAbierto, equipoFijoId, equipos, equipoSeleccionado]);
 
-  // Limpiar object URLs al desmontar
+  // Limpiar object URLs únicamente al desmontar el componente (NO al agregar nuevas fotos)
   useEffect(() => {
     return () => {
-      previsualizaciones.forEach((url) => URL.revokeObjectURL(url));
+      previsualizacionesRef.current.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [previsualizaciones]);
+  }, []);
 
   // Filtrado de equipos solo cuando hay texto en la búsqueda (sin accesos directos estáticos)
   const equiposFiltrados = useMemo(() => {
@@ -91,46 +108,55 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
       .slice(0, 6);
   }, [equipos, busquedaEquipo]);
 
-  // Manejo de fotos
-  const manejarSeleccionarFotos = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Manejo de fotos (optimiza y achica fotos de cámara >5 MB antes de validar)
+  const manejarSeleccionarFotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const archivos = Array.from(e.target.files || []);
-    if (archivos.length === 0) return;
-
-    const nuevasFotos: File[] = [];
-    const nuevasPreviews: string[] = [];
-
-    for (const archivo of archivos) {
-      if (fotos.length + nuevasFotos.length >= MAX_FOTOS_POR_TICKET) {
-        mostrarNotificacion(
-          `Límite máximo de ${MAX_FOTOS_POR_TICKET} fotos por ticket alcanzado.`,
-          'info'
-        );
-        break;
-      }
-      const error = validarFoto(archivo);
-      if (error) {
-        mostrarNotificacion(error, 'error');
-      } else {
-        nuevasFotos.push(archivo);
-        nuevasPreviews.push(URL.createObjectURL(archivo));
-      }
-    }
-
-    if (nuevasFotos.length > 0) {
-      setFotos((prev) => [...prev, ...nuevasFotos]);
-      setPrevisualizaciones((prev) => [...prev, ...nuevasPreviews]);
-    }
-
     if (inputCamaraRef.current) {
       inputCamaraRef.current.value = '';
     }
     if (inputGaleriaRef.current) {
       inputGaleriaRef.current.value = '';
     }
+    if (archivos.length === 0) return;
+
+    const nuevasFotos: File[] = [];
+    const nuevasPreviews: string[] = [];
+
+    setProcesandoFotos(true);
+    try {
+      for (const archivo of archivos) {
+        if (fotos.length + nuevasFotos.length >= MAX_FOTOS_POR_TICKET) {
+          mostrarNotificacion(
+            `Límite máximo de ${MAX_FOTOS_POR_TICKET} fotos por ticket alcanzado.`,
+            'info'
+          );
+          break;
+        }
+        try {
+          const archivoOptimizado = await prepararFotoEvidencia(archivo);
+          nuevasFotos.push(archivoOptimizado);
+          nuevasPreviews.push(URL.createObjectURL(archivoOptimizado));
+        } catch (err) {
+          const errorMsg =
+            err instanceof Error ? err.message : 'No se pudo procesar la imagen.';
+          mostrarNotificacion(errorMsg, 'error');
+        }
+      }
+
+      if (nuevasFotos.length > 0) {
+        setFotos((prev) => [...prev, ...nuevasFotos]);
+        setPrevisualizaciones((prev) => [...prev, ...nuevasPreviews]);
+      }
+    } finally {
+      setProcesandoFotos(false);
+    }
   };
 
   const quitarFoto = (indice: number) => {
-    URL.revokeObjectURL(previsualizaciones[indice]);
+    const urlAQuitar = previsualizaciones[indice];
+    if (urlAQuitar) {
+      URL.revokeObjectURL(urlAQuitar);
+    }
     setFotos((prev) => prev.filter((_, i) => i !== indice));
     setPrevisualizaciones((prev) => prev.filter((_, i) => i !== indice));
   };
@@ -157,7 +183,7 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
   const valido = Boolean(equipoSeleccionado && texto.trim().length >= 5);
 
   const manejarEnviar = async () => {
-    if (!valido || !equipoSeleccionado || estaGuardando) return;
+    if (!valido || !equipoSeleccionado || estaGuardando || procesandoFotos) return;
     await alGuardar({
       eqpId: String(equipoSeleccionado.id),
       fotos,
@@ -340,20 +366,20 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
                     type="button"
                     className={estilos.botonAccionFoto}
                     onClick={() => inputCamaraRef.current?.click()}
-                    disabled={estaGuardando}
+                    disabled={estaGuardando || procesandoFotos}
                   >
                     <Camera size={18} />
-                    <span>Sacar foto</span>
+                    <span>{procesandoFotos ? 'Procesando...' : 'Sacar foto'}</span>
                   </button>
 
                   <button
                     type="button"
                     className={estilos.botonAccionFoto}
                     onClick={() => inputGaleriaRef.current?.click()}
-                    disabled={estaGuardando}
+                    disabled={estaGuardando || procesandoFotos}
                   >
                     <Images size={18} />
-                    <span>Galería</span>
+                    <span>{procesandoFotos ? 'Procesando...' : 'Galería'}</span>
                   </button>
                 </div>
               ) : (
@@ -385,7 +411,7 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
             <button
               type="button"
               className={estilos.botonEnviar}
-              disabled={!valido || estaGuardando}
+              disabled={!valido || estaGuardando || procesandoFotos}
               onClick={manejarEnviar}
             >
               {estaGuardando ? (

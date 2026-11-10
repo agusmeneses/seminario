@@ -1,5 +1,5 @@
 import { supabaseCliente } from './supabaseCliente';
-import { optimizarImagen } from '../utils/optimizarImagen';
+import { optimizarImagen, esArchivoImagen } from '../utils/optimizarImagen';
 import type { RolUsuario } from '../types/usuario';
 import type {
   AdminTabla,
@@ -34,10 +34,10 @@ const CONFIGURACION_POR_ROL: Record<RolUsuario, ConfiguracionTablaPerfil> = {
 
 // Valida que el archivo sea una imagen apta para usar como foto de perfil
 export function validarFotoPerfil(archivo: File): string | null {
-  if (!archivo.type.startsWith('image/')) {
+  if (!esArchivoImagen(archivo)) {
     return 'Solo se permiten imágenes.';
   }
-  if (!(archivo.type in EXTENSIONES_IMAGEN)) {
+  if (archivo.type && !(archivo.type in EXTENSIONES_IMAGEN)) {
     return 'Formato no soportado (usa JPG, PNG, WEBP o GIF).';
   }
   if (archivo.size > MAX_BYTES_POR_FOTO_PERFIL) {
@@ -89,14 +89,21 @@ export async function subirFotoPerfil(
   cuitEmpresa: number,
   archivo: File
 ): Promise<string> {
-  const errorValidacion = validarFotoPerfil(archivo);
+  if (!esArchivoImagen(archivo)) {
+    throw new Error('Solo se permiten imágenes.');
+  }
+
+  const archivoOptimizado = await optimizarImagen(archivo, {
+    maxBytes: MAX_BYTES_POR_FOTO_PERFIL,
+  });
+
+  const errorValidacion = validarFotoPerfil(archivoOptimizado);
   if (errorValidacion) {
     throw new Error(errorValidacion);
   }
 
   const configuracion = CONFIGURACION_POR_ROL[rol];
   const rutaAnterior = await obtenerRutaFotoActual(rol, legajo, cuitEmpresa);
-  const archivoOptimizado = await optimizarImagen(archivo);
 
   const extension = EXTENSIONES_IMAGEN[archivoOptimizado.type] || 'webp';
   const nombreUnico = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
