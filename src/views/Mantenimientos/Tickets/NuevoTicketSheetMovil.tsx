@@ -54,10 +54,16 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
   const [escanerAbierto, setEscanerAbierto] = useState<boolean>(false);
   const inputCamaraRef = useRef<HTMLInputElement>(null);
   const inputGaleriaRef = useRef<HTMLInputElement>(null);
+  const estaAbiertoPrevioRef = useRef<boolean>(false);
+  const previsualizacionesRef = useRef<string[]>([]);
+  previsualizacionesRef.current = previsualizaciones;
 
-  // Inicializar equipo si viene fijo o al abrir
+  // Inicializar solo en la transición de cerrado -> abierto.
+  // Evita que un refresco silencioso en segundo plano (ej: al volver el foco desde
+  // la cámara o la galería del celular, que recrea el array `equipos` en VistaTickets)
+  // borre el equipo elegido, el texto escrito y las fotos recién adjuntadas.
   useEffect(() => {
-    if (estaAbierto) {
+    if (estaAbierto && !estaAbiertoPrevioRef.current) {
       if (equipoFijoId) {
         const hallado = equipos.find((e) => e.id === equipoFijoId) || null;
         setEquipoSeleccionado(hallado);
@@ -67,17 +73,26 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
       setBusquedaEquipo('');
       setTexto('');
       setFotos([]);
-      setPrevisualizaciones([]);
+      setPrevisualizaciones((prev) => {
+        prev.forEach((url) => URL.revokeObjectURL(url));
+        return [];
+      });
       setProcesandoFotos(false);
+    } else if (estaAbierto && equipoFijoId && !equipoSeleccionado) {
+      const hallado = equipos.find((e) => e.id === equipoFijoId) || null;
+      if (hallado) {
+        setEquipoSeleccionado(hallado);
+      }
     }
-  }, [estaAbierto, equipoFijoId, equipos]);
+    estaAbiertoPrevioRef.current = estaAbierto;
+  }, [estaAbierto, equipoFijoId, equipos, equipoSeleccionado]);
 
-  // Limpiar object URLs al desmontar
+  // Limpiar object URLs únicamente al desmontar el componente (NO al agregar nuevas fotos)
   useEffect(() => {
     return () => {
-      previsualizaciones.forEach((url) => URL.revokeObjectURL(url));
+      previsualizacionesRef.current.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [previsualizaciones]);
+  }, []);
 
   // Filtrado de equipos solo cuando hay texto en la búsqueda (sin accesos directos estáticos)
   const equiposFiltrados = useMemo(() => {
@@ -138,7 +153,10 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
   };
 
   const quitarFoto = (indice: number) => {
-    URL.revokeObjectURL(previsualizaciones[indice]);
+    const urlAQuitar = previsualizaciones[indice];
+    if (urlAQuitar) {
+      URL.revokeObjectURL(urlAQuitar);
+    }
     setFotos((prev) => prev.filter((_, i) => i !== indice));
     setPrevisualizaciones((prev) => prev.filter((_, i) => i !== indice));
   };

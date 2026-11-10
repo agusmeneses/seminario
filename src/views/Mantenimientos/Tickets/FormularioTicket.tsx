@@ -141,70 +141,89 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   const { mostrarNotificacion } = useNotificacion();
   const refInputFotos = useRef<HTMLInputElement>(null);
   const refInputCamara = useRef<HTMLInputElement>(null);
+  const claveAperturaPreviaRef = useRef<string>('');
+  const fotosRef = useRef<FotoPrevia[]>([]);
+  fotosRef.current = fotos;
+
+  // Limpiar object URLs al desmontar
+  useEffect(() => {
+    return () => {
+      fotosRef.current.forEach((f) => URL.revokeObjectURL(f.vistaPrevia));
+    };
+  }, []);
 
   useEffect(() => {
-    if (estaAbierto) {
-      fotos.forEach((f) => URL.revokeObjectURL(f.vistaPrevia));
-      setFotos([]);
-      setProcesandoFotos(false);
-      setFotoAmpliada(null);
-      setErrores({});
-      setMenuAbierto(null);
-      setMotivoDesestimacion(ticketPrincipal?.motivoDesestimacion || '');
+    if (!estaAbierto) {
+      claveAperturaPreviaRef.current = '';
+      return;
+    }
 
-      if (ticketPrincipal) {
-        setEquipoId(String(ticketPrincipal.eqpId));
-        setBusquedas({
-          equipoId: ticketPrincipal.eqpNombre
-            ? ticketPrincipal.eqpNombre
-            : '',
-          edificioId: ticketPrincipal.edificioNombre || '',
-          ubiId: ticketPrincipal.ubiDescripcion || '',
-        });
-        const descTicket =
-          ticketPrincipal.lineas && ticketPrincipal.lineas.length > 0
-            ? ticketPrincipal.lineas.map((l) => l.descripcion).filter(Boolean).join('\n')
-            : '';
-        setDescripcion(descTicket);
-      } else {
-        setEdificioId('');
-        setUbiId('');
-        setEquipoId(equipoFijoId ? String(equipoFijoId) : '');
-        setBusquedas({});
-        setDescripcion('');
+    const claveActual = `${estaAbierto}|${equipoFijoId ?? ''}|${ticketPrincipal?.id ?? ''}|${modoDesestimacion}`;
+    if (claveAperturaPreviaRef.current === claveActual) {
+      return;
+    }
+    claveAperturaPreviaRef.current = claveActual;
 
-        if (equipoFijoId) {
-          const eqFijo = equipos.find((eq) => eq.id === equipoFijoId);
-          if (eqFijo) {
-            setBusquedas({ equipoId: textoEquipo(eqFijo) });
-            if (eqFijo.ubiId) {
-              setUbiId(String(eqFijo.ubiId));
-              const ubiObj = ubicaciones.find((u) => u.id === eqFijo.ubiId);
-              if (ubiObj) {
-                const textoUbi = ubiObj.oficina ? `Oficina ${ubiObj.oficina}` : ubiObj.descripcion;
-                const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
-                setBusquedas((prev) => ({
-                  ...prev,
-                  ubiId: textoUbi,
-                  edificioId: edObj ? edObj.nombre : '',
-                }));
-                if (ubiObj.edificioId) {
-                  setEdificioId(String(ubiObj.edificioId));
-                }
+    fotos.forEach((f) => URL.revokeObjectURL(f.vistaPrevia));
+    setFotos([]);
+    setProcesandoFotos(false);
+    setFotoAmpliada(null);
+    setErrores({});
+    setMenuAbierto(null);
+    setMotivoDesestimacion(ticketPrincipal?.motivoDesestimacion || '');
+
+    if (ticketPrincipal) {
+      setEquipoId(String(ticketPrincipal.eqpId));
+      setBusquedas({
+        equipoId: ticketPrincipal.eqpNombre
+          ? ticketPrincipal.eqpNombre
+          : '',
+        edificioId: ticketPrincipal.edificioNombre || '',
+        ubiId: ticketPrincipal.ubiDescripcion || '',
+      });
+      const descTicket =
+        ticketPrincipal.lineas && ticketPrincipal.lineas.length > 0
+          ? ticketPrincipal.lineas.map((l) => l.descripcion).filter(Boolean).join('\n')
+          : '';
+      setDescripcion(descTicket);
+    } else {
+      setEdificioId('');
+      setUbiId('');
+      setEquipoId(equipoFijoId ? String(equipoFijoId) : '');
+      setBusquedas({});
+      setDescripcion('');
+
+      if (equipoFijoId) {
+        const eqFijo = equipos.find((eq) => eq.id === equipoFijoId);
+        if (eqFijo) {
+          setBusquedas({ equipoId: textoEquipo(eqFijo) });
+          if (eqFijo.ubiId) {
+            setUbiId(String(eqFijo.ubiId));
+            const ubiObj = ubicaciones.find((u) => u.id === eqFijo.ubiId);
+            if (ubiObj) {
+              const textoUbi = ubiObj.oficina ? `Oficina ${ubiObj.oficina}` : ubiObj.descripcion;
+              const edObj = edificios.find((e) => e.id === ubiObj.edificioId);
+              setBusquedas((prev) => ({
+                ...prev,
+                ubiId: textoUbi,
+                edificioId: edObj ? edObj.nombre : '',
+              }));
+              if (ubiObj.edificioId) {
+                setEdificioId(String(ubiObj.edificioId));
               }
             }
           }
         }
       }
+    }
 
-      if (modoDesestimacion) {
-        setTimeout(() => {
-          refTextareaDesestimacion.current?.focus();
-        }, 50);
-      }
+    if (modoDesestimacion) {
+      setTimeout(() => {
+        refTextareaDesestimacion.current?.focus();
+      }, 50);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estaAbierto, equipoFijoId, ticketPrincipal, modoDesestimacion]);
+  }, [estaAbierto, equipoFijoId, ticketPrincipal?.id, modoDesestimacion]);
 
   // Cierra los menús al hacer clic fuera
   useEffect(() => {
@@ -984,19 +1003,17 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
 
                     {fotos.length < MAX_FOTOS_POR_TICKET && (
                       <>
-                        {!modoUsuario && (
-                          <button
-                            type="button"
-                            className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando || procesandoFotos ? estilosTicket.deshabilitado : ''}`}
-                            onClick={() => !estaGuardando && !procesandoFotos && refInputCamara.current?.click()}
-                            disabled={estaGuardando || procesandoFotos}
-                            title="Tomar foto con la cámara"
-                            aria-label="Tomar foto con la cámara"
-                          >
-                            <Camera size={18} strokeWidth={1.5} />
-                            <span>Cámara</span>
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando || procesandoFotos ? estilosTicket.deshabilitado : ''}`}
+                          onClick={() => !estaGuardando && !procesandoFotos && refInputCamara.current?.click()}
+                          disabled={estaGuardando || procesandoFotos}
+                          title="Tomar foto con la cámara"
+                          aria-label="Tomar foto con la cámara"
+                        >
+                          <Camera size={18} strokeWidth={1.5} />
+                          <span>Cámara</span>
+                        </button>
                         <button
                           type="button"
                           className={`${estilosTicket.botonAgregarFotoCuadrado} ${estaGuardando || procesandoFotos ? estilosTicket.deshabilitado : ''}`}
