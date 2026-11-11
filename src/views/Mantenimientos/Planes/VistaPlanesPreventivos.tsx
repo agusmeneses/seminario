@@ -53,7 +53,7 @@ import {
 import { TarjetaPlan } from './TarjetaPlan';
 import { DetallePlan } from './DetallePlan';
 import { CalendarioPlanes } from './CalendarioPlanes';
-import { calcularProximoEquipoPlan } from './utilsPlanes';
+import { calcularProximoEquipoPlan, calcularProximaFechaFlotante } from './utilsPlanes';
 import { ModalTareasOR } from '../OR/ModalTareasOR';
 import type {
   TecnicoOpcion as TecnicoOpcionOR,
@@ -220,25 +220,6 @@ interface FilaORSupabase {
   OR_fecha_fin?: string | null;
 }
 
-function calcularProximaFechaFlotante(fechaBaseStr: string, periodoMeses: number): string {
-  if (!periodoMeses || periodoMeses <= 0) return fechaBaseStr.split('T')[0];
-  const partes = fechaBaseStr.split('T')[0].split('-');
-  if (partes.length !== 3) return fechaBaseStr;
-
-  const anio = parseInt(partes[0], 10);
-  const mes = parseInt(partes[1], 10) - 1;
-  const dia = parseInt(partes[2], 10);
-
-  const mesObjetivoTotal = mes + periodoMeses;
-  const nuevoAnio = anio + Math.floor(mesObjetivoTotal / 12);
-  const nuevoMes = ((mesObjetivoTotal % 12) + 12) % 12;
-
-  const maxDias = new Date(nuevoAnio, nuevoMes + 1, 0).getDate();
-  const nuevoDia = Math.min(dia, maxDias);
-
-  return `${nuevoAnio}-${String(nuevoMes + 1).padStart(2, '0')}-${String(nuevoDia).padStart(2, '0')}`;
-}
-
 function construirEventosCalendario(
   planes: PlanPreventivo[],
   equipos: FilaEquipoConsulta[],
@@ -344,10 +325,11 @@ function construirEventosCalendario(
 
       const clave = `${plan.id}-${equipo.EQP_ID}`;
 
-      // Si el equipo no está en estado Funcional (0) (ej: 1 En mantenimiento, 2 Fuera de servicio, 3 Retirado),
-      // o ya tiene órdenes abiertas o hitos registrados, no proyectar preventivo inmediato
+      // Si el equipo está fuera de servicio (2) o retirado (3),
+      // o ya tiene órdenes abiertas de este plan o hitos registrados, no proyectar preventivo inmediato
       if (
-        (equipo.EQP_estado !== 0 && equipo.EQP_estado !== null && equipo.EQP_estado !== undefined) ||
+        equipo.EQP_estado === 2 ||
+        equipo.EQP_estado === 3 ||
         planesConORAbierta.has(clave) ||
         equiposConHitoProgramado.has(clave)
       ) {
