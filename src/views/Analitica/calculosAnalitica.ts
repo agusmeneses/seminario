@@ -1,16 +1,25 @@
 import {
   PeriodoMeses,
   RangoFechaPersonalizado,
+  FiltroTipoMantenimiento,
+  FiltroPrioridadOR,
   MesAnalitica,
   EspecialidadCarga,
   EquipoCriticoFalla,
   FallaPareto,
   AlertasAtencion,
   ResumenPeriodo,
+  MetricaTareaGenerica,
+  DistribucionComplejidadOR,
+  ResumenTareasPeriodo,
+  DesempenoTecnicoItem,
+  DesempenoEmpresaExternaItem,
+  ResumenTecnicosPeriodo,
   DatosAnaliticaProcesados,
 } from './tiposAnalitica';
 
 export const META_RESOLUCION_DIAS = 5;
+export const META_ATENCION_TICKET_HORAS = 24;
 export const UMBRAL_TERCERIZACION_BAJA = 15;
 export const UMBRAL_TERCERIZACION_ALTA = 25;
 
@@ -31,10 +40,12 @@ export interface RegistroORCrudo {
   Equipo?: {
     EQP_ID: number;
     EQP_nombre: string;
+    TEQ_ID?: number;
     Tipo_Equipo?: { TEQ_ID: number; TEQ_nombre: string } | { TEQ_ID: number; TEQ_nombre: string }[] | null;
   } | {
     EQP_ID: number;
     EQP_nombre: string;
+    TEQ_ID?: number;
     Tipo_Equipo?: { TEQ_ID: number; TEQ_nombre: string } | { TEQ_ID: number; TEQ_nombre: string }[] | null;
   }[] | null;
 }
@@ -69,6 +80,30 @@ export interface RegistroLineaTareaCrudo {
     ESP_ID: number;
     Especialidad?: { ESP_ID: number; ESP_nombre: string } | { ESP_ID: number; ESP_nombre: string }[] | null;
   }[] | null;
+  Tecnico?: {
+    TEC_LEG: number;
+    TEC_nya: string;
+    TEC_correo?: string;
+    TEC_telefono?: string | null;
+    TEC_estaDisponible?: boolean;
+    TEC_activo?: boolean;
+    url_foto?: string | null;
+  } | {
+    TEC_LEG: number;
+    TEC_nya: string;
+    TEC_correo?: string;
+    TEC_telefono?: string | null;
+    TEC_estaDisponible?: boolean;
+    TEC_activo?: boolean;
+    url_foto?: string | null;
+  }[] | null;
+  Empresa_Externa?: {
+    EMPEX_CUIT: number;
+    EMPEX_nombre: string;
+  } | {
+    EMPEX_CUIT: number;
+    EMPEX_nombre: string;
+  }[] | null;
 }
 
 export interface RegistroFallaORCrudo {
@@ -79,26 +114,62 @@ export interface RegistroFallaORCrudo {
   Falla?: { FA_ID: number; FA_nombre: string } | { FA_ID: number; FA_nombre: string }[] | null;
 }
 
+export interface RegistroTecnicoCrudo {
+  TEC_LEG: number;
+  TEC_nya: string;
+  TEC_correo: string;
+  TEC_telefono: string | null;
+  TEC_estaDisponible: boolean;
+  TEC_activo: boolean;
+  url_foto?: string | null;
+}
+
+export interface RegistroEspecialidadTecnicoCrudo {
+  TEC_LEG: number;
+  ESP_ID: number;
+  ESPTEC_activo?: boolean;
+  Especialidad?: { ESP_ID: number; ESP_nombre: string } | { ESP_ID: number; ESP_nombre: string }[] | null;
+}
+
 export interface ParametrosProcesamientoAnalitica {
   periodo: PeriodoMeses;
   rangoPersonalizado?: RangoFechaPersonalizado | null;
   fechaReferencia?: Date;
-  filtroTipoOR?: 'todas' | 'correctivas' | 'preventivas';
+  // Filtros de Vista 1: Mantenimientos
+  filtroTipoMantenimiento?: FiltroTipoMantenimiento;
+  filtroTipoEquipoId?: string;
+  filtroPrioridadOR?: FiltroPrioridadOR;
+  // Filtros de Vista 2: Tareas
+  filtroEspecialidadTareasId?: string;
+  filtroTareaGenericaId?: string;
+  filtroOrigenORTareas?: FiltroTipoMantenimiento;
+  // Filtros de Vista 3: Técnicos
+  filtroEspecialidadTecnicosId?: string;
+  filtroTecnicoLegajo?: string;
+  filtroTareaTecnicosId?: string;
+  // Datos crudos
   listaOR: RegistroORCrudo[];
   listaTickets: RegistroTicketCrudo[];
   listaLineasTarea: RegistroLineaTareaCrudo[];
   listaFallasOR: RegistroFallaORCrudo[];
+  listaTecnicos?: RegistroTecnicoCrudo[];
+  listaEspecialidadesTecnicos?: RegistroEspecialidadTecnicoCrudo[];
   alertas: AlertasAtencion;
 }
 
-// Genera las claves de mes en formato "YYYY-MM" para un rango personalizado desde-hasta
-function generarClavesRangoPersonalizado(desde: string, hasta: string): { clave: string; etiqueta: string; esParcial: boolean }[] {
+interface ClaveMesDescriptor {
+  clave: string;
+  etiqueta: string;
+  esParcial: boolean;
+}
+
+function generarClavesRangoPersonalizado(desde: string, hasta: string): ClaveMesDescriptor[] {
   const [anioD, mesD] = desde.slice(0, 7).split('-').map(Number);
   const [anioH, mesH] = hasta.slice(0, 7).split('-').map(Number);
 
-  const resultado: { clave: string; etiqueta: string; esParcial: boolean }[] = [];
+  const resultado: ClaveMesDescriptor[] = [];
   let anioActual = anioD;
-  let mesActual = mesD; // 1 a 12
+  let mesActual = mesD;
 
   const hoy = new Date();
   const claveHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
@@ -124,11 +195,10 @@ function generarClavesRangoPersonalizado(desde: string, hasta: string): { clave:
   return resultado.length > 0 ? resultado : generarClavesMeses(new Date(), 6);
 }
 
-// Genera las claves de mes en formato "YYYY-MM" para los últimos N meses
-function generarClavesMeses(fechaFin: Date, cantidadMeses: number): { clave: string; etiqueta: string; esParcial: boolean }[] {
-  const resultado: { clave: string; etiqueta: string; esParcial: boolean }[] = [];
+function generarClavesMeses(fechaFin: Date, cantidadMeses: number): ClaveMesDescriptor[] {
+  const resultado: ClaveMesDescriptor[] = [];
   const anioActual = fechaFin.getFullYear();
-  const mesActualIndex = fechaFin.getMonth(); // 0 a 11
+  const mesActualIndex = fechaFin.getMonth();
 
   for (let i = cantidadMeses - 1; i >= 0; i--) {
     const d = new Date(anioActual, mesActualIndex - i, 1);
@@ -148,7 +218,7 @@ function generarClavesMeses(fechaFin: Date, cantidadMeses: number): { clave: str
   return resultado;
 }
 
-function normalizarRelacionUnica<T>(relacion: T | T[] | null | undefined): T | null {
+export function normalizarRelacionUnica<T>(relacion: T | T[] | null | undefined): T | null {
   if (!relacion) return null;
   return Array.isArray(relacion) ? (relacion[0] ?? null) : relacion;
 }
@@ -160,50 +230,196 @@ function calcularDeltaPorcentual(actual: number, anterior: number): number | nul
   return Number((((actual - anterior) / anterior) * 100).toFixed(1));
 }
 
+function obtenerTimestampSeguro(fechaStr: string | null | undefined): number | null {
+  if (!fechaStr) return null;
+  const normalizada = fechaStr.length === 10 ? `${fechaStr}T12:00:00` : fechaStr;
+  const ms = new Date(normalizada).getTime();
+  return Number.isFinite(ms) ? ms : null;
+}
+
+// Calcula las horas entre la creación de un ticket y la fecha de alta de su OR
+function calcularHorasAtencionTicket(fechaTicket: string, fechaAltaOR: string): number | null {
+  if (!fechaTicket || !fechaAltaOR) return null;
+  const tTicket = new Date(fechaTicket).getTime();
+  const tAlta = new Date(fechaAltaOR).getTime();
+  if (!Number.isFinite(tTicket) || !Number.isFinite(tAlta)) return null;
+
+  if (fechaAltaOR.length > 10 && tAlta >= tTicket) {
+    const horas = (tAlta - tTicket) / (1000 * 60 * 60);
+    return horas <= 2160 ? horas : null;
+  }
+
+  const diaTicket = fechaTicket.slice(0, 10);
+  const diaAlta = fechaAltaOR.slice(0, 10);
+  if (diaAlta === diaTicket) {
+    const difHoras = (tAlta - tTicket) / (1000 * 60 * 60);
+    return difHoras > 0 ? difHoras : 1.5;
+  }
+
+  const msDiaTicket = new Date(`${diaTicket}T00:00:00`).getTime();
+  const msDiaAlta = new Date(`${diaAlta}T00:00:00`).getTime();
+  if (msDiaAlta > msDiaTicket) {
+    const dias = (msDiaAlta - msDiaTicket) / (1000 * 60 * 60 * 24);
+    const horas = dias * 24;
+    return horas <= 2160 ? horas : null;
+  }
+
+  return null;
+}
+
+// Calcula la duración en días de una OR cerrada (o abierta si ya supera la meta)
+function calcularDiasDuracionOR(orden: RegistroORCrudo): number | null {
+  if (!orden.OR_fecha_alta) return null;
+  if (orden.OR_estado === 1 && orden.OR_fecha_fin) {
+    const tAlta = new Date(orden.OR_fecha_alta).getTime();
+    const tFin = new Date(orden.OR_fecha_fin).getTime();
+    if (Number.isFinite(tAlta) && Number.isFinite(tFin) && tFin >= tAlta) {
+      return Math.max(0.2, (tFin - tAlta) / (1000 * 60 * 60 * 24));
+    }
+    const diaAlta = orden.OR_fecha_alta.slice(0, 10);
+    const diaFin = orden.OR_fecha_fin.slice(0, 10);
+    if (diaAlta === diaFin) return 0.5;
+  }
+  return null;
+}
+
 export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica): DatosAnaliticaProcesados {
   const {
     periodo,
     rangoPersonalizado,
     fechaReferencia = new Date(),
-    filtroTipoOR = 'todas',
+    filtroTipoMantenimiento = 'todos',
+    filtroTipoEquipoId = 'todos',
+    filtroPrioridadOR = 'todas',
+    filtroEspecialidadTareasId = 'todas',
+    filtroTareaGenericaId = 'todas',
+    filtroOrigenORTareas = 'todos',
+    filtroEspecialidadTecnicosId = 'todas',
+    filtroTecnicoLegajo = 'todos',
+    filtroTareaTecnicosId = 'todas',
     listaOR,
     listaTickets,
     listaLineasTarea,
     listaFallasOR,
+    listaTecnicos = [],
+    listaEspecialidadesTecnicos = [],
     alertas,
   } = params;
 
-  // Generamos los meses actuales y los meses del período previo para comparación
-  let mesesActuales: { clave: string; etiqueta: string; esParcial: boolean }[];
-  let mesesPrevios: { clave: string; etiqueta: string; esParcial: boolean }[];
+  // ------------------------------------------------------------------
+  // 1. Definición exacta de ventanas temporales (Actual y Previa)
+  // ------------------------------------------------------------------
+  let mesesActuales: ClaveMesDescriptor[];
+  let mesesPrevios: ClaveMesDescriptor[];
+  let inicioActualMs: number;
+  let finActualMs: number;
+  let inicioPrevioMs: number;
+  let finPrevioMs: number;
 
   if (periodo === 'personalizado' && rangoPersonalizado?.desde && rangoPersonalizado?.hasta) {
     mesesActuales = generarClavesRangoPersonalizado(rangoPersonalizado.desde, rangoPersonalizado.hasta);
-    const cant = mesesActuales.length;
+    const cantMeses = mesesActuales.length;
     const [anioD, mesD] = rangoPersonalizado.desde.slice(0, 7).split('-').map(Number);
     const dInicioPrev = new Date(anioD, mesD - 2, 1);
-    mesesPrevios = generarClavesMeses(dInicioPrev, cant);
+    mesesPrevios = generarClavesMeses(dInicioPrev, cantMeses);
+
+    inicioActualMs = new Date(`${rangoPersonalizado.desde.slice(0, 10)}T00:00:00`).getTime();
+    finActualMs = new Date(`${rangoPersonalizado.hasta.slice(0, 10)}T23:59:59.999`).getTime();
+    const duracionMs = Math.max(finActualMs - inicioActualMs, 24 * 60 * 60 * 1000);
+    finPrevioMs = inicioActualMs - 1;
+    inicioPrevioMs = finPrevioMs - duracionMs;
   } else {
     const cantMeses = typeof periodo === 'number' ? periodo : 6;
     mesesActuales = generarClavesMeses(fechaReferencia, cantMeses);
-    const dInicio = new Date(fechaReferencia.getFullYear(), fechaReferencia.getMonth() - cantMeses, 1);
-    mesesPrevios = generarClavesMeses(dInicio, cantMeses);
+    const dFinPrev = new Date(fechaReferencia.getFullYear(), fechaReferencia.getMonth() - cantMeses, 1);
+    mesesPrevios = generarClavesMeses(dFinPrev, cantMeses);
+
+    const [anioIniAct, mesIniAct] = mesesActuales[0].clave.split('-').map(Number);
+    inicioActualMs = new Date(anioIniAct, mesIniAct - 1, 1, 0, 0, 0, 0).getTime();
+    finActualMs = new Date(
+      fechaReferencia.getFullYear(),
+      fechaReferencia.getMonth() + 1,
+      0,
+      23,
+      59,
+      59,
+      999
+    ).getTime();
+
+    const [anioIniPrev, mesIniPrev] = mesesPrevios[0].clave.split('-').map(Number);
+    inicioPrevioMs = new Date(anioIniPrev, mesIniPrev - 1, 1, 0, 0, 0, 0).getTime();
+    finPrevioMs = inicioActualMs - 1;
   }
 
-  const clavesActualesSet = new Set(mesesActuales.map((m) => m.clave));
+  const estaEnPeriodoActual = (fechaStr: string | null | undefined): boolean => {
+    const ms = obtenerTimestampSeguro(fechaStr);
+    return ms !== null && ms >= inicioActualMs && ms <= finActualMs;
+  };
 
-  // Mapa rápido de OR por ID para búsquedas en tareas y fallas
+  const estaEnPeriodoPrevio = (fechaStr: string | null | undefined): boolean => {
+    const ms = obtenerTimestampSeguro(fechaStr);
+    return ms !== null && ms >= inicioPrevioMs && ms <= finPrevioMs;
+  };
+
+  // Mapa rápido de OR y de Equipo -> Tipo de Equipo
   const mapaOR = new Map<number, RegistroORCrudo>();
+  const mapaEquipoTipoId = new Map<number, string>();
+
   listaOR.forEach((orden) => {
     mapaOR.set(orden.OR_ID, orden);
+    const eqObj = normalizarRelacionUnica(orden.Equipo);
+    const teqObj = eqObj ? normalizarRelacionUnica(eqObj.Tipo_Equipo) : null;
+    const teqId = teqObj?.TEQ_ID ?? eqObj?.TEQ_ID;
+    if (orden.EQUIPO_ID && teqId !== undefined && teqId !== null) {
+      mapaEquipoTipoId.set(orden.EQUIPO_ID, String(teqId));
+    }
   });
 
-  // Estructuras de acumulación mensual
+  // Helper de filtros para Vista 1 (Mantenimientos)
+  const pasaFiltroORMantenimiento = (orden: RegistroORCrudo): boolean => {
+    const esPreventiva = Boolean(orden.PLMNTPR_ID);
+    if (filtroTipoMantenimiento === 'correctivo' && esPreventiva) return false;
+    if (filtroTipoMantenimiento === 'preventivo' && !esPreventiva) return false;
+
+    if (filtroPrioridadOR !== 'todas' && String(orden.OR_prioridad) !== filtroPrioridadOR) {
+      return false;
+    }
+
+    if (filtroTipoEquipoId !== 'todos') {
+      const eqObj = normalizarRelacionUnica(orden.Equipo);
+      const teqObj = eqObj ? normalizarRelacionUnica(eqObj.Tipo_Equipo) : null;
+      const teqId = teqObj?.TEQ_ID ?? eqObj?.TEQ_ID;
+      if (String(teqId ?? '') !== filtroTipoEquipoId) return false;
+    }
+
+    return true;
+  };
+
+  const pasaFiltroTicketMantenimiento = (tck: RegistroTicketCrudo): boolean => {
+    if (filtroTipoMantenimiento === 'preventivo') return false;
+
+    if (tck.OR_ID) {
+      const ordenVinculada = mapaOR.get(tck.OR_ID);
+      if (ordenVinculada && !pasaFiltroORMantenimiento(ordenVinculada)) return false;
+    } else if (filtroTipoEquipoId !== 'todos') {
+      const teqId = mapaEquipoTipoId.get(tck.EQP_ID);
+      if (teqId && teqId !== filtroTipoEquipoId) return false;
+    }
+
+    return true;
+  };
+
+  // ==================================================================
+  // VISTA 1: PROCESAMIENTO DE MANTENIMIENTOS Y EQUIPOS
+  // ==================================================================
   interface AcumuladorMes {
     clave: string;
     etiqueta: string;
     esParcial: boolean;
     tickets: number;
+    ticketsAtendidos: number;
+    sumaAtencionTicketHoras: number;
+    orCreadas: number;
     orFin: number;
     orCorrFin: number;
     orPrevFin: number;
@@ -215,11 +431,14 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
     tareasExternas: number;
   }
 
-  const crearAcumulador = (m: { clave: string; etiqueta: string; esParcial: boolean }): AcumuladorMes => ({
+  const crearAcumulador = (m: ClaveMesDescriptor): AcumuladorMes => ({
     clave: m.clave,
     etiqueta: m.etiqueta,
     esParcial: m.esParcial,
     tickets: 0,
+    ticketsAtendidos: 0,
+    sumaAtencionTicketHoras: 0,
+    orCreadas: 0,
     orFin: 0,
     orCorrFin: 0,
     orPrevFin: 0,
@@ -237,143 +456,125 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
   const mapaMesesPrevios = new Map<string, AcumuladorMes>();
   mesesPrevios.forEach((m) => mapaMesesPrevios.set(m.clave, crearAcumulador(m)));
 
-  // 1. Acumular Tickets
+  // 1.1 Acumular Tickets y Tiempo de Atención de Tickets (Ticket -> OR)
+  let ticketsVinculadosAct = 0;
+  let ticketsAtendidosOResueltosAct = 0;
+  let sumaAtencionHorasAct = 0;
+  let ticketsVinculadosPrev = 0;
+  let sumaAtencionHorasPrev = 0;
+
   listaTickets.forEach((tck) => {
     if (!tck.TCK_fecha_Hora_creado) return;
+    if (!pasaFiltroTicketMantenimiento(tck)) return;
+
     const claveMes = tck.TCK_fecha_Hora_creado.slice(0, 7);
-    if (mapaMesesActuales.has(claveMes)) {
-      mapaMesesActuales.get(claveMes)!.tickets += 1;
-    } else if (mapaMesesPrevios.has(claveMes)) {
-      mapaMesesPrevios.get(claveMes)!.tickets += 1;
-    }
-  });
+    const enActual = estaEnPeriodoActual(tck.TCK_fecha_Hora_creado);
+    const enPrevio = !enActual && estaEnPeriodoPrevio(tck.TCK_fecha_Hora_creado);
 
-  // 2. Acumular Órdenes de Reparación (Cerradas)
-  listaOR.forEach((orden) => {
-    const esPreventiva = Boolean(orden.PLMNTPR_ID);
-    if (filtroTipoOR === 'correctivas' && esPreventiva) return;
-    if (filtroTipoOR === 'preventivas' && !esPreventiva) return;
+    if (!enActual && !enPrevio) return;
 
-    // Si la orden está cerrada (1), medimos su resolución y mes de finalización
-    if (orden.OR_estado === 1 && orden.OR_fecha_fin) {
-      const claveMesFin = orden.OR_fecha_fin.slice(0, 7);
-      const acc = mapaMesesActuales.get(claveMesFin) || mapaMesesPrevios.get(claveMesFin);
-      if (acc) {
-        acc.orFin += 1;
-        if (esPreventiva) {
-          acc.orPrevFin += 1;
-        } else {
-          acc.orCorrFin += 1;
-        }
-
-        if (orden.OR_fecha_alta) {
-          const tAlta = new Date(orden.OR_fecha_alta).getTime();
-          const tFin = new Date(orden.OR_fecha_fin).getTime();
-          if (tFin >= tAlta) {
-            const diasResolucion = (tFin - tAlta) / (1000 * 60 * 60 * 24);
-            acc.sumaResolDias += diasResolucion;
-            acc.conteoResolDias += 1;
-          }
-        }
-      }
-    }
-  });
-
-  // 3. Acumular Tareas:
-  // - Gráfico 6 (Técnicos vs Externas): cuenta tareas activas de técnicos vs empresas externas
-  // - Gráfico 7 (Distribución por especialidad): cuenta tareas activas de técnicos propios
-  // - Gráfico 3 (Demora de ejecución): cuenta duración real de tareas de técnicos con fecha ini y fin
-  const especialidadesHorasMap = new Map<string, { id: number | string; sumaHoras: number; conteoHoras: number; totalTareas: number }>();
-  const especialidadesCargaMap = new Map<string, { id: number | string; totalTareas: number }>();
-
-  let tareasActivasTecnicos = 0;
-  let tareasActivasExternas = 0;
-
-  listaLineasTarea.forEach((lt) => {
-    if (!lt.LINTAR_activo) return;
-
-    const orden = mapaOR.get(lt.OR_ID);
-    const esTecnico = Boolean(lt.TEC_LEG);
-    const esExterna = Boolean(lt.EMPEX_CUIT) && !esTecnico;
-
-    const tarGen = normalizarRelacionUnica(lt.Tarea_Generica);
-    const esp = tarGen ? normalizarRelacionUnica(tarGen.Especialidad) : null;
-    const nombreEsp = esp?.ESP_nombre || 'General / Sin especialidad';
-    const idEsp = esp?.ESP_ID || 'gen';
-
-    // A. Tareas activas (abiertas, en curso o suspendidas en órdenes no canceladas ni finalizadas)
-    const estaActiva =
-      (lt.LINTAR_estado === 0 || lt.LINTAR_estado === 1 || lt.LINTAR_estado === 2) &&
-      !lt.LINTAR_fecha_hr_fin_real &&
-      orden?.OR_estado !== 1 &&
-      orden?.OR_estado !== 3; // OR no cerrada ni cancelada
-
-    if (estaActiva) {
-      if (esTecnico) {
-        tareasActivasTecnicos += 1;
-        // Para distribución por especialidad
-        if (!especialidadesCargaMap.has(nombreEsp)) {
-          especialidadesCargaMap.set(nombreEsp, { id: idEsp, totalTareas: 0 });
-        }
-        especialidadesCargaMap.get(nombreEsp)!.totalTareas += 1;
-      } else if (esExterna) {
-        tareasActivasExternas += 1;
-      }
+    const acc = enActual ? mapaMesesActuales.get(claveMes) : mapaMesesPrevios.get(claveMes);
+    if (acc) {
+      acc.tickets += 1;
     }
 
-    // B. Acumulación mensual de tareas terminadas para series
-    const estaTerminada = lt.LINTAR_estado === 3 || Boolean(lt.LINTAR_fecha_hr_fin_real);
-    const fechaRefFin = lt.LINTAR_fecha_hr_fin_real || orden?.OR_fecha_fin;
-
-    if (estaTerminada && fechaRefFin) {
-      const claveMes = fechaRefFin.slice(0, 7);
-      const acc = mapaMesesActuales.get(claveMes) || mapaMesesPrevios.get(claveMes);
-      if (acc) {
-        if (esTecnico) acc.tareasTecnicos += 1;
-        if (esExterna) acc.tareasExternas += 1;
-      }
+    if (enActual && (tck.OR_ID !== null || tck.TCK_estado === 2)) {
+      ticketsAtendidosOResueltosAct += 1;
     }
 
-    // C. Tiempo de ejecución (HU 2): SOLO técnicos internos y con fechas reales
-    if (esTecnico && lt.LINTAR_fecha_hr_ini_real && lt.LINTAR_fecha_hr_fin_real) {
-      const claveMes = lt.LINTAR_fecha_hr_fin_real.slice(0, 7);
-      if (clavesActualesSet.has(claveMes)) {
-        const tIni = new Date(lt.LINTAR_fecha_hr_ini_real).getTime();
-        const tFin = new Date(lt.LINTAR_fecha_hr_fin_real).getTime();
-        if (tFin >= tIni) {
-          const horas = (tFin - tIni) / (1000 * 60 * 60);
-          // Filtrado de seguridad para anomalías extremas (> 720h / 30 días continuos)
-          if (horas > 0 && horas <= 720) {
-            const acc = mapaMesesActuales.get(claveMes);
+    if (tck.OR_ID) {
+      const orden = mapaOR.get(tck.OR_ID);
+      if (orden && orden.OR_fecha_alta) {
+        const horasAtencion = calcularHorasAtencionTicket(tck.TCK_fecha_Hora_creado, orden.OR_fecha_alta);
+        if (horasAtencion !== null) {
+          if (enActual) {
+            ticketsVinculadosAct += 1;
+            sumaAtencionHorasAct += horasAtencion;
             if (acc) {
-              acc.sumaEjecHoras += horas;
-              acc.conteoEjecHoras += 1;
+              acc.ticketsAtendidos += 1;
+              acc.sumaAtencionTicketHoras += horasAtencion;
             }
-
-            if (!especialidadesHorasMap.has(nombreEsp)) {
-              especialidadesHorasMap.set(nombreEsp, { id: idEsp, sumaHoras: 0, conteoHoras: 0, totalTareas: 0 });
+          } else if (enPrevio) {
+            ticketsVinculadosPrev += 1;
+            sumaAtencionHorasPrev += horasAtencion;
+            if (acc) {
+              acc.ticketsAtendidos += 1;
+              acc.sumaAtencionTicketHoras += horasAtencion;
             }
-            const reg = especialidadesHorasMap.get(nombreEsp)!;
-            reg.sumaHoras += horas;
-            reg.conteoHoras += 1;
           }
         }
       }
     }
   });
 
-  // 4. Equipos críticos y Fallas más frecuentes (FallaOR) en el período actual
+  // 1.2 Acumular Órdenes de Reparación (Dadas de alta y Cerradas en el período)
+  listaOR.forEach((orden) => {
+    if (!pasaFiltroORMantenimiento(orden)) return;
+    if (orden.OR_estado === 3) return; // Excluir canceladas
+
+    const esPreventiva = Boolean(orden.PLMNTPR_ID);
+
+    // A. OR dadas de alta en el período
+    if (orden.OR_fecha_alta) {
+      const enAltaAct = estaEnPeriodoActual(orden.OR_fecha_alta);
+      const enAltaPrev = !enAltaAct && estaEnPeriodoPrevio(orden.OR_fecha_alta);
+      const claveMesAlta = orden.OR_fecha_alta.slice(0, 7);
+      const accAlta = enAltaAct
+        ? mapaMesesActuales.get(claveMesAlta)
+        : enAltaPrev
+        ? mapaMesesPrevios.get(claveMesAlta)
+        : undefined;
+      if (accAlta) {
+        accAlta.orCreadas += 1;
+      }
+    }
+
+    // B. OR finalizadas en el período
+    if (orden.OR_estado === 1 && orden.OR_fecha_fin) {
+      const enFinAct = estaEnPeriodoActual(orden.OR_fecha_fin);
+      const enFinPrev = !enFinAct && estaEnPeriodoPrevio(orden.OR_fecha_fin);
+      if (!enFinAct && !enFinPrev) return;
+
+      const claveMesFin = orden.OR_fecha_fin.slice(0, 7);
+      const accFin = enFinAct ? mapaMesesActuales.get(claveMesFin) : mapaMesesPrevios.get(claveMesFin);
+
+      if (accFin) {
+        accFin.orFin += 1;
+        if (esPreventiva) {
+          accFin.orPrevFin += 1;
+        } else {
+          accFin.orCorrFin += 1;
+        }
+
+        const diasResol = calcularDiasDuracionOR(orden);
+        if (diasResol !== null) {
+          accFin.sumaResolDias += diasResol;
+          accFin.conteoResolDias += 1;
+        }
+      }
+    }
+  });
+
+  // 1.3 Equipos con más fallas y Fallas más frecuentes (Pareto) en el período actual
   const fallasConteoMap = new Map<number, { id: number; nombre: string; casos: number }>();
   const equiposConteoMap = new Map<number, { id: number; nombre: string; tipoEquipo: string; fallas: number }>();
+  let totalFallasPrev = 0;
 
   listaFallasOR.forEach((fo) => {
     if (!fo.FAOR_activo) return;
     const orden = mapaOR.get(fo.OR_ID);
     if (!orden || !orden.OR_fecha_alta) return;
-    const claveMes = orden.OR_fecha_alta.slice(0, 7);
-    if (!clavesActualesSet.has(claveMes)) return;
+    if (!pasaFiltroORMantenimiento(orden)) return;
 
-    // Falla
+    const enActual = estaEnPeriodoActual(orden.OR_fecha_alta);
+    const enPrevio = !enActual && estaEnPeriodoPrevio(orden.OR_fecha_alta);
+
+    if (enPrevio) {
+      totalFallasPrev += 1;
+      return;
+    }
+    if (!enActual) return;
+
     const fallaItem = normalizarRelacionUnica(fo.Falla);
     const faId = fo.FA_ID;
     const faNombre = fallaItem?.FA_nombre || fo.detalle_falla || `Falla #${faId}`;
@@ -382,7 +583,6 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
     }
     fallasConteoMap.get(faId)!.casos += 1;
 
-    // Equipo
     const equipo = normalizarRelacionUnica(orden.Equipo);
     const eqId = orden.EQUIPO_ID;
     const eqNombre = equipo?.EQP_nombre || `Equipo #${eqId}`;
@@ -395,147 +595,6 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
     equiposConteoMap.get(eqId)!.fallas += 1;
   });
 
-  // Formatear series mensuales actuales
-  const seriesMensuales: MesAnalitica[] = mesesActuales.map((m) => {
-    const acc = mapaMesesActuales.get(m.clave)!;
-    const resol = acc.conteoResolDias > 0 ? Number((acc.sumaResolDias / acc.conteoResolDias).toFixed(1)) : 0;
-    const ejec = acc.conteoEjecHoras > 0 ? Number((acc.sumaEjecHoras / acc.conteoEjecHoras).toFixed(1)) : 0;
-    const totalTareas = acc.tareasTecnicos + acc.tareasExternas;
-    const pctExt = totalTareas > 0 ? Number(((acc.tareasExternas / totalTareas) * 100).toFixed(1)) : 0;
-    const cierre = acc.tickets > 0 ? Number(((acc.orFin / acc.tickets) * 100).toFixed(0)) : (acc.orFin > 0 ? 100 : 0);
-
-    return {
-      claveMes: acc.clave,
-      etiquetaMes: acc.etiqueta,
-      esParcial: acc.esParcial,
-      ticketsCreados: acc.tickets,
-      orFinalizadas: acc.orFin,
-      orCorrectivasFinalizadas: acc.orCorrFin,
-      orPreventivasFinalizadas: acc.orPrevFin,
-      tiempoPromedioResolucionDias: resol,
-      tiempoPromedioEjecucionHoras: ejec,
-      tareasTecnicosInternos: acc.tareasTecnicos,
-      tareasEmpresasExternas: acc.tareasExternas,
-      porcentajeExternas: pctExt,
-      cierreVsDemandaPorcentaje: cierre,
-    };
-  });
-
-  // Totales período actual
-  let totalTicketsAct = 0;
-  let totalOrFinAct = 0;
-  let sumaResolPondAct = 0;
-  let pesoResolAct = 0;
-  let sumaEjecPondAct = 0;
-  let pesoEjecAct = 0;
-  let totalTecAct = 0;
-  let totalExtAct = 0;
-
-  mapaMesesActuales.forEach((acc) => {
-    totalTicketsAct += acc.tickets;
-    totalOrFinAct += acc.orFin;
-    sumaResolPondAct += acc.sumaResolDias;
-    pesoResolAct += acc.conteoResolDias;
-    sumaEjecPondAct += acc.sumaEjecHoras;
-    pesoEjecAct += acc.conteoEjecHoras;
-    totalTecAct += acc.tareasTecnicos;
-    totalExtAct += acc.tareasExternas;
-  });
-
-  // Totales período previo
-  let totalTicketsPrev = 0;
-  let totalOrFinPrev = 0;
-  let sumaResolPondPrev = 0;
-  let pesoResolPrev = 0;
-  let sumaEjecPondPrev = 0;
-  let pesoEjecPrev = 0;
-
-  mapaMesesPrevios.forEach((acc) => {
-    totalTicketsPrev += acc.tickets;
-    totalOrFinPrev += acc.orFin;
-    sumaResolPondPrev += acc.sumaResolDias;
-    pesoResolPrev += acc.conteoResolDias;
-    sumaEjecPondPrev += acc.sumaEjecHoras;
-    pesoEjecPrev += acc.conteoEjecHoras;
-  });
-
-  const promResolAct = pesoResolAct > 0 ? Number((sumaResolPondAct / pesoResolAct).toFixed(1)) : 0;
-  const promResolPrev = pesoResolPrev > 0 ? Number((sumaResolPondPrev / pesoResolPrev).toFixed(1)) : 0;
-
-  const promEjecAct = pesoEjecAct > 0 ? Number((sumaEjecPondAct / pesoEjecAct).toFixed(1)) : 0;
-  const promEjecPrev = pesoEjecPrev > 0 ? Number((sumaEjecPondPrev / pesoEjecPrev).toFixed(1)) : 0;
-
-  const cierreAct = totalTicketsAct > 0 ? Number(((totalOrFinAct / totalTicketsAct) * 100).toFixed(0)) : (totalOrFinAct > 0 ? 100 : 0);
-  const cierrePrev = totalTicketsPrev > 0 ? Number(((totalOrFinPrev / totalTicketsPrev) * 100).toFixed(0)) : (totalOrFinPrev > 0 ? 100 : 0);
-
-  const totalTareasActivas = tareasActivasTecnicos + tareasActivasExternas;
-  const pctExtActivas = totalTareasActivas > 0 ? Number(((tareasActivasExternas / totalTareasActivas) * 100).toFixed(1)) : 0;
-  const pctTecActivas = totalTareasActivas > 0 ? Number(((tareasActivasTecnicos / totalTareasActivas) * 100).toFixed(1)) : 0;
-
-  const deltas = {
-    resolucion: calcularDeltaPorcentual(promResolAct, promResolPrev),
-    ejecucion: calcularDeltaPorcentual(promEjecAct, promEjecPrev),
-    orFinalizadas: calcularDeltaPorcentual(totalOrFinAct, totalOrFinPrev),
-    tickets: calcularDeltaPorcentual(totalTicketsAct, totalTicketsPrev),
-    cierreVsDemanda: calcularDeltaPorcentual(cierreAct, cierrePrev),
-  };
-
-  const resumen: ResumenPeriodo = {
-    promedioResolucionDias: promResolAct,
-    promedioEjecucionHoras: promEjecAct,
-    totalOrFinalizadas: totalOrFinAct,
-    totalTicketsCreados: totalTicketsAct,
-    cierreVsDemanda: cierreAct,
-    totalTareasTecnicos: tareasActivasTecnicos,
-    totalTareasExternas: tareasActivasExternas,
-    totalTareas: totalTareasActivas,
-    porcentajeTecnicos: pctTecActivas,
-    porcentajeExternas: pctExtActivas,
-    deltas: (pesoResolPrev > 0 || totalTicketsPrev > 0 || totalOrFinPrev > 0) ? deltas : null,
-  };
-
-  // Especialidades: Carga de trabajo actual (técnicos propios con tareas abiertas o en proceso)
-  const totalTareasTecnicosActivas = Array.from(especialidadesCargaMap.values()).reduce(
-    (acc, val) => acc + val.totalTareas,
-    0
-  );
-  const especialidadesCarga: EspecialidadCarga[] = Array.from(especialidadesCargaMap.entries())
-    .map(([nombre, datos]) => {
-      const pct =
-        totalTareasTecnicosActivas > 0
-          ? Number(((datos.totalTareas / totalTareasTecnicosActivas) * 100).toFixed(1))
-          : 0;
-      const horasReg = especialidadesHorasMap.get(nombre);
-      const horasProm =
-        horasReg && horasReg.conteoHoras > 0
-          ? Number((horasReg.sumaHoras / horasReg.conteoHoras).toFixed(1))
-          : 0;
-      return {
-        id: datos.id,
-        nombre,
-        cantidadTareas: datos.totalTareas,
-        porcentaje: pct,
-        horasPromedio: horasProm,
-      };
-    })
-    .sort((a, b) => b.cantidadTareas - a.cantidadTareas);
-
-  // Especialidades: Demora promedio por tarea (HU 2)
-  const especialidadesDemora: EspecialidadCarga[] = Array.from(especialidadesHorasMap.entries())
-    .map(([nombre, datos]) => {
-      const horasProm = datos.conteoHoras > 0 ? Number((datos.sumaHoras / datos.conteoHoras).toFixed(1)) : 0;
-      const cargaReg = especialidadesCargaMap.get(nombre);
-      return {
-        id: datos.id,
-        nombre,
-        cantidadTareas: cargaReg ? cargaReg.totalTareas : datos.conteoHoras,
-        porcentaje: 0,
-        horasPromedio: horasProm,
-      };
-    })
-    .sort((a, b) => b.horasPromedio - a.horasPromedio);
-
-  // Equipos críticos (HU 3): Top 6 ordenados por mayor cantidad de fallas
   const equiposCriticos: EquipoCriticoFalla[] = Array.from(equiposConteoMap.values())
     .sort((a, b) => b.fallas - a.fallas)
     .slice(0, 6)
@@ -546,7 +605,6 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
       cantidadFallas: e.fallas,
     }));
 
-  // Fallas frecuentes Pareto (HU 4)
   const listaFallasOrdenadas = Array.from(fallasConteoMap.values()).sort((a, b) => b.casos - a.casos);
   const totalCasosFallas = listaFallasOrdenadas.reduce((acc, f) => acc + f.casos, 0);
 
@@ -555,12 +613,9 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
     acumuladoCasos += f.casos;
     const porcentaje = totalCasosFallas > 0 ? Number(((f.casos / totalCasosFallas) * 100).toFixed(1)) : 0;
     const porcentajeAcumulado = totalCasosFallas > 0 ? Number(((acumuladoCasos / totalCasosFallas) * 100).toFixed(1)) : 0;
-    // Es vital si el acumulado ANTES de este ítem era menor que 80% (o si este mismo ítem lo alcanza)
     const prevAcumulado = totalCasosFallas > 0 ? ((acumuladoCasos - f.casos) / totalCasosFallas) * 100 : 0;
     const esVital = prevAcumulado < 80;
-
-    // Nombre corto legible para eje X
-    const nombreCorto = f.nombre.length > 15 ? `${f.nombre.slice(0, 13)}…` : f.nombre;
+    const nombreCorto = f.nombre.length > 16 ? `${f.nombre.slice(0, 14)}…` : f.nombre;
 
     return {
       fallaId: f.id,
@@ -573,14 +628,913 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
     };
   });
 
-  // Generación de Insights automáticos basados en datos reales
-  const diffDemanda = totalTicketsAct - totalOrFinAct;
+  // ==================================================================
+  // VISTA 2: ANÁLISIS DE TAREAS Y PROBABILIDAD DE DEMORA EN OR
+  // ==================================================================
+  // Primero calculamos para cada OR del período:
+  // - cuántas tareas tiene
+  // - qué tareas genéricas incluye
+  // - cuál fue la duración real de la OR (en días) y la suma de horas de sus tareas
+  interface ResumenORConTareas {
+    orId: number;
+    cantidadTareas: number;
+    diasDuracionOR: number | null;
+    horasTareasSumadas: number;
+    tareasIds: Set<string>;
+  }
+
+  const mapaORConTareasActual = new Map<number, ResumenORConTareas>();
+  const conteoTareasPorORPrevio = new Map<number, number>();
+
+  const mapaTareasGenericas = new Map<
+    string,
+    {
+      tareaId: number | string;
+      nombre: string;
+      especialidadId: number | string;
+      especialidadNombre: string;
+      apariciones: number;
+      completadas: number;
+      pendientes: number;
+      sumaHoras: number;
+      conteoHoras: number;
+      orIdsSet: Set<number>;
+    }
+  >();
+
+  const mapaEspecialidadesTareas = new Map<
+    string,
+    {
+      id: number | string;
+      nombre: string;
+      cantidadTareas: number;
+      completadas: number;
+      pendientes: number;
+      sumaHoras: number;
+      conteoHoras: number;
+    }
+  >();
+
+  let totalTareasVista2Act = 0;
+  let tareasCompletadasVista2Act = 0;
+  let sumaHorasVista2Act = 0;
+  let conteoHorasVista2Act = 0;
+
+  let totalTareasVista2Prev = 0;
+  let tareasCompletadasVista2Prev = 0;
+  let sumaHorasVista2Prev = 0;
+  let conteoHorasVista2Prev = 0;
+
+  listaLineasTarea.forEach((lt) => {
+    if (!lt.LINTAR_activo) return;
+    if (lt.LINTAR_estado === 4) return;
+
+    const orden = mapaOR.get(lt.OR_ID);
+    const fechaReferenciaTarea =
+      lt.LINTAR_fecha_hr_fin_real ||
+      lt.LINTAR_fecha_hr_ini_real ||
+      orden?.OR_fecha_fin ||
+      orden?.OR_fecha_alta ||
+      null;
+
+    const enActual = estaEnPeriodoActual(fechaReferenciaTarea) || estaEnPeriodoActual(orden?.OR_fecha_alta);
+    const enPrevio = !enActual && (estaEnPeriodoPrevio(fechaReferenciaTarea) || estaEnPeriodoPrevio(orden?.OR_fecha_alta));
+
+    if (!enActual && !enPrevio) return;
+
+    const esPreventiva = Boolean(orden?.PLMNTPR_ID);
+    if (filtroOrigenORTareas === 'correctivo' && esPreventiva) return;
+    if (filtroOrigenORTareas === 'preventivo' && !esPreventiva) return;
+
+    const tarGen = normalizarRelacionUnica(lt.Tarea_Generica);
+    const esp = tarGen ? normalizarRelacionUnica(tarGen.Especialidad) : null;
+    const espId = esp?.ESP_ID ?? tarGen?.ESP_ID ?? 'gen';
+    const espNombre = esp?.ESP_nombre || 'General';
+    const tarId = tarGen?.TAR_ID ?? lt.TAR_ID ?? 'sin-id';
+    const tarNombre = tarGen?.TAR_nombre || `Tarea #${tarId}`;
+
+    if (filtroEspecialidadTareasId !== 'todas' && String(espId) !== filtroEspecialidadTareasId) {
+      return;
+    }
+    if (filtroTareaGenericaId !== 'todas' && String(tarId) !== filtroTareaGenericaId) {
+      return;
+    }
+
+    const estaCompletada = lt.LINTAR_estado === 3 || Boolean(lt.LINTAR_fecha_hr_fin_real);
+
+    let horasReales: number | null = null;
+    if (lt.LINTAR_fecha_hr_ini_real && lt.LINTAR_fecha_hr_fin_real) {
+      const tIni = new Date(lt.LINTAR_fecha_hr_ini_real).getTime();
+      const tFin = new Date(lt.LINTAR_fecha_hr_fin_real).getTime();
+      if (tFin >= tIni) {
+        const h = (tFin - tIni) / (1000 * 60 * 60);
+        if (h > 0 && h <= 720) {
+          horasReales = h;
+        }
+      }
+    }
+
+    if (enActual) {
+      totalTareasVista2Act += 1;
+      if (estaCompletada) tareasCompletadasVista2Act += 1;
+      if (horasReales !== null) {
+        sumaHorasVista2Act += horasReales;
+        conteoHorasVista2Act += 1;
+      }
+
+      if (!mapaORConTareasActual.has(lt.OR_ID)) {
+        mapaORConTareasActual.set(lt.OR_ID, {
+          orId: lt.OR_ID,
+          cantidadTareas: 0,
+          diasDuracionOR: orden ? calcularDiasDuracionOR(orden) : null,
+          horasTareasSumadas: 0,
+          tareasIds: new Set<string>(),
+        });
+      }
+      const regOR = mapaORConTareasActual.get(lt.OR_ID)!;
+      regOR.cantidadTareas += 1;
+      if (horasReales !== null) regOR.horasTareasSumadas += horasReales;
+      regOR.tareasIds.add(String(tarId));
+
+      const claveTar = String(tarId);
+      if (!mapaTareasGenericas.has(claveTar)) {
+        mapaTareasGenericas.set(claveTar, {
+          tareaId: tarId,
+          nombre: tarNombre,
+          especialidadId: espId,
+          especialidadNombre: espNombre,
+          apariciones: 0,
+          completadas: 0,
+          pendientes: 0,
+          sumaHoras: 0,
+          conteoHoras: 0,
+          orIdsSet: new Set<number>(),
+        });
+      }
+      const regTar = mapaTareasGenericas.get(claveTar)!;
+      regTar.apariciones += 1;
+      regTar.orIdsSet.add(lt.OR_ID);
+      if (estaCompletada) {
+        regTar.completadas += 1;
+      } else {
+        regTar.pendientes += 1;
+      }
+      if (horasReales !== null) {
+        regTar.sumaHoras += horasReales;
+        regTar.conteoHoras += 1;
+      }
+
+      const claveEsp = String(espId);
+      if (!mapaEspecialidadesTareas.has(claveEsp)) {
+        mapaEspecialidadesTareas.set(claveEsp, {
+          id: espId,
+          nombre: espNombre,
+          cantidadTareas: 0,
+          completadas: 0,
+          pendientes: 0,
+          sumaHoras: 0,
+          conteoHoras: 0,
+        });
+      }
+      const regEsp = mapaEspecialidadesTareas.get(claveEsp)!;
+      regEsp.cantidadTareas += 1;
+      if (estaCompletada) regEsp.completadas += 1;
+      else regEsp.pendientes += 1;
+      if (horasReales !== null) {
+        regEsp.sumaHoras += horasReales;
+        regEsp.conteoHoras += 1;
+      }
+    } else if (enPrevio) {
+      totalTareasVista2Prev += 1;
+      if (estaCompletada) tareasCompletadasVista2Prev += 1;
+      if (horasReales !== null) {
+        sumaHorasVista2Prev += horasReales;
+        conteoHorasVista2Prev += 1;
+      }
+      conteoTareasPorORPrevio.set(lt.OR_ID, (conteoTareasPorORPrevio.get(lt.OR_ID) || 0) + 1);
+    }
+  });
+
+  // Umbral de demora de OR en el período:
+  // Calculamos la duración efectiva de cada OR (en días) y el umbral medio para evaluar qué OR "tardó más"
+  const listaORConTareas = Array.from(mapaORConTareasActual.values());
+  const duracionesORDias = listaORConTareas
+    .map((o) => o.diasDuracionOR ?? (o.horasTareasSumadas > 0 ? o.horasTareasSumadas / 8 : null))
+    .filter((d): d is number => d !== null && d > 0);
+
+  const promedioDiasORVista2 =
+    duracionesORDias.length > 0
+      ? duracionesORDias.reduce((a, b) => a + b, 0) / duracionesORDias.length
+      : META_RESOLUCION_DIAS;
+
+  const promHorasTareasAct =
+    conteoHorasVista2Act > 0 ? Number((sumaHorasVista2Act / conteoHorasVista2Act).toFixed(1)) : 0;
+
+  // Función que determina si una OR tardó más de lo habitual (supera el promedio de días de OR o la meta,
+  // o sus tareas demandaron más horas que el promedio)
+  const esORDemorada = (infoOR: ResumenORConTareas): boolean => {
+    const dias = infoOR.diasDuracionOR ?? (infoOR.horasTareasSumadas > 0 ? infoOR.horasTareasSumadas / 8 : null);
+    if (dias !== null && dias > promedioDiasORVista2) return true;
+    if (promHorasTareasAct > 0 && infoOR.horasTareasSumadas > promHorasTareasAct * 1.15) return true;
+    return false;
+  };
+
+  const catalogoTareasAnalitica: MetricaTareaGenerica[] = Array.from(mapaTareasGenericas.values())
+    .map((item) => {
+      const pctFrec =
+        totalTareasVista2Act > 0 ? Number(((item.apariciones / totalTareasVista2Act) * 100).toFixed(1)) : 0;
+      const tasaComp =
+        item.apariciones > 0 ? Number(((item.completadas / item.apariciones) * 100).toFixed(0)) : 0;
+      const promHs = item.conteoHoras > 0 ? Number((item.sumaHoras / item.conteoHoras).toFixed(1)) : 0;
+      const nombreCorto = item.nombre.length > 22 ? `${item.nombre.slice(0, 20)}…` : item.nombre;
+
+      // Evaluar las OR que contienen esta tarea para medir la probabilidad de que la OR tarde más
+      const orsDeEstaTarea = Array.from(item.orIdsSet)
+        .map((id) => mapaORConTareasActual.get(id))
+        .filter((o): o is ResumenORConTareas => Boolean(o));
+
+      let conteoORDemoradas = 0;
+      let sumaDiasOR = 0;
+      let conteoDiasOR = 0;
+
+      orsDeEstaTarea.forEach((infoOR) => {
+        if (esORDemorada(infoOR)) {
+          conteoORDemoradas += 1;
+        }
+        const dias =
+          infoOR.diasDuracionOR ?? (infoOR.horasTareasSumadas > 0 ? infoOR.horasTareasSumadas / 8 : null);
+        if (dias !== null) {
+          sumaDiasOR += dias;
+          conteoDiasOR += 1;
+        }
+      });
+
+      const probDemora =
+        orsDeEstaTarea.length > 0
+          ? Math.round((conteoORDemoradas / orsDeEstaTarea.length) * 100)
+          : 0;
+      const diasPromOR = conteoDiasOR > 0 ? Number((sumaDiasOR / conteoDiasOR).toFixed(1)) : 0;
+
+      return {
+        tareaId: item.tareaId,
+        nombre: item.nombre,
+        nombreCorto,
+        especialidadId: item.especialidadId,
+        especialidadNombre: item.especialidadNombre,
+        aparicionesEnOR: item.apariciones,
+        porcentajeFrecuencia: pctFrec,
+        tareasCompletadas: item.completadas,
+        tareasEnCursoOPendientes: item.pendientes,
+        tasaCompletitud: tasaComp,
+        horasPromedio: promHs,
+        conteoConTiempos: item.conteoHoras,
+        diasPromedioORConTarea: diasPromOR,
+        probabilidadDemoraOR: probDemora,
+        orEvaluadasConTarea: orsDeEstaTarea.length,
+      };
+    })
+    .sort((a, b) => b.aparicionesEnOR - a.aparicionesEnOR);
+
+  const tareasMasFrecuentes = catalogoTareasAnalitica.slice(0, 7);
+
+  const tareasMasLentas = [...catalogoTareasAnalitica]
+    .filter((t) => t.horasPromedio > 0)
+    .sort((a, b) => b.horasPromedio - a.horasPromedio)
+    .slice(0, 7);
+
+  const tareasMayorRiesgoDemoraOR = [...catalogoTareasAnalitica]
+    .filter((t) => t.orEvaluadasConTarea > 0)
+    .sort((a, b) => b.probabilidadDemoraOR - a.probabilidadDemoraOR || b.horasPromedio - a.horasPromedio)
+    .slice(0, 7);
+
+  const totalORConTareasAct = listaORConTareas.length;
+  const valoresTareasPorORAct = listaORConTareas.map((o) => o.cantidadTareas);
+  const sumaTareasEnORAct = valoresTareasPorORAct.reduce((a, b) => a + b, 0);
+  const promTareasPorORAct =
+    totalORConTareasAct > 0 ? Number((sumaTareasEnORAct / totalORConTareasAct).toFixed(1)) : 0;
+  const maxTareasEnUnaOR = valoresTareasPorORAct.length > 0 ? Math.max(...valoresTareasPorORAct) : 0;
+
+  const totalORConTareasPrev = conteoTareasPorORPrevio.size;
+  const sumaTareasEnORPrev = Array.from(conteoTareasPorORPrevio.values()).reduce((a, b) => a + b, 0);
+  const promTareasPorORPrev =
+    totalORConTareasPrev > 0 ? Number((sumaTareasEnORPrev / totalORConTareasPrev).toFixed(1)) : 0;
+
+  // Distribución de complejidad de las OR y probabilidad de que la OR tarde más según cuántas tareas tiene
+  const calcularTramoComplejidad = (
+    etiqueta: string,
+    descripcion: string,
+     predicado: (cant: number) => boolean
+  ): DistribucionComplejidadOR => {
+    const orsTramo = listaORConTareas.filter((o) => predicado(o.cantidadTareas));
+    const cantidadOR = orsTramo.length;
+    const porcentaje = totalORConTareasAct > 0 ? Math.round((cantidadOR / totalORConTareasAct) * 100) : 0;
+
+    let demoradas = 0;
+    let sumaDias = 0;
+    let conteoDias = 0;
+    orsTramo.forEach((o) => {
+      if (esORDemorada(o)) demoradas += 1;
+      const d = o.diasDuracionOR ?? (o.horasTareasSumadas > 0 ? o.horasTareasSumadas / 8 : null);
+      if (d !== null) {
+        sumaDias += d;
+        conteoDias += 1;
+      }
+    });
+
+    return {
+      etiqueta,
+      descripcion,
+      cantidadOR,
+      porcentaje,
+      diasPromedioResolucionOR: conteoDias > 0 ? Number((sumaDias / conteoDias).toFixed(1)) : 0,
+      probabilidadDemoraOR: cantidadOR > 0 ? Math.round((demoradas / cantidadOR) * 100) : 0,
+    };
+  };
+
+  const complejidadOR: DistribucionComplejidadOR[] = [
+    calcularTramoComplejidad('1 tarea', 'Intervención única', (c) => c === 1),
+    calcularTramoComplejidad('2 tareas', 'Intervención combinada', (c) => c === 2),
+    calcularTramoComplejidad('3 tareas', 'Mantenimiento multi-etapa', (c) => c === 3),
+    calcularTramoComplejidad('4+ tareas', 'Orden de alta complejidad', (c) => c >= 4),
+  ];
+
+  const orsSimples = listaORConTareas.filter((o) => o.cantidadTareas === 1);
+  const orsCompuestas = listaORConTareas.filter((o) => o.cantidadTareas >= 2);
+  const probDemoraSimple =
+    orsSimples.length > 0
+      ? Math.round((orsSimples.filter(esORDemorada).length / orsSimples.length) * 100)
+      : 0;
+  const probDemoraCompuesta =
+    orsCompuestas.length > 0
+      ? Math.round((orsCompuestas.filter(esORDemorada).length / orsCompuestas.length) * 100)
+      : probDemoraSimple;
+
+  const especialidadesTareas: EspecialidadCarga[] = Array.from(mapaEspecialidadesTareas.values())
+    .map((e) => ({
+      id: e.id,
+      nombre: e.nombre,
+      cantidadTareas: e.cantidadTareas,
+      tareasCompletadas: e.completadas,
+      tareasPendientes: e.pendientes,
+      porcentaje:
+        totalTareasVista2Act > 0 ? Number(((e.cantidadTareas / totalTareasVista2Act) * 100).toFixed(1)) : 0,
+      horasPromedio: e.conteoHoras > 0 ? Number((e.sumaHoras / e.conteoHoras).toFixed(1)) : 0,
+    }))
+    .sort((a, b) => b.cantidadTareas - a.cantidadTareas);
+
+  const tasaCumplimientoTareasAct =
+    totalTareasVista2Act > 0
+      ? Number(((tareasCompletadasVista2Act / totalTareasVista2Act) * 100).toFixed(0))
+      : 0;
+  const tasaCumplimientoTareasPrev =
+    totalTareasVista2Prev > 0
+      ? Number(((tareasCompletadasVista2Prev / totalTareasVista2Prev) * 100).toFixed(0))
+      : 0;
+
+  const promHorasTareasPrev =
+    conteoHorasVista2Prev > 0 ? Number((sumaHorasVista2Prev / conteoHorasVista2Prev).toFixed(1)) : 0;
+
+  const resumenTareas: ResumenTareasPeriodo = {
+    totalTareasPeriodo: totalTareasVista2Act,
+    tareasCompletadasPeriodo: tareasCompletadasVista2Act,
+    tareasPendientesPeriodo: Math.max(0, totalTareasVista2Act - tareasCompletadasVista2Act),
+    tasaCumplimientoTareas: tasaCumplimientoTareasAct,
+    promedioTareasPorOR: promTareasPorORAct,
+    maxTareasEnUnaOR,
+    totalORConTareas: totalORConTareasAct,
+    tiempoPromedioTareaHoras: promHorasTareasAct,
+    probabilidadDemoraORCompuesta: probDemoraCompuesta,
+    probabilidadDemoraORSimple: probDemoraSimple,
+    deltas:
+      totalTareasVista2Prev > 0
+        ? {
+            totalTareas: calcularDeltaPorcentual(totalTareasVista2Act, totalTareasVista2Prev),
+            cumplimiento: calcularDeltaPorcentual(tasaCumplimientoTareasAct, tasaCumplimientoTareasPrev),
+            promedioTareasPorOR: calcularDeltaPorcentual(promTareasPorORAct, promTareasPorORPrev),
+            tiempoPromedioHoras: calcularDeltaPorcentual(promHorasTareasAct, promHorasTareasPrev),
+          }
+        : null,
+  };
+
+  // ==================================================================
+  // VISTA 3: PROCESAMIENTO DE DESEMPEÑO DE TÉCNICOS (afectado por Período)
+  // ==================================================================
+  const especialidadesPorTecnicoNombres = new Map<number, string[]>();
+  const especialidadesPorTecnicoIds = new Map<number, string[]>();
+
+  listaEspecialidadesTecnicos.forEach((rel) => {
+    if (rel.ESPTEC_activo === false) return;
+    const espObj = normalizarRelacionUnica(rel.Especialidad);
+    const nombreEsp = espObj?.ESP_nombre;
+    const idEsp = String(espObj?.ESP_ID ?? rel.ESP_ID);
+    if (nombreEsp) {
+      if (!especialidadesPorTecnicoNombres.has(rel.TEC_LEG)) {
+        especialidadesPorTecnicoNombres.set(rel.TEC_LEG, []);
+        especialidadesPorTecnicoIds.set(rel.TEC_LEG, []);
+      }
+      const listaNombres = especialidadesPorTecnicoNombres.get(rel.TEC_LEG)!;
+      if (!listaNombres.includes(nombreEsp)) {
+        listaNombres.push(nombreEsp);
+        especialidadesPorTecnicoIds.get(rel.TEC_LEG)!.push(idEsp);
+      }
+    }
+  });
+
+  const mapaDesempenoTecnicos = new Map<number, DesempenoTecnicoItem>();
+  listaTecnicos.forEach((tec) => {
+    if (!tec.TEC_activo) return;
+    const espIds = especialidadesPorTecnicoIds.get(tec.TEC_LEG) || [];
+    if (filtroEspecialidadTecnicosId !== 'todas' && !espIds.includes(filtroEspecialidadTecnicosId)) {
+      return;
+    }
+    if (filtroTecnicoLegajo !== 'todos' && String(tec.TEC_LEG) !== filtroTecnicoLegajo) {
+      return;
+    }
+    mapaDesempenoTecnicos.set(tec.TEC_LEG, {
+      legajo: tec.TEC_LEG,
+      nombre: tec.TEC_nya,
+      correo: tec.TEC_correo || '',
+      telefono: tec.TEC_telefono || 'Sin teléfono',
+      urlFoto: tec.url_foto ?? null,
+      estaDisponible: Boolean(tec.TEC_estaDisponible),
+      activo: Boolean(tec.TEC_activo),
+      especialidades: especialidadesPorTecnicoNombres.get(tec.TEC_LEG) || [],
+      especialidadesIds: espIds,
+      tareasAsignadasPeriodo: 0,
+      tareasCompletadasPeriodo: 0,
+      tareasEnCursoPeriodo: 0,
+      tasaCumplimiento: 0,
+      horasPromedioTarea: 0,
+      horasTotalesRegistradas: 0,
+      conteoTareasConTiempo: 0,
+    });
+  });
+
+  const mapaEmpresasExternas = new Map<
+    number,
+    { cuit: number; nombre: string; asignadas: number; completadas: number }
+  >();
+  const especialidadesHorasMap = new Map<
+    string,
+    { id: number | string; sumaHoras: number; conteoHoras: number; totalTareas: number; completadas: number; pendientes: number }
+  >();
+  const especialidadesCargaMap = new Map<
+    string,
+    { id: number | string; totalTareas: number; completadas: number; pendientes: number }
+  >();
+
+  let tareasPeriodoTecnicosAct = 0;
+  let tareasCompletadasTecnicosAct = 0;
+  let tareasPeriodoExternasAct = 0;
+  let sumaHorasTecnicosAct = 0;
+  let conteoHorasTecnicosAct = 0;
+
+  let tareasPeriodoTecnicosPrev = 0;
+  let tareasCompletadasTecnicosPrev = 0;
+  let tareasPeriodoExternasPrev = 0;
+  let sumaHorasTecnicosPrev = 0;
+  let conteoHorasTecnicosPrev = 0;
+
+  listaLineasTarea.forEach((lt) => {
+    if (!lt.LINTAR_activo) return;
+    if (lt.LINTAR_estado === 4) return;
+
+    const orden = mapaOR.get(lt.OR_ID);
+    const esTecnico = Boolean(lt.TEC_LEG);
+    const esExterna = Boolean(lt.EMPEX_CUIT) && !esTecnico;
+
+    const tarGen = normalizarRelacionUnica(lt.Tarea_Generica);
+    const esp = tarGen ? normalizarRelacionUnica(tarGen.Especialidad) : null;
+    const nombreEsp = esp?.ESP_nombre || 'General / Sin especialidad';
+    const idEsp = esp?.ESP_ID ?? tarGen?.ESP_ID ?? 'gen';
+    const idTar = tarGen?.TAR_ID ?? lt.TAR_ID ?? 'sin-id';
+
+    const fechaRefTarea =
+      lt.LINTAR_fecha_hr_fin_real ||
+      lt.LINTAR_fecha_hr_ini_real ||
+      orden?.OR_fecha_fin ||
+      orden?.OR_fecha_alta ||
+      null;
+
+    const enActual = estaEnPeriodoActual(fechaRefTarea) || estaEnPeriodoActual(orden?.OR_fecha_alta);
+    const enPrevio = !enActual && (estaEnPeriodoPrevio(fechaRefTarea) || estaEnPeriodoPrevio(orden?.OR_fecha_alta));
+
+    if (!enActual && !enPrevio) return;
+
+    const estaTerminada = lt.LINTAR_estado === 3 || Boolean(lt.LINTAR_fecha_hr_fin_real);
+
+    const claveMesSerie = (fechaRefTarea || orden?.OR_fecha_alta || '').slice(0, 7);
+    const accMes = enActual
+      ? mapaMesesActuales.get(claveMesSerie)
+      : mapaMesesPrevios.get(claveMesSerie);
+
+    if (estaTerminada && accMes) {
+      if (esTecnico) accMes.tareasTecnicos += 1;
+      if (esExterna) accMes.tareasExternas += 1;
+    }
+
+    let horasTarea: number | null = null;
+    if (lt.LINTAR_fecha_hr_ini_real && lt.LINTAR_fecha_hr_fin_real) {
+      const tIni = new Date(lt.LINTAR_fecha_hr_ini_real).getTime();
+      const tFin = new Date(lt.LINTAR_fecha_hr_fin_real).getTime();
+      if (tFin >= tIni) {
+        const h = (tFin - tIni) / (1000 * 60 * 60);
+        if (h > 0 && h <= 720) {
+          horasTarea = h;
+          if (esTecnico && accMes) {
+            accMes.sumaEjecHoras += h;
+            accMes.conteoEjecHoras += 1;
+          }
+        }
+      }
+    }
+
+    if (filtroEspecialidadTecnicosId !== 'todas' && String(idEsp) !== filtroEspecialidadTecnicosId) {
+      return;
+    }
+    if (filtroTareaTecnicosId !== 'todas' && String(idTar) !== filtroTareaTecnicosId) {
+      return;
+    }
+    if (filtroTecnicoLegajo !== 'todos' && esTecnico && String(lt.TEC_LEG) !== filtroTecnicoLegajo) {
+      return;
+    }
+
+    if (enActual) {
+      if (esTecnico && lt.TEC_LEG) {
+        tareasPeriodoTecnicosAct += 1;
+        if (estaTerminada) tareasCompletadasTecnicosAct += 1;
+
+        if (horasTarea !== null) {
+          sumaHorasTecnicosAct += horasTarea;
+          conteoHorasTecnicosAct += 1;
+        }
+
+        if (!especialidadesCargaMap.has(nombreEsp)) {
+          especialidadesCargaMap.set(nombreEsp, {
+            id: idEsp,
+            totalTareas: 0,
+            completadas: 0,
+            pendientes: 0,
+          });
+        }
+        const regCarga = especialidadesCargaMap.get(nombreEsp)!;
+        regCarga.totalTareas += 1;
+        if (estaTerminada) regCarga.completadas += 1;
+        else regCarga.pendientes += 1;
+
+        if (horasTarea !== null) {
+          if (!especialidadesHorasMap.has(nombreEsp)) {
+            especialidadesHorasMap.set(nombreEsp, {
+              id: idEsp,
+              sumaHoras: 0,
+              conteoHoras: 0,
+              totalTareas: 0,
+              completadas: 0,
+              pendientes: 0,
+            });
+          }
+          const regHoras = especialidadesHorasMap.get(nombreEsp)!;
+          regHoras.sumaHoras += horasTarea;
+          regHoras.conteoHoras += 1;
+          regHoras.totalTareas += 1;
+        }
+
+        if (!mapaDesempenoTecnicos.has(lt.TEC_LEG)) {
+          const tecJoin = normalizarRelacionUnica(lt.Tecnico);
+          mapaDesempenoTecnicos.set(lt.TEC_LEG, {
+            legajo: lt.TEC_LEG,
+            nombre: tecJoin?.TEC_nya || `Técnico #${lt.TEC_LEG}`,
+            correo: tecJoin?.TEC_correo || '',
+            telefono: tecJoin?.TEC_telefono || 'Sin teléfono',
+            urlFoto: tecJoin?.url_foto ?? null,
+            estaDisponible: tecJoin?.TEC_estaDisponible ?? true,
+            activo: tecJoin?.TEC_activo ?? true,
+            especialidades: especialidadesPorTecnicoNombres.get(lt.TEC_LEG) || (nombreEsp ? [nombreEsp] : []),
+            especialidadesIds: especialidadesPorTecnicoIds.get(lt.TEC_LEG) || [String(idEsp)],
+            tareasAsignadasPeriodo: 0,
+            tareasCompletadasPeriodo: 0,
+            tareasEnCursoPeriodo: 0,
+            tasaCumplimiento: 0,
+            horasPromedioTarea: 0,
+            horasTotalesRegistradas: 0,
+            conteoTareasConTiempo: 0,
+          });
+        }
+        const itemTec = mapaDesempenoTecnicos.get(lt.TEC_LEG)!;
+        itemTec.tareasAsignadasPeriodo += 1;
+        if (estaTerminada) {
+          itemTec.tareasCompletadasPeriodo += 1;
+        } else {
+          itemTec.tareasEnCursoPeriodo += 1;
+        }
+        if (horasTarea !== null) {
+          itemTec.horasTotalesRegistradas += horasTarea;
+          itemTec.conteoTareasConTiempo += 1;
+        }
+      } else if (esExterna && lt.EMPEX_CUIT && filtroTecnicoLegajo === 'todos') {
+        tareasPeriodoExternasAct += 1;
+        const empJoin = normalizarRelacionUnica(lt.Empresa_Externa);
+        const empNombre = empJoin?.EMPEX_nombre || `Empresa CUIT ${lt.EMPEX_CUIT}`;
+        if (!mapaEmpresasExternas.has(lt.EMPEX_CUIT)) {
+          mapaEmpresasExternas.set(lt.EMPEX_CUIT, {
+            cuit: lt.EMPEX_CUIT,
+            nombre: empNombre,
+            asignadas: 0,
+            completadas: 0,
+          });
+        }
+        const regEmp = mapaEmpresasExternas.get(lt.EMPEX_CUIT)!;
+        regEmp.asignadas += 1;
+        if (estaTerminada) regEmp.completadas += 1;
+      }
+    } else if (enPrevio) {
+      if (esTecnico) {
+        tareasPeriodoTecnicosPrev += 1;
+        if (estaTerminada) tareasCompletadasTecnicosPrev += 1;
+        if (horasTarea !== null) {
+          sumaHorasTecnicosPrev += horasTarea;
+          conteoHorasTecnicosPrev += 1;
+        }
+      } else if (esExterna && filtroTecnicoLegajo === 'todos') {
+        tareasPeriodoExternasPrev += 1;
+      }
+    }
+  });
+
+  const rankingTecnicos: DesempenoTecnicoItem[] = Array.from(mapaDesempenoTecnicos.values())
+    .map((tec) => {
+      const tasa =
+        tec.tareasAsignadasPeriodo > 0
+          ? Number(((tec.tareasCompletadasPeriodo / tec.tareasAsignadasPeriodo) * 100).toFixed(0))
+          : 0;
+      const promHs =
+        tec.conteoTareasConTiempo > 0
+          ? Number((tec.horasTotalesRegistradas / tec.conteoTareasConTiempo).toFixed(1))
+          : 0;
+      return {
+        ...tec,
+        tasaCumplimiento: tasa,
+        horasPromedioTarea: promHs,
+        horasTotalesRegistradas: Number(tec.horasTotalesRegistradas.toFixed(1)),
+      };
+    })
+    .sort((a, b) => {
+      if (b.tareasCompletadasPeriodo !== a.tareasCompletadasPeriodo) {
+        return b.tareasCompletadasPeriodo - a.tareasCompletadasPeriodo;
+      }
+      if (b.tareasAsignadasPeriodo !== a.tareasAsignadasPeriodo) {
+        return b.tareasAsignadasPeriodo - a.tareasAsignadasPeriodo;
+      }
+      return a.nombre.localeCompare(b.nombre);
+    });
+
+  const empresasExternasRanking: DesempenoEmpresaExternaItem[] = Array.from(mapaEmpresasExternas.values())
+    .sort((a, b) => b.asignadas - a.asignadas)
+    .map((emp) => ({
+      cuit: emp.cuit,
+      nombre: emp.nombre,
+      tareasAsignadas: emp.asignadas,
+      tareasCompletadas: emp.completadas,
+      porcentajeDelTotalExterno:
+        tareasPeriodoExternasAct > 0 ? Number(((emp.asignadas / tareasPeriodoExternasAct) * 100).toFixed(1)) : 0,
+    }));
+
+  const totalTareasTecnicosPorEsp = Array.from(especialidadesCargaMap.values()).reduce(
+    (acc, val) => acc + val.totalTareas,
+    0
+  );
+
+  const especialidadesCarga: EspecialidadCarga[] = Array.from(especialidadesCargaMap.entries())
+    .map(([nombre, datos]) => {
+      const pct =
+        totalTareasTecnicosPorEsp > 0
+          ? Number(((datos.totalTareas / totalTareasTecnicosPorEsp) * 100).toFixed(1))
+          : 0;
+      const horasReg = especialidadesHorasMap.get(nombre);
+      const horasProm =
+        horasReg && horasReg.conteoHoras > 0
+          ? Number((horasReg.sumaHoras / horasReg.conteoHoras).toFixed(1))
+          : 0;
+      return {
+        id: datos.id,
+        nombre,
+        cantidadTareas: datos.totalTareas,
+        tareasCompletadas: datos.completadas,
+        tareasPendientes: datos.pendientes,
+        porcentaje: pct,
+        horasPromedio: horasProm,
+      };
+    })
+    .sort((a, b) => b.cantidadTareas - a.cantidadTareas);
+
+  const especialidadesDemora: EspecialidadCarga[] = Array.from(especialidadesHorasMap.entries())
+    .map(([nombre, datos]) => {
+      const horasProm = datos.conteoHoras > 0 ? Number((datos.sumaHoras / datos.conteoHoras).toFixed(1)) : 0;
+      const cargaReg = especialidadesCargaMap.get(nombre);
+      return {
+        id: datos.id,
+        nombre,
+        cantidadTareas: cargaReg ? cargaReg.totalTareas : datos.conteoHoras,
+        tareasCompletadas: cargaReg ? cargaReg.completadas : datos.conteoHoras,
+        tareasPendientes: cargaReg ? cargaReg.pendientes : 0,
+        porcentaje: 0,
+        horasPromedio: horasProm,
+      };
+    })
+    .sort((a, b) => b.horasPromedio - a.horasPromedio);
+
+  const totalTareasVista3Act = tareasPeriodoTecnicosAct + tareasPeriodoExternasAct;
+  const pctTecVista3Act =
+    totalTareasVista3Act > 0 ? Number(((tareasPeriodoTecnicosAct / totalTareasVista3Act) * 100).toFixed(1)) : 0;
+  const pctExtVista3Act =
+    totalTareasVista3Act > 0 ? Number(((tareasPeriodoExternasAct / totalTareasVista3Act) * 100).toFixed(1)) : 0;
+
+  const totalTareasVista3Prev = tareasPeriodoTecnicosPrev + tareasPeriodoExternasPrev;
+  const pctExtVista3Prev =
+    totalTareasVista3Prev > 0 ? Number(((tareasPeriodoExternasPrev / totalTareasVista3Prev) * 100).toFixed(1)) : 0;
+
+  const promHorasTecnicosAct =
+    conteoHorasTecnicosAct > 0 ? Number((sumaHorasTecnicosAct / conteoHorasTecnicosAct).toFixed(1)) : 0;
+  const promHorasTecnicosPrev =
+    conteoHorasTecnicosPrev > 0 ? Number((sumaHorasTecnicosPrev / conteoHorasTecnicosPrev).toFixed(1)) : 0;
+
+  const tasaCumplimientoTecAct =
+    tareasPeriodoTecnicosAct > 0
+      ? Number(((tareasCompletadasTecnicosAct / tareasPeriodoTecnicosAct) * 100).toFixed(0))
+      : 0;
+  const tasaCumplimientoTecPrev =
+    tareasPeriodoTecnicosPrev > 0
+      ? Number(((tareasCompletadasTecnicosPrev / tareasPeriodoTecnicosPrev) * 100).toFixed(0))
+      : 0;
+
+  const tecnicosConActividad = rankingTecnicos.filter((t) => t.tareasAsignadasPeriodo > 0).length;
+
+  const resumenTecnicos: ResumenTecnicosPeriodo = {
+    totalTareasTecnicosPeriodo: tareasPeriodoTecnicosAct,
+    tareasCompletadasTecnicosPeriodo: tareasCompletadasTecnicosAct,
+    tareasPendientesTecnicosPeriodo: Math.max(0, tareasPeriodoTecnicosAct - tareasCompletadasTecnicosAct),
+    tasaCumplimientoTecnicos: tasaCumplimientoTecAct,
+    promedioHorasTecnicos: promHorasTecnicosAct,
+    tecnicosConActividad,
+    totalTecnicosPlantel: rankingTecnicos.length,
+    totalTareasExternasPeriodo: tareasPeriodoExternasAct,
+    porcentajeTecnicosPeriodo: pctTecVista3Act,
+    porcentajeExternasPeriodo: pctExtVista3Act,
+    deltas:
+      tareasCompletadasTecnicosPrev > 0 || conteoHorasTecnicosPrev > 0 || totalTareasVista3Prev > 0
+        ? {
+            tareasCompletadas: calcularDeltaPorcentual(
+              tareasCompletadasTecnicosAct,
+              tareasCompletadasTecnicosPrev
+            ),
+            tasaCumplimiento: calcularDeltaPorcentual(tasaCumplimientoTecAct, tasaCumplimientoTecPrev),
+            promedioHoras: calcularDeltaPorcentual(promHorasTecnicosAct, promHorasTecnicosPrev),
+            tercerizacion: calcularDeltaPorcentual(pctExtVista3Act, pctExtVista3Prev),
+          }
+        : null,
+  };
+
+  // ==================================================================
+  // SERIES MENSUALES Y RESUMEN GENERAL (Vista 1 + Informe PDF)
+  // ==================================================================
+  const seriesMensuales: MesAnalitica[] = mesesActuales.map((m) => {
+    const acc = mapaMesesActuales.get(m.clave)!;
+    const atencionHs =
+      acc.ticketsAtendidos > 0
+        ? Number((acc.sumaAtencionTicketHoras / acc.ticketsAtendidos).toFixed(1))
+        : 0;
+    const resol = acc.conteoResolDias > 0 ? Number((acc.sumaResolDias / acc.conteoResolDias).toFixed(1)) : 0;
+    const ejec = acc.conteoEjecHoras > 0 ? Number((acc.sumaEjecHoras / acc.conteoEjecHoras).toFixed(1)) : 0;
+    const totalTareasMes = acc.tareasTecnicos + acc.tareasExternas;
+    const pctExt = totalTareasMes > 0 ? Number(((acc.tareasExternas / totalTareasMes) * 100).toFixed(1)) : 0;
+    const cierre =
+      acc.orCreadas > 0
+        ? Number(((acc.orFin / acc.orCreadas) * 100).toFixed(0))
+        : acc.orFin > 0
+        ? 100
+        : 0;
+
+    return {
+      claveMes: acc.clave,
+      etiquetaMes: acc.etiqueta,
+      esParcial: acc.esParcial,
+      ticketsCreados: acc.tickets,
+      ticketsAtendidos: acc.ticketsAtendidos,
+      tiempoPromedioAtencionTicketHoras: atencionHs,
+      orCreadas: acc.orCreadas,
+      orFinalizadas: acc.orFin,
+      orCorrectivasFinalizadas: acc.orCorrFin,
+      orPreventivasFinalizadas: acc.orPrevFin,
+      tiempoPromedioResolucionDias: resol,
+      tiempoPromedioEjecucionHoras: ejec,
+      tareasTecnicosInternos: acc.tareasTecnicos,
+      tareasEmpresasExternas: acc.tareasExternas,
+      porcentajeExternas: pctExt,
+      cierreVsDemandaPorcentaje: cierre,
+    };
+  });
+
+  let totalTicketsAct = 0;
+  let totalOrCreadasAct = 0;
+  let totalOrFinAct = 0;
+  let totalOrCorrFinAct = 0;
+  let totalOrPrevFinAct = 0;
+  let sumaResolPondAct = 0;
+  let pesoResolAct = 0;
+
+  mapaMesesActuales.forEach((acc) => {
+    totalTicketsAct += acc.tickets;
+    totalOrCreadasAct += acc.orCreadas;
+    totalOrFinAct += acc.orFin;
+    totalOrCorrFinAct += acc.orCorrFin;
+    totalOrPrevFinAct += acc.orPrevFin;
+    sumaResolPondAct += acc.sumaResolDias;
+    pesoResolAct += acc.conteoResolDias;
+  });
+
+  let totalTicketsPrev = 0;
+  let totalOrCreadasPrev = 0;
+  let totalOrFinPrev = 0;
+  let sumaResolPondPrev = 0;
+  let pesoResolPrev = 0;
+
+  mapaMesesPrevios.forEach((acc) => {
+    totalTicketsPrev += acc.tickets;
+    totalOrCreadasPrev += acc.orCreadas;
+    totalOrFinPrev += acc.orFin;
+    sumaResolPondPrev += acc.sumaResolDias;
+    pesoResolPrev += acc.conteoResolDias;
+  });
+
+  const promAtencionTicketAct =
+    ticketsVinculadosAct > 0 ? Number((sumaAtencionHorasAct / ticketsVinculadosAct).toFixed(1)) : 0;
+  const promAtencionTicketPrev =
+    ticketsVinculadosPrev > 0 ? Number((sumaAtencionHorasPrev / ticketsVinculadosPrev).toFixed(1)) : 0;
+
+  const promResolAct = pesoResolAct > 0 ? Number((sumaResolPondAct / pesoResolAct).toFixed(1)) : 0;
+  const promResolPrev = pesoResolPrev > 0 ? Number((sumaResolPondPrev / pesoResolPrev).toFixed(1)) : 0;
+
+  const tasaCierreORAct =
+    totalOrCreadasAct > 0
+      ? Number(((totalOrFinAct / totalOrCreadasAct) * 100).toFixed(0))
+      : totalOrFinAct > 0
+      ? 100
+      : 0;
+  const tasaCierreORPrev =
+    totalOrCreadasPrev > 0
+      ? Number(((totalOrFinPrev / totalOrCreadasPrev) * 100).toFixed(0))
+      : totalOrFinPrev > 0
+      ? 100
+      : 0;
+
+  const tasaTicketsAtendidos =
+    totalTicketsAct > 0 ? Number(((ticketsAtendidosOResueltosAct / totalTicketsAct) * 100).toFixed(0)) : 0;
+
+  const deltas = {
+    atencionTicket: calcularDeltaPorcentual(promAtencionTicketAct, promAtencionTicketPrev),
+    resolucion: calcularDeltaPorcentual(promResolAct, promResolPrev),
+    ejecucion: calcularDeltaPorcentual(promHorasTecnicosAct, promHorasTecnicosPrev),
+    orFinalizadas: calcularDeltaPorcentual(totalOrFinAct, totalOrFinPrev),
+    tasaCierreOR: calcularDeltaPorcentual(tasaCierreORAct, tasaCierreORPrev),
+    tickets: calcularDeltaPorcentual(totalTicketsAct, totalTicketsPrev),
+    fallas: calcularDeltaPorcentual(totalCasosFallas, totalFallasPrev),
+    cierreVsDemanda: calcularDeltaPorcentual(tasaCierreORAct, tasaCierreORPrev),
+  };
+
+  const resumen: ResumenPeriodo = {
+    promedioAtencionTicketHoras: promAtencionTicketAct,
+    ticketsVinculadosPeriodo: ticketsVinculadosAct,
+    tasaTicketsAtendidos,
+    promedioResolucionDias: promResolAct,
+    promedioEjecucionHoras: promHorasTecnicosAct,
+    totalOrCreadas: totalOrCreadasAct,
+    totalOrFinalizadas: totalOrFinAct,
+    tasaCierreOR: tasaCierreORAct,
+    totalOrCorrectivasFinalizadas: totalOrCorrFinAct,
+    totalOrPreventivasFinalizadas: totalOrPrevFinAct,
+    totalTicketsCreados: totalTicketsAct,
+    cierreVsDemanda: tasaCierreORAct,
+    totalFallasPeriodo: totalCasosFallas,
+    equiposConFallasCount: equiposConteoMap.size,
+    totalTareasTecnicos: tareasPeriodoTecnicosAct,
+    totalTareasExternas: tareasPeriodoExternasAct,
+    totalTareas: totalTareasVista3Act,
+    porcentajeTecnicos: pctTecVista3Act,
+    porcentajeExternas: pctExtVista3Act,
+    deltas:
+      pesoResolPrev > 0 || totalTicketsPrev > 0 || totalOrFinPrev > 0 || ticketsVinculadosPrev > 0 || totalFallasPrev > 0
+        ? deltas
+        : null,
+  };
+
+  // Insights automáticos para exportación
+  const diffOR = totalOrCreadasAct - totalOrFinAct;
   const insightDemanda =
-    diffDemanda > 0
-      ? `Entraron ${diffDemanda} tickets más de los que se finalizaron como OR en el período: conviene priorizar el backlog de órdenes.`
-      : diffDemanda < 0
-      ? `Se finalizaron ${Math.abs(diffDemanda)} OR más que los tickets recibidos: la capacidad del equipo está reduciendo el backlog.`
-      : `Demanda y capacidad de cierre equilibradas: la misma cantidad de tickets creados que de OR finalizadas.`;
+    diffOR > 0
+      ? `Se abrieron ${diffOR} OR más de las que se cerraron en el período: conviene priorizar el cierre de órdenes abiertas.`
+      : diffOR < 0
+      ? `Se finalizaron ${Math.abs(diffOR)} OR más que las dadas de alta en el período: se está reduciendo el backlog acumulado.`
+      : `Alta y cierre de órdenes equilibrados en el período seleccionado.`;
 
   const ultimoMes = seriesMensuales[seriesMensuales.length - 1];
   const insightResol =
@@ -591,7 +1545,7 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
   const especialidadMasLenta = especialidadesDemora[0];
   const insightEjec =
     especialidadMasLenta && especialidadMasLenta.horasPromedio > 0
-      ? `"${especialidadMasLenta.nombre}" registra la mayor demora con ${especialidadMasLenta.horasPromedio} h por tarea (${promEjecAct > 0 ? (especialidadMasLenta.horasPromedio / promEjecAct).toFixed(1) : 1}× la media general).`
+      ? `"${especialidadMasLenta.nombre}" registra la mayor demora con ${especialidadMasLenta.horasPromedio} h por tarea (${promHorasTecnicosAct > 0 ? (especialidadMasLenta.horasPromedio / promHorasTecnicosAct).toFixed(1) : 1}× la media general).`
       : `Registrá los tiempos de inicio y fin en las tareas técnicas para visualizar las especialidades con mayor demora.`;
 
   const topEquipo = equiposCriticos[0];
@@ -615,23 +1569,33 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
       : 'alta';
   const insightTercerizacion =
     resumen.totalTareas > 0
-      ? `Las empresas externas tienen asignadas el ${resumen.porcentajeExternas}% de las tareas activas: dependencia ${nivelTercerizacion} de servicios tercerizados.`
-      : `Sin tareas activas actualmente.`;
+      ? `Las empresas externas tienen asignadas el ${resumen.porcentajeExternas}% de las tareas del período: dependencia ${nivelTercerizacion} de servicios tercerizados.`
+      : `Sin tareas registradas en el período seleccionado.`;
 
   const topEspecialidadCarga = especialidadesCarga[0];
   const insightEspecialidad =
     topEspecialidadCarga && topEspecialidadCarga.cantidadTareas > 0
-      ? `"${topEspecialidadCarga.nombre}" concentra el ${topEspecialidadCarga.porcentaje}% de la carga operativa (${topEspecialidadCarga.cantidadTareas} tareas).`
+      ? `"${topEspecialidadCarga.nombre}" concentra el ${topEspecialidadCarga.porcentaje}% de la carga operativa del período (${topEspecialidadCarga.cantidadTareas} tareas).`
       : `Sin registro de tareas por especialidad en este período.`;
 
   return {
     seriesMensuales,
     resumen,
-    especialidadesCarga,
-    especialidadesDemora,
     equiposCriticos,
     fallasPareto,
     alertas,
+    resumenTareas,
+    tareasMasFrecuentes,
+    tareasMasLentas,
+    tareasMayorRiesgoDemoraOR,
+    catalogoTareasAnalitica,
+    complejidadOR,
+    especialidadesTareas,
+    resumenTecnicos,
+    rankingTecnicos,
+    empresasExternasRanking,
+    especialidadesCarga,
+    especialidadesDemora,
     insights: {
       demanda: insightDemanda,
       resolucion: insightResol,
@@ -642,56 +1606,4 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
       especialidad: insightEspecialidad,
     },
   };
-}
-
-// Exportación a CSV compatible con Excel en español
-export function exportarAnaliticaCSV(series: MesAnalitica[], periodo: number): void {
-  try {
-    const encabezados = [
-      'Mes',
-      'Tickets creados',
-      'OR finalizadas (Total)',
-      'OR Correctivas',
-      'OR Preventivas',
-      'Resolución promedio (días)',
-      'Ejecución promedio técnicos (horas)',
-      'Tareas técnicos internos',
-      'Tareas empresas externas',
-      'Porcentaje tercerizadas (%)',
-      'Cierre vs demanda (%)',
-    ];
-
-    const filas = series.map((m) => [
-      m.etiquetaMes.replace('*', ' (parcial)'),
-      m.ticketsCreados,
-      m.orFinalizadas,
-      m.orCorrectivasFinalizadas,
-      m.orPreventivasFinalizadas,
-      m.tiempoPromedioResolucionDias.toString().replace('.', ','),
-      m.tiempoPromedioEjecucionHoras.toString().replace('.', ','),
-      m.tareasTecnicosInternos,
-      m.tareasEmpresasExternas,
-      m.porcentajeExternas.toString().replace('.', ','),
-      m.cierreVsDemandaPorcentaje.toString().replace('.', ','),
-    ]);
-
-    const contenidoCSV = [
-      encabezados.join(';'),
-      ...filas.map((f) => f.join(';')),
-    ].join('\r\n');
-
-    const blob = new Blob(['\ufeff' + contenidoCSV], {
-      type: 'text/csv;charset=utf-8;',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `analitica-prisma-${periodo}m-${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error('Error al exportar analítica CSV:', error);
-  }
 }
