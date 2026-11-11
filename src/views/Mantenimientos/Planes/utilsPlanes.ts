@@ -73,8 +73,14 @@ export const formatearFechaCorta = (fechaIso?: string | null): string => {
 
 /**
  * Calcula una fecha flotante sumando meses a una fecha base, ajustando días de fin de mes.
+ * Si asegurarFutura es true y el período desde la fecha base ya se cumplió (fechaCalc <= hoy),
+ * retorna la fecha de hoy (indicando que el mantenimiento ya le corresponde ahora).
  */
-export function calcularProximaFechaFlotante(fechaBaseStr: string, periodoMeses: number): string {
+export function calcularProximaFechaFlotante(
+  fechaBaseStr: string,
+  periodoMeses: number,
+  asegurarFutura: boolean = true
+): string {
   if (!periodoMeses || periodoMeses <= 0) return fechaBaseStr.split('T')[0];
   const partes = fechaBaseStr.split('T')[0].split('-');
   if (partes.length !== 3) return fechaBaseStr;
@@ -83,14 +89,23 @@ export function calcularProximaFechaFlotante(fechaBaseStr: string, periodoMeses:
   const mes = parseInt(partes[1], 10) - 1;
   const dia = parseInt(partes[2], 10);
 
+  if (isNaN(anio) || isNaN(mes) || isNaN(dia)) return fechaBaseStr;
+
   const mesObjetivoTotal = mes + periodoMeses;
   const nuevoAnio = anio + Math.floor(mesObjetivoTotal / 12);
   const nuevoMes = ((mesObjetivoTotal % 12) + 12) % 12;
-
   const maxDias = new Date(nuevoAnio, nuevoMes + 1, 0).getDate();
   const nuevoDia = Math.min(dia, maxDias);
+  const fechaCalc = `${nuevoAnio}-${String(nuevoMes + 1).padStart(2, '0')}-${String(nuevoDia).padStart(2, '0')}`;
 
-  return `${nuevoAnio}-${String(nuevoMes + 1).padStart(2, '0')}-${String(nuevoDia).padStart(2, '0')}`;
+  if (asegurarFutura) {
+    const hoyStr = obtenerFechaLocalISO();
+    if (fechaCalc < hoyStr) {
+      return hoyStr;
+    }
+  }
+
+  return fechaCalc;
 }
 
 export interface EquipoParaPlan {
@@ -136,7 +151,7 @@ export const calcularProximoEquipoPlan = (
   filasOR: ORParaPlan[]
 ): ProximoEquipoPlanInfo | null => {
   const equiposDelPlan = equipos.filter(
-    (eq) => eq.TEQ_ID === teqId && eq.EQP_activo === true
+    (eq) => eq.TEQ_ID === teqId && eq.EQP_activo === true && eq.EQP_estado !== 2 && eq.EQP_estado !== 3
   );
 
   if (equiposDelPlan.length === 0) {
@@ -172,8 +187,9 @@ export const calcularProximoEquipoPlan = (
   });
 
   const candidatosProgramados: { equipoId: number; fecha: string }[] = [];
+  const hoyStr = obtenerFechaLocalISO();
 
-  // 1. Revisar HMP_proxima_fecha de Historial_Mantenimiento_Preventivo (solo si no tiene OR abierta)
+  // 1. Revisar HMP_proxima_fecha de Historial_Mantenimiento_Preventivo (solo si no tiene OR abierta de este plan)
   filasHMP.forEach((hmp) => {
     if (
       hmp.PLMNTPR_ID === planId &&
@@ -182,29 +198,33 @@ export const calcularProximoEquipoPlan = (
       mapaEquipos.has(hmp.EQP_ID) &&
       !equiposConORAbierta.has(hmp.EQP_ID)
     ) {
+      let fecha = hmp.HMP_proxima_fecha.split('T')[0];
+      if (fecha < hoyStr) {
+        fecha = hoyStr;
+      }
       candidatosProgramados.push({
         equipoId: hmp.EQP_ID,
-        fecha: hmp.HMP_proxima_fecha.split('T')[0],
+        fecha,
       });
     }
   });
 
-  // 2. Si hay equipos funcionales sin OR abierta y sin HMP_proxima_fecha, proyectar su fecha flotante
+  // 2. Si hay equipos sin OR abierta y sin HMP_proxima_fecha, proyectar su fecha flotante
   const equiposConHito = new Set(candidatosProgramados.map((c) => c.equipoId));
-  const hoyStr = obtenerFechaLocalISO();
 
   equiposDelPlan.forEach((eq) => {
     if (
       equiposConHito.has(eq.EQP_ID) ||
       equiposConORAbierta.has(eq.EQP_ID) ||
-      (eq.EQP_estado !== 0 && eq.EQP_estado !== null && eq.EQP_estado !== undefined)
+      eq.EQP_estado === 2 ||
+      eq.EQP_estado === 3
     ) {
       return;
     }
 
     const fechaUltimoCierre = mapaUltimoCierreOR.get(eq.EQP_ID);
     const fechaBase = fechaUltimoCierre || eq.EQP_fecha_compra || hoyStr;
-    const proxima = calcularProximaFechaFlotante(fechaBase, periodoMeses);
+    const proxima = calcularProximaFechaFlotante(fechaBase, periodoMeses, true);
     candidatosProgramados.push({
       equipoId: eq.EQP_ID,
       fecha: proxima,

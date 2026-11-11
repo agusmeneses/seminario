@@ -40,6 +40,7 @@ export interface Ticket {
   edificioDireccion: string;
   usrautLeg: number;
   usrautNombre: string;
+  usrautFoto?: string | null;
   empCuit: number;
   fechaCreado: string;
   estado: EstadoTicket;

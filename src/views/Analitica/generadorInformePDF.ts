@@ -1,1250 +1,1478 @@
-import { META_RESOLUCION_DIAS, UMBRAL_TERCERIZACION_ALTA, UMBRAL_TERCERIZACION_BAJA } from './calculosAnalitica';
+// Generador de Informes Ejecutivos de Analítica en PDF (A4 - 2 páginas por vista)
+// Basado en el diseño ejecutivo clean de docs/informes-analitica.html
+// e incorpora la identidad de la empresa (nombre y logo si está cargado; si no tiene logo, muestra solo el nombre).
+
 import {
-  AlertasAtencion,
   DatosAnaliticaProcesados,
-  EquipoCriticoFalla,
-  EspecialidadCarga,
-  FallaPareto,
-  MesAnalitica,
   PeriodoMeses,
   RangoFechaPersonalizado,
-  ResumenPeriodo,
+  VistaActivaAnalitica,
 } from './tiposAnalitica';
+import {
+  META_RESOLUCION_DIAS,
+  META_ATENCION_TICKET_HORAS,
+} from './calculosAnalitica';
 
 export interface OpcionesInformePDF {
   datos: DatosAnaliticaProcesados;
+  vistaActiva: VistaActivaAnalitica;
   periodo: PeriodoMeses;
   rangoPersonalizado?: RangoFechaPersonalizado | null;
   nombreUsuario?: string;
   rolUsuario?: string;
-  fechaEmision?: Date;
+  nombreEmpresa?: string | null;
+  logoEmpresaUrl?: string | null;
+  filtrosAplicadosTexto?: string;
 }
 
-type Tono = 'ok' | 'aviso' | 'alerta' | 'info' | 'neutro';
-
-interface Insignia {
-  texto: string;
-  tono: Tono;
-}
-
-interface Grafico {
-  titulo: string; // HTML seguro
-  svg: string;
-  nota?: string; // HTML seguro
-}
-
-interface Hallazgo {
-  titulo: string;
-  texto: string; // HTML seguro
-  tono: Tono;
-}
-
-const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-const MESES_LARGOS = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+const PALETA_ESPECIALIDADES_PDF = [
+  '#2a7f7b',
+  '#c4552d',
+  '#2f6fd0',
+  '#d99a1e',
+  '#7b4bc9',
+  '#5f7a7c',
 ];
 
-// Límites de maquetación: garantizan que nada desborde la hoja A4
-const MAX_FILAS_TABLA = 12;
-const MAX_FILAS_PARETO = 7;
-const UMBRAL_CAMBIO_RELEVANTE = 20; // % de variación vs. período anterior para destacarlo
-
-// -------------------------------------------------------------
-// Utilidades de formato
-// -------------------------------------------------------------
-
-function esc(texto: string | number): string {
+function esc(texto: string | number | null | undefined): string {
   return String(texto ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/'/g, '&#039;');
 }
 
-function num(valor: number, decimales = 0): string {
+function fmt(valor: number, decimales = 0): string {
   return Number(valor || 0).toLocaleString('es-AR', {
     minimumFractionDigits: decimales,
     maximumFractionDigits: decimales,
   });
 }
 
-function porcentaje(parte: number, total: number): number {
-  return total > 0 ? Math.round((parte / total) * 100) : 0;
-}
+// =============================================================
+// Componentes y Gráficos Visuales (HTML/CSS matching mock)
+// =============================================================
 
-function plural(cantidad: number, singular: string, pluralTexto: string): string {
-  return cantidad === 1 ? singular : pluralTexto;
-}
-
-function truncar(texto: string, maximo: number): string {
-  const limpio = (texto || '').trim();
-  return limpio.length > maximo ? `${limpio.slice(0, maximo - 1).trimEnd()}…` : limpio;
-}
-
-function coord(valor: number): string {
-  return valor.toFixed(1);
-}
-
-function partesClave(claveMes: string): { anio: number; mes: number } {
-  const [anio, mes] = claveMes.split('-').map(Number);
-  return { anio, mes };
-}
-
-function mesLargo(m: MesAnalitica): string {
-  const { anio, mes } = partesClave(m.claveMes);
-  return `${MESES_LARGOS[mes - 1]} ${anio}`;
-}
-
-function mesCorto(m: MesAnalitica, mostrarAnioEnEnero: boolean): string {
-  const { anio, mes } = partesClave(m.claveMes);
-  const sufijoAnio = mostrarAnioEnEnero && mes === 1 ? ` ${String(anio).slice(2)}` : '';
-  return `${MESES_CORTOS[mes - 1]}${sufijoAnio}${m.esParcial ? '*' : ''}`;
-}
-
-function formatearFechaISO(fechaIso: string): string {
-  const [anio, mes, dia] = fechaIso.slice(0, 10).split('-');
-  return `${dia}/${mes}/${anio}`;
-}
-
-function describirPeriodo(
-  periodo: PeriodoMeses,
-  series: MesAnalitica[],
-  rango?: RangoFechaPersonalizado | null
-): string {
-  if (periodo === 'personalizado' && rango?.desde && rango?.hasta) {
-    return `${formatearFechaISO(rango.desde)} al ${formatearFechaISO(rango.hasta)}`;
-  }
-  const encabezado = typeof periodo === 'number' ? `Últimos ${periodo} meses` : 'Período personalizado';
-  const primero = series[0];
-  const ultimo = series[series.length - 1];
-  if (!primero || !ultimo) return encabezado;
-  const a = partesClave(primero.claveMes);
-  const b = partesClave(ultimo.claveMes);
-  const desde = a.anio === b.anio ? MESES_LARGOS[a.mes - 1] : `${MESES_LARGOS[a.mes - 1]} ${a.anio}`;
-  const hasta = `${MESES_LARGOS[b.mes - 1].toLowerCase()} ${b.anio}`;
-  return `${encabezado} (${desde} a ${hasta})`;
-}
-
-// Escala de eje con valores redondos (1, 2, 2.5, 5, 10...) para las líneas guía
-function escalaEje(maximo: number, divisiones: number, soloEnteros: boolean): { paso: number; tope: number } {
-  const crudo = Math.max(maximo, soloEnteros ? divisiones : 0.3) / divisiones;
-  const magnitud = 10 ** Math.floor(Math.log10(crudo));
-  const factores = soloEnteros ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
-  let paso = (factores.find((f) => f * magnitud >= crudo) ?? 10) * magnitud;
-  if (soloEnteros) paso = Math.max(1, Math.ceil(paso));
-  return { paso, tope: paso * divisiones };
-}
-
-function insigniaVariacion(delta: number | null | undefined, mejorSiBaja: boolean | null): Insignia | null {
-  if (delta === null || delta === undefined || !Number.isFinite(delta)) return null;
-  if (Math.abs(delta) < 1) return { texto: 'Sin cambios vs. anterior', tono: 'neutro' };
-  const sube = delta > 0;
-  const tono: Tono = mejorSiBaja === null ? 'neutro' : sube !== mejorSiBaja ? 'ok' : 'alerta';
-  const flechaArriba = mejorSiBaja === null ? sube : tono === 'ok';
-  const magnitud = Math.abs(delta);
-  return {
-    texto: `${flechaArriba ? '▲' : '▼'} ${num(magnitud, magnitud < 10 ? 1 : 0)}% vs. anterior`,
-    tono,
-  };
-}
-
-function bloqueVacio(mensaje: string): string {
-  return `<div class="vacio">${esc(mensaje)}</div>`;
-}
-
-function lineasGuia(
-  x0: number,
-  x1: number,
-  yBase: number,
-  yTope: number,
-  paso: number,
-  divisiones: number,
-  sufijo: string
-): string {
-  let salida = '';
-  for (let i = 0; i <= divisiones; i++) {
-    const valor = paso * i;
-    const y = yBase - ((yBase - yTope) * i) / divisiones;
-    const etiqueta = `${num(valor, Number.isInteger(valor) ? 0 : 1)}${sufijo}`;
-    salida += `<line x1="${x0}" x2="${x1}" y1="${coord(y)}" y2="${coord(y)}" class="${i === 0 ? 'eje' : 'guia'}"/>`;
-    salida += `<text x="${x0 - 5}" y="${coord(y + 2.5)}" class="tick" text-anchor="end">${etiqueta}</text>`;
-  }
-  return salida;
-}
-
-// -------------------------------------------------------------
-// Gráficos
-// -------------------------------------------------------------
-
-function graficoDemanda(series: MesAnalitica[], resumen: ResumenPeriodo): Grafico {
-  const tickets = resumen.totalTicketsCreados;
-  const ordenes = resumen.totalOrFinalizadas;
-
-  let titulo: string;
-  if (tickets === 0 && ordenes === 0) {
-    titulo = 'Sin tickets ni OR finalizadas en el período';
-  } else if (tickets > ordenes) {
-    const brecha = tickets - ordenes;
-    titulo = `Ingresaron ${brecha} ${plural(brecha, 'ticket', 'tickets')} más que las OR finalizadas`;
-  } else if (ordenes > tickets) {
-    titulo = `Se finalizaron ${ordenes - tickets} OR más que los tickets recibidos`;
-  } else {
-    titulo = 'Tickets recibidos y OR finalizadas en equilibrio';
-  }
-
-  if (series.length === 0 || (tickets === 0 && ordenes === 0)) {
-    return { titulo, svg: bloqueVacio('No se registraron tickets ni cierres de OR en el período.') };
-  }
-
-  const ancho = 340;
-  const alto = 146;
-  const x0 = 28;
-  const x1 = 336;
-  const yTope = 30;
-  const yBase = 122;
-  const divisiones = 3;
-  const maximo = Math.max(...series.map((m) => Math.max(m.ticketsCreados, m.orFinalizadas)));
-  const { paso, tope } = escalaEje(maximo, divisiones, true);
-  const escalaY = (v: number): number => yBase - (v / tope) * (yBase - yTope);
-
-  const cantidad = series.length;
-  const ranura = (x1 - x0) / cantidad;
-  const anchoBarra = Math.min(ranura * 0.32, 26);
-  const separacion = Math.min(3, ranura * 0.06);
-  const fuenteValor = anchoBarra >= 13 ? 9 : anchoBarra >= 7.5 ? 7 : 0;
-  const fuenteMes = ranura >= 20 ? 7.6 : 6.6;
-  const saltoEtiqueta = ranura < 15 ? 2 : 1;
-  const variosAnios = new Set(series.map((m) => m.claveMes.slice(0, 4))).size > 1;
-
-  let barras = '';
-  series.forEach((m, i) => {
-    const centro = x0 + ranura * i + ranura / 2;
-    const xTickets = centro - separacion / 2 - anchoBarra;
-    const xOrdenes = centro + separacion / 2;
-    [
-      { valor: m.ticketsCreados, x: xTickets, relleno: 'url(#gDemanda)' },
-      { valor: m.orFinalizadas, x: xOrdenes, relleno: '#d9693f' },
-    ].forEach(({ valor, x, relleno }) => {
-      const yValor = escalaY(valor);
-      const altoBarra = valor > 0 ? Math.max(yBase - yValor, 1.5) : 0;
-      if (altoBarra > 0) {
-        barras += `<rect x="${coord(x)}" y="${coord(yBase - altoBarra)}" width="${coord(anchoBarra)}" height="${coord(altoBarra)}" rx="2" fill="${relleno}"/>`;
-      }
-      if (fuenteValor > 0) {
-        barras += `<text x="${coord(x + anchoBarra / 2)}" y="${coord(yBase - altoBarra - 3)}" class="valor${valor === 0 ? ' cero' : ''}" font-size="${fuenteValor}" text-anchor="middle">${valor}</text>`;
-      }
-    });
-    const mostrarEtiqueta = (cantidad - 1 - i) % saltoEtiqueta === 0;
-    if (mostrarEtiqueta) {
-      barras += `<text x="${coord(centro)}" y="${yBase + 12}" class="mes" font-size="${fuenteMes}" text-anchor="middle">${esc(mesCorto(m, variosAnios))}</text>`;
-    }
-  });
-
-  const svg = `
-    <svg viewBox="0 0 ${ancho} ${alto}" width="100%" role="img" aria-label="Tickets recibidos y OR finalizadas por mes">
-      <defs>
-        <linearGradient id="gDemanda" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#3cc3bd"/><stop offset="1" stop-color="#1f7a76"/>
-        </linearGradient>
-      </defs>
-      <rect x="${x0}" y="4" width="8" height="8" rx="2" fill="#1f7a76"/>
-      <text x="${x0 + 12}" y="11" class="leyenda">Tickets recibidos</text>
-      <rect x="${x0 + 92}" y="4" width="8" height="8" rx="2" fill="#d9693f"/>
-      <text x="${x0 + 104}" y="11" class="leyenda">OR finalizadas</text>
-      ${lineasGuia(x0, x1, yBase, yTope, paso, divisiones, '')}
-      ${barras}
-    </svg>`;
-
-  // Nota: mes con la mayor brecha positiva (solo si hay más de un mes con actividad)
-  let nota: string | undefined;
-  const mesesActivos = series.filter((m) => m.ticketsCreados > 0 || m.orFinalizadas > 0);
-  if (mesesActivos.length > 1) {
-    const peor = mesesActivos.reduce((a, b) =>
-      b.ticketsCreados - b.orFinalizadas > a.ticketsCreados - a.orFinalizadas ? b : a
-    );
-    const brechaPeor = peor.ticketsCreados - peor.orFinalizadas;
-    if (brechaPeor > 0) {
-      nota = `Mayor brecha: ${esc(mesLargo(peor))}, con ${peor.ticketsCreados} ${plural(peor.ticketsCreados, 'ticket', 'tickets')} y ${peor.orFinalizadas} OR finalizadas.`;
-    }
-  }
-
-  return { titulo, svg, nota };
-}
-
-function graficoResolucion(series: MesAnalitica[], resumen: ResumenPeriodo): Grafico {
-  const ordenes = resumen.totalOrFinalizadas;
-  const promedio = resumen.promedioResolucionDias;
-
-  if (ordenes === 0) {
-    return {
-      titulo: 'Sin OR finalizadas: no hay tiempos de resolución para medir',
-      svg: bloqueVacio('No se finalizaron órdenes de reparación en el período.'),
-    };
-  }
-
-  const dentroMeta = promedio <= META_RESOLUCION_DIAS;
-  const titulo = `Promedio de ${num(promedio, 1)} días, ${dentroMeta ? 'dentro de' : 'por encima de'} la meta de ${META_RESOLUCION_DIAS}`;
-
-  const ancho = 340;
-  const alto = 146;
-  const x0 = 30;
-  const x1 = 300;
-  const yTope = 22;
-  const yBase = 122;
-  const divisiones = 3;
-  const conDatos = series.filter((m) => m.orFinalizadas > 0);
-  const maximo = Math.max(META_RESOLUCION_DIAS, ...conDatos.map((m) => m.tiempoPromedioResolucionDias)) * 1.12;
-  const { paso, tope } = escalaEje(maximo, divisiones, false);
-  const escalaY = (v: number): number => yBase - (v / tope) * (yBase - yTope);
-
-  const cantidad = series.length || 1;
-  const ranura = (x1 - x0) / cantidad;
-  const anchoBarra = Math.min(ranura * 0.5, 40);
-  const fuenteValor = anchoBarra >= 16 ? 9 : anchoBarra >= 9 ? 7 : 0;
-  const fuenteMes = ranura >= 20 ? 7.6 : 6.6;
-  const saltoEtiqueta = ranura < 15 ? 2 : 1;
-  const variosAnios = new Set(series.map((m) => m.claveMes.slice(0, 4))).size > 1;
-  const yMeta = escalaY(META_RESOLUCION_DIAS);
-
-  let barras = '';
-  series.forEach((m, i) => {
-    const centro = x0 + ranura * i + ranura / 2;
-    if (m.orFinalizadas > 0) {
-      const dias = m.tiempoPromedioResolucionDias;
-      const altoBarra = Math.max(yBase - escalaY(dias), 1.5);
-      const relleno = dias > META_RESOLUCION_DIAS ? '#d9693f' : 'url(#gResolucion)';
-      barras += `<rect x="${coord(centro - anchoBarra / 2)}" y="${coord(yBase - altoBarra)}" width="${coord(anchoBarra)}" height="${coord(altoBarra)}" rx="2" fill="${relleno}"/>`;
-      if (fuenteValor > 0) {
-        const texto = cantidad > 8 ? num(dias, 1) : `${num(dias, 1)} d`;
-        barras += `<text x="${coord(centro)}" y="${coord(yBase - altoBarra - 3)}" class="valor" font-size="${fuenteValor}" text-anchor="middle">${texto}</text>`;
-      }
-    } else if (fuenteValor > 0) {
-      barras += `<text x="${coord(centro)}" y="${yBase - 3}" class="valor cero" font-size="6.5" text-anchor="middle">s/d</text>`;
-    }
-    const mostrarEtiqueta = (cantidad - 1 - i) % saltoEtiqueta === 0;
-    if (mostrarEtiqueta) {
-      barras += `<text x="${coord(centro)}" y="${yBase + 12}" class="mes" font-size="${fuenteMes}" text-anchor="middle">${esc(mesCorto(m, variosAnios))}</text>`;
-    }
-  });
-
-  const svg = `
-    <svg viewBox="0 0 ${ancho} ${alto}" width="100%" role="img" aria-label="Tiempo promedio de resolución de OR por mes">
-      <defs>
-        <linearGradient id="gResolucion" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#3cc3bd"/><stop offset="1" stop-color="#1f7a76"/>
-        </linearGradient>
-      </defs>
-      ${lineasGuia(x0, x1, yBase, yTope, paso, divisiones, ' d')}
-      ${barras}
-      <line x1="${x0}" x2="${x1}" y1="${coord(yMeta)}" y2="${coord(yMeta)}" class="meta"/>
-      <text x="${x1 + 5}" y="${coord(yMeta + 2.5)}" class="meta-texto">Meta ${META_RESOLUCION_DIAS} d</text>
-    </svg>`;
-
-  let nota: string | undefined;
-  if (conDatos.length > 1) {
-    const peor = conDatos.reduce((a, b) => (b.tiempoPromedioResolucionDias > a.tiempoPromedioResolucionDias ? b : a));
-    const fueraDeMeta = conDatos.filter((m) => m.tiempoPromedioResolucionDias > META_RESOLUCION_DIAS).length;
-    const partes = [`Mes más lento: ${esc(mesLargo(peor))} (${num(peor.tiempoPromedioResolucionDias, 1)} días)`];
-    partes.push(
-      fueraDeMeta > 0
-        ? `${fueraDeMeta} ${plural(fueraDeMeta, 'mes', 'meses')} fuera de meta`
-        : 'todos los meses dentro de la meta'
-    );
-    nota = `${partes.join(' · ')}.`;
-  }
-
-  return { titulo, svg, nota };
-}
-
-function graficoEquipos(equipos: EquipoCriticoFalla[], totalFallas: number): Grafico {
-  if (equipos.length === 0 || totalFallas === 0) {
-    return {
-      titulo: 'Sin fallas registradas en equipos',
-      svg: bloqueVacio('No se registraron fallas asociadas a equipos en el período.'),
-    };
-  }
-
-  const primero = equipos[0];
-  const segundo = equipos[1];
-  const pctPrimero = porcentaje(primero.cantidadFallas, totalFallas);
-  const relacion = segundo && segundo.cantidadFallas > 0 ? primero.cantidadFallas / segundo.cantidadFallas : null;
-  const nombrePrimero = esc(truncar(primero.nombre, 30));
-
-  let titulo: string;
-  if (relacion !== null && relacion >= 2) {
-    const veces = Math.round(relacion * 10) / 10;
-    titulo = `${nombrePrimero} acumula ${num(veces, Number.isInteger(veces) ? 0 : 1)} veces las fallas del segundo equipo`;
-  } else if (pctPrimero >= 30) {
-    titulo = `${nombrePrimero} concentra el ${pctPrimero}% de las fallas`;
-  } else {
-    titulo = 'Ningún equipo supera el 30% de las fallas del período';
-  }
-  const destacarPrimero = pctPrimero >= 30 || (relacion !== null && relacion >= 2);
-
-  const altoFila = 24;
-  const xBarra = 116;
-  const anchoMaximo = 168;
-  const maximo = primero.cantidadFallas;
-  let filas = '';
-  equipos.forEach((eq, i) => {
-    const y = 4 + i * altoFila;
-    const anchoBarra = Math.max((eq.cantidadFallas / maximo) * anchoMaximo, 3);
-    const relleno = i === 0 && destacarPrimero ? '#d9693f' : '#1f7a76';
-    filas += `<text x="${xBarra - 7}" y="${y + 11}" class="categoria" text-anchor="end">${esc(truncar(eq.nombre, 22))}</text>`;
-    filas += `<rect x="${xBarra}" y="${y}" width="${coord(anchoBarra)}" height="15" rx="2" fill="${relleno}"/>`;
-    filas += `<text x="${coord(xBarra + anchoBarra + 6)}" y="${y + 11}" class="valor" font-size="9">${eq.cantidadFallas}<tspan class="valor-sec"> · ${porcentaje(eq.cantidadFallas, totalFallas)}%</tspan></text>`;
-  });
-
-  const alto = 4 + equipos.length * altoFila;
-  const svg = `<svg viewBox="0 0 340 ${alto}" width="100%" role="img" aria-label="Equipos con más fallas">${filas}</svg>`;
-
-  const sumaMostrada = equipos.reduce((acc, e) => acc + e.cantidadFallas, 0);
-  const nota =
-    sumaMostrada < totalFallas
-      ? `Se muestran los ${equipos.length} equipos con más fallas: ${porcentaje(sumaMostrada, totalFallas)}% de las ${totalFallas} registradas.`
-      : `${totalFallas} ${plural(totalFallas, 'falla registrada', 'fallas registradas')} en ${equipos.length} ${plural(equipos.length, 'equipo', 'equipos')}.`;
-
-  return { titulo, svg, nota };
-}
-
-function graficoPareto(fallas: FallaPareto[]): Grafico {
-  const total = fallas.reduce((acc, f) => acc + f.casos, 0);
-  if (fallas.length === 0 || total === 0) {
-    return {
-      titulo: 'Sin fallas catalogadas en el período',
-      svg: bloqueVacio('No se catalogaron fallas en las OR del período.'),
-    };
-  }
-
-  const vitales = fallas.filter((f) => f.esVital);
-  const corte = vitales.length > 0 ? vitales[vitales.length - 1].porcentajeAcumulado : 100;
-  const titulo =
-    fallas.length === 1
-      ? `Un único tipo de falla registrado: ${esc(truncar(fallas[0].nombre, 40))}`
-      : `${vitales.length} de ${fallas.length} tipos de falla explican el ${Math.round(corte)}% de los casos`;
-
-  interface FilaPareto {
-    nombre: string;
-    casos: number;
-    acumulado: number;
-    vital: boolean;
-    agrupada: boolean;
-  }
-  let filasDatos: FilaPareto[] = fallas.map((f) => ({
-    nombre: f.nombre,
-    casos: f.casos,
-    acumulado: f.porcentajeAcumulado,
-    vital: f.esVital,
-    agrupada: false,
-  }));
-  if (filasDatos.length > MAX_FILAS_PARETO) {
-    const visibles = filasDatos.slice(0, MAX_FILAS_PARETO - 1);
-    const resto = filasDatos.slice(MAX_FILAS_PARETO - 1);
-    visibles.push({
-      nombre: `Otras (${resto.length} tipos)`,
-      casos: resto.reduce((acc, f) => acc + f.casos, 0),
-      acumulado: 100,
-      vital: false,
-      agrupada: true,
-    });
-    filasDatos = visibles;
-  }
-
-  const xBarra = 106;
-  const anchoMaximo = 160;
-  const paso = 20;
-  const yInicio = 16;
-  const maximo = Math.max(...filasDatos.map((f) => f.casos), 1);
-  let filas = `
-    <text x="${xBarra}" y="8" class="tick">CASOS</text>
-    <text x="336" y="8" class="tick" text-anchor="end">% ACUM.</text>`;
-  filasDatos.forEach((f, i) => {
-    const y = yInicio + i * paso;
-    const anchoBarra = Math.max((f.casos / maximo) * anchoMaximo, 3);
-    const relleno = f.vital ? 'url(#gPareto)' : f.agrupada ? '#d3e1df' : '#a9c4c2';
-    filas += `<text x="${xBarra - 6}" y="${y + 9}" class="categoria" text-anchor="end">${esc(truncar(f.nombre, 21))}</text>`;
-    filas += `<rect x="${xBarra}" y="${y}" width="${coord(anchoBarra)}" height="12" rx="2" fill="${relleno}"/>`;
-    filas += `<text x="${coord(xBarra + anchoBarra + 5)}" y="${y + 9}" class="valor" font-size="9">${f.casos}</text>`;
-    filas += `<text x="336" y="${y + 9}" class="acumulado${f.vital ? ' vital' : ''}" text-anchor="end">${num(f.acumulado, 0)}%</text>`;
-  });
-  const yLeyenda = yInicio + filasDatos.length * paso + 6;
-  filas += `<rect x="${xBarra}" y="${yLeyenda - 7}" width="8" height="8" rx="2" fill="#1f7a76"/>`;
-  filas += `<text x="${xBarra + 12}" y="${yLeyenda}" class="leyenda">Causas que suman hasta el 80% de los casos</text>`;
-
-  const svg = `
-    <svg viewBox="0 0 340 ${yLeyenda + 5}" width="100%" role="img" aria-label="Pareto de fallas">
-      <defs>
-        <linearGradient id="gPareto" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stop-color="#1f7a76"/><stop offset="1" stop-color="#3cc3bd"/>
-        </linearGradient>
-      </defs>
-      ${filas}
-    </svg>`;
-
-  return {
+function renderCabecera1(params: {
+  nombreEmpresa: string;
+  logoEmpresaUrl: string | null;
+  area: string;
+  titulo: string;
+  periodoTexto: string;
+  rangoMeses: string;
+  filtrosTexto: string;
+  fechaStr: string;
+  horaStr: string;
+  emisor: string;
+}): string {
+  const {
+    nombreEmpresa,
+    logoEmpresaUrl,
+    area,
     titulo,
-    svg,
-    nota: `${total} ${plural(total, 'falla catalogada', 'fallas catalogadas')} en ${fallas.length} ${plural(fallas.length, 'tipo', 'tipos')}.`,
-  };
-}
+    periodoTexto,
+    rangoMeses,
+    filtrosTexto,
+    fechaStr,
+    horaStr,
+    emisor,
+  } = params;
 
-function graficoCapacidad(resumen: ResumenPeriodo, especialidades: EspecialidadCarga[]): Grafico {
-  const total = resumen.totalTareas;
-  if (total === 0) {
-    return {
-      titulo: 'Sin tareas activas a la fecha de emisión',
-      svg: bloqueVacio('No hay tareas abiertas ni en proceso.'),
-    };
-  }
+  const logoHtml = logoEmpresaUrl
+    ? `<div class="lo"><img src="${esc(logoEmpresaUrl)}" alt="${esc(nombreEmpresa)}" crossorigin="anonymous" /></div>`
+    : '';
 
-  const externas = resumen.totalTareasExternas;
-  const propias = resumen.totalTareasTecnicos;
-  const pctExternas = resumen.porcentajeExternas;
-  const pctPropias = resumen.porcentajeTecnicos;
-
-  let titulo: string;
-  if (externas === 0) {
-    titulo = 'Todas las tareas activas están asignadas a técnicos propios';
-  } else if (propias === 0) {
-    titulo = 'Todas las tareas activas dependen de empresas externas';
-  } else if (pctExternas >= UMBRAL_TERCERIZACION_ALTA) {
-    titulo = `El ${num(pctExternas, 1)}% de las tareas activas depende de empresas externas`;
-  } else if (pctExternas >= UMBRAL_TERCERIZACION_BAJA) {
-    titulo = `Dependencia moderada de externos: ${num(pctExternas, 1)}% de las tareas activas`;
-  } else {
-    titulo = `Los técnicos propios cubren el ${num(pctPropias, 1)}% de las tareas activas`;
-  }
-
-  // Dona
-  const cx = 70;
-  const cy = 66;
-  const radio = 42;
-  const circunferencia = 2 * Math.PI * radio;
-  const arcoExternas = (pctExternas / 100) * circunferencia;
-  const arcoDona =
-    externas > 0
-      ? `<circle cx="${cx}" cy="${cy}" r="${radio}" fill="none" stroke="#d9693f" stroke-width="16" stroke-dasharray="${coord(arcoExternas)} ${coord(circunferencia)}" transform="rotate(-90 ${cx} ${cy})"/>`
-      : '';
-
-  // Especialidades
-  const xEsp = 322;
-  const anchoMaximo = 240;
-  const hayExcedente = especialidades.length > 4;
-  const visibles = especialidades.slice(0, hayExcedente ? 3 : 4);
-  const maximo = Math.max(...visibles.map((e) => e.cantidadTareas), 1);
-  let filasEsp = '';
-  if (propias === 0 || visibles.length === 0) {
-    filasEsp = `<text x="${xEsp}" y="60" class="leyenda">Sin tareas asignadas a técnicos propios.</text>`;
-  } else {
-    visibles.forEach((esp, i) => {
-      const y = 36 + i * 24;
-      const anchoBarra = Math.max((esp.cantidadTareas / maximo) * anchoMaximo, 3);
-      filasEsp += `<text x="${xEsp}" y="${y}" class="categoria">${esc(truncar(esp.nombre, 48))}</text>`;
-      filasEsp += `<rect x="${xEsp}" y="${y + 5}" width="${coord(anchoBarra)}" height="7" rx="3.5" fill="url(#gCapacidad)"/>`;
-      filasEsp += `<text x="${coord(xEsp + anchoBarra + 7)}" y="${y + 11.5}" class="valor" font-size="9">${esp.cantidadTareas}<tspan class="valor-sec"> · ${num(esp.porcentaje, 1)}%</tspan></text>`;
-    });
-    if (hayExcedente) {
-      const resto = especialidades.slice(3);
-      const tareasResto = resto.reduce((acc, e) => acc + e.cantidadTareas, 0);
-      filasEsp += `<text x="${xEsp}" y="112" class="leyenda">+ ${resto.length} ${plural(resto.length, 'especialidad', 'especialidades')} con ${tareasResto} ${plural(tareasResto, 'tarea', 'tareas')}</text>`;
-    }
-  }
-
-  const svg = `
-    <svg viewBox="0 0 700 132" width="100%" role="img" aria-label="Tareas activas por ejecutor y especialidad">
-      <defs>
-        <linearGradient id="gCapacidad" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stop-color="#1f7a76"/><stop offset="1" stop-color="#3cc3bd"/>
-        </linearGradient>
-      </defs>
-      <circle cx="${cx}" cy="${cy}" r="${radio}" fill="none" stroke="#1f7a76" stroke-width="16"/>
-      ${arcoDona}
-      <text x="${cx}" y="${cy + 3}" class="dona-valor" text-anchor="middle">${num(pctExternas, pctExternas % 1 === 0 ? 0 : 1)}%</text>
-      <text x="${cx}" y="${cy + 15}" class="tick" text-anchor="middle">EXTERNAS</text>
-
-      <rect x="136" y="42" width="9" height="9" rx="2" fill="#1f7a76"/>
-      <text x="151" y="50" class="leyenda-fuerte">Técnicos propios</text>
-      <text x="151" y="62" class="leyenda">${propias} ${plural(propias, 'tarea', 'tareas')} · ${num(pctPropias, 1)}%</text>
-      <rect x="136" y="78" width="9" height="9" rx="2" fill="#d9693f"/>
-      <text x="151" y="86" class="leyenda-fuerte">Empresas externas</text>
-      <text x="151" y="98" class="leyenda">${externas} ${plural(externas, 'tarea', 'tareas')} · ${num(pctExternas, 1)}%</text>
-
-      <line x1="300" x2="300" y1="12" y2="120" class="eje"/>
-      <text x="${xEsp}" y="16" class="leyenda-fuerte">Técnicos propios por especialidad</text>
-      ${filasEsp}
-    </svg>`;
-
-  return { titulo, svg };
-}
-
-// -------------------------------------------------------------
-// Hallazgos (solo se generan cuando los datos los sustentan)
-// -------------------------------------------------------------
-
-function construirHallazgos(datos: DatosAnaliticaProcesados, totalFallas: number): Hallazgo[] {
-  const { resumen, equiposCriticos, fallasPareto, especialidadesCarga } = datos;
-  const hallazgos: Hallazgo[] = [];
-
-  // 1. Concentración de fallas por equipo
-  const primero = equiposCriticos[0];
-  if (primero && totalFallas > 0) {
-    const pct = porcentaje(primero.cantidadFallas, totalFallas);
-    const segundo = equiposCriticos[1];
-    const continuacion = segundo
-      ? `; le sigue ${esc(truncar(segundo.nombre, 30))} con ${segundo.cantidadFallas}.`
-      : '.';
-    hallazgos.push({
-      titulo:
-        pct >= 40 ? 'Un equipo concentra las fallas' : pct >= 25 ? 'Equipo con fallas recurrentes' : 'Fallas distribuidas entre equipos',
-      tono: pct >= 40 ? 'alerta' : pct >= 25 ? 'aviso' : 'neutro',
-      texto: `${esc(truncar(primero.nombre, 34))} registra ${primero.cantidadFallas} de las ${totalFallas} fallas del período (${pct}%)${continuacion}`,
-    });
-  }
-
-  // 2. Causas de falla (Pareto)
-  if (fallasPareto.length >= 2) {
-    const vitales = fallasPareto.filter((f) => f.esVital);
-    const corte = vitales.length > 0 ? Math.round(vitales[vitales.length - 1].porcentajeAcumulado) : 100;
-    const concentradas = vitales.length / fallasPareto.length <= 0.4;
-    const principales = fallasPareto
-      .slice(0, 3)
-      .map((f) => `${esc(truncar(f.nombre, 26))} (${f.casos})`);
-    const listado =
-      principales.length > 1
-        ? `${principales.slice(0, -1).join(', ')} y ${principales[principales.length - 1]}`
-        : principales[0];
-    hallazgos.push({
-      titulo: concentradas ? 'Pocas causas explican la mayoría de las fallas' : 'Causas de falla dispersas',
-      tono: concentradas ? 'aviso' : 'neutro',
-      texto: `${vitales.length} de ${fallasPareto.length} tipos suman el ${corte}% de los casos. Principales: ${listado}.`,
-    });
-  }
-
-  // 3. Tercerización de tareas pendientes
-  if (resumen.totalTareas > 0) {
-    const pctExt = resumen.porcentajeExternas;
-    const topEsp = especialidadesCarga[0];
-    const detalleEsp =
-      topEsp && resumen.totalTareasTecnicos > 0
-        ? ` En técnicos propios, ${esc(truncar(topEsp.nombre, 34))} lidera con el ${num(topEsp.porcentaje, 1)}% de la carga.`
-        : '';
-    hallazgos.push({
-      titulo:
-        pctExt >= UMBRAL_TERCERIZACION_ALTA
-          ? 'Alta dependencia de empresas externas'
-          : pctExt >= UMBRAL_TERCERIZACION_BAJA
-          ? 'Dependencia moderada de empresas externas'
-          : 'La carga recae en técnicos propios',
-      tono: pctExt >= UMBRAL_TERCERIZACION_ALTA ? 'alerta' : pctExt >= UMBRAL_TERCERIZACION_BAJA ? 'aviso' : 'ok',
-      texto: `${resumen.totalTareasExternas} de ${resumen.totalTareas} tareas activas (${num(pctExt, 1)}%) están asignadas a empresas externas.${detalleEsp}`,
-    });
-  }
-
-  // 4. Variación de la demanda vs. período anterior
-  const deltaTickets = resumen.deltas?.tickets;
-  if (deltaTickets !== null && deltaTickets !== undefined && Math.abs(deltaTickets) >= UMBRAL_CAMBIO_RELEVANTE) {
-    const sube = deltaTickets > 0;
-    hallazgos.push({
-      titulo: sube ? 'Demanda en aumento' : 'Demanda en descenso',
-      tono: sube ? 'aviso' : 'ok',
-      texto: `Los tickets recibidos ${sube ? 'crecieron' : 'bajaron'} un ${num(Math.abs(deltaTickets), 0)}% frente al período anterior (${resumen.totalTicketsCreados} en total).`,
-    });
-  }
-
-  // 5. Variación del tiempo de resolución vs. período anterior
-  const deltaResol = resumen.deltas?.resolucion;
-  if (
-    resumen.totalOrFinalizadas > 0 &&
-    deltaResol !== null &&
-    deltaResol !== undefined &&
-    Math.abs(deltaResol) >= UMBRAL_CAMBIO_RELEVANTE
-  ) {
-    const sube = deltaResol > 0;
-    hallazgos.push({
-      titulo: sube ? 'Resolución más lenta' : 'Resolución más rápida',
-      tono: sube ? 'alerta' : 'ok',
-      texto: `El tiempo promedio de resolución ${sube ? 'subió' : 'bajó'} un ${num(Math.abs(deltaResol), 0)}% frente al período anterior y se ubica en ${num(resumen.promedioResolucionDias, 1)} días.`,
-    });
-  }
-
-  return hallazgos.slice(0, 4);
-}
-
-// -------------------------------------------------------------
-// Bloques HTML
-// -------------------------------------------------------------
-
-function tarjetaGrafico(etiqueta: string, grafico: Grafico, claseExtra = ''): string {
   return `
-    <section class="cb ${claseExtra}">
-      <div class="lab">${esc(etiqueta)}</div>
-      <h3>${grafico.titulo}</h3>
-      ${grafico.svg}
-      ${grafico.nota ? `<p class="nota">${grafico.nota}</p>` : ''}
-    </section>`;
+    <div class="hd">
+      <div>
+        <div class="id">
+          ${logoHtml}
+          <div>
+            <b>${esc(nombreEmpresa)}</b><br>
+            <small>${esc(area)}</small>
+          </div>
+        </div>
+        <h1>${esc(titulo)}</h1>
+        <p>Período: <b>${esc(periodoTexto)}</b> (${esc(rangoMeses)}) · ${esc(filtrosTexto)}</p>
+      </div>
+      <div class="r">
+        <small>Emitido: ${esc(fechaStr)} · ${esc(horaStr)} hs<br>Generado por: ${esc(emisor)}</small>
+      </div>
+    </div>
+  `;
 }
 
-interface DefinicionKpi {
-  etiqueta: string;
-  valor: string;
-  unidad: string;
-  insignia: Insignia | null;
-  detalle: string;
+function renderCabecera2(params: {
+  nombreEmpresa: string;
+  titulo: string;
+  periodoTexto: string;
+  rangoMeses: string;
+}): string {
+  const { nombreEmpresa, titulo, periodoTexto, rangoMeses } = params;
+  return `
+    <div class="hd2">
+      <div><b>${esc(nombreEmpresa)}</b> · ${esc(titulo)} · continuación</div>
+      <div>Período: ${esc(periodoTexto)} (${esc(rangoMeses)})</div>
+    </div>
+  `;
 }
 
-function bloqueKpi(kpi: DefinicionKpi): string {
-  const insignia = kpi.insignia
-    ? `<div class="ks" data-tono="${kpi.insignia.tono}"><i></i>${esc(kpi.insignia.texto)}</div>`
-    : '<div class="ks"></div>';
+function renderPie(nombreEmpresa: string, nombreInforme: string, fechaStr: string, pagina: number): string {
+  return `
+    <div class="ft">
+      <span>${esc(nombreEmpresa)} · ${esc(nombreInforme)}</span>
+      <span>Generado el ${esc(fechaStr)} · Página ${pagina} de 2</span>
+    </div>
+  `;
+}
+
+function renderKpiCard(label: string, valor: string, unidad: string, chipText: string, chipClass = ''): string {
   return `
     <div class="kpi">
-      <div class="kl">${esc(kpi.etiqueta)}</div>
-      <div class="kv">${kpi.valor}${kpi.unidad ? `<small>${esc(kpi.unidad)}</small>` : ''}</div>
-      ${insignia}
-      <div class="kd">${esc(kpi.detalle)}</div>
-    </div>`;
+      <div class="kl">${esc(label)}</div>
+      <div class="kv">${esc(valor)}<small>${esc(unidad)}</small></div>
+      <span class="chip ${chipClass}">${esc(chipText)}</span>
+    </div>
+  `;
 }
 
-function construirKpis(resumen: ResumenPeriodo, series: MesAnalitica[]): string {
-  const ordenes = resumen.totalOrFinalizadas;
-  const tickets = resumen.totalTicketsCreados;
-  const correctivas = series.reduce((acc, m) => acc + m.orCorrectivasFinalizadas, 0);
-  const preventivas = series.reduce((acc, m) => acc + m.orPreventivasFinalizadas, 0);
-  const deltas = resumen.deltas;
-
-  let insigniaCierre: Insignia;
-  if (tickets === 0) {
-    insigniaCierre = { texto: 'Sin tickets en el período', tono: 'neutro' };
-  } else if (resumen.cierreVsDemanda >= 90) {
-    insigniaCierre = { texto: 'Cubre la demanda', tono: 'ok' };
-  } else if (resumen.cierreVsDemanda >= 60) {
-    insigniaCierre = { texto: 'Cierre parcial', tono: 'aviso' };
-  } else {
-    insigniaCierre = { texto: 'Acumula pendientes', tono: 'alerta' };
-  }
-
-  const kpis: DefinicionKpi[] = [
-    {
-      etiqueta: 'Resolución de OR',
-      valor: ordenes > 0 ? num(resumen.promedioResolucionDias, 1) : '—',
-      unidad: ordenes > 0 ? 'días' : '',
-      insignia:
-        ordenes === 0
-          ? { texto: 'Sin OR finalizadas', tono: 'neutro' }
-          : resumen.promedioResolucionDias <= META_RESOLUCION_DIAS
-          ? { texto: 'Dentro de la meta', tono: 'ok' }
-          : { texto: 'Fuera de la meta', tono: 'alerta' },
-      detalle: `Meta: ${META_RESOLUCION_DIAS} días o menos`,
-    },
-    {
-      etiqueta: 'Ejecución de tareas',
-      valor: resumen.promedioEjecucionHoras > 0 ? num(resumen.promedioEjecucionHoras, 1) : '—',
-      unidad: resumen.promedioEjecucionHoras > 0 ? 'h / tarea' : '',
-      insignia: resumen.promedioEjecucionHoras > 0 ? insigniaVariacion(deltas?.ejecucion, true) : null,
-      detalle: resumen.promedioEjecucionHoras > 0 ? 'Técnicos propios, horas reales' : 'Sin tiempos registrados',
-    },
-    {
-      etiqueta: 'OR finalizadas',
-      valor: num(ordenes),
-      unidad: plural(ordenes, 'orden', 'órdenes'),
-      insignia: insigniaVariacion(deltas?.orFinalizadas, false),
-      detalle: `${correctivas} ${plural(correctivas, 'correctiva', 'correctivas')} · ${preventivas} ${plural(preventivas, 'preventiva', 'preventivas')}`,
-    },
-    {
-      etiqueta: 'Tickets recibidos',
-      valor: num(tickets),
-      unidad: plural(tickets, 'ticket', 'tickets'),
-      insignia: insigniaVariacion(deltas?.tickets, null),
-      detalle: 'Solicitudes del período',
-    },
-    {
-      etiqueta: 'Cierre vs. demanda',
-      valor: tickets > 0 ? num(resumen.cierreVsDemanda) : '—',
-      unidad: tickets > 0 ? '%' : '',
-      insignia: insigniaCierre,
-      detalle: `${ordenes} OR / ${tickets} ${plural(tickets, 'ticket', 'tickets')}`,
-    },
-  ];
-
-  return kpis.map(bloqueKpi).join('');
+function renderCard(titulo: string, subtitulo: string, contenido: string, claseExtra = ''): string {
+  return `
+    <div class="ch ${claseExtra}">
+      <h3>${esc(titulo)}</h3>
+      <p>${esc(subtitulo)}</p>
+      ${contenido}
+    </div>
+  `;
 }
 
-function construirVeredicto(resumen: ResumenPeriodo, alertas: AlertasAtencion): string {
-  const tickets = resumen.totalTicketsCreados;
-  const ordenes = resumen.totalOrFinalizadas;
-  if (tickets === 0 && ordenes === 0) {
-    return 'No se registraron tickets ni cierres de órdenes de reparación en el período analizado.';
-  }
-  const frases: string[] = [];
-  const cierre = tickets > 0 ? ` (${num(resumen.cierreVsDemanda)}% de cierre)` : '';
-  frases.push(
-    `Se recibieron <b>${tickets} ${plural(tickets, 'ticket', 'tickets')}</b> y se finalizaron <b>${ordenes} ${plural(ordenes, 'orden de reparación', 'órdenes de reparación')}</b>${cierre}.`
-  );
-  if (ordenes > 0) {
-    frases.push(`Resolución promedio: <b>${num(resumen.promedioResolucionDias, 1)} días</b>.`);
-  }
-  if (alertas.orDemoradasMasDe7Dias > 0) {
-    const n = alertas.orDemoradasMasDe7Dias;
-    frases.push(`<b>${n} ${plural(n, 'OR sigue', 'OR siguen')}</b> abiertas hace más de 7 días.`);
-  }
-  return frases.join(' ');
+interface ColumnaBarraVertical {
+  valores: number[];
+  color: (val: number) => string;
 }
 
-function bloquePendientes(alertas: AlertasAtencion): string {
-  const items: { valor: number; texto: string; tono: Tono }[] = [
-    {
-      valor: alertas.ticketsSinOR,
-      texto: alertas.ticketsSinOR === 1 ? 'ticket pendiente sin OR vinculada' : 'tickets pendientes sin OR vinculada',
-      tono: alertas.ticketsSinOR > 0 ? 'aviso' : 'neutro',
-    },
-    {
-      valor: alertas.orDemoradasMasDe7Dias,
-      texto: alertas.orDemoradasMasDe7Dias === 1 ? 'OR abierta hace más de 7 días' : 'OR abiertas hace más de 7 días',
-      tono: alertas.orDemoradasMasDe7Dias > 0 ? 'alerta' : 'neutro',
-    },
-    {
-      valor: alertas.preventivosProximos7Dias,
-      texto: alertas.preventivosProximos7Dias === 1 ? 'preventivo en los próximos 7 días' : 'preventivos en los próximos 7 días',
-      tono: alertas.preventivosProximos7Dias > 0 ? 'info' : 'neutro',
-    },
-    {
-      valor: alertas.equiposGarantiaVencida,
-      texto: alertas.equiposGarantiaVencida === 1 ? 'equipo con garantía vencida' : 'equipos con garantía vencida',
-      tono: alertas.equiposGarantiaVencida > 0 ? 'aviso' : 'neutro',
-    },
-  ];
-  return items
-    .map((it) => `<div><b data-tono="${it.tono}">${it.valor}</b><span>${esc(it.texto)}</span></div>`)
+function renderBarrasVerticales(
+  etiquetas: string[],
+  columnas: ColumnaBarraVertical[],
+  opciones: {
+    max?: number;
+    meta?: number;
+    metaLabel?: string;
+    formatearValor?: (val: number) => string;
+    ocultarValor?: boolean;
+  } = {}
+): string {
+  if (!etiquetas.length) {
+    return '<div class="nt" style="padding:20px 0;text-align:center">Sin datos en el período</div>';
+  }
+
+  const maxVal =
+    opciones.max ||
+    Math.max(
+      ...columnas.flatMap((c) => c.valores),
+      opciones.meta || 0,
+      1
+    );
+
+  const columnasHtml = etiquetas
+    .map((etiqueta, i) => {
+      const barras = columnas
+        .map((c) => {
+          const val = c.valores[i] || 0;
+          const h = (val / maxVal) * 100;
+          const bg = c.color(val);
+          const txt =
+            opciones.ocultarValor || !val
+              ? ''
+              : `<u>${opciones.formatearValor ? opciones.formatearValor(val) : val}</u>`;
+          return `<i style="height:${Math.max(h, 1.5).toFixed(1)}%;background:${bg}">${txt}</i>`;
+        })
+        .join('');
+
+      return `
+        <div class="vc">
+          ${barras}
+          <span>${esc(etiqueta)}</span>
+        </div>
+      `;
+    })
     .join('');
+
+  const metaHtml = opciones.meta
+    ? `<div class="mt" style="bottom:${((opciones.meta / maxVal) * 100).toFixed(1)}%">${esc(opciones.metaLabel || '')}</div>`
+    : '';
+
+  return `
+    <div class="vb">
+      ${columnasHtml}
+      ${metaHtml}
+    </div>
+  `;
 }
 
-function construirTabla(series: MesAnalitica[], resumen: ResumenPeriodo, fechaCorta: string): { tabla: string; notaPie: string } {
-  const activos = series.filter(
-    (m) => m.ticketsCreados > 0 || m.orFinalizadas > 0 || m.tareasTecnicosInternos > 0 || m.tareasEmpresasExternas > 0
+function renderBarrasHorizontales(
+  filas: [nombre: string, subtexto: string, valor: number, color?: string][],
+  formatearValor: (val: number) => string = (v) => String(v)
+): string {
+  if (!filas.length) {
+    return '<div class="nt" style="padding:16px 0;text-align:center">Sin datos en el período</div>';
+  }
+
+  const maxVal = Math.max(...filas.map((r) => r[2]), 1);
+
+  const filasHtml = filas
+    .map((r) => {
+      const w = Math.max((r[2] / maxVal) * 100, 2);
+      const bg = r[3] || 'var(--teal)';
+      return `
+        <div class="hr">
+          <div>${esc(r[0])}${r[1] ? `<em>${esc(r[1])}</em>` : ''}</div>
+          <div class="tr"><i style="width:${w.toFixed(1)}%;background:${bg}"></i></div>
+          <b>${esc(formatearValor(r[2]))}</b>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `<div class="hb">${filasHtml}</div>`;
+}
+
+function renderDonut(
+  partes: [nombre: string, valor: number, color: string][],
+  centroTexto: string,
+  centroSub: string
+): string {
+  const total = partes.reduce((acc, p) => acc + p[1], 0);
+  if (!partes.length || total === 0) {
+    return '<div class="nt" style="padding:16px 0;text-align:center">Sin datos en el período</div>';
+  }
+
+  let acum = 0;
+  const gradient = partes
+    .map((p) => {
+      const start = acum;
+      acum += (p[1] / total) * 100;
+      return `${p[2]} ${start.toFixed(2)}% ${acum.toFixed(2)}%`;
+    })
+    .join(', ');
+
+  const leyenda = partes
+    .map((p) => {
+      const pct = (p[1] / total) * 100;
+      return `
+        <div>
+          <span><i style="background:${p[2]}"></i>${esc(p[0])}</span>
+          <b>${fmt(pct, 1)}%</b>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="dn">
+      <div class="dc" style="background:conic-gradient(${gradient})">
+        <div><span>${esc(centroTexto)}<small>${esc(centroSub)}</small></span></div>
+      </div>
+      <div class="dl">${leyenda}</div>
+    </div>
+  `;
+}
+
+// =============================================================
+// REPORTE 1: MANTENIMIENTOS Y EQUIPOS (2 Páginas A4)
+// =============================================================
+
+function construirInformeMantenimientos(params: {
+  datos: DatosAnaliticaProcesados;
+  nombreEmpresa: string;
+  logoEmpresaUrl: string | null;
+  periodoTexto: string;
+  rangoMeses: string;
+  filtrosTexto: string;
+  fechaStr: string;
+  horaStr: string;
+  emisor: string;
+}): string {
+  const {
+    datos,
+    nombreEmpresa,
+    logoEmpresaUrl,
+    periodoTexto,
+    rangoMeses,
+    filtrosTexto,
+    fechaStr,
+    horaStr,
+    emisor,
+  } = params;
+
+  const { resumen, seriesMensuales, equiposCriticos, fallasPareto, alertas } = datos;
+
+  // Diagnóstico
+  const cumpleAtencion =
+    resumen.ticketsVinculadosPeriodo === 0 ||
+    resumen.promedioAtencionTicketHoras <= META_ATENCION_TICKET_HORAS;
+  const cumpleCierre =
+    resumen.totalOrFinalizadas === 0 || resumen.promedioResolucionDias <= META_RESOLUCION_DIAS;
+  const operacionOk = cumpleAtencion && cumpleCierre;
+
+  // Chips KPI 1 y 2
+  const chipAtencion =
+    resumen.ticketsVinculadosPeriodo === 0
+      ? 'Sin datos'
+      : cumpleAtencion
+      ? `Meta ≤ ${META_ATENCION_TICKET_HORAS} h · cumple`
+      : `Meta ≤ ${META_ATENCION_TICKET_HORAS} h · desvío`;
+  const claseAtencion = cumpleAtencion && resumen.ticketsVinculadosPeriodo > 0 ? 'g' : !cumpleAtencion ? 'w' : '';
+
+  const chipCierre =
+    resumen.totalOrFinalizadas === 0
+      ? 'Sin cierres'
+      : cumpleCierre
+      ? `Meta ≤ ${META_RESOLUCION_DIAS} d · cumple`
+      : `Meta ≤ ${META_RESOLUCION_DIAS} d · desvío`;
+  const claseCierre = cumpleCierre && resumen.totalOrFinalizadas > 0 ? 'g' : !cumpleCierre ? 'w' : '';
+
+  // Gráfico 1: Flujo de órdenes
+  const etiquetasMeses = seriesMensuales.map((m) => m.etiquetaMes);
+  const abiertasValores = seriesMensuales.map((m) => m.orCreadas);
+  const finalizadasValores = seriesMensuales.map((m) => m.orFinalizadas);
+
+  const graficoFlujoHtml =
+    renderBarrasVerticales(
+      etiquetasMeses,
+      [
+        { valores: abiertasValores, color: () => 'var(--teal)' },
+        { valores: finalizadasValores, color: () => 'var(--t2)' },
+      ],
+      {
+        formatearValor: (v) => String(v),
+      }
+    ) +
+    `<div class="lg"><span><i style="background:var(--teal)"></i>Abiertas</span><span><i style="background:var(--t2)"></i>Finalizadas</span></div>`;
+
+  // Gráfico 2: Tiempo de atención de tickets
+  const atencionValores = seriesMensuales.map((m) => m.tiempoPromedioAtencionTicketHoras);
+  const maxAtencion = Math.max(...atencionValores, META_ATENCION_TICKET_HORAS + 4, 1);
+  const graficoAtencionHtml = renderBarrasVerticales(
+    etiquetasMeses,
+    [
+      {
+        valores: atencionValores,
+        color: (v) => (v > META_ATENCION_TICKET_HORAS ? 'var(--warn)' : 'var(--teal)'),
+      },
+    ],
+    {
+      max: maxAtencion,
+      meta: META_ATENCION_TICKET_HORAS,
+      metaLabel: `Meta ${META_ATENCION_TICKET_HORAS} h`,
+      formatearValor: (v) => `${fmt(v, 1)} h`,
+    }
   );
-  const visibles = activos.slice(-MAX_FILAS_TABLA);
-  const totalPropias = series.reduce((acc, m) => acc + m.tareasTecnicosInternos, 0);
-  const totalExternas = series.reduce((acc, m) => acc + m.tareasEmpresasExternas, 0);
 
-  const filas =
-    visibles.length > 0
-      ? visibles
-          .map(
-            (m) => `
+  // Gráfico 3: Tiempo de cierre de OR
+  const cierreValores = seriesMensuales.map((m) => m.tiempoPromedioResolucionDias);
+  const maxCierre = Math.max(...cierreValores, META_RESOLUCION_DIAS + 2, 1);
+  const graficoCierreHtml = renderBarrasVerticales(
+    etiquetasMeses,
+    [
+      {
+        valores: cierreValores,
+        color: (v) => (v > META_RESOLUCION_DIAS ? 'var(--warn)' : 'var(--teal)'),
+      },
+    ],
+    {
+      max: maxCierre,
+      meta: META_RESOLUCION_DIAS,
+      metaLabel: `Meta ${META_RESOLUCION_DIAS} d`,
+      formatearValor: (v) => `${fmt(v, 1)} d`,
+    }
+  );
+
+  // Gráfico 4: Equipos con más fallas
+  const topEquipos = equiposCriticos.slice(0, 6);
+  const sumFallasTop6 = topEquipos.reduce((acc, e) => acc + e.cantidadFallas, 0);
+  const pctFallasTop6 =
+    resumen.totalFallasPeriodo > 0 ? fmt((sumFallasTop6 / resumen.totalFallasPeriodo) * 100, 1) : '0';
+
+  const filasEquipos: [string, string, number, string][] = topEquipos.map((e, idx) => [
+    e.nombre,
+    e.tipoEquipo,
+    e.cantidadFallas,
+    idx === 0 ? 'var(--warn)' : 'var(--teal)',
+  ]);
+  const graficoEquiposHtml =
+    renderBarrasHorizontales(filasEquipos, (v) => String(v)) +
+    (topEquipos.length > 0
+      ? `<p class="nt" style="margin-top:9px">Estos ${topEquipos.length} equipos suman ${sumFallasTop6} de las ${resumen.totalFallasPeriodo} fallas (${pctFallasTop6} %).</p>`
+      : '');
+
+  // Gráfico 5: Fallas más frecuentes (Pareto)
+  const topFallas = fallasPareto.slice(0, 6);
+  const filasFallas: [string, string, number, string][] = topFallas.map((f) => [
+    f.nombre,
+    `${fmt(f.porcentaje, 1)} % del total`,
+    f.casos,
+    f.esVital ? 'var(--warn)' : 'var(--teal)',
+  ]);
+  const graficoFallasHtml = renderBarrasHorizontales(filasFallas, (v) => String(v));
+
+  // Tabla mensual
+  const filasMensuales = seriesMensuales
+    .map((m) => {
+      const alertaAtencion =
+        m.ticketsAtendidos > 0 && m.tiempoPromedioAtencionTicketHoras > META_ATENCION_TICKET_HORAS;
+      const alertaCierre =
+        m.orFinalizadas > 0 && m.tiempoPromedioResolucionDias > META_RESOLUCION_DIAS;
+      return `
         <tr>
-          <td class="mes">${esc(mesLargo(m))}${m.esParcial ? '*' : ''}</td>
+          <td>${esc(m.etiquetaMes)}</td>
           <td class="n">${m.ticketsCreados}</td>
+          <td class="n">${m.orCreadas}</td>
           <td class="n">${m.orFinalizadas}</td>
-          <td class="n">${m.ticketsCreados > 0 ? `${num(m.cierreVsDemandaPorcentaje)}%` : '—'}</td>
-          <td class="n">${m.orFinalizadas > 0 ? `${num(m.tiempoPromedioResolucionDias, 1)} d` : '—'}</td>
-          <td class="n">${m.tareasTecnicosInternos}</td>
-          <td class="n">${m.tareasEmpresasExternas}</td>
-        </tr>`
-          )
-          .join('')
-      : '<tr><td class="sin-datos" colspan="7">Sin actividad registrada en el período.</td></tr>';
-
-  const tabla = `
-    <table>
-      <thead>
-        <tr>
-          <th>Mes</th>
-          <th class="n">Tickets</th>
-          <th class="n">OR finalizadas</th>
-          <th class="n">Cierre</th>
-          <th class="n">Resolución prom.</th>
-          <th class="n">Tareas fin. propias</th>
-          <th class="n">Tareas fin. externas</th>
+          <td class="n" style="color:${alertaAtencion ? 'var(--warn)' : 'inherit'}">${
+        m.ticketsAtendidos > 0 ? `${fmt(m.tiempoPromedioAtencionTicketHoras, 1)} h` : '—'
+      }</td>
+          <td class="n" style="color:${alertaCierre ? 'var(--warn)' : 'inherit'}">${
+        m.orFinalizadas > 0 ? `${fmt(m.tiempoPromedioResolucionDias, 1)} d` : '—'
+      }</td>
         </tr>
-      </thead>
-      <tbody>
-        ${filas}
-        <tr class="tot">
-          <td class="mes">Total del período</td>
-          <td class="n">${resumen.totalTicketsCreados}</td>
-          <td class="n">${resumen.totalOrFinalizadas}</td>
-          <td class="n">${resumen.totalTicketsCreados > 0 ? `${num(resumen.cierreVsDemanda)}%` : '—'}</td>
-          <td class="n">${resumen.totalOrFinalizadas > 0 ? `${num(resumen.promedioResolucionDias, 1)} d` : '—'}</td>
-          <td class="n">${totalPropias}</td>
-          <td class="n">${totalExternas}</td>
-        </tr>
-      </tbody>
-    </table>`;
+      `;
+    })
+    .join('');
 
-  const notas: string[] = [];
-  if (series.some((m) => m.esParcial)) notas.push(`* Mes en curso, datos al ${fechaCorta}.`);
-  if (activos.length > visibles.length) {
-    notas.push(`Se muestran los últimos ${visibles.length} meses con actividad; el total incluye todo el período.`);
-  }
-  const inactivos = series.length - activos.length;
-  if (inactivos > 0 && activos.length > 0) {
-    notas.push(`${inactivos} ${plural(inactivos, 'mes sin actividad no se muestra', 'meses sin actividad no se muestran')}.`);
-  }
+  return `
+    <!-- PÁGINA 1: MANTENIMIENTOS Y EQUIPOS -->
+    <section class="pg">
+      ${renderCabecera1({
+        nombreEmpresa,
+        logoEmpresaUrl,
+        area: 'ÁREA DE MANTENIMIENTO Y CONFIABILIDAD DE ACTIVOS',
+        titulo: 'Informe ejecutivo de mantenimientos y equipos',
+        periodoTexto,
+        rangoMeses,
+        filtrosTexto,
+        fechaStr,
+        horaStr,
+        emisor,
+      })}
 
-  return { tabla, notaPie: notas.join(' ') };
+      <div class="ok ${operacionOk ? '' : 'warn'}">
+        Se abrieron ${resumen.totalOrCreadas} OR y se finalizaron ${resumen.totalOrFinalizadas} (${
+    resumen.totalOrCorrectivasFinalizadas
+  } correctivas, ${resumen.totalOrPreventivasFinalizadas} preventivas). ${
+    operacionOk ? 'Los dos tiempos de servicio cumplen su meta.' : `Tasa de resolución del ${fmt(resumen.tasaCierreOR)}%.`
+  }
+      </div>
+
+      <div class="k4">
+        ${renderKpiCard(
+          'Atención de tickets',
+          resumen.ticketsVinculadosPeriodo > 0 ? fmt(resumen.promedioAtencionTicketHoras, 1) : '—',
+          resumen.ticketsVinculadosPeriodo > 0 ? 'h prom.' : '',
+          chipAtencion,
+          claseAtencion
+        )}
+        ${renderKpiCard(
+          'Cierre de órdenes',
+          resumen.totalOrFinalizadas > 0 ? fmt(resumen.promedioResolucionDias, 1) : '—',
+          resumen.totalOrFinalizadas > 0 ? 'días prom.' : '',
+          chipCierre,
+          claseCierre
+        )}
+        ${renderKpiCard(
+          'OR finalizadas',
+          fmt(resumen.totalOrFinalizadas),
+          'órdenes',
+          `${resumen.totalOrCorrectivasFinalizadas} correctivas · ${resumen.totalOrPreventivasFinalizadas} preventivas`
+        )}
+        ${renderKpiCard('Fallas registradas', fmt(resumen.totalFallasPeriodo), 'incidencias', 'En el período')}
+      </div>
+
+      ${renderCard(
+        'Flujo de órdenes: creadas vs. finalizadas',
+        'Órdenes de trabajo abiertas y cerradas en cada mes del período',
+        graficoFlujoHtml
+      )}
+
+      <div class="g2">
+        ${renderCard(
+          'Tiempo de atención de tickets',
+          `Horas desde la creación del ticket hasta el alta de su OR (meta ≤ ${META_ATENCION_TICKET_HORAS} h)`,
+          graficoAtencionHtml
+        )}
+        ${renderCard(
+          'Tiempo de resolución de órdenes',
+          `Días promedio desde el alta hasta la finalización de la OR (meta ≤ ${META_RESOLUCION_DIAS} d)`,
+          graficoCierreHtml
+        )}
+      </div>
+
+      <div class="st">
+        <div class="${alertas.ticketsSinOR > 0 ? 'w' : ''}">
+          <b>${alertas.ticketsSinOR}</b>Tickets pendientes sin OR vinculada
+        </div>
+        <div>
+          <b>${alertas.preventivosProximos7Dias}</b>Preventivos en los próximos 7 días
+        </div>
+        <div>
+          <b>${alertas.equiposGarantiaVencida}</b>Equipos con garantía vencida
+        </div>
+        <div class="${alertas.orPreventivasPendientes > 0 ? 'w' : ''}">
+          <b>${alertas.orPreventivasPendientes}</b>OR preventivas pendientes
+        </div>
+        <div class="${alertas.orEnRevision > 0 ? 'w' : ''}">
+          <b>${alertas.orEnRevision}</b>OR en revisión
+        </div>
+        <div class="${alertas.orPrioridadAltaAbiertas > 0 ? 'w' : ''}">
+          <b>${alertas.orPrioridadAltaAbiertas}</b>OR abiertas con prioridad alta
+        </div>
+      </div>
+
+      ${renderPie(nombreEmpresa, 'Informe de mantenimientos y equipos', fechaStr, 1)}
+    </section>
+
+    <!-- PÁGINA 2: MANTENIMIENTOS Y EQUIPOS -->
+    <section class="pg">
+      ${renderCabecera2({
+        nombreEmpresa,
+        titulo: 'Informe de mantenimientos y equipos',
+        periodoTexto,
+        rangoMeses,
+      })}
+
+      <div class="g2">
+        ${renderCard(
+          'Equipos con más fallas',
+          'Activos con más incidentes en el período',
+          graficoEquiposHtml
+        )}
+        ${renderCard(
+          'Fallas más frecuentes (Pareto)',
+          `Causas raíz de los ${resumen.totalFallasPeriodo} incidentes registrados en el período`,
+          graficoFallasHtml
+        )}
+      </div>
+
+      ${renderCard(
+        'Desglose mensual de actividad',
+        'Los tickets no equivalen a las OR: una orden de reparación puede agrupar múltiples tickets.',
+        `<table>
+          <thead>
+            <tr>
+              <th>Mes</th>
+              <th class="n">Tickets creados</th>
+              <th class="n">OR abiertas</th>
+              <th class="n">OR finalizadas</th>
+              <th class="n">Atención (meta ≤ ${META_ATENCION_TICKET_HORAS} h)</th>
+              <th class="n">Cierre (meta ≤ ${META_RESOLUCION_DIAS} d)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filasMensuales || '<tr><td colspan="6" class="nt" style="text-align:center">Sin datos de actividad en el período</td></tr>'}
+          </tbody>
+        </table>
+        <p class="nt" style="margin:8px 0 0">* Los valores en terracota indican desvíos respecto de las metas operativas.</p>`
+      )}
+
+      ${renderPie(nombreEmpresa, 'Informe de mantenimientos y equipos', fechaStr, 2)}
+    </section>
+  `;
 }
 
-// -------------------------------------------------------------
-// Construcción del documento
-// -------------------------------------------------------------
+// =============================================================
+// REPORTE 2: DESEMPEÑO DE TÉCNICOS (2 Páginas A4)
+// =============================================================
 
-const ISOTIPO = (tamano: number): string => `
-  <svg width="${tamano}" height="${tamano}" viewBox="0 0 30 30" aria-hidden="true">
-    <polygon points="15,2 27,9 15,16 3,9" fill="#3cc3bd"/>
-    <polygon points="3,9 15,16 15,29 3,22" fill="#1f7a76"/>
-    <polygon points="27,9 15,16 15,29 27,22" fill="#14585a"/>
-  </svg>`;
+function construirInformeTecnicos(params: {
+  datos: DatosAnaliticaProcesados;
+  nombreEmpresa: string;
+  logoEmpresaUrl: string | null;
+  periodoTexto: string;
+  rangoMeses: string;
+  filtrosTexto: string;
+  fechaStr: string;
+  horaStr: string;
+  emisor: string;
+}): string {
+  const {
+    datos,
+    nombreEmpresa,
+    logoEmpresaUrl,
+    periodoTexto,
+    rangoMeses,
+    filtrosTexto,
+    fechaStr,
+    horaStr,
+    emisor,
+  } = params;
 
-const ESTILOS_INFORME = `
-  @page { size: A4; margin: 0; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #0a1c1d; }
-  body {
-    font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
-    color: #112f2f;
-    font-size: 8.8pt;
-    line-height: 1.45;
-    -webkit-font-smoothing: antialiased;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
+  const {
+    resumenTecnicos,
+    resumenTareas,
+    rankingTecnicos,
+    tareasMasLentas,
+    especialidadesCarga,
+  } = datos;
 
-  /* Barra de vista previa (solo pantalla) */
-  .barra {
-    position: sticky; top: 0; z-index: 10;
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 24px;
-    background: #061516; border-bottom: 1px solid #143538;
-    color: #fff;
-  }
-  .barra-marca { display: flex; align-items: center; gap: 10px; }
-  .barra-marca strong { font-family: 'Outfit', sans-serif; font-weight: 500; font-size: 15pt; letter-spacing: .05em; }
-  .barra-marca span { font-size: 8pt; color: #9fc3c1; }
-  .barra-acciones { display: flex; gap: 8px; }
-  .barra button {
-    font-family: 'Outfit', sans-serif; font-size: 9.5pt; font-weight: 600;
-    padding: 7px 16px; border-radius: 6px; cursor: pointer;
-  }
-  .btn-pdf { background: #3cc3bd; color: #061516; border: 1px solid #3cc3bd; }
-  .btn-pdf:hover { background: #5fd8d2; }
-  .btn-cerrar { background: transparent; color: #9fc3c1; border: 1px solid #1f7a76; }
-  .btn-cerrar:hover { color: #fff; border-color: #3cc3bd; }
+  const cumplimientoAlto = resumenTecnicos.tasaCumplimientoTecnicos >= 80;
+  const sinAsignacionesCount = Math.max(
+    0,
+    resumenTecnicos.totalTecnicosPlantel - resumenTecnicos.tecnicosConActividad
+  );
 
-  .page {
-    width: 210mm; height: 297mm;
-    margin: 16px auto;
-    position: relative; overflow: hidden;
-    background: #fff;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
-    page-break-after: always; break-after: page;
-  }
-  .page:last-of-type { page-break-after: auto; break-after: auto; }
+  // Gráfico 1: Carga por técnico (Horizontal stacked bars)
+  const tecnicosCarga = [...rankingTecnicos]
+    .filter((t) => t.tareasAsignadasPeriodo > 0)
+    .sort((a, b) => b.tareasAsignadasPeriodo - a.tareasAsignadasPeriodo)
+    .slice(0, 6);
 
-  /* Portada */
-  .hero {
-    height: 86mm; padding: 11mm 14mm 0;
-    position: relative; overflow: hidden; color: #fff;
-    background:
-      radial-gradient(150mm 80mm at 88% -12%, rgba(60, 195, 189, .30), transparent 62%),
-      linear-gradient(165deg, #0b2b2c, #061516 70%);
-  }
-  .hero .marca-agua { position: absolute; right: -18mm; top: 12mm; opacity: .09; }
-  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10mm; position: relative; }
-  .brand { display: flex; align-items: center; gap: 9px; flex: none; }
-  .brand span { font-family: 'Outfit', sans-serif; font-weight: 500; font-size: 19pt; letter-spacing: .06em; line-height: 1; }
-  .meta { display: grid; grid-template-columns: auto auto; column-gap: 8px; row-gap: 1px; font-size: 7.4pt; line-height: 1.6; color: #9fc3c1; text-align: right; }
-  .meta b { color: #fff; font-weight: 500; text-align: left; }
-  .kicker { margin-top: 8mm; font-size: 8.6pt; color: #3cc3bd; font-weight: 600; letter-spacing: .02em; position: relative; }
-  h1 { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 30pt; line-height: 1.05; margin: 2mm 0 4mm; position: relative; }
-  .verdict { font-size: 11pt; line-height: 1.5; max-width: 160mm; color: #e3f1f0; position: relative; }
-  .verdict b { font-weight: 700; color: #fff; }
+  const maxCarga = Math.max(...tecnicosCarga.map((t) => t.tareasAsignadasPeriodo), 1);
+  const filasCargaHtml = tecnicosCarga
+    .map((t) => {
+      const wComp = (t.tareasCompletadasPeriodo / maxCarga) * 100;
+      const wPend = (t.tareasEnCursoPeriodo / maxCarga) * 100;
+      return `
+        <div class="hr">
+          <div>${esc(t.nombre)}</div>
+          <div class="tr" style="display:flex">
+            <i style="width:${wComp.toFixed(1)}%;background:var(--teal);border-radius:${
+        wPend > 0 ? '4px 0 0 4px' : '4px'
+      }"></i>
+            ${
+              wPend > 0
+                ? `<i style="width:${wPend.toFixed(1)}%;background:var(--warn);border-radius:${
+                    wComp > 0 ? '0 4px 4px 0' : '4px'
+                  }"></i>`
+                : ''
+            }
+          </div>
+          <b>${t.tareasAsignadasPeriodo}</b>
+        </div>
+      `;
+    })
+    .join('');
 
-  .kpis {
-    margin: -14mm 14mm 0; position: relative;
-    display: grid; grid-template-columns: repeat(5, 1fr);
-    background: #fff; border-radius: 9px;
-    box-shadow: 0 6px 22px rgba(6, 21, 22, .16);
-  }
-  .kpi { padding: 10px 11px 9px; border-right: 1px solid #e3eceb; min-width: 0; }
-  .kpi:last-child { border-right: 0; }
-  .kl { font-family: 'JetBrains Mono', monospace; font-size: 6pt; letter-spacing: .07em; text-transform: uppercase; color: #587272; font-weight: 500; height: 7mm; }
-  .kv { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 21pt; line-height: 1; white-space: nowrap; }
-  .kv small { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 7.6pt; color: #587272; font-weight: 500; margin-left: 4px; }
-  .ks { display: flex; align-items: center; gap: 5px; margin-top: 6px; height: 4.2mm; font-size: 7.3pt; font-weight: 700; white-space: nowrap; }
-  .ks i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
-  .kd { font-size: 7pt; color: #587272; margin-top: 2px; line-height: 1.35; }
+  const graficoCargaHtml =
+    filasCargaHtml.length > 0
+      ? `<div class="hb">${filasCargaHtml}</div>
+         <div class="lg" style="margin-top:10px">
+           <span><i style="background:var(--teal)"></i>Completadas</span>
+           <span><i style="background:var(--warn)"></i>Pendientes</span>
+         </div>`
+      : '<div class="nt" style="padding:16px 0;text-align:center">Sin tareas asignadas a técnicos en el período</div>';
 
-  [data-tono="ok"] { color: #2a9d63; }
-  [data-tono="aviso"] { color: #c27c0e; }
-  [data-tono="alerta"] { color: #d6483e; }
-  [data-tono="info"] { color: #1f7a76; }
-  [data-tono="neutro"] { color: #6b8584; }
+  // Gráfico 2: Tiempo por tipo de tarea
+  const mediaGeneralTarea = resumenTareas.tiempoPromedioTareaHoras;
+  const filasTareasLentas: [string, string, number, string][] = tareasMasLentas.slice(0, 6).map((t) => [
+    t.nombre,
+    '',
+    t.horasPromedio,
+    mediaGeneralTarea > 0 && t.horasPromedio > mediaGeneralTarea * 1.2 ? 'var(--warn)' : 'var(--teal)',
+  ]);
+  const graficoTareasHtml = renderBarrasHorizontales(filasTareasLentas, (v) => `${fmt(v, 1)} h`);
 
-  .sec { padding: 0 14mm; }
-  .sh { display: flex; align-items: baseline; justify-content: space-between; margin: 6mm 0 2.5mm; }
-  .sh h2 { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 13.5pt; }
-  .sh span { font-size: 7.6pt; color: #587272; }
+  // Gráfico 3: Donut Especialidades
+  const totalTareasEsp = especialidadesCarga.reduce((acc, e) => acc + e.cantidadTareas, 0);
+  const partesEsp: [string, number, string][] = especialidadesCarga.map((e, idx) => [
+    e.nombre,
+    e.cantidadTareas,
+    PALETA_ESPECIALIDADES_PDF[idx % PALETA_ESPECIALIDADES_PDF.length],
+  ]);
+  const graficoDonutEspHtml = renderDonut(partesEsp, String(totalTareasEsp), 'tareas');
 
-  .finds { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 9mm; }
-  .find { border-top: 2px solid #1f7a76; padding-top: 2.2mm; color: #112f2f; }
-  .find[data-tono="alerta"] { border-top-color: #d6483e; }
-  .find[data-tono="aviso"] { border-top-color: #e0a030; }
-  .find[data-tono="ok"] { border-top-color: #2a9d63; }
-  .find[data-tono="neutro"] { border-top-color: #9db7b5; }
-  .find h3 { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 10.4pt; line-height: 1.2; margin-bottom: 1mm; }
-  .find p { font-size: 8.3pt; line-height: 1.45; }
-  .sin-hallazgos { font-size: 8.3pt; color: #587272; }
+  // Gráfico 4: Donut Tercerización
+  const partesEjec: [string, number, string][] = [
+    ['Técnicos internos', resumenTecnicos.totalTareasTecnicosPeriodo, 'var(--teal)'],
+    ['Empresas externas', resumenTecnicos.totalTareasExternasPeriodo || 0.0001, 'var(--warn)'],
+  ];
+  const graficoDonutTercHtml = renderDonut(
+    partesEjec,
+    `${fmt(resumenTecnicos.porcentajeTecnicosPeriodo, 0)}%`,
+    'internos'
+  );
 
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; padding: 6mm 14mm 0; }
-  .cb { background: #f1f7f6; border-radius: 8px; padding: 10px 12px 9px; min-width: 0; }
-  .cb.wide { grid-column: 1 / -1; }
-  .lab { font-size: 7pt; color: #587272; margin-bottom: 2px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
-  .cb h3 { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 10.2pt; line-height: 1.25; margin-bottom: 6px; min-height: 9mm; }
-  .cb.wide h3 { min-height: 0; }
-  .cb svg { display: block; overflow: visible; }
-  .nota { font-size: 7.6pt; line-height: 1.4; color: #3b5757; border-top: 1px solid #d3e1df; margin-top: 7px; padding-top: 5px; }
-  .vacio {
-    height: 30mm; display: flex; align-items: center; justify-content: center; text-align: center;
-    padding: 0 6mm; font-size: 8pt; color: #587272;
-    border: 1px dashed #c4d7d5; border-radius: 6px; background: #fff;
-  }
+  // Tabla Página 2: Ranking de técnicos
+  const filasRankingTec = rankingTecnicos
+    .slice(0, 10)
+    .map((t, i) => {
+      const espChips =
+        t.especialidades.length > 0
+          ? t.especialidades.map((s) => `<span class="sp">${esc(s)}</span>`).join('')
+          : '<span class="sp">General</span>';
+      const c = t.tareasAsignadasPeriodo > 0 ? t.tasaCumplimiento : null;
+      const chipClass = c !== null && c >= 90 ? 'g' : c !== null && c < 80 ? 'w' : '';
+      return `
+        <tr>
+          <td>${i + 1}</td>
+          <td><b>${esc(t.nombre)}</b><br><span class="nt">Legajo #${t.legajo}</span></td>
+          <td>${espChips}</td>
+          <td class="n">${t.tareasCompletadasPeriodo} / ${t.tareasAsignadasPeriodo}</td>
+          <td class="n">${t.tareasEnCursoPeriodo}</td>
+          <td class="n">${c !== null ? `<span class="chip ${chipClass}">${c}%</span>` : '—'}</td>
+          <td class="n">${t.horasPromedioTarea > 0 ? `${fmt(t.horasPromedioTarea, 1)} h` : 'Sin tiempos'}</td>
+        </tr>
+      `;
+    })
+    .join('');
 
-  svg text { font-family: 'Plus Jakarta Sans', sans-serif; fill: #112f2f; }
-  svg .eje { stroke: #c4d7d5; stroke-width: .7; }
-  svg .guia { stroke: #c4d7d5; stroke-width: .7; stroke-dasharray: 2 3; }
-  svg .tick { font-family: 'JetBrains Mono', monospace; font-size: 6.6px; fill: #587272; letter-spacing: .03em; }
-  svg .mes { fill: #112f2f; }
-  svg .valor { font-family: 'Outfit', sans-serif; font-weight: 600; fill: #112f2f; paint-order: stroke; stroke: #f1f7f6; stroke-width: 2.5px; stroke-linejoin: round; }
-  svg .valor.cero { fill: #8aa3a2; font-weight: 500; }
-  svg .valor-sec { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; fill: #587272; }
-  svg .categoria { font-size: 8px; fill: #112f2f; }
-  svg .leyenda { font-size: 7.4px; fill: #587272; }
-  svg .leyenda-fuerte { font-size: 8.4px; font-weight: 700; fill: #112f2f; }
-  svg .meta { stroke: #d9693f; stroke-width: 1; stroke-dasharray: 4 3; }
-  svg .meta-texto { font-size: 7px; font-weight: 700; fill: #d9693f; }
-  svg .acumulado { font-family: 'JetBrains Mono', monospace; font-size: 7.4px; fill: #8aa3a2; }
-  svg .acumulado.vital { fill: #1f7a76; font-weight: 600; }
-  svg .dona-valor { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 15px; fill: #112f2f; }
+  // Tabla Página 2: Resumen por especialidad
+  const filasEspResumen = especialidadesCarga
+    .slice(0, 6)
+    .map((e, idx) => {
+      const color = PALETA_ESPECIALIDADES_PDF[idx % PALETA_ESPECIALIDADES_PDF.length];
+      const pct = totalTareasEsp > 0 ? fmt((e.cantidadTareas / totalTareasEsp) * 100, 1) : '0';
+      return `
+        <tr>
+          <td><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${color};margin-right:7px"></i>${esc(
+        e.nombre
+      )}</td>
+          <td class="n">${e.cantidadTareas}</td>
+          <td class="n">${pct}%</td>
+          <td class="n">${e.tareasCompletadas}</td>
+          <td class="n">${e.tareasPendientes}</td>
+          <td class="n">${e.horasPromedio > 0 ? `${fmt(e.horasPromedio, 1)} h` : '—'}</td>
+        </tr>
+      `;
+    })
+    .join('');
 
-  .att {
-    margin: 0 14mm; padding: 3.6mm 0;
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    background: linear-gradient(165deg, #0b2b2c, #061516);
-    border-radius: 8px; color: #fff;
-  }
-  .att div { padding: 0 5mm; border-right: 1px solid rgba(255, 255, 255, .14); }
-  .att div:last-child { border-right: 0; }
-  .att b { display: block; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 20pt; line-height: 1; }
-  .att span { display: block; margin-top: 3px; font-size: 7.3pt; line-height: 1.3; color: #b9d6d4; }
-  .att b[data-tono="aviso"] { color: #ffc24a; }
-  .att b[data-tono="alerta"] { color: #ff8a63; }
-  .att b[data-tono="info"] { color: #3cc3bd; }
-  .att b[data-tono="neutro"] { color: #5f8583; }
+  return `
+    <!-- PÁGINA 1: DESEMPEÑO DE TÉCNICOS -->
+    <section class="pg">
+      ${renderCabecera1({
+        nombreEmpresa,
+        logoEmpresaUrl,
+        area: 'ÁREA DE GESTIÓN DE PERSONAL TÉCNICO Y PRODUCTIVIDAD',
+        titulo: 'Informe ejecutivo de desempeño de técnicos',
+        periodoTexto,
+        rangoMeses,
+        filtrosTexto,
+        fechaStr,
+        horaStr,
+        emisor,
+      })}
 
-  .ft {
-    position: absolute; left: 14mm; right: 14mm; bottom: 7mm;
-    display: flex; justify-content: space-between; gap: 6mm;
-    padding-top: 6px; border-top: 1px solid #d8e5e4;
-    font-size: 6.6pt; color: #587272;
-  }
+      <div class="ok ${cumplimientoAlto ? '' : 'warn'}">
+        De ${resumenTecnicos.totalTecnicosPlantel} técnicos activos, ${
+    resumenTecnicos.tecnicosConActividad
+  } tuvieron asignaciones. Se completaron ${resumenTecnicos.tareasCompletadasTecnicosPeriodo} de ${
+    resumenTecnicos.totalTareasTecnicosPeriodo
+  } tareas (${resumenTecnicos.tasaCumplimientoTecnicos}%).
+      </div>
 
-  /* Página de detalle */
-  .h2band {
-    height: 28mm; padding: 9mm 14mm 0; color: #fff; position: relative; overflow: hidden;
-    background:
-      radial-gradient(120mm 60mm at 92% -30%, rgba(60, 195, 189, .28), transparent 62%),
-      linear-gradient(165deg, #0b2b2c, #061516 70%);
-  }
-  .h2band h1 { font-size: 18pt; margin: 0; }
-  .h2band .brand span { font-size: 12pt; }
-  .h2band .sub { font-size: 8pt; color: #9fc3c1; margin-top: 1.2mm; }
+      <div class="k4">
+        ${renderKpiCard(
+          'Tareas completadas',
+          fmt(resumenTecnicos.tareasCompletadasTecnicosPeriodo),
+          'tareas',
+          `De ${resumenTecnicos.totalTareasTecnicosPeriodo} asignadas`
+        )}
+        ${renderKpiCard(
+          'Cumplimiento',
+          `${resumenTecnicos.tasaCumplimientoTecnicos}`,
+          '% completadas',
+          `${resumenTecnicos.tareasPendientesTecnicosPeriodo} ${
+            resumenTecnicos.tareasPendientesTecnicosPeriodo === 1 ? 'tarea pendiente' : 'tareas pendientes'
+          }`,
+          cumplimientoAlto ? 'g' : 'w'
+        )}
+        ${renderKpiCard(
+          'Técnicos con carga',
+          `${resumenTecnicos.tecnicosConActividad}`,
+          `de ${resumenTecnicos.totalTecnicosPlantel}`,
+          `${sinAsignacionesCount} sin asignaciones`
+        )}
+        ${renderKpiCard(
+          'Tercerización',
+          fmt(resumenTecnicos.porcentajeExternasPeriodo, 1),
+          '% externas',
+          `${resumenTecnicos.totalTareasExternasPeriodo} tareas a externos`
+        )}
+      </div>
 
-  table { width: 100%; border-collapse: collapse; font-size: 8pt; }
-  th {
-    font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 6pt;
-    letter-spacing: .05em; text-transform: uppercase; color: #587272;
-    text-align: left; padding: 4px 6px; border-bottom: 2px solid #112f2f;
-  }
-  td { height: 6.8mm; padding: 0 6px; border-bottom: 1px solid #e0eae9; vertical-align: middle; }
-  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-  td.mes { font-weight: 600; white-space: nowrap; }
-  td.sin-datos { text-align: center; color: #587272; height: 12mm; }
-  tr.tot td { font-weight: 700; border-top: 1px solid #112f2f; border-bottom: 2px solid #112f2f; }
-  .pie-tabla { font-size: 7pt; color: #587272; margin-top: 2mm; }
+      <div class="g2">
+        ${renderCard('Carga por técnico', 'Tareas asignadas: completadas y pendientes', graficoCargaHtml)}
+        ${renderCard(
+          'Tiempo por tarea genérica',
+          `Horas reales promedio · media general ${fmt(mediaGeneralTarea, 1)} h`,
+          graficoTareasHtml
+        )}
+      </div>
 
-  @media print {
-    html, body { background: #fff; }
-    .barra { display: none; }
-    .page { margin: 0; box-shadow: none; }
-  }
-`;
+      <div class="g2">
+        ${renderCard(
+          'Distribución por especialidad',
+          `${totalTareasEsp} tareas asignadas`,
+          graficoDonutEspHtml
+        )}
+        ${renderCard(
+          'Técnicos internos vs. empresas externas',
+          'Quién ejecutó las tareas del período',
+          graficoDonutTercHtml
+        )}
+      </div>
 
-export function construirHTMLInformeAnalitica({
-  datos,
-  periodo,
-  rangoPersonalizado,
-  nombreUsuario,
-  rolUsuario,
-  fechaEmision = new Date(),
-}: OpcionesInformePDF): string {
-  const { resumen, seriesMensuales, equiposCriticos, fallasPareto, especialidadesCarga, alertas } = datos;
+      ${renderPie(nombreEmpresa, 'Informe de desempeño de técnicos', fechaStr, 1)}
+    </section>
 
-  const fechaCorta = fechaEmision.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const hora = fechaEmision.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-  const fechaArchivo = `${fechaEmision.getFullYear()}-${String(fechaEmision.getMonth() + 1).padStart(2, '0')}-${String(fechaEmision.getDate()).padStart(2, '0')}`;
-  const textoPeriodo = describirPeriodo(periodo, seriesMensuales, rangoPersonalizado);
-  const responsable = nombreUsuario
-    ? `${nombreUsuario}${rolUsuario && rolUsuario !== nombreUsuario ? ` (${rolUsuario})` : ''}`
-    : rolUsuario || 'Administrador';
+    <!-- PÁGINA 2: DESEMPEÑO DE TÉCNICOS -->
+    <section class="pg">
+      ${renderCabecera2({
+        nombreEmpresa,
+        titulo: 'Informe de desempeño de técnicos',
+        periodoTexto,
+        rangoMeses,
+      })}
 
-  // Total real de fallas del período (todas, no solo el top de equipos)
-  const totalFallas = fallasPareto.reduce((acc, f) => acc + f.casos, 0);
+      ${renderCard(
+        'Ranking de desempeño por técnico',
+        'Completadas, pendientes, cumplimiento y tiempo por tarea',
+        `<table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Técnico</th>
+              <th>Especialidades</th>
+              <th class="n">Completadas / asignadas</th>
+              <th class="n">Pendientes</th>
+              <th class="n">Cumplimiento</th>
+              <th class="n">Tiempo por tarea</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filasRankingTec || '<tr><td colspan="7" class="nt" style="text-align:center">Sin datos de técnicos</td></tr>'}
+          </tbody>
+        </table>`
+      )}
 
-  const gDemanda = graficoDemanda(seriesMensuales, resumen);
-  const gResolucion = graficoResolucion(seriesMensuales, resumen);
-  const gEquipos = graficoEquipos(equiposCriticos, totalFallas);
-  const gPareto = graficoPareto(fallasPareto);
-  const gCapacidad = graficoCapacidad(resumen, especialidadesCarga);
-  const hallazgos = construirHallazgos(datos, totalFallas);
-  const { tabla, notaPie } = construirTabla(seriesMensuales, resumen, fechaCorta);
-  const hayMesParcial = seriesMensuales.some((m) => m.esParcial);
+      ${renderCard(
+        'Resumen por especialidad',
+        'Volumen, resolución y duración promedio por área técnica',
+        `<table>
+          <thead>
+            <tr>
+              <th>Especialidad</th>
+              <th class="n">Asignadas</th>
+              <th class="n">% del total</th>
+              <th class="n">Completadas</th>
+              <th class="n">Pendientes</th>
+              <th class="n">Tiempo promedio</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filasEspResumen || '<tr><td colspan="6" class="nt" style="text-align:center">Sin datos de especialidades</td></tr>'}
+          </tbody>
+        </table>`
+      )}
 
-  const bloqueHallazgos =
-    hallazgos.length > 0
-      ? `<div class="finds">${hallazgos
-          .map((h) => `<div class="find" data-tono="${h.tono}"><h3>${esc(h.titulo)}</h3><p>${h.texto}</p></div>`)
-          .join('')}</div>`
-      : '<p class="sin-hallazgos">No hay datos suficientes en el período para destacar puntos clave.</p>';
+      ${renderPie(nombreEmpresa, 'Informe de desempeño de técnicos', fechaStr, 2)}
+    </section>
+  `;
+}
 
-  const pie = (pagina: number, extra: string): string => `
-    <footer class="ft">
-      <span>PRISMA · Plataforma Integral de Mantenimiento · Documento confidencial</span>
-      <span>${extra}Página ${pagina} de 2</span>
-    </footer>`;
+// =============================================================
+// FUNCIÓN PRINCIPAL EXPORTADA
+// =============================================================
 
-  return `<!doctype html>
+export function exportarInformeAnaliticaPDF(opciones: OpcionesInformePDF): void {
+  const {
+    datos,
+    vistaActiva,
+    periodo,
+    rangoPersonalizado,
+    nombreUsuario,
+    rolUsuario,
+    nombreEmpresa,
+    logoEmpresaUrl,
+    filtrosAplicadosTexto,
+  } = opciones;
+
+  const { seriesMensuales } = datos;
+
+  const ahora = new Date();
+  const fechaStr = ahora.toLocaleDateString('es-AR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+  const horaStr = ahora.toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  const primerMes = seriesMensuales[0]?.etiquetaMes.replace('*', '') || '';
+  const ultimoMes =
+    seriesMensuales[seriesMensuales.length - 1]?.etiquetaMes.replace('*', '') || '';
+  const rangoMesesTexto =
+    primerMes && ultimoMes && primerMes !== ultimoMes
+      ? `${primerMes} – ${ultimoMes}`
+      : primerMes || 'Período actual';
+
+  const periodoTexto =
+    periodo === 'personalizado' && rangoPersonalizado
+      ? `${rangoPersonalizado.desde} a ${rangoPersonalizado.hasta}`
+      : periodo === 1
+      ? 'Último mes'
+      : `Últimos ${periodo} meses`;
+
+  const emisor = nombreUsuario
+    ? `${nombreUsuario}${rolUsuario ? ` (${rolUsuario})` : ''}`
+    : 'Administración';
+
+  const nombreEmpresaFinal =
+    nombreEmpresa && nombreEmpresa.trim().length > 0 ? nombreEmpresa.trim() : 'Empresa';
+  const logoEmpresaFinal =
+    logoEmpresaUrl && logoEmpresaUrl.trim().length > 0 ? logoEmpresaUrl.trim() : null;
+
+  const filtrosTextoFinal =
+    filtrosAplicadosTexto && filtrosAplicadosTexto.trim().length > 0
+      ? filtrosAplicadosTexto
+      : 'Sin filtros adicionales';
+
+  const tituloDocumento =
+    vistaActiva === 'tecnicos'
+      ? `Informe Desempeño de Técnicos - ${nombreEmpresaFinal} (${periodoTexto})`
+      : `Informe Mantenimientos y Equipos - ${nombreEmpresaFinal} (${periodoTexto})`;
+
+  const paginasHtml =
+    vistaActiva === 'tecnicos'
+      ? construirInformeTecnicos({
+          datos,
+          nombreEmpresa: nombreEmpresaFinal,
+          logoEmpresaUrl: logoEmpresaFinal,
+          periodoTexto,
+          rangoMeses: rangoMesesTexto,
+          filtrosTexto: filtrosTextoFinal,
+          fechaStr,
+          horaStr,
+          emisor,
+        })
+      : construirInformeMantenimientos({
+          datos,
+          nombreEmpresa: nombreEmpresaFinal,
+          logoEmpresaUrl: logoEmpresaFinal,
+          periodoTexto,
+          rangoMeses: rangoMesesTexto,
+          filtrosTexto: filtrosTextoFinal,
+          fechaStr,
+          horaStr,
+          emisor,
+        });
+
+  const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>Informe de mantenimiento PRISMA ${fechaArchivo}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <style>${ESTILOS_INFORME}</style>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${esc(tituloDocumento)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #10282b;
+      --mut: #5f7a7c;
+      --teal: #2a7f7b;
+      --t2: #8cc5c0;
+      --warn: #c4552d;
+      --ok: #2f8f5b;
+      --line: #d6e4e3;
+      --wash: #eef6f5;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    @page {
+      size: A4;
+      margin: 0;
+    }
+    body {
+      background: #cdd8d7;
+      color: var(--ink);
+      font: 11px/1.4 Poppins, system-ui, sans-serif;
+    }
+    .pg {
+      width: 210mm;
+      height: 297mm;
+      margin: 14px auto;
+      background: #fff;
+      padding: 11mm 12mm 18mm;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+    }
+    .hd {
+      background: linear-gradient(120deg, #0c282c, #1d5c5b);
+      color: #fff;
+      border-radius: 10px;
+      padding: 15px 18px;
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .hd b {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .hd h1 {
+      font-size: 19px;
+      font-weight: 600;
+      margin: 10px 0 3px;
+      line-height: 1.2;
+    }
+    .hd p b {
+      font-size: inherit;
+      font-weight: 600;
+      color: #fff;
+    }
+    .hd .r small {
+      white-space: nowrap;
+    }
+    .hd p, .hd small {
+      color: #b8d6d3;
+      font-size: 10px;
+    }
+    .hd .r {
+      text-align: right;
+      line-height: 1.6;
+    }
+    .lo {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: #fff;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 2px;
+    }
+    .lo img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .id {
+      display: flex;
+      gap: 11px;
+      align-items: center;
+    }
+    .ls {
+      list-style: none;
+      display: grid;
+      gap: 7px;
+      padding: 0;
+    }
+    .ls li {
+      padding-left: 14px;
+      position: relative;
+      font-size: 10.5px;
+    }
+    .ls li:before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 2px;
+      background: var(--teal);
+    }
+    .hd2 {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 8px;
+      font-size: 10px;
+      color: var(--mut);
+    }
+    .hd2 b {
+      color: var(--ink);
+      font-size: 12px;
+    }
+    .ok {
+      background: var(--wash);
+      border-left: 4px solid var(--ok);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 11.5px;
+    }
+    .ok.warn {
+      background: #fdf3ee;
+      border-left-color: var(--warn);
+    }
+    .ok b {
+      color: var(--ok);
+    }
+    .ok.warn b {
+      color: var(--warn);
+    }
+    .k4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+    .kpi {
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--teal);
+      border-radius: 8px;
+      padding: 10px 11px;
+    }
+    .kl {
+      font-size: 10px;
+      color: var(--mut);
+    }
+    .kv {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.15;
+      margin: 2px 0 6px;
+    }
+    .kv small {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--mut);
+      margin-left: 3px;
+    }
+    .chip {
+      display: inline-block;
+      font-size: 9.5px;
+      padding: 1px 8px;
+      border-radius: 20px;
+      background: var(--wash);
+      color: var(--mut);
+    }
+    .chip.g {
+      background: #e2f3ea;
+      color: var(--ok);
+    }
+    .chip.w {
+      background: #fbe9e2;
+      color: var(--warn);
+    }
+    .pts {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px;
+    }
+    .pts > b {
+      font-size: 11.5px;
+    }
+    .p3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-top: 8px;
+    }
+    .p3 div {
+      border-left: 3px solid var(--teal);
+      background: var(--wash);
+      border-radius: 0 6px 6px 0;
+      padding: 8px 10px;
+      font-size: 10.5px;
+    }
+    .p3 b {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 11px;
+    }
+    .g2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .ch {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px;
+      min-width: 0;
+    }
+    .ch h3 {
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .ch p {
+      font-size: 10px;
+      color: var(--mut);
+      margin: 1px 0 10px;
+    }
+    .vb {
+      position: relative;
+      height: 104px;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+    .vc {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 3px;
+      position: relative;
+    }
+    .vc i {
+      width: 34%;
+      max-width: 16px;
+      border-radius: 3px 3px 0 0;
+      position: relative;
+      min-height: 1px;
+    }
+    .vc u {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 8.5px;
+      text-decoration: none;
+      color: var(--mut);
+    }
+    .vc span {
+      position: absolute;
+      bottom: -15px;
+      font-size: 9px;
+      color: var(--mut);
+    }
+    .mt {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px dashed var(--warn);
+      font-size: 9px;
+      color: var(--warn);
+      text-align: right;
+      line-height: 1;
+    }
+    .lg {
+      display: flex;
+      gap: 12px;
+      font-size: 9.5px;
+      color: var(--mut);
+      margin-top: -6px;
+      margin-bottom: 2px;
+    }
+    .lg i {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 4px;
+    }
+    .hb {
+      display: grid;
+      gap: 8px;
+    }
+    .hr {
+      display: grid;
+      grid-template-columns: 34% 1fr 34px;
+      gap: 8px;
+      align-items: center;
+      font-size: 10.5px;
+    }
+    .hr em {
+      display: block;
+      font-style: normal;
+      font-size: 9px;
+      color: var(--mut);
+    }
+    .tr {
+      height: 8px;
+      background: var(--wash);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .tr i {
+      display: block;
+      height: 100%;
+      border-radius: 4px;
+    }
+    .hr b {
+      text-align: right;
+      font-weight: 500;
+    }
+    .st {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+    .st div {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 10px;
+      line-height: 1.25;
+    }
+    .st b {
+      font-size: 19px;
+      color: var(--teal);
+    }
+    .st .w {
+      border-color: #e8b9a6;
+      background: #fdf3ee;
+    }
+    .st .w b {
+      color: var(--warn);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      background: var(--wash);
+      color: var(--mut);
+      font-weight: 500;
+      font-size: 9.5px;
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 2px solid var(--teal);
+    }
+    td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: 10.5px;
+    }
+    td.n, th.n {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .sp {
+      display: inline-block;
+      background: var(--wash);
+      color: var(--mut);
+      font-size: 9px;
+      padding: 1px 7px;
+      border-radius: 10px;
+      margin: 1px 2px 1px 0;
+    }
+    .dn {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .dc {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    .dc div {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-weight: 600;
+      font-size: 14px;
+      line-height: 1.1;
+    }
+    .dc small {
+      display: block;
+      font-size: 8.5px;
+      font-weight: 400;
+      color: var(--mut);
+    }
+    .dl {
+      flex: 1;
+      display: grid;
+      gap: 6px;
+      font-size: 10px;
+    }
+    .dl div {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .dl i {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 6px;
+    }
+    .nt {
+      font-size: 9.5px;
+      color: var(--mut);
+    }
+    .ft {
+      position: absolute;
+      left: 12mm;
+      right: 12mm;
+      bottom: 8mm;
+      border-top: 1px solid var(--line);
+      padding-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 9px;
+      color: var(--mut);
+    }
+    @media print {
+      body {
+        background: #fff;
+      }
+      .pg {
+        margin: 0;
+        box-shadow: none;
+        break-after: page;
+      }
+    }
+  </style>
 </head>
 <body>
-  <div class="barra">
-    <div class="barra-marca">
-      ${ISOTIPO(22)}
-      <strong>prisma</strong>
-      <span>Vista previa del informe · 2 páginas A4</span>
-    </div>
-    <div class="barra-acciones">
-      <button type="button" class="btn-pdf" onclick="window.print()">Guardar como PDF</button>
-      <button type="button" class="btn-cerrar" onclick="window.close()">Cerrar</button>
-    </div>
-  </div>
-
-  <main class="page">
-    <header class="hero">
-      <div class="marca-agua">${ISOTIPO(250)}</div>
-      <div class="top">
-        <div class="brand">${ISOTIPO(30)}<span>prisma</span></div>
-        <div class="meta">
-          <span>Emitido</span><b>${fechaCorta} · ${hora}</b>
-          <span>Responsable</span><b>${esc(responsable)}</b>
-          <span>Período</span><b>${esc(textoPeriodo)}</b>
-        </div>
-      </div>
-      <div class="kicker">Informe de gestión y rendimiento operativo</div>
-      <h1>Informe de mantenimiento</h1>
-      <p class="verdict">${construirVeredicto(resumen, alertas)}</p>
-    </header>
-
-    <div class="kpis">${construirKpis(resumen, seriesMensuales)}</div>
-
-    <section class="sec">
-      <div class="sh"><h2>Puntos clave del período</h2></div>
-      ${bloqueHallazgos}
-    </section>
-
-    <div class="grid">
-      ${tarjetaGrafico('Tickets recibidos y OR finalizadas por mes', gDemanda)}
-      ${tarjetaGrafico('Tiempo promedio de resolución de OR', gResolucion)}
-    </div>
-
-    <section class="sec">
-      <div class="sh"><h2>Pendientes</h2><span>A la fecha de emisión</span></div>
-    </section>
-    <div class="att">${bloquePendientes(alertas)}</div>
-
-    ${pie(1, hayMesParcial ? `* Mes en curso, datos al ${fechaCorta} · ` : '')}
-  </main>
-
-  <main class="page">
-    <header class="h2band">
-      <div class="top">
-        <div>
-          <h1>Equipos, fallas y capacidad</h1>
-          <div class="sub">${esc(textoPeriodo)}</div>
-        </div>
-        <div class="brand">${ISOTIPO(22)}<span>prisma</span></div>
-      </div>
-    </header>
-
-    <div class="grid">
-      ${tarjetaGrafico('Equipos con más fallas', gEquipos)}
-      ${tarjetaGrafico('Fallas más frecuentes', gPareto)}
-      ${tarjetaGrafico('Tareas activas por ejecutor y especialidad · a la fecha de emisión', gCapacidad, 'wide')}
-    </div>
-
-    <section class="sec">
-      <div class="sh"><h2>Detalle mensual</h2><span>Meses con actividad registrada</span></div>
-      ${tabla}
-      ${notaPie ? `<p class="pie-tabla">${esc(notaPie)}</p>` : ''}
-    </section>
-
-    ${pie(2, '')}
-  </main>
+  ${paginasHtml}
+  <script>
+    window.addEventListener('load', function () {
+      var imgs = Array.prototype.slice.call(document.images || []);
+      var pendientes = imgs.filter(function (img) { return !img.complete; });
+      if (pendientes.length === 0) {
+        setTimeout(function () { window.print(); }, 250);
+        return;
+      }
+      var listos = 0;
+      var disparado = false;
+      function verificar() {
+        listos++;
+        if (!disparado && listos >= pendientes.length) {
+          disparado = true;
+          setTimeout(function () { window.print(); }, 200);
+        }
+      }
+      pendientes.forEach(function (img) {
+        img.addEventListener('load', verificar);
+        img.addEventListener('error', verificar);
+      });
+      setTimeout(function () {
+        if (!disparado) {
+          disparado = true;
+          window.print();
+        }
+      }, 1500);
+    });
+  </script>
 </body>
 </html>`;
-}
 
-export function exportarInformeAnaliticaPDF(opciones: OpcionesInformePDF): void {
-  const contenidoHTML = construirHTMLInformeAnalitica(opciones);
-
-  const ventana = window.open('', '_blank', 'width=1120,height=940');
-  if (ventana) {
-    ventana.document.open();
-    ventana.document.write(contenidoHTML);
-    ventana.document.close();
-    ventana.focus();
+  const ventana = window.open('', '_blank', 'width=1024,height=840');
+  if (!ventana) {
     return;
   }
-
-  // Ventana emergente bloqueada: imprimir desde un iframe oculto cuando las fuentes estén listas
-  const iframe = document.createElement('iframe');
-  iframe.setAttribute('aria-hidden', 'true');
-  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-  document.body.appendChild(iframe);
-
-  const docIframe = iframe.contentWindow?.document;
-  if (!docIframe) {
-    document.body.removeChild(iframe);
-    return;
-  }
-  docIframe.open();
-  docIframe.write(contenidoHTML);
-  docIframe.close();
-
-  const imprimir = (): void => {
-    iframe.contentWindow?.focus();
-    iframe.contentWindow?.print();
-    setTimeout(() => {
-      if (iframe.parentNode) document.body.removeChild(iframe);
-    }, 2000);
-  };
-  docIframe.fonts.ready.then(imprimir).catch(imprimir);
+  ventana.document.open();
+  ventana.document.write(html);
+  ventana.document.close();
 }

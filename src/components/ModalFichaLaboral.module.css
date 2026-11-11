@@ -74,6 +74,49 @@
   justify-content: center;
 }
 
+.botonAvatarInteractivo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  border-radius: var(--radio-redondo, 9999px);
+  cursor: zoom-in;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  outline: none;
+}
+
+.botonAvatarInteractivo:hover,
+.botonAvatarInteractivo:focus-visible {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px var(--color-primario-brillante, #3cc2c2);
+}
+
+.overlayZoomAvatar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: var(--radio-redondo, 9999px);
+  background: rgba(3, 7, 8, 0.55);
+  color: var(--color-primario-brillante, #3cc2c2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+
+.botonAvatarInteractivo:hover .overlayZoomAvatar,
+.botonAvatarInteractivo:focus-visible .overlayZoomAvatar {
+  opacity: 1;
+}
+
 .ticketInfo {
   flex: 1;
   min-width: 0;

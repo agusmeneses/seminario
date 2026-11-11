@@ -39,6 +39,7 @@ export interface TecnicoOpcion {
   cuitEmpresa?: number;
   especialidades: number[];
   estaDisponible?: boolean;
+  urlFoto?: string | null;
 }
 
 export interface EmpresaExternaOpcion {
@@ -286,7 +287,8 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
     return equipos.filter(
       (e) =>
         normalizarTexto(e.nombre).includes(texto) ||
-        String(e.id).includes(texto)
+        String(e.id).includes(texto) ||
+        String(e.id).padStart(3, "0").includes(texto)
     );
   }, [equipos, equipoBuscado]);
 
@@ -1120,7 +1122,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                                         className={`${estilosModal.opcionPersonalizada} ${estilos.opcionConAvatar} ${noDisponible ? estilos.opcionInhabilitada : ""}`}
                                         onClick={(e) => { e.stopPropagation(); if (!noDisponible) seleccionarTecnico(t); }}
                                       >
-                                        <Avatar initials={initials} size={20} tipo="tecnico" title={t.nombre} />
+                                        <Avatar initials={initials} size={20} tipo="tecnico" title={t.nombre} urlImagen={t.urlFoto} />
                                         <span className={noDisponible ? estilos.textoTecnicoInhabilitado : ""}>
                                           {t.nombre}
                                           {noDisponible && " (No disponible)"}
@@ -1219,8 +1221,11 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                         const sinAsignar = !l.tec_leg && !l.empex_cuit;
 
                         let asignado = "Sin asignar";
+                        let asignadoFoto: string | null = null;
                         if (l.tec_leg) {
-                          asignado = tecnicos.find((t) => String(t.legajo) === l.tec_leg)?.nombre || `Técnico #${l.tec_leg}`;
+                          const tec = tecnicos.find((t) => String(t.legajo) === l.tec_leg);
+                          asignado = tec?.nombre || `Técnico #${l.tec_leg}`;
+                          asignadoFoto = tec?.urlFoto ?? null;
                         } else if (l.empex_cuit) {
                           asignado = empresasExternas.find((e) => String(e.cuit) === l.empex_cuit)?.nombre || `Empresa #${l.empex_cuit}`;
                         }
@@ -1252,7 +1257,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                                 <span className={estilos.sinAsignarBadge}>Sin asignar</span>
                               ) : (
                                 <>
-                                  <Avatar initials={iniciales} size={20} tipo={l.tipoAsignacion} title={asignado} />
+                                  <Avatar initials={iniciales} size={20} tipo={l.tipoAsignacion} title={asignado} urlImagen={asignadoFoto} />
                                   <span className={estilos.asignadoTexto} title={asignado}>
                                     {asignado}
                                   </span>

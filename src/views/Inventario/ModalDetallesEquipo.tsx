@@ -735,14 +735,14 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
               }}
               title={
                 !equipo
-                  ? "Crear ticket"
+                  ? 'Crear ticket'
                   : equipo.activo === false
-                  ? "No disponible (Equipo inactivo)"
+                  ? 'No se puede crear un ticket para un equipo inhabilitado'
                   : equipo.estado === 2
-                  ? "No disponible (Equipo fuera de servicio)"
+                  ? 'No se pueden levantar tickets sobre un equipo fuera de servicio'
                   : equipo.estado === 3
-                  ? "No disponible (Equipo retirado)"
-                  : "Crear ticket"
+                  ? 'No se pueden levantar tickets sobre un equipo retirado'
+                  : 'Crear ticket'
               }
             />
           </div>
@@ -772,14 +772,14 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                 }}
                 title={
                   !equipo
-                    ? "Crear ticket"
+                    ? 'Crear ticket'
                     : equipo.activo === false
-                    ? "No disponible (Equipo inactivo)"
+                    ? 'No se puede crear un ticket para un equipo inhabilitado'
                     : equipo.estado === 2
-                    ? "No disponible (Equipo fuera de servicio)"
+                    ? 'No se pueden levantar tickets sobre un equipo fuera de servicio'
                     : equipo.estado === 3
-                    ? "No disponible (Equipo retirado)"
-                    : "Crear ticket"
+                    ? 'No se pueden levantar tickets sobre un equipo retirado'
+                    : 'Crear ticket'
                 }
               />
             )}

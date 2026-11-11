@@ -19,6 +19,7 @@ import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExt
 import { VistaCatalogos } from './views/Catalogos/VistaCatalogos';
 import { VistaMisTickets } from './views/Mantenimientos/Tickets/VistaMisTickets';
 import { VistaTareasTecnico } from './views/TareasTecnico/VistaTareasTecnico';
+import { VistaPerfil } from './views/Perfil/VistaPerfil';
 import {
   BarraSuperiorMovil,
   PieMovilUsuario,
@@ -52,12 +53,14 @@ const SECCIONES_VALIDAS: Set<TipoSeccionBarraLateral> = new Set([
   'fallas_genericas',
   'tareas_genericas',
   'tareas_tecnico',
+  'perfil',
 ]);
 
 const esSeccionPermitidaParaRol = (
   seccion: TipoSeccionBarraLateral,
   rol?: string
 ): boolean => {
+  if (seccion === 'perfil') return true;
   if (!rol || rol === 'Administrador') return true;
   if (rol === 'Técnico') {
     return (
@@ -262,7 +265,11 @@ const ContenidoPrincipal: React.FC = () => {
         <div className={estilosMovil.contenedorMovil}>
           <BarraSuperiorMovil />
           <div className={estilosMovil.contenidoMovil}>
-            <VistaMisTickets />
+            {seccionActiva === 'perfil' ? (
+              <VistaPerfil alCambiarSeccion={cambiarSeccion} />
+            ) : (
+              <VistaMisTickets />
+            )}
           </div>
           <PieMovilUsuario />
         </div>
@@ -271,11 +278,15 @@ const ContenidoPrincipal: React.FC = () => {
     return (
       <div className={estilos.layoutPrincipal}>
         <BarraLateral
-          seccionActiva="tickets"
+          seccionActiva={seccionActiva === 'perfil' ? 'perfil' : 'tickets'}
           alCambiarSeccion={cambiarSeccion}
         />
         <div className={estilos.areaContenidoPrincipal}>
-          <VistaMisTickets />
+          {seccionActiva === 'perfil' ? (
+            <VistaPerfil alCambiarSeccion={cambiarSeccion} />
+          ) : (
+            <VistaMisTickets />
+          )}
         </div>
       </div>
     );
@@ -283,6 +294,9 @@ const ContenidoPrincipal: React.FC = () => {
 
   // Vista para Técnico (acceso prioritario a Tareas, y acceso a Equipos y a Órdenes de reparación)
   const seccionActual =
+    seccionActiva === 'perfil'
+      ? 'perfil'
+      :
     usuario.rol === 'Técnico'
       ? (seccionActiva === 'equipos_gestion' || seccionActiva === 'ordenes_reparacion'
           ? seccionActiva
@@ -290,6 +304,9 @@ const ContenidoPrincipal: React.FC = () => {
       : (seccionActiva === 'tareas_tecnico' ? 'ordenes_reparacion' : seccionActiva);
 
   const renderizarVista = () => {
+    if (seccionActual === 'perfil') {
+      return <VistaPerfil alCambiarSeccion={cambiarSeccion} />;
+    }
     if (usuario.rol === 'Técnico') {
       if (seccionActual === 'ordenes_reparacion') {
         return (

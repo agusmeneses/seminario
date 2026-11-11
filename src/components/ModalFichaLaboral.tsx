@@ -17,8 +17,10 @@ import {
   RotateCcw,
   Pencil,
   Trash2,
+  ZoomIn,
 } from 'lucide-react';
 import { Modal } from './Modal';
+import { VisorImagen } from './VisorImagen';
 import { Avatar, obtenerIniciales } from './Avatar';
 import { BotonAccion } from './BotonAccion';
 import { TarjetaHistorialOREquipo } from './TarjetaHistorialOREquipo';
@@ -135,6 +137,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
   const [ticketsDesplegados, setTicketsDesplegados] = useState<Set<number>>(new Set());
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [fotoAmpliada, setFotoAmpliada] = useState<string | null>(null);
 
   const alternarDespliegueTicket = (tckId: number) => {
     setTicketsDesplegados((prev) => {
@@ -183,12 +186,16 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
     if (!estaAbierto) return;
     const manejarTeclaEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        alCerrar();
+        if (fotoAmpliada) {
+          setFotoAmpliada(null);
+        } else {
+          alCerrar();
+        }
       }
     };
     window.addEventListener('keydown', manejarTeclaEscape);
     return () => window.removeEventListener('keydown', manejarTeclaEscape);
-  }, [estaAbierto, alCerrar]);
+  }, [estaAbierto, alCerrar, fotoAmpliada]);
 
   // Normalizar datos de la entidad activa (Técnico, Empresa Externa, Autorizado o Administrador)
   const datosEntidad = useMemo(() => {
@@ -204,6 +211,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: uTecnico.activo ?? true,
         estaDisponible: uTecnico.estaDisponible,
         especialidades: uTecnico.especialidades || [],
+        urlFoto: uTecnico.urlFoto ?? null,
         tipoAvatar: 'tecnico' as const,
         subtituloTipo: 'Técnico',
       };
@@ -221,6 +229,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: uAutorizado.activo ?? true,
         estaDisponible: undefined,
         especialidades: [],
+        urlFoto: uAutorizado.urlFoto ?? null,
         tipoAvatar: 'autorizado' as const,
         subtituloTipo: 'Usuario autorizado',
       };
@@ -238,6 +247,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: uAdmin.activo ?? true,
         estaDisponible: undefined,
         especialidades: [],
+        urlFoto: uAdmin.urlFoto ?? null,
         tipoAvatar: 'administrador' as const,
         subtituloTipo: 'Administrador',
       };
@@ -254,6 +264,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: empresa.activo ?? true,
         estaDisponible: undefined,
         especialidades: empresa.especialidades || [],
+        urlFoto: null,
         tipoAvatar: 'empresa' as const,
         subtituloTipo: 'Empresa externa',
       };
@@ -621,14 +632,15 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
     : estilos.ticketHeaderActivo;
 
   return (
-    <Modal
-      estaAbierto={estaAbierto}
-      alCerrar={alCerrar}
-      anchoMaximo="720px"
-      cerrarAlClicFuera
-      ariaLabelledby="tituloModalFichaLaboral"
-      className={estilos.contenedorModal}
-    >
+    <>
+      <Modal
+        estaAbierto={estaAbierto}
+        alCerrar={alCerrar}
+        anchoMaximo="720px"
+        cerrarAlClicFuera
+        ariaLabelledby="tituloModalFichaLaboral"
+        className={estilos.contenedorModal}
+      >
       {/* Cabecera estilo talón con degrade de color */}
       <div className={`${estilos.ticketHeader} ${claseHeaderTone}`}>
         <div className={estilos.ticketNumberBlock}>
@@ -645,12 +657,34 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         <div className={estilos.ticketDivider} />
 
         <div className={estilos.ticketAvatarWrapper}>
-          <Avatar
-            initials={iniciales}
-            size={40}
-            tipo={datosEntidad.tipoAvatar}
-            title={datosEntidad.nombre}
-          />
+          {datosEntidad.urlFoto ? (
+            <button
+              type="button"
+              className={estilos.botonAvatarInteractivo}
+              onClick={() => setFotoAmpliada(datosEntidad.urlFoto)}
+              title="Click para ampliar foto de perfil"
+              aria-label={`Ver foto de perfil de ${datosEntidad.nombre} en tamaño completo`}
+            >
+              <Avatar
+                initials={iniciales}
+                size={40}
+                tipo={datosEntidad.tipoAvatar}
+                title={datosEntidad.nombre}
+                urlImagen={datosEntidad.urlFoto}
+              />
+              <span className={estilos.overlayZoomAvatar} aria-hidden="true">
+                <ZoomIn size={14} strokeWidth={2.4} />
+              </span>
+            </button>
+          ) : (
+            <Avatar
+              initials={iniciales}
+              size={40}
+              tipo={datosEntidad.tipoAvatar}
+              title={datosEntidad.nombre}
+              urlImagen={datosEntidad.urlFoto}
+            />
+          )}
         </div>
 
         <div className={estilos.ticketInfo}>
@@ -1053,6 +1087,16 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         </div>
       )}
     </Modal>
+
+    {fotoAmpliada && (
+      <VisorImagen
+        url={fotoAmpliada}
+        alCerrar={() => setFotoAmpliada(null)}
+        alt={`Foto de perfil de ${datosEntidad.nombre}`}
+        textoVolver="Volver a la ficha"
+      />
+    )}
+  </>
   );
 };
 

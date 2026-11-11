@@ -308,7 +308,8 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
   for (let i = 0; i < primerDiaSemana; i++) celdas.push(null);
   for (let i = 1; i <= diasEnMes; i++) celdas.push(i);
 
-  const puedeAvanzarMes = anio < hoyAnio || (anio === hoyAnio && mesNumero < hoyMes);
+  const permitirFuturas = Boolean(grupo.permitirFechasFuturas);
+  const puedeAvanzarMes = permitirFuturas || anio < hoyAnio || (anio === hoyAnio && mesNumero < hoyMes);
 
   const irMesAnterior = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -349,7 +350,7 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
 
   const manejarClicDia = (dia: number) => {
     const fechaISO = `${anio}-${String(mesNumero + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
-    if (fechaISO > hoyISO) return;
+    if (!permitirFuturas && fechaISO > hoyISO) return;
 
     if (!inicioTemporal) {
       // Primer clic: define fecha de inicio
@@ -485,7 +486,7 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
               }
 
               const diaISO = `${anio}-${String(mesNumero + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
-              const esFuturo = diaISO > hoyISO;
+              const esFuturo = !permitirFuturas && diaISO > hoyISO;
               const esInicio = diaISO === desdeEfectivo;
               const esFin = diaISO === hastaEfectivo;
               const enRangoConfirmado =

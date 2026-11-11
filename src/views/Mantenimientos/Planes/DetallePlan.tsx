@@ -199,6 +199,7 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
                             size={20}
                             tipo={esTecnico ? 'tecnico' : 'empresa'}
                             title={tarea.asignadoNombre}
+                            urlImagen={tarea.asignadoFoto}
                           />
                           <span
                             className={estilos.asignadoTexto}

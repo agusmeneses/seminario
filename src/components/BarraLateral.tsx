@@ -45,7 +45,8 @@ export type TipoSeccionBarraLateral =
   | 'empresas_externas'
   | 'fallas_genericas'
   | 'tareas_genericas'
-  | 'tareas_tecnico';
+  | 'tareas_tecnico'
+  | 'perfil';
 
 interface PropiedadesBarraLateral {
   seccionActiva: TipoSeccionBarraLateral;

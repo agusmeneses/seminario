@@ -42,6 +42,7 @@ export interface TecnicoOpcion {
   nombre: string;
   especialidadesIds: number[];
   estaDisponible?: boolean;
+  urlFoto?: string | null;
 }
 
 export interface EmpresaExternaOpcion {
@@ -140,6 +141,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
           tecLeg: t.tecLeg,
           empexCuit: t.empexCuit,
           asignadoNombre: t.asignadoNombre,
+          asignadoFoto: t.asignadoFoto ?? null,
         }))
       );
     } else {
@@ -243,6 +245,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
     }
 
     let asignadoNombre = 'Sin asignar';
+    let asignadoFoto: string | null = null;
     let tecLeg: number | null = null;
     let empexCuit: number | null = null;
     let tipoEfectivo: 'Técnico' | 'Empresa externa' | 'Sin asignar' = 'Sin asignar';
@@ -251,6 +254,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       const tec = tecnicos.find((t) => t.legajo === tecnicoSeleccionadoLeg);
       if (tec) {
         asignadoNombre = tec.nombre;
+        asignadoFoto = tec.urlFoto ?? null;
         tecLeg = tec.legajo;
         tipoEfectivo = 'Técnico';
       }
@@ -272,6 +276,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       tecLeg,
       empexCuit,
       asignadoNombre,
+      asignadoFoto,
     };
 
     setTareas((prev) => [...prev, nuevaLinea]);
@@ -831,6 +836,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
                               size={20}
                               tipo="tecnico"
                               title={tec.nombre}
+                              urlImagen={tec.urlFoto}
                             />
                             <span className={noDisponible ? estilos.textoTecnicoInhabilitado : ''}>
                               {tec.nombre}
@@ -928,6 +934,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
                             size={20}
                             tipo={l.tipo === 'Técnico' ? 'tecnico' : 'empresa'}
                             title={l.asignadoNombre}
+                            urlImagen={l.asignadoFoto}
                           />
                           <span className={estilos.asignadoTexto}>{l.asignadoNombre}</span>
                         </>

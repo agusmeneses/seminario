@@ -516,7 +516,7 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         ) &&
         coincideMultiseleccion(valoresFiltros["ubicacion"], item.ubiId) &&
         coincideBusqueda(
-          [item.nombre],
+          [item.nombre, String(item.id), String(item.id).padStart(3, '0')],
           terminoBusqueda,
         )
       );

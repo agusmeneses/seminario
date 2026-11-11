@@ -15,6 +15,7 @@ export interface Usuario {
   cuitEmpresa?: number;
   estaDisponible?: boolean;
   activo?: boolean;
+  urlFoto?: string | null;
   especialidades?: string[];
   especialidadesIds?: string[];
   especialidadesIconos?: string[];

@@ -15,7 +15,7 @@ export interface AccionFila {
 export interface FilaListaProps {
   icono?: React.ReactNode;
   iconoLucide?: React.FC<any> | LucideIcon;
-  avatarProps?: { nombre: string; correo: string; tipo?: "administrador" | "tecnico" | "autorizado" | "empresa" };
+  avatarProps?: { nombre: string; correo: string; tipo?: "administrador" | "tecnico" | "autorizado" | "empresa"; urlFoto?: string | null };
   titulo: string;
   prefijoTitulo?: string;
   subtitulo?: React.ReactNode;
@@ -60,6 +60,7 @@ export const FilaLista: React.FC<FilaListaProps> = ({
             title={avatarProps.correo}
             size={32}
             tipo={avatarProps.tipo || "tecnico"}
+            urlImagen={avatarProps.urlFoto}
           />
         ) : icono ? (
           <div className={estilos.iconoContenedor}>{icono}</div>

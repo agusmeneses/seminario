@@ -127,13 +127,14 @@ export const VistaUsuarios: React.FC<{
         (respuestaAdministradores.data as AdminTabla[]) || []
       ).map((registro) => ({
         id: `admin-${registro.ADM_LEG}-${registro.EMP_CUIT}`,
-        legajo: String(registro.ADM_LEG),
+        legajo: String(registro.ADM_LEG).replace(/^0+/, "") || "0",
         nombre: registro.ADM_nya,
         tipo: "Administrador" as RolUsuario,
         correo: registro.ADM_correo,
         telefono: registro.ADM_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
         activo: registro.ADM_activo,
+        urlFoto: registro.url_foto ?? null,
       }));
 
       const respuestaEspecialidadesTecnicos = await supabaseCliente
@@ -183,7 +184,7 @@ export const VistaUsuarios: React.FC<{
         (respuestaTecnicos.data as TecnicoTabla[]) || []
       ).map((registro) => ({
         id: `tecnico-${registro.TEC_LEG}-${registro.EMP_CUIT}`,
-        legajo: String(registro.TEC_LEG),
+        legajo: String(registro.TEC_LEG).replace(/^0+/, "") || "0",
         nombre: registro.TEC_nya,
         tipo: "Técnico" as RolUsuario,
         correo: registro.TEC_correo,
@@ -194,19 +195,21 @@ export const VistaUsuarios: React.FC<{
         especialidadesIds: especialidadesIdsPorTecnico[registro.TEC_LEG] || [],
         especialidadesIconos: especialidadesIconosPorTecnico[registro.TEC_LEG] || [],
         activo: registro.TEC_activo,
+        urlFoto: registro.url_foto ?? null,
       }));
 
       const autorizadosMapeados: Usuario[] = (
         (respuestaAutorizados.data as UsuarioAutorizadoTabla[]) || []
       ).map((registro) => ({
         id: `autorizado-${registro.USRAUT_LEG}-${registro.EMP_CUIT}`,
-        legajo: String(registro.USRAUT_LEG),
+        legajo: String(registro.USRAUT_LEG).replace(/^0+/, "") || "0",
         nombre: registro.USRAUT_nya,
         tipo: "Usuario autorizado" as RolUsuario,
         correo: registro.USRAUT_correo,
         telefono: registro.USRAUT_telefono || "Sin teléfono",
         cuitEmpresa: registro.EMP_CUIT,
         activo: registro.USAUT_activo,
+        urlFoto: registro.url_foto ?? null,
       }));
 
       const todosLosUsuarios: Usuario[] = [
@@ -231,6 +234,19 @@ export const VistaUsuarios: React.FC<{
   useEffect(() => {
     cargarUsuariosDesdeSupabase();
   }, [cargarUsuariosDesdeSupabase]);
+
+  // Mantiene sincronizada la foto del usuario autenticado en la lista
+  useEffect(() => {
+    if (!usuario?.email) return;
+
+    setListaUsuarios((previos) =>
+      previos.map((usuarioListado) =>
+        usuarioListado.correo === usuario.email
+          ? { ...usuarioListado, urlFoto: usuario.urlFoto ?? null }
+          : usuarioListado,
+      ),
+    );
+  }, [usuario?.email, usuario?.urlFoto]);
 
   useEffect(() => {
     if (filtroRolInicial) {
@@ -304,7 +320,7 @@ export const VistaUsuarios: React.FC<{
             )
           : true;
       const coincideTexto = coincideBusqueda(
-        [usuarioActual.legajo, usuarioActual.nombre],
+        [usuarioActual.legajo, String(usuarioActual.legajo).padStart(4, "0"), usuarioActual.nombre],
         terminoBusqueda
       );
 
@@ -321,7 +337,17 @@ export const VistaUsuarios: React.FC<{
   const manejarGuardarUsuario = async (datos: FormularioNuevoUsuario) => {
     setEstaGuardando(true);
     try {
-      const legajoNumerico = Number(datos.legajo);
+      const legajoLimpio = datos.legajo.trim().replace(/^0+/, "");
+      const legajoNumerico = Number(legajoLimpio);
+
+      if (!usuarioEditando) {
+        const yaExisteLegajo = listaUsuarios.some(
+          (u) => Number(u.legajo.replace(/^0+/, "")) === legajoNumerico
+        );
+        if (yaExisteLegajo) {
+          throw new Error(`El legajo ${legajoNumerico} ya se encuentra asignado a otro usuario.`);
+        }
+      }
       const cuitDestino = cuitEmpresaActual;
 
       if (usuarioEditando) {
@@ -806,7 +832,13 @@ export const VistaUsuarios: React.FC<{
                         const tipoAvatar = u.tipo === "Administrador" ? "administrador" : u.tipo === "Técnico" ? "tecnico" : "autorizado";
                         return (
                           <div className={estilos.celdaUsuario}>
-                            <Avatar initials={obtenerIniciales(u.nombre)} title={u.nombre} size={28} tipo={tipoAvatar} />
+                            <Avatar
+                              initials={obtenerIniciales(u.nombre)}
+                              title={u.nombre}
+                              size={28}
+                              tipo={tipoAvatar}
+                              urlImagen={u.urlFoto}
+                            />
                             <span className={estilos.nombreUsuario}>
                               {u.nombre}
                               {u.tipo === "Técnico" && u.estaDisponible === false && (
