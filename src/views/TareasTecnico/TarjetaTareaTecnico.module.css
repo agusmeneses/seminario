@@ -471,3 +471,31 @@
 }
 
 
+
+.bloqueCancelacion {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.etiquetaCancelacion {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  color: #f87171;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.textoCancelacion {
+  font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+  font-size: 12.5px;
+  color: #fca5a5;
+  line-height: 1.4;
+  word-break: break-word;
+}

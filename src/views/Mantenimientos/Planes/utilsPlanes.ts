@@ -1,4 +1,5 @@
 import { ProximoEquipoPlanInfo } from '../../../types/planPreventivo';
+import { obtenerFechaLocalISO } from '../../../lib/utilsFechas';
 
 /**
  * Calcula la próxima fecha de ejecución de un plan preventivo
@@ -117,7 +118,6 @@ export interface ORParaPlan {
   OR_fecha_programada?: string | null;
   OR_fecha_alta?: string | null;
   OR_fecha_fin?: string | null;
-  OR_activo: boolean;
 }
 
 /**
@@ -153,7 +153,7 @@ export const calcularProximoEquipoPlan = (
   const orsAbiertas: { equipoId: number; fecha: string; orId: number }[] = [];
 
   filasOR.forEach((ord) => {
-    if (!ord.OR_activo || ord.PLMNTPR_ID !== planId || ord.OR_estado === 3) return;
+    if (ord.PLMNTPR_ID !== planId || ord.OR_estado === 3) return;
     if (!mapaEquipos.has(ord.EQUIPO_ID)) return;
 
     if (ord.OR_estado === 0 || ord.OR_estado === 4 || ord.OR_estado === 2 || ord.OR_estado === 5) {
@@ -191,7 +191,7 @@ export const calcularProximoEquipoPlan = (
 
   // 2. Si hay equipos funcionales sin OR abierta y sin HMP_proxima_fecha, proyectar su fecha flotante
   const equiposConHito = new Set(candidatosProgramados.map((c) => c.equipoId));
-  const hoyStr = new Date().toISOString().split('T')[0];
+  const hoyStr = obtenerFechaLocalISO();
 
   equiposDelPlan.forEach((eq) => {
     if (

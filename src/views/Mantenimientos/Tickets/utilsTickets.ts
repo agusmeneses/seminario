@@ -64,7 +64,6 @@ export function buscarEquipoPorCodigo<T extends IdentificableEquipo>(
   const texto = codigoEscaneado.trim();
   if (!texto) return undefined;
 
-  const textoLower = texto.toLowerCase();
 
   // 1. Coincidencia directa por ID exacto como string
   let encontrado = equipos.find((eq) => String(eq.id) === texto);
@@ -131,7 +130,7 @@ export function buscarEquipoPorCodigo<T extends IdentificableEquipo>(
   }
 
   // 6. Coincidencia por nombre exacto
-  encontrado = equipos.find((eq) => eq.nombre.trim().toLowerCase() === textoLower);
+  encontrado = equipos.find((eq) => eq.nombre.trim().toLowerCase() === texto.toLowerCase());
   if (encontrado) return encontrado;
 
   return undefined;

@@ -10,6 +10,14 @@
   border: 1.5px solid transparent;
 }
 
+.avatarImagen {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
 .administrador {
   background: linear-gradient(135deg, #4fa89f, #256c66);
 }

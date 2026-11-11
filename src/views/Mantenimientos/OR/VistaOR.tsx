@@ -78,7 +78,7 @@ interface RegistroORConRelaciones extends ORTabla {
     TEC_LEG?: number | null;
     EMPEX_CUIT?: number | null;
     Tarea_Generica?: { TAR_nombre: string } | { TAR_nombre: string }[] | null;
-    Tecnico?: { TEC_nya: string } | null;
+    Tecnico?: { TEC_nya: string; url_foto?: string | null } | null;
     Empresa_Externa?: { EMPEX_nombre: string } | null;
   }[];
 }
@@ -159,7 +159,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       if (silencioso && catalogosCargadosRef.current) {
         const resOR = await supabaseCliente
           .from("OR")
-          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya, url_foto), Empresa_Externa(EMPEX_nombre))")
           .order("OR_ID", { ascending: false });
 
         if (resOR.error) {
@@ -181,7 +181,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
             fecha_alta: registro.OR_fecha_alta || "",
             fecha_programada: registro.OR_fecha_programada || null,
             fecha_fin: registro.OR_fecha_fin || null,
-            activo: registro.OR_activo ?? true,
+            activo: true,
             adm_leg: registro.ADM_LEG ? Number(registro.ADM_LEG) : null,
             admin_nya: adminObj?.ADM_nya || null,
             emp_cuit: registro.EMP_CUIT ? Number(registro.EMP_CUIT) : null,
@@ -203,7 +203,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
       const [resOR, resEquipos, resTecnicos, resTareas, resEmpresas, resTiposEquipo, resFallas] = await Promise.all([
         supabaseCliente
           .from("OR")
-          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya, url_foto), Empresa_Externa(EMPEX_nombre))")
           .order("OR_ID", { ascending: false }),
         supabaseCliente
           .from("Equipo")
@@ -212,7 +212,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
           .order("EQP_nombre", { ascending: true }),
         supabaseCliente
           .from("Tecnico")
-          .select("TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)")
+          .select("TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID), url_foto")
           .eq("TEC_activo", true)
           .order("TEC_nya", { ascending: true }),
         supabaseCliente
@@ -277,6 +277,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         TEC_nya: string;
         EMP_CUIT?: number;
         TEC_estaDisponible?: boolean;
+        url_foto?: string | null;
         Especialidades_Tecnicos?: { ESP_ID: number }[];
       }
       const tecnicosMapeados: TecnicoOpcion[] = (
@@ -287,6 +288,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         cuitEmpresa: tec.EMP_CUIT,
         especialidades: tec.Especialidades_Tecnicos?.map((e) => e.ESP_ID) || [],
         estaDisponible: tec.TEC_estaDisponible,
+        urlFoto: tec.url_foto ?? null,
       }));
       setListaTecnicos(tecnicosMapeados);
 
@@ -350,7 +352,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
           fecha_alta: registro.OR_fecha_alta || "",
           fecha_programada: registro.OR_fecha_programada || null,
           fecha_fin: registro.OR_fecha_fin || null,
-          activo: registro.OR_activo ?? true,
+          activo: true,
           adm_leg: registro.ADM_LEG ? Number(registro.ADM_LEG) : null,
           admin_nya: adminObj?.ADM_nya || null,
           emp_cuit: registro.EMP_CUIT ? Number(registro.EMP_CUIT) : null,
@@ -456,7 +458,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         // buscarla específicamente por ID en la base de datos
         supabaseCliente
           .from("OR")
-          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya), Empresa_Externa(EMPEX_nombre))")
+          .select("*, Admin(ADM_LEG, ADM_nya), Linea_Tarea(TAR_ID, LINTAR_estado, LINTAR_activo, TEC_LEG, EMPEX_CUIT, Tarea_Generica(TAR_nombre), Tecnico(TEC_nya, url_foto), Empresa_Externa(EMPEX_nombre))")
           .eq("OR_ID", Number(targetId))
           .maybeSingle()
           .then(({ data }) => {
@@ -474,7 +476,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
                 fecha_alta: data.OR_fecha_alta || "",
                 fecha_programada: data.OR_fecha_programada || null,
                 fecha_fin: data.OR_fecha_fin || null,
-                activo: data.OR_activo ?? true,
+                activo: true,
                 adm_leg: data.ADM_LEG ? Number(data.ADM_LEG) : null,
                 admin_nya: adminObj?.ADM_nya || null,
                 emp_cuit: data.EMP_CUIT ? Number(data.EMP_CUIT) : null,
@@ -608,25 +610,28 @@ export const VistaOR: React.FC<VistaORProps> = ({
     setEstaGuardando(true);
     try {
       // Verificar que el equipo no tenga otra OR de mantenimiento correctivo activa (PLMNTPR_ID IS NULL)
-      const { data: orExistente, error: errorVerifOR } = await supabaseCliente
-        .from("OR")
-        .select("OR_ID")
-        .eq("EQUIPO_ID", Number(datos.eqp_id))
-        .eq("OR_activo", true)
-        .is("PLMNTPR_ID", null)
-        .in("OR_estado", [0, 2, 4, 5])
-        .limit(1);
+      const equipoId = Number(datos.eqp_id);
+      const { data: orActiva, error: errorVerifOR } = await supabaseCliente
+        .from('OR')
+        .select('OR_ID')
+        .eq('EQUIPO_ID', equipoId)
+        .is('PLMNTPR_ID', null)
+        .in('OR_estado', [0, 2, 4, 5])
+        .limit(1)
+        .maybeSingle();
 
       if (errorVerifOR) {
         throw new Error(`Error al verificar órdenes activas del equipo: ${errorVerifOR.message}`);
       }
-      const filasOrActivas = (orExistente as { OR_ID: number }[]) || [];
-      if (filasOrActivas.length > 0) {
-        throw new Error(
-          `No se puede crear la Orden de Reparación: el equipo ya tiene una OR de mantenimiento correctivo activa (#${String(filasOrActivas[0].OR_ID).padStart(3, "0")}).`
-        );
-      }
 
+      if (orActiva) {
+        mostrarNotificacion(
+          `El equipo ya tiene la OR correctiva #${String(orActiva.OR_ID).padStart(3, "0")} activa. Edita esa orden para agregar nuevas tareas o fallas.`,
+          'error'
+        );
+        setEstaGuardando(false);
+        return;
+      }
       const legajoAdmin = usuario?.rol === "Administrador" && usuario.legajo ? Number(usuario.legajo) : null;
       const cuitEmpresa = usuario?.cuitEmpresa ? Number(usuario.cuitEmpresa) : null;
 
@@ -637,7 +642,6 @@ export const VistaOR: React.FC<VistaORProps> = ({
         OR_estado: 0 as EstadoOR, // 0: Abierta
         OR_fecha_alta: new Date().toISOString(),
         OR_fecha_fin: null,
-        OR_activo: true,
         PLMNTPR_ID: null,
         ADM_LEG: legajoAdmin,
         EMP_CUIT: cuitEmpresa,
@@ -806,6 +810,28 @@ export const VistaOR: React.FC<VistaORProps> = ({
     try {
       const idOR = Number(ordenAEditar.or_id);
       const esPreventivo = Boolean(ordenAEditar.plmn_id);
+      const nuevoEquipoId = Number(datos.eqp_id);
+
+      if (!esPreventivo) {
+        const { data: orActiva } = await supabaseCliente
+          .from('OR')
+          .select('OR_ID')
+          .eq('EQUIPO_ID', nuevoEquipoId)
+          .is('PLMNTPR_ID', null)
+          .in('OR_estado', [0, 2, 4, 5])
+          .neq('OR_ID', idOR)
+          .limit(1)
+          .maybeSingle();
+
+        if (orActiva) {
+          mostrarNotificacion(
+            `El equipo ya tiene la OR correctiva #${orActiva.OR_ID} activa. Edita esa orden para agregar nuevas tareas o fallas.`,
+            'error'
+          );
+          setEstaGuardandoEdicion(false);
+          return;
+        }
+      }
       const actualizacion: { OR_descripcion: string; OR_prioridad: PrioridadOR; EQUIPO_ID?: number } = {
         OR_descripcion: esPreventivo ? (ordenAEditar.descripcion || '') : datos.descripcion.trim(),
         OR_prioridad: esPreventivo ? ordenAEditar.prioridad : (Number(datos.prioridad) as PrioridadOR),
@@ -1099,15 +1125,37 @@ export const VistaOR: React.FC<VistaORProps> = ({
 
       if (error) throw new Error(error.message);
 
-      // Cancelar sus líneas de tarea asociadas no completadas (estado 4: Cancelada)
-      await supabaseCliente
+      // Cancelar sus líneas de tarea asociadas y propagar motivo a todas las líneas
+      const { data: tareasExistentes } = await supabaseCliente
         .from("Linea_Tarea")
-        .update({
-          LINTAR_estado: 4,
-          ...(motivo ? { LINTAR_motivo_suspension: `Cancelación de OR: ${motivo.trim()}` } : {}),
-        })
-        .eq("OR_ID", Number(ordenCopia.or_id))
-        .neq("LINTAR_estado", 3);
+        .select("LINTAR_NRO, LINTAR_estado, LINTAR_motivo_suspension")
+        .eq("OR_ID", Number(ordenCopia.or_id));
+
+      if (tareasExistentes && tareasExistentes.length > 0) {
+        for (const t of tareasExistentes) {
+          const motivoActual = t.LINTAR_motivo_suspension?.trim();
+          const motivoCancelacionLinea = motivo ? `Cancelación de OR: ${motivo.trim()}` : '';
+          const nuevoMotivo = motivoCancelacionLinea
+            ? (motivoActual ? `${motivoActual}\n${motivoCancelacionLinea}` : motivoCancelacionLinea)
+            : motivoActual;
+
+          const camposUpdate: Record<string, any> = {};
+          if (t.LINTAR_estado !== 3) {
+            camposUpdate.LINTAR_estado = 4;
+          }
+          if (nuevoMotivo !== undefined) {
+            camposUpdate.LINTAR_motivo_suspension = nuevoMotivo;
+          }
+
+          if (Object.keys(camposUpdate).length > 0) {
+            await supabaseCliente
+              .from("Linea_Tarea")
+              .update(camposUpdate)
+              .eq("OR_ID", Number(ordenCopia.or_id))
+              .eq("LINTAR_NRO", t.LINTAR_NRO);
+          }
+        }
+      }
 
       // Propagar a los tickets asociados pasando el motivo de desestimación
       try {

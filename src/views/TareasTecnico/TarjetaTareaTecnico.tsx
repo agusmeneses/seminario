@@ -140,6 +140,13 @@ export const TarjetaTareaTecnico: React.FC<PropiedadesTarjetaTareaTecnico> = ({
           )}
         </div>
 
+        {esCancelada && tarea.motivoCancelacion && (
+          <div className={estilos.bloqueCancelacion} title={`Motivo de cancelación: ${tarea.motivoCancelacion}`}>
+            <span className={estilos.etiquetaCancelacion}>Motivo de cancelación:</span>
+            <span className={estilos.textoCancelacion}>{tarea.motivoCancelacion}</span>
+          </div>
+        )}
+
         {!esCancelada && (
           <div className={estilos.bloqueFechasLateral}>
             {tarea.fechaInicioReal ? (

@@ -8,6 +8,7 @@ export interface TareaPlan {
   tecLeg?: number | null;
   empexCuit?: number | null;
   asignadoNombre: string;
+  asignadoFoto?: string | null;
   activo: boolean;
 }
 
@@ -46,6 +47,7 @@ export interface LineaTareaFormulario {
   tecLeg?: number | null;
   empexCuit?: number | null;
   asignadoNombre: string;
+  asignadoFoto?: string | null;
 }
 
 export interface FormularioPlanDatos {

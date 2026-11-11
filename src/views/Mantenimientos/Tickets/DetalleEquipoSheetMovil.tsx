@@ -100,7 +100,6 @@ export const DetalleEquipoSheetMovil: React.FC<PropiedadesDetalleEquipoSheetMovi
             )
           `)
           .eq('EQUIPO_ID', equipo.id)
-          .eq('OR_activo', true)
           .order('OR_ID', { ascending: false });
 
         if (cancelado) return;
@@ -390,28 +389,43 @@ export const DetalleEquipoSheetMovil: React.FC<PropiedadesDetalleEquipoSheetMovi
 
         {/* Pie con botón de crear ticket */}
         <div className={estilos.pieSheet}>
-          <button
-            type="button"
-            className={estilos.botonCrearTicket}
-            disabled={equipo.estado === 2 || equipo.estado === 3 || equipo.activo === false}
-            onClick={() => alCrearTicket(equipo)}
-            title={
-              equipo.estado === 2
-                ? 'No se pueden levantar tickets sobre un equipo fuera de servicio'
-                : equipo.estado === 3
-                ? 'No se pueden levantar tickets sobre un equipo retirado'
-                : 'Crear ticket para este equipo'
-            }
-          >
-            <Plus size={18} strokeWidth={2.4} />
-            <span>
-              {equipo.estado === 2
-                ? 'Equipo fuera de servicio'
-                : equipo.estado === 3
-                ? 'Equipo retirado'
-                : 'Crear ticket para este equipo'}
-            </span>
-          </button>
+          {(() => {
+            const noDisponible = !equipo || equipo.activo === false || equipo.estado === 2 || equipo.estado === 3;
+            const motivoNoDisponible = !equipo
+              ? undefined
+              : equipo.activo === false
+              ? 'No disponible (Equipo inactivo)'
+              : equipo.estado === 2
+              ? 'No disponible (Equipo fuera de servicio)'
+              : equipo.estado === 3
+              ? 'No disponible (Equipo retirado)'
+              : undefined;
+
+            const tooltip = !equipo
+              ? undefined
+              : equipo.activo === false
+              ? 'No se puede crear un ticket para un equipo inhabilitado'
+              : equipo.estado === 2
+              ? 'No se pueden levantar tickets sobre un equipo fuera de servicio'
+              : equipo.estado === 3
+              ? 'No se pueden levantar tickets sobre un equipo retirado'
+              : 'Crear ticket para este equipo';
+
+            return (
+              <button
+                type="button"
+                className={`${estilos.botonCrearTicket} ${noDisponible ? estilos.botonDeshabilitado : ''}`}
+                disabled={noDisponible}
+                onClick={() => {
+                  if (!noDisponible) alCrearTicket(equipo);
+                }}
+                title={tooltip}
+              >
+                <Plus size={18} strokeWidth={2.4} />
+                <span>{motivoNoDisponible || 'Crear ticket para este equipo'}</span>
+              </button>
+            );
+          })()}
         </div>
       </div>
     </div>

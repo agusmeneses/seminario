@@ -31,6 +31,7 @@ import estilos from "./ModalTareasOR.module.css";
 
 interface LineaTareaConEmpresa extends LineaTareaTabla {
   Empresa_Externa?: { EMPEX_nombre: string } | { EMPEX_nombre: string }[] | null;
+  Tecnico?: { TEC_nya: string; url_foto?: string | null } | { TEC_nya: string; url_foto?: string | null }[] | null;
 }
 
 interface FallaORConDetalle {
@@ -238,7 +239,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
       const [resTareas, resOR] = await Promise.all([
         supabaseCliente
           .from("Linea_Tarea")
-          .select("*, Empresa_Externa(EMPEX_nombre)")
+          .select("*, Empresa_Externa(EMPEX_nombre), Tecnico(TEC_nya, url_foto)")
           .eq("OR_ID", Number(idORActual))
           .eq("LINTAR_activo", true),
         supabaseCliente
@@ -428,6 +429,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
       })} ${ahora.toLocaleTimeString("es-AR", {
         hour: "2-digit",
         minute: "2-digit",
+        hour12: false,
       })}`;
       const nuevaEntrada = `[${fechaHoraStr}] ${motivoLimpio}`;
 
@@ -671,8 +673,12 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const sinAsignar = !l.TEC_LEG && !l.EMPEX_CUIT;
                 let nombreAsignado = "Sin asignar";
                 let tipoAsig: "tecnico" | "empresa" = "tecnico";
+                let urlFotoAsig: string | null = null;
                 if (l.TEC_LEG) {
-                  nombreAsignado = tecnicos.find((t) => t.legajo === l.TEC_LEG)?.nombre || `Técnico #${l.TEC_LEG}`;
+                  const tec = tecnicos.find((t) => t.legajo === l.TEC_LEG);
+                  const tecObj = Array.isArray(l.Tecnico) ? l.Tecnico[0] : l.Tecnico;
+                  nombreAsignado = tec?.nombre || tecObj?.TEC_nya || `Técnico #${l.TEC_LEG}`;
+                  urlFotoAsig = tec?.urlFoto ?? tecObj?.url_foto ?? null;
                   tipoAsig = "tecnico";
                 } else if (l.EMPEX_CUIT) {
                   const empexObj = l.Empresa_Externa;
@@ -774,7 +780,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                         <span className={estilos.sinAsignarBadge}>Sin asignar</span>
                       ) : (
                         <>
-                          <Avatar initials={inicialesAsig} size={20} tipo={tipoAsig} title={nombreAsignado} />
+                          <Avatar initials={inicialesAsig} size={20} tipo={tipoAsig} title={nombreAsignado} urlImagen={urlFotoAsig} />
                           <span className={estilos.asignadoTexto} title={nombreAsignado}>
                             {nombreAsignado}
                           </span>

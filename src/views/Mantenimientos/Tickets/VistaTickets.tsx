@@ -46,7 +46,7 @@ interface FilaEquipoConTipo {
   EQP_ID: number;
   EQP_nombre: string;
   EQP_modelo: string | null;
-  EQP_estado: number | null;
+  EQP_estado?: number | null;
   UBI_ID: number;
   Tipo_Equipo: { TEQ_nombre: string } | { TEQ_nombre: string }[] | null;
 }
@@ -170,6 +170,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [modoSeleccion, setModoSeleccion] = useState<boolean>(false);
   const [ticketsParaOR, setTicketsParaOR] = useState<Ticket[]>([]);
   const [modalORAbierto, setModalORAbierto] = useState<boolean>(false);
+
+  const listaEquiposHabilitados = useMemo(() => {
+    return listaEquipos.filter((eq) => eq.estado !== 2 && eq.estado !== 3);
+  }, [listaEquipos]);
   const [estaCreandoOR, setEstaCreandoOR] = useState<boolean>(false);
   const [equiposOR, setEquiposOR] = useState<EquipoOpcion[]>([]);
   const [tecnicosOR, setTecnicosOR] = useState<TecnicoOpcion[]>([]);
@@ -201,14 +205,13 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       const [resTickets, resEquipos, resUsuarios, resUbis, resEdificios, resEvidencias, resOrCorrectivasActivas] = await Promise.all([
         consulta,
         supabaseCliente.from('Equipo').select('EQP_ID, EQP_nombre, EQP_modelo, EQP_estado, UBI_ID, Tipo_Equipo(TEQ_nombre)').eq('EQP_activo', true),
-        supabaseCliente.from('Usuario_Autorizado').select('USRAUT_LEG, USRAUT_nya, EMP_CUIT'),
+        supabaseCliente.from('Usuario_Autorizado').select('USRAUT_LEG, USRAUT_nya, EMP_CUIT, url_foto'),
         supabaseCliente.from('Ubicacion').select('UBI_ID, UBI_piso, UBI_oficina, ED_ID').eq('UBI_activo', true),
         supabaseCliente.from('Edificio').select('ED_ID, ED_nombre, ED_direccion').eq('ED_activo', true),
         supabaseCliente.from('Evidencia_Ticket').select('EVT_ID, TCK_ID, EVT_url').eq('EVT_activo', true),
         supabaseCliente
           .from('OR')
           .select('OR_ID, EQUIPO_ID')
-          .eq('OR_activo', true)
           .is('PLMNTPR_ID', null)
           .in('OR_estado', [0, 2, 4, 5]),
       ]);
@@ -268,9 +271,11 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
       const mapaUsuarios = new Map<number, string>();
       const mapaCuitUsuarios = new Map<number, number>();
-      ((resUsuarios.data as { USRAUT_LEG: number; USRAUT_nya: string; EMP_CUIT: number }[]) || []).forEach((u) => {
+      const mapaFotosUsuarios = new Map<number, string | null>();
+      ((resUsuarios.data as { USRAUT_LEG: number; USRAUT_nya: string; EMP_CUIT: number; url_foto?: string | null }[]) || []).forEach((u) => {
         mapaUsuarios.set(u.USRAUT_LEG, u.USRAUT_nya);
         mapaCuitUsuarios.set(u.USRAUT_LEG, u.EMP_CUIT);
+        mapaFotosUsuarios.set(u.USRAUT_LEG, u.url_foto ?? null);
       });
       setMapaCuitReporteros(mapaCuitUsuarios);
 
@@ -296,6 +301,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             edificioDireccion: ed?.direccion || '',
             usrautLeg: reg.USRAUT_LEG,
             usrautNombre: mapaUsuarios.get(reg.USRAUT_LEG) || `Legajo ${reg.USRAUT_LEG}`,
+            usrautFoto: mapaFotosUsuarios.get(reg.USRAUT_LEG) ?? null,
             empCuit: reg.EMP_CUIT,
             fechaCreado: reg.TCK_fecha_Hora_creado,
             estado: reg.TCK_estado as EstadoTicket,
@@ -710,6 +716,25 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     }
     setEstaGuardando(true);
     try {
+      const { data: equipoBD, error: errEquipoBD } = await supabaseCliente
+        .from('Equipo')
+        .select('EQP_estado, EQP_activo')
+        .eq('EQP_ID', Number(datos.eqpId))
+        .single();
+
+      if (errEquipoBD || !equipoBD || !equipoBD.EQP_activo || equipoBD.EQP_estado === 2 || equipoBD.EQP_estado === 3) {
+        mostrarNotificacion(
+          equipoBD?.EQP_estado === 2
+            ? 'No se puede crear un ticket para un equipo fuera de servicio.'
+            : equipoBD?.EQP_estado === 3
+            ? 'No se puede crear un ticket para un equipo retirado.'
+            : 'El equipo seleccionado no se encuentra operativo o fue inhabilitado.',
+          'error'
+        );
+        setEstaGuardando(false);
+        return;
+      }
+
       const legajoReportero = esAdminCreador ? Number(datos.usrautLeg) : Number(usuario.legajo);
       const cuitReportero = esAdminCreador
         ? (mapaCuitReporteros.get(legajoReportero) ?? usuario.cuitEmpresa)
@@ -1062,9 +1087,15 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   };
 
   const manejarLevantarTicketParaEquipo = (equipo: Equipo) => {
-    if (equipo.estado === 2 || equipo.estado === 3) {
-      const textoEstado = equipo.estado === 2 ? 'fuera de servicio' : 'retirado';
-      mostrarNotificacion(`No se pueden levantar tickets sobre un equipo ${textoEstado}.`, 'error');
+    if (equipo.activo === false || equipo.estado === 2 || equipo.estado === 3) {
+      mostrarNotificacion(
+        equipo.estado === 2
+          ? 'El equipo se encuentra fuera de servicio y no admite nuevos tickets.'
+          : equipo.estado === 3
+          ? 'El equipo se encuentra retirado y no admite nuevos tickets.'
+          : 'El equipo no se encuentra activo y no admite nuevos tickets.',
+        'error'
+      );
       return;
     }
     setModalEquipoDetalleAbierto(false);
@@ -1154,45 +1185,47 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       mostrarNotificacion(validacion.motivo, 'error');
       return;
     }
-    // Carga auxiliares para FormularioOR y verifica en tiempo real que el equipo no tenga otra OR correctiva activa
+    const equipoId = lista[0].eqpId;
+
+    // Verificar si el equipo ya tiene una OR correctiva activa
+    const { data: orActiva } = await supabaseCliente
+      .from('OR')
+      .select('OR_ID')
+      .eq('EQUIPO_ID', equipoId)
+      .is('PLMNTPR_ID', null)
+      .in('OR_estado', [0, 2, 4, 5])
+      .limit(1)
+      .maybeSingle();
+
+    if (orActiva) {
+      mostrarNotificacion(
+        `El equipo ya tiene la OR correctiva #${String(orActiva.OR_ID).padStart(3, '0')} activa. Edita esa orden para agregar nuevas tareas o fallas.`,
+        'error'
+      );
+      await cargarTickets(true);
+      return;
+    }
+
+    // Carga auxiliares para FormularioOR (mismo patrón que VistaOR)
     try {
-      const equipoIdObjetivo = lista[0].eqpId;
-      const [resOrActiva, resTec, resTar, resEmp, resFallas] = await Promise.all([
-        supabaseCliente
-          .from('OR')
-          .select('OR_ID')
-          .eq('EQUIPO_ID', equipoIdObjetivo)
-          .eq('OR_activo', true)
-          .is('PLMNTPR_ID', null)
-          .in('OR_estado', [0, 2, 4, 5])
-          .limit(1),
-        supabaseCliente.from('Tecnico').select('TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)').eq('TEC_activo', true),
+      const [resTec, resTar, resEmp, resFallas] = await Promise.all([
+        supabaseCliente.from('Tecnico').select('TEC_LEG, TEC_nya, EMP_CUIT, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID), url_foto').eq('TEC_activo', true),
         supabaseCliente.from('Tarea_Generica').select('TAR_ID, TAR_nombre, ESP_ID, Especialidad(ESP_nombre)').eq('TAR_activo', true),
         supabaseCliente.from('Empresa_Externa').select('EMPEX_CUIT, EMPEX_nombre, Especialidades_EmpresaExterna(ESP_ID)').eq('EMPEX_activo', true),
         supabaseCliente.from('Falla').select('FA_ID, FA_nombre, FA_descripcion').eq('FA_activo', true).order('FA_nombre', { ascending: true }),
       ]);
-      if (resOrActiva.error) throw new Error(resOrActiva.error.message);
-      const listaOrActivas = (resOrActiva.data as { OR_ID: number }[]) || [];
-      if (listaOrActivas.length > 0) {
-        const idExistente = listaOrActivas[0].OR_ID;
-        mostrarNotificacion(
-          `No se puede crear la Orden de Reparación: el equipo ya tiene una OR de mantenimiento correctivo activa (#${String(idExistente).padStart(3, '0')}).`,
-          'error'
-        );
-        await cargarTickets(true);
-        return;
-      }
       setEquiposOR(
         listaEquipos.map((e) => ({ id: e.id, nombre: e.nombre }))
       );
       setTecnicosOR(
-        ((resTec.data as { TEC_LEG: number; TEC_nya: string; EMP_CUIT: number; TEC_estaDisponible?: boolean | null; Especialidades_Tecnicos?: { ESP_ID: number }[] }[]) || []).map(
+        ((resTec.data as { TEC_LEG: number; TEC_nya: string; EMP_CUIT: number; TEC_estaDisponible?: boolean | null; url_foto?: string | null; Especialidades_Tecnicos?: { ESP_ID: number }[] }[]) || []).map(
           (t) => ({
             legajo: t.TEC_LEG,
             nombre: t.TEC_nya,
             cuitEmpresa: t.EMP_CUIT,
             especialidades: (t.Especialidades_Tecnicos || []).map((x) => x.ESP_ID),
             estaDisponible: t.TEC_estaDisponible ?? true,
+            urlFoto: t.url_foto ?? null,
           })
         )
       );
@@ -1242,21 +1275,25 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
     if (!equipoId) return;
     setEstaCreandoOR(true);
     try {
-      // Verificar que el equipo no tenga otra OR de mantenimiento correctivo activa (PLMNTPR_ID IS NULL)
-      const { data: orActivaExistente, error: errVerifOR } = await supabaseCliente
+      // Verificar nuevamente si el equipo ya tiene una OR correctiva activa
+      const { data: orActiva, error: errVerifOR } = await supabaseCliente
         .from('OR')
         .select('OR_ID')
         .eq('EQUIPO_ID', equipoId)
-        .eq('OR_activo', true)
         .is('PLMNTPR_ID', null)
         .in('OR_estado', [0, 2, 4, 5])
-        .limit(1);
+        .limit(1)
+        .maybeSingle();
+
       if (errVerifOR) throw new Error(`Error al verificar órdenes activas del equipo: ${errVerifOR.message}`);
-      const filasOrActivas = (orActivaExistente as { OR_ID: number }[]) || [];
-      if (filasOrActivas.length > 0) {
-        throw new Error(
-          `No se puede crear la Orden de Reparación: el equipo ya tiene una OR de mantenimiento correctivo activa (#${String(filasOrActivas[0].OR_ID).padStart(3, '0')}).`
+
+      if (orActiva) {
+        mostrarNotificacion(
+          `El equipo ya tiene la OR correctiva #${String(orActiva.OR_ID).padStart(3, '0')} activa. Edita esa orden para agregar nuevas tareas o fallas.`,
+          'error'
         );
+        setEstaCreandoOR(false);
+        return;
       }
 
       const nuevaOR = {
@@ -1266,7 +1303,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
         OR_estado: 0 as EstadoOR,
         OR_fecha_alta: new Date().toISOString(),
         OR_fecha_fin: null,
-        OR_activo: true,
         PLMNTPR_ID: null,
       };
       const { data: creada, error: errOR } = await supabaseCliente.from('OR').insert([nuevaOR]).select();
@@ -1723,7 +1759,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             await manejarGuardarTicket(datos);
             setEquipoSeleccionadoParaTicket(null);
           }}
-          equipos={listaEquipos}
+          equipos={listaEquiposHabilitados}
           equipoFijoId={equipoSeleccionadoParaTicket}
         />
       ) : (
@@ -1738,7 +1774,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             await manejarGuardarTicket(datos);
             setEquipoSeleccionadoParaTicket(null);
           }}
-          equipos={listaEquipos}
+          equipos={listaEquiposHabilitados}
           edificios={listaEdificios}
           ubicaciones={listaUbicaciones}
           equipoFijoId={equipoSeleccionadoParaTicket}
