@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Search,
   X,
@@ -560,7 +561,19 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
 }) => {
   const [borrador, setBorrador] = useState<ValoresFiltro>({});
   const [menuAbierto, setMenuAbierto] = useState<string | null>(null);
+  const [contenedorSlot, setContenedorSlot] = useState<HTMLElement | null>(null);
   const refCuerpo = useRef<HTMLDivElement>(null);
+  const refAncla = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    if (!estaAbierto) {
+      setContenedorSlot(null);
+      return;
+    }
+    const contenedorPadre = refAncla.current?.parentElement;
+    const slot = contenedorPadre?.querySelector<HTMLElement>('[data-slot-filtros="true"]') || null;
+    setContenedorSlot(slot);
+  }, [estaAbierto]);
 
   useEffect(() => {
     if (estaAbierto) {
@@ -602,8 +615,13 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
   }, [alCerrar]);
 
   if (!estaAbierto) {
-    return null;
+    return <span ref={refAncla} className={estilos.anclaSlotFiltros} aria-hidden="true" />;
   }
+
+  const slotDestino =
+    contenedorSlot ||
+    refAncla.current?.parentElement?.querySelector<HTMLElement>('[data-slot-filtros="true"]') ||
+    null;
 
   const manejarCambioGrupo = (idGrupo: string, siguientesValores: string[]) => {
     const nuevoBorrador = { ...borrador, [idGrupo]: siguientesValores };
@@ -617,7 +635,7 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
     alAplicar(iniciales);
   };
 
-  return (
+  const contenidoPanel = (
     <div
       ref={refCuerpo}
       className={estilos.desplegableFiltros}
@@ -698,6 +716,13 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <>
+      <span ref={refAncla} className={estilos.anclaSlotFiltros} aria-hidden="true" />
+      {slotDestino ? createPortal(contenidoPanel, slotDestino) : contenidoPanel}
+    </>
   );
 };
 

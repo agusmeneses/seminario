@@ -82,8 +82,12 @@
 }
 
 .filaSeleccionada {
-  background-color: rgba(60, 194, 194, 0.18) !important;
+  background-color: rgba(60, 194, 194, 0.18);
   box-shadow: inset 3px 0 0 #3cc2c2;
+}
+
+.contenidoCeldaValor {
+  display: contents;
 }
 
 .filaSeleccionada .celdaDato {
@@ -306,12 +310,112 @@
   min-height: 300px;
 }
 
-/* En celular la tabla scrollea horizontal en vez de apretarse */
+/* En celular (< 768px) las filas de la tabla se apilan como tarjetas */
 @media (max-width: 768px) {
-  .envoltorioScroll {
-    overflow-x: auto;
+  .contenedorTabla {
+    background-color: transparent;
+    border: none;
   }
-  .tablaPrincipal {
-    min-width: 620px;
+
+  .envoltorioScroll {
+    overflow: visible;
+  }
+
+  .tablaPrincipal thead {
+    display: none;
+  }
+
+  .tablaPrincipal,
+  .tablaPrincipal tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-sm, 10px);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filaDato {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: auto;
+    padding: 14px 16px;
+    background-color: var(--color-fondo-superficie, #0b1719);
+    border: 1px solid var(--color-borde-principal, #124549);
+    border-radius: var(--radio-md, 8px);
+    box-sizing: border-box;
+  }
+
+  .celdaDato {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: auto;
+    padding: 6px 0;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    white-space: normal;
+    text-align: right;
+    overflow: visible;
+  }
+
+  .celdaDato::before {
+    content: attr(data-label);
+    font-family: var(--fuente-mono, "JetBrains Mono", monospace);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--color-texto-atenuado, #5a7376);
+    font-weight: 500;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .contenidoCeldaValor {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    text-align: right;
+  }
+
+  .celdaAcciones {
+    width: 100%;
+    height: auto;
+    padding: 8px 0 0;
+    border-bottom: none;
+  }
+
+  .celdaAcciones::before {
+    display: none;
+  }
+
+  .contenedorAccionesFila {
+    justify-content: flex-end;
+  }
+
+  .filaDato:has(td[data-columna="correo"]) {
+    padding: 12px 14px;
+    gap: 6px;
+  }
+
+  .filaDato:has(td[data-columna="correo"]) .celdaDato {
+    font-size: 10.5px;
+    padding: 5px 0;
+    gap: 8px;
+  }
+
+  .filaDato:has(td[data-columna="correo"]) .celdaDato::before {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+
+  .celdaDato[data-columna="correo"],
+  .celdaDato[data-columna="correo"] span {
+    font-size: 10px;
+    word-break: break-all;
   }
 }

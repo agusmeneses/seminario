@@ -506,20 +506,21 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
                   direccionInicial: 'asc',
                   obtenerValorOrden: (e) => e.nombre,
                   renderCelda: (e) => (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div className={estilos.celdaEntidad}>
                       <Avatar initials={e.nombre.substring(0, 2).toUpperCase()} title={e.nombre} size={28} tipo="empresa" />
-                      <span style={{ fontSize: '12.5px' }}>{e.nombre}</span>
+                      <span className={estilos.nombreEntidad}>{e.nombre}</span>
                     </div>
                   )
                 },
                 {
                   id: 'correo',
                   cabecera: 'Correo electrónico',
+                  etiquetaMovil: 'Correo',
                   direccionInicial: 'asc',
                   obtenerValorOrden: (e) => e.correo,
                   renderCelda: (e) => (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                    <div className={estilos.celdaConIcono}>
+                      <Mail size={14} className={estilos.iconoCelda} />
                       <span>{e.correo}</span>
                     </div>
                   )
@@ -530,8 +531,8 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
                   direccionInicial: 'asc',
                   obtenerValorOrden: (e) => e.telefono,
                   renderCelda: (e) => (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                    <div className={estilos.celdaConIcono}>
+                      <Phone size={14} className={estilos.iconoCelda} />
                       <span>{e.telefono || '-'}</span>
                     </div>
                   )

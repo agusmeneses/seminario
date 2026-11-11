@@ -111,6 +111,7 @@ export const FilaLista: React.FC<FilaListaProps> = ({
               const esRestaurar = accion.variante === 'restaurar';
               const clases = [
                 estilos.botonAccion,
+                accion.texto ? estilos.botonAccionConTexto : '',
                 esRestaurar ? estilos.botonAccionRestaurar : '',
                 accion.deshabilitado ? estilos.botonAccionDeshabilitado : '',
               ]
@@ -127,9 +128,10 @@ export const FilaLista: React.FC<FilaListaProps> = ({
                   disabled={accion.deshabilitado}
                   title={accion.titulo}
                   aria-label={accion.titulo}
-                  style={accion.texto ? { width: 'auto', padding: '0 8px', gap: '6px' } : undefined}
                 >
-                  {accion.texto && <span style={{ fontSize: '13px', fontWeight: 500 }}>{accion.texto}</span>}
+                  {accion.texto && (
+                    <span className={estilos.textoBotonAccion}>{accion.texto}</span>
+                  )}
                   <Icon size={14} />
                 </button>
               );

@@ -976,11 +976,11 @@
 /* ==========================================================================
    Responsividad
    ========================================================================== */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .ticketHeader {
     flex-wrap: wrap;
     gap: 12px;
-    padding: 16px;
+    padding: 12px 16px 10px;
   }
 
   .columnaDerechaHeader {
@@ -1007,5 +1007,16 @@
 
   .stubOR {
     width: 72px;
+  }
+
+  .pie {
+    padding: 12px 18px;
+    flex-shrink: 0;
+  }
+
+  .pie > button {
+    flex: 1;
+    min-height: 40px;
+    justify-content: center;
   }
 }

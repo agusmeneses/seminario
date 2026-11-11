@@ -501,9 +501,15 @@
   text-decoration: underline;
 }
 
+.anclaSlotFiltros {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .desplegableFiltros {
     width: 100%;
+    margin-top: 2px;
+    margin-bottom: 2px;
   }
 
   .envoltorioContenido {

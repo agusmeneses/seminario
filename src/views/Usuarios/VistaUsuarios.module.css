@@ -45,6 +45,10 @@
   .areaContenido {
     padding: var(--espacio-md) var(--espacio-sm);
   }
+
+  .nombreUsuario {
+    font-size: 11px;
+  }
 }
 
 /* Modificadores de ancho para FormularioUsuario */

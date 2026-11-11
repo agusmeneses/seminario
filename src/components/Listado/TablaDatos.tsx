@@ -7,6 +7,7 @@ export type DireccionOrden = 'asc' | 'desc';
 export interface ColumnaTabla<T> {
   id: string;
   cabecera: React.ReactNode;
+  etiquetaMovil?: string;
   renderCelda: (item: T) => React.ReactNode;
   ancho?: string;
   alineacion?: 'left' | 'center' | 'right';
@@ -131,25 +132,28 @@ export function TablaDatos<T>({
     });
   }, [datos, columnas, columnaOrdenActiva, direccionOrdenActiva]);
 
+  const obtenerClaseAlineacion = (alineacion?: 'left' | 'center' | 'right') => {
+    if (alineacion === 'center') return estilos.alineacionCentro;
+    if (alineacion === 'right') return estilos.alineacionDerecha;
+    return estilos.alineacionIzquierda;
+  };
+
   return (
-    <div style={{ width: '100%', overflowX: 'auto' }}>
+    <div className={estilos.envoltorioTabla}>
       <table className={estilos.tablaEstructurada}>
         <thead>
           <tr>
             {columnas.map((col) => {
               const esOrdenable = col.ordenable !== false && Boolean(col.cabecera);
               const estaActiva = columnaOrdenActiva === col.id;
+              const claseAlineacion = obtenerClaseAlineacion(col.alineacion);
 
               return (
                 <th
                   key={col.id}
-                  style={{
-                    width: col.ancho,
-                    textAlign: col.alineacion || 'left',
-                  }}
-                  className={`${esOrdenable ? estilos.cabeceraOrdenable : ''} ${
-                    estaActiva ? estilos.cabeceraActiva : ''
-                  }`}
+                  className={`${claseAlineacion} ${
+                    esOrdenable ? estilos.cabeceraOrdenable : ''
+                  } ${estaActiva ? estilos.cabeceraActiva : ''}`.trim()}
                   onClick={esOrdenable ? () => manejarClicCabecera(col) : undefined}
                   onKeyDown={
                     esOrdenable
@@ -214,17 +218,33 @@ export function TablaDatos<T>({
                 key={claveFila(item)}
                 className={`${estilos.filaTabla} ${
                   estaInhabilitada ? estilos.filaInhabilitada : ''
-                } ${claseEspecial}`}
+                } ${claseEspecial}`.trim()}
               >
-                {columnas.map((col) => (
-                  <td
-                    key={col.id}
-                    className={col.esColumnaAcciones ? estilos.celdaAcciones : undefined}
-                    style={{ textAlign: col.alineacion || 'left' }}
-                  >
-                    {col.renderCelda(item)}
-                  </td>
-                ))}
+                {columnas.map((col) => {
+                  const etiquetaCelda =
+                    col.etiquetaMovil ||
+                    (col.id === 'correo'
+                      ? 'Correo'
+                      : typeof col.cabecera === 'string'
+                        ? col.cabecera
+                        : '');
+                  const claseAlineacion = obtenerClaseAlineacion(col.alineacion);
+
+                  return (
+                    <td
+                      key={col.id}
+                      data-columna={col.id}
+                      data-label={etiquetaCelda}
+                      className={`${claseAlineacion} ${
+                        col.esColumnaAcciones ? estilos.celdaAcciones : ''
+                      }`.trim()}
+                    >
+                      <div className={estilos.contenidoCeldaValor}>
+                        {col.renderCelda(item)}
+                      </div>
+                    </td>
+                  );
+                })}
               </tr>
             );
           })}

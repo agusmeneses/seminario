@@ -214,6 +214,9 @@ export const BarraFiltros: React.FC<PropiedadesBarraFiltros> = ({
       )}
       </div>
 
+      {/* Slot para ubicar el panel de filtros encima del botón "Nuevo" en móvil */}
+      <div className={estilos.slotPanelFiltros} data-slot-filtros="true" />
+
       {/* Botones de acción derecha */}
       {(alHacerClicAgregar || accionesDerecha) && (
         <div className={estilos.grupoDerecho}>

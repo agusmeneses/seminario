@@ -40,3 +40,30 @@
     padding: var(--espacio-md, 12px) var(--espacio-sm, 8px);
   }
 }
+
+.celdaEntidad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nombreEntidad {
+  font-size: 12.5px;
+}
+
+.celdaConIcono {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iconoCelda {
+  color: var(--color-texto-secundario);
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .nombreEntidad {
+    font-size: 11px;
+  }
+}

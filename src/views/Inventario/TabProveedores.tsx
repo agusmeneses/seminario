@@ -13,6 +13,7 @@ import { ListaGenerica, TablaDatos } from "../../components/Listado";
 import { BotonIconoFila, AccionCelda } from "../../components/Listado/BotonIconoFila";
 import { Avatar } from "../../components/Avatar";
 import estilosLocales from "../../components/Listado/Listado.module.css";
+import estilos from "./VistaInventario.module.css";
 import { ModalFiltros } from "../../components/ModalFiltros";
 import {
   GrupoFiltro,
@@ -346,20 +347,21 @@ export const TabProveedores: React.FC = () => {
                 direccionInicial: 'asc',
                 obtenerValorOrden: (p) => p.nombre,
                 renderCelda: (p) => (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className={estilos.celdaEntidad}>
                     <Avatar initials={p.nombre.substring(0, 2).toUpperCase()} title={p.nombre} size={28} tipo="empresa" />
-                    <span style={{ fontSize: '12.5px' }}>{p.nombre}</span>
+                    <span className={estilos.nombreEntidad}>{p.nombre}</span>
                   </div>
                 )
               },
               {
                 id: 'correo',
                 cabecera: 'Correo electrónico',
+                etiquetaMovil: 'Correo',
                 direccionInicial: 'asc',
                 obtenerValorOrden: (p) => p.correo,
                 renderCelda: (p) => (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                  <div className={estilos.celdaConIcono}>
+                    <Mail size={14} className={estilos.iconoCelda} />
                     <span>{p.correo || "No registrado"}</span>
                   </div>
                 )
@@ -370,8 +372,8 @@ export const TabProveedores: React.FC = () => {
                 direccionInicial: 'asc',
                 obtenerValorOrden: (p) => p.telefono,
                 renderCelda: (p) => (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                  <div className={estilos.celdaConIcono}>
+                    <Phone size={14} className={estilos.iconoCelda} />
                     <span>{p.telefono || "No registrado"}</span>
                   </div>
                 )
@@ -382,8 +384,8 @@ export const TabProveedores: React.FC = () => {
                 direccionInicial: 'asc',
                 obtenerValorOrden: (p) => p.direccion,
                 renderCelda: (p) => (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <MapPin size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                  <div className={estilos.celdaConIcono}>
+                    <MapPin size={14} className={estilos.iconoCelda} />
                     <span>{p.direccion || "No registrado"}</span>
                   </div>
                 )

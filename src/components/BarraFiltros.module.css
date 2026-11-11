@@ -21,6 +21,7 @@
   gap: var(--espacio-md);
   flex-wrap: wrap;
   flex: 1;
+  order: 1;
 }
 
 .grupoIzquierdo {
@@ -35,6 +36,17 @@
   gap: 8px;
   flex-wrap: wrap;
   margin-left: auto;
+  order: 2;
+}
+
+.slotPanelFiltros {
+  width: 100%;
+  flex-basis: 100%;
+  order: 3;
+}
+
+.slotPanelFiltros:empty {
+  display: none;
 }
 
 .contenedorFiltrar {
@@ -251,15 +263,66 @@
   .contenedorFiltros {
     flex-direction: column;
     align-items: stretch;
+    gap: 10px;
+  }
+
+  .seccionFiltros {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+    order: 1;
+  }
+
+  .slotPanelFiltros {
+    order: 2;
+    width: 100%;
+  }
+
+  .grupoIzquierdo {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
   }
 
   .envoltorioBusqueda {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+
+  .contenedorFiltrar,
+  .contenedorOrdenar {
+    flex-shrink: 0;
+  }
+
+  .menuOrdenarDropdown {
+    left: auto;
+    right: 0;
+  }
+
+  .grupoDerecho {
     width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    order: 3;
+  }
+
+  .grupoDerecho > button {
+    flex: 1;
+    justify-content: center;
   }
 
   .grupoPestanas {
     overflow-x: auto;
     width: 100%;
     justify-content: flex-start;
+    scrollbar-width: none;
+  }
+
+  .grupoPestanas::-webkit-scrollbar {
+    display: none;
   }
 }

@@ -43,7 +43,7 @@ export const ListaGenerica: React.FC<ListaGenericaProps> = ({
         <span className={estilos.descripcionError}>{mensajeError}</span>
         {alReintentar && (
           <button className={estilos.botonReintentar} onClick={alReintentar}>
-            <RotateCcw size={14} style={{ marginRight: "6px", verticalAlign: "middle" }} />
+            <RotateCcw size={14} className={estilos.iconoReintentar} />
             Reintentar
           </button>
         )}

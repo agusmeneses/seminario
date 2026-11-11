@@ -1,7 +1,28 @@
+.envoltorioTabla {
+  width: 100%;
+  overflow-x: auto;
+}
+
 .tablaEstructurada {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+}
+
+.alineacionIzquierda {
+  text-align: left;
+}
+
+.alineacionCentro {
+  text-align: center;
+}
+
+.alineacionDerecha {
+  text-align: right;
+}
+
+.contenidoCeldaValor {
+  display: contents;
 }
 
 .tablaEstructurada th {
@@ -123,4 +144,114 @@
 .filaInhabilitada td.celdaAcciones {
   opacity: 1;
   filter: none;
+}
+
+/* En móvil (< 768px), las filas de tabla se transforman en tarjetas apiladas */
+@media (max-width: 768px) {
+  .envoltorioTabla {
+    overflow-x: visible;
+  }
+
+  .tablaEstructurada thead {
+    display: none;
+  }
+
+  .tablaEstructurada,
+  .tablaEstructurada tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-sm, 10px);
+    width: 100%;
+  }
+
+  .filaTabla {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    background-color: var(--color-fondo-superficie, #0b1719);
+    border: 1px solid var(--color-borde-principal, #124549);
+    border-radius: var(--radio-md, 8px);
+    box-sizing: border-box;
+  }
+
+  .tablaEstructurada td,
+  .tablaEstructurada td.alineacionIzquierda,
+  .tablaEstructurada td.alineacionCentro,
+  .tablaEstructurada td.alineacionDerecha {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    text-align: right;
+    width: 100%;
+  }
+
+  .tablaEstructurada tbody tr .filaTabla td:last-child,
+  .tablaEstructurada td:last-child {
+    border-bottom: none;
+  }
+
+  .tablaEstructurada td::before {
+    content: attr(data-label);
+    font-family: var(--fuente-mono, "JetBrains Mono", monospace);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--color-texto-atenuado, #5a7376);
+    font-weight: 500;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .contenidoCeldaValor {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    text-align: right;
+  }
+
+  .tablaEstructurada td.celdaAcciones {
+    justify-content: flex-end;
+    padding-top: 8px;
+    padding-bottom: 0;
+    border-bottom: none;
+    white-space: normal;
+  }
+
+  .tablaEstructurada td.celdaAcciones::before {
+    display: none;
+  }
+
+  /* Reducción tipográfica en móvil para las cards de tablas con columna de correo electrónico */
+  .filaTabla:has(td[data-columna="correo"]) {
+    padding: 12px 14px;
+    gap: 6px;
+  }
+
+  .filaTabla:has(td[data-columna="correo"]) td {
+    font-size: 10.5px;
+    padding: 5px 0;
+    gap: 8px;
+  }
+
+  .filaTabla:has(td[data-columna="correo"]) td::before {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+
+  .filaTabla:has(td[data-columna="correo"]) td span {
+    font-size: 10.5px;
+  }
+
+  .tablaEstructurada td[data-columna="correo"],
+  .tablaEstructurada td[data-columna="correo"] span {
+    font-size: 10px;
+    word-break: break-all;
+  }
 }

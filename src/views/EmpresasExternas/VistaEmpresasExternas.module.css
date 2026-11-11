@@ -86,3 +86,30 @@
   border-color: #bb5f5fff !important;
   box-shadow: 0 0 0 1px rgba(187, 95, 95, 0.25) !important;
 }
+
+.celdaEntidad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nombreEntidad {
+  font-size: 12.5px;
+}
+
+.celdaConIcono {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iconoCelda {
+  color: var(--color-texto-secundario);
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .nombreEntidad {
+    font-size: 11px;
+  }
+}

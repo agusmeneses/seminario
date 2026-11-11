@@ -822,6 +822,7 @@ export const VistaUsuarios: React.FC<{
                     {
                       id: 'correo',
                       cabecera: 'Correo electrónico',
+                      etiquetaMovil: 'Correo',
                       direccionInicial: 'asc',
                       obtenerValorOrden: (u: Usuario) => u.correo,
                       renderCelda: (u: Usuario) => (
