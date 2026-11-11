@@ -175,9 +175,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     if (ticketPrincipal) {
       setEquipoId(String(ticketPrincipal.eqpId));
       setBusquedas({
-        equipoId: ticketPrincipal.eqpNombre
-          ? ticketPrincipal.eqpNombre
-          : '',
+        equipoId: ticketPrincipal.eqpNombre || '',
         edificioId: ticketPrincipal.edificioNombre || '',
         ubiId: ticketPrincipal.ubiDescripcion || '',
       });
@@ -194,7 +192,9 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       setDescripcion('');
 
       if (equipoFijoId) {
-        const eqFijo = equipos.find((eq) => eq.id === equipoFijoId);
+        const eqFijo = equipos.find(
+          (eq) => eq.id === equipoFijoId && eq.estado !== 2 && eq.estado !== 3
+        );
         if (eqFijo) {
           setBusquedas({ equipoId: textoEquipo(eqFijo) });
           if (eqFijo.ubiId) {
@@ -213,6 +213,8 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
               }
             }
           }
+        } else {
+          setEquipoId('');
         }
       }
     }
@@ -244,10 +246,11 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     };
   }, []);
 
-  // Equipos filtrados por ubicación, edificio y texto
+  // Equipos filtrados por ubicación, edificio y texto (excluyendo fuera de servicio y retirados)
   const equiposFiltrados = useMemo(() => {
     const texto = normalizarTexto(busquedas.equipoId || '');
     return equipos.filter((eq) => {
+      if (eq.estado === 2 || eq.estado === 3) return false;
       if (ubiId && String(eq.ubiId) !== ubiId) return false;
       if (!ubiId && edificioId && eq.edificioId !== null && String(eq.edificioId) !== edificioId) return false;
       if (!texto) return true;
@@ -314,6 +317,14 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
       return;
     }
 
+    if (encontrado.estado === 2 || encontrado.estado === 3) {
+      const textoEstado = encontrado.estado === 2 ? 'fuera de servicio' : 'retirado';
+      const mensajeBloqueo = `No se pueden levantar tickets sobre el equipo "${encontrado.nombre}" porque está ${textoEstado}.`;
+      setErrores((prev) => ({ ...prev, equipo: mensajeBloqueo }));
+      mostrarNotificacion(mensajeBloqueo, 'error');
+      return;
+    }
+
     setEquipoId(String(encontrado.id));
     setBusquedas((prev) => ({ ...prev, equipoId: textoEquipo(encontrado) }));
 
@@ -350,7 +361,6 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
   const manejarElegirFotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const elegidos = Array.from(e.target.files || []);
     if (refInputFotos.current) refInputFotos.current.value = '';
-    if (refInputCamara.current) refInputCamara.current.value = '';
     if (elegidos.length === 0) return;
 
     const lugar = MAX_FOTOS_POR_TICKET - fotos.length;
@@ -417,6 +427,12 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
     const nuevosErrores: Record<string, string> = {};
     if (!equipoId) {
       nuevosErrores.equipo = 'Debe seleccionar un equipo.';
+    } else {
+      const eqElegido = equipos.find((eq) => String(eq.id) === equipoId);
+      if (eqElegido && (eqElegido.estado === 2 || eqElegido.estado === 3)) {
+        const textoEstado = eqElegido.estado === 2 ? 'fuera de servicio' : 'retirado';
+        nuevosErrores.equipo = `No se pueden levantar tickets sobre un equipo ${textoEstado}.`;
+      }
     }
     const textoDescripcion = descripcion.trim();
     if (!textoDescripcion) {
@@ -985,7 +1001,7 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
                     <input
                       ref={refInputFotos}
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
                       multiple
                       hidden
                       onChange={manejarElegirFotos}

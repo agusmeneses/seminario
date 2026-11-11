@@ -127,7 +127,7 @@ export const VistaUsuarios: React.FC<{
         (respuestaAdministradores.data as AdminTabla[]) || []
       ).map((registro) => ({
         id: `admin-${registro.ADM_LEG}-${registro.EMP_CUIT}`,
-        legajo: String(registro.ADM_LEG),
+        legajo: String(registro.ADM_LEG).replace(/^0+/, "") || "0",
         nombre: registro.ADM_nya,
         tipo: "Administrador" as RolUsuario,
         correo: registro.ADM_correo,
@@ -184,7 +184,7 @@ export const VistaUsuarios: React.FC<{
         (respuestaTecnicos.data as TecnicoTabla[]) || []
       ).map((registro) => ({
         id: `tecnico-${registro.TEC_LEG}-${registro.EMP_CUIT}`,
-        legajo: String(registro.TEC_LEG),
+        legajo: String(registro.TEC_LEG).replace(/^0+/, "") || "0",
         nombre: registro.TEC_nya,
         tipo: "Técnico" as RolUsuario,
         correo: registro.TEC_correo,
@@ -202,7 +202,7 @@ export const VistaUsuarios: React.FC<{
         (respuestaAutorizados.data as UsuarioAutorizadoTabla[]) || []
       ).map((registro) => ({
         id: `autorizado-${registro.USRAUT_LEG}-${registro.EMP_CUIT}`,
-        legajo: String(registro.USRAUT_LEG),
+        legajo: String(registro.USRAUT_LEG).replace(/^0+/, "") || "0",
         nombre: registro.USRAUT_nya,
         tipo: "Usuario autorizado" as RolUsuario,
         correo: registro.USRAUT_correo,
@@ -320,7 +320,7 @@ export const VistaUsuarios: React.FC<{
             )
           : true;
       const coincideTexto = coincideBusqueda(
-        [usuarioActual.legajo, usuarioActual.nombre],
+        [usuarioActual.legajo, String(usuarioActual.legajo).padStart(4, "0"), usuarioActual.nombre],
         terminoBusqueda
       );
 
@@ -337,7 +337,17 @@ export const VistaUsuarios: React.FC<{
   const manejarGuardarUsuario = async (datos: FormularioNuevoUsuario) => {
     setEstaGuardando(true);
     try {
-      const legajoNumerico = Number(datos.legajo);
+      const legajoLimpio = datos.legajo.trim().replace(/^0+/, "");
+      const legajoNumerico = Number(legajoLimpio);
+
+      if (!usuarioEditando) {
+        const yaExisteLegajo = listaUsuarios.some(
+          (u) => Number(u.legajo.replace(/^0+/, "")) === legajoNumerico
+        );
+        if (yaExisteLegajo) {
+          throw new Error(`El legajo ${legajoNumerico} ya se encuentra asignado a otro usuario.`);
+        }
+      }
       const cuitDestino = cuitEmpresaActual;
 
       if (usuarioEditando) {

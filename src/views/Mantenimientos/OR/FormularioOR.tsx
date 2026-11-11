@@ -287,7 +287,8 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
     return equipos.filter(
       (e) =>
         normalizarTexto(e.nombre).includes(texto) ||
-        String(e.id).includes(texto)
+        String(e.id).includes(texto) ||
+        String(e.id).padStart(3, "0").includes(texto)
     );
   }, [equipos, equipoBuscado]);
 
