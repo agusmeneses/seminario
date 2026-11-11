@@ -69,6 +69,9 @@ export interface AlertasAtencion {
   orDemoradasMasDe7Dias: number;
   preventivosProximos7Dias: number;
   equiposGarantiaVencida: number;
+  orPreventivasPendientes: number;
+  orEnRevision: number;
+  orPrioridadAltaAbiertas: number;
 }
 
 // =============================================================

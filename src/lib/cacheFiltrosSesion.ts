@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 
 /**
  * Almacén en memoria de filtros durante la sesión del usuario en la SPA.
@@ -16,6 +16,11 @@ export const obtenerFiltroSesion = <T>(clave: string, valorInicial: T): T => {
 
 export const guardarFiltroSesion = <T>(clave: string, valor: T): void => {
   cacheFiltros.set(clave, valor);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('prisma:filtro-sesion', { detail: { clave, valor } })
+    );
+  }
 };
 
 export const limpiarFiltrosSesion = (): void => {
@@ -30,6 +35,19 @@ export function useFiltrosSesion<T>(
   valorInicial: T
 ): [T, React.Dispatch<React.SetStateAction<T>>] {
   const [estado, setEstado] = useState<T>(() => obtenerFiltroSesion(clave, valorInicial));
+
+  useEffect(() => {
+    const manejarCambio = (e: Event) => {
+      const evento = e as CustomEvent<{ clave: string; valor: T }>;
+      if (evento.detail && evento.detail.clave === clave) {
+        setEstado(evento.detail.valor);
+      }
+    };
+    window.addEventListener('prisma:filtro-sesion', manejarCambio);
+    return () => {
+      window.removeEventListener('prisma:filtro-sesion', manejarCambio);
+    };
+  }, [clave]);
 
   const setEstadoPersistente: React.Dispatch<React.SetStateAction<T>> = useCallback(
     (accion) => {

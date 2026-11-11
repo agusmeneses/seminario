@@ -15,6 +15,7 @@ export interface GrupoFiltro {
   tipo: TipoGrupoFiltro;
   opciones?: OpcionFiltro[];
   placeholder?: string;
+  permitirFechasFuturas?: boolean;
 }
 
 // Todos los grupos guardan arrays de strings:

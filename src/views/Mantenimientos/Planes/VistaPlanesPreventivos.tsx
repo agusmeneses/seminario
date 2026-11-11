@@ -716,9 +716,10 @@ interface BloqueoEdicionPlanEstado {
       },
       {
         id: 'periodo',
-        etiqueta: 'Período',
+        etiqueta: 'Próxima aplicación',
         tipo: 'rangoFecha',
-        placeholder: 'Período',
+        placeholder: 'Período de próxima aplicación',
+        permitirFechasFuturas: true,
       },
     ],
     [tiposEquipo]
@@ -740,13 +741,12 @@ interface BloqueoEdicionPlanEstado {
         return false;
       }
 
-      // 3. Período (compara fecha de ejecución programada, de inicio o de creación)
-      const fechaReferencia =
-        plan.proximoEquipoAfectado?.fecha ||
-        plan.fechaInicio ||
-        plan.creadoEl;
-      if (!coincideRangoFecha(fechaReferencia, valoresFiltros['periodo'])) {
-        return false;
+      // 3. Período de próxima aplicación (debe afectar a la fecha de próximo equipo afectado)
+      if (valoresFiltros['periodo'] && valoresFiltros['periodo'].length > 0) {
+        const fechaProxima = plan.proximoEquipoAfectado?.fecha;
+        if (!fechaProxima || !coincideRangoFecha(fechaProxima, valoresFiltros['periodo'])) {
+          return false;
+        }
       }
 
       // 4. Búsqueda por texto (título, descripción, nombre de tipo o ID de plan)

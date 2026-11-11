@@ -22,7 +22,6 @@ import {
   TrendingUp,
   TrendingDown,
   AlertTriangle,
-  Clock,
   ShieldAlert,
   Repeat,
   ChevronRight,
@@ -39,8 +38,10 @@ import {
   ArrowUp,
   ArrowDown,
   ChevronsUpDown,
+  CalendarClock,
+  FileCheck,
+  Flame,
 } from 'lucide-react';
-import { createPortal } from 'react-dom';
 import { useAutenticacion } from '../../context/ContextoAutenticacion';
 import { useNotificacion } from '../../context/ContextoNotificacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
@@ -59,7 +60,14 @@ import {
   FiltroTipoMantenimiento,
   OpcionFiltroSimple,
   DesempenoTecnicoItem,
+  AlertasAtencion,
 } from './tiposAnalitica';
+import {
+  calcularProximoEquipoPlan,
+  EquipoParaPlan,
+  HistorialPreventivoParaPlan,
+  ORParaPlan,
+} from '../Mantenimientos/Planes/utilsPlanes';
 import { guardarFiltroSesion } from '../../lib/cacheFiltrosSesion';
 import { filtrosIniciales } from '../../lib/utilsFiltros';
 import {
@@ -376,23 +384,17 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
 
   const manejarNavegarATicketsPendientes = () => {
     guardarFiltroSesion('filtro_tickets_valores', {
+      ...filtrosIniciales,
       estado: ['0'],
     });
     alCambiarSeccion?.('tickets');
   };
 
-  const manejarNavegarAORDemoradas = () => {
-    guardarFiltroSesion('filtro_or_valores', {
-      estado: ['0'],
-    });
-    alCambiarSeccion?.('ordenes_reparacion');
-  };
-
   const manejarNavegarAPreventivos = () => {
-    const hace7Dias = obtenerFechaLocalISO(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
+    const enSieteDias = obtenerFechaLocalISO(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
     guardarFiltroSesion('filtro_planes_valores', {
       ...filtrosIniciales,
-      periodo: [hace7Dias, hoyISO],
+      periodo: [hoyISO, enSieteDias],
     });
     alCambiarSeccion?.('planes_preventivos');
   };
@@ -405,6 +407,44 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     alCambiarSeccion?.('equipos_gestion');
   };
 
+  const manejarNavegarAORPreventivasPendientes = () => {
+    guardarFiltroSesion('filtro_or_valores_v2', {
+      ...filtrosIniciales,
+      estado: ['4'],
+    });
+    guardarFiltroSesion('filtro_or_valores', {
+      ...filtrosIniciales,
+      estado: ['4'],
+    });
+    alCambiarSeccion?.('ordenes_reparacion');
+  };
+
+  const manejarNavegarAOREnRevision = () => {
+    guardarFiltroSesion('filtro_or_valores_v2', {
+      ...filtrosIniciales,
+      estado: ['5'],
+    });
+    guardarFiltroSesion('filtro_or_valores', {
+      ...filtrosIniciales,
+      estado: ['5'],
+    });
+    alCambiarSeccion?.('ordenes_reparacion');
+  };
+
+  const manejarNavegarAORPrioridadAlta = () => {
+    guardarFiltroSesion('filtro_or_valores_v2', {
+      ...filtrosIniciales,
+      estado: ['0'],
+      prioridad: ['2'],
+    });
+    guardarFiltroSesion('filtro_or_valores', {
+      ...filtrosIniciales,
+      estado: ['0'],
+      prioridad: ['2'],
+    });
+    alCambiarSeccion?.('ordenes_reparacion');
+  };
+
   // Datos crudos traídos de Supabase
   const [listaOR, setListaOR] = useState<RegistroORCrudo[]>([]);
   const [listaTickets, setListaTickets] = useState<RegistroTicketCrudo[]>([]);
@@ -412,11 +452,14 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
   const [listaFallasOR, setListaFallasOR] = useState<RegistroFallaORCrudo[]>([]);
   const [listaTecnicos, setListaTecnicos] = useState<RegistroTecnicoCrudo[]>([]);
   const [listaEspecialidadesTecnicos, setListaEspecialidadesTecnicos] = useState<RegistroEspecialidadTecnicoCrudo[]>([]);
-  const [alertasAtencion, setAlertasAtencion] = useState({
+  const [alertasAtencion, setAlertasAtencion] = useState<AlertasAtencion>({
     ticketsSinOR: 0,
     orDemoradasMasDe7Dias: 0,
     preventivosProximos7Dias: 0,
     equiposGarantiaVencida: 0,
+    orPreventivasPendientes: 0,
+    orEnRevision: 0,
+    orPrioridadAltaAbiertas: 0,
   });
 
   // Control de leyendas activas / ocultas en gráfico de flujo de órdenes
@@ -435,7 +478,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
 
     try {
       const hoy = new Date();
-      const haceSieteDias = new Date(hoy.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
       const enSieteDias = obtenerFechaLocalISO(new Date(hoy.getTime() + 7 * 24 * 60 * 60 * 1000));
       const hoyFechaSolo = obtenerFechaLocalISO(hoy);
 
@@ -447,13 +489,17 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
         respTecnicos,
         respEspTecnicos,
         respTckSinOR,
-        respORDemoradas,
-        respPrevProximos,
+        respORPreventivasPendientes,
+        respOREnRevision,
+        respORPrioridadAltaAbiertas,
         respGarantiasVencidas,
+        respPlanesPrev,
+        respEquiposPrev,
+        respHMP,
       ] = await Promise.all([
         supabaseCliente
           .from('OR')
-          .select('OR_ID, PLMNTPR_ID, EQUIPO_ID, OR_descripcion, OR_estado, OR_prioridad, OR_fecha_alta, OR_fecha_fin, Equipo(EQP_ID, EQP_nombre, TEQ_ID, Tipo_Equipo(TEQ_ID, TEQ_nombre))'),
+          .select('OR_ID, PLMNTPR_ID, EQUIPO_ID, OR_descripcion, OR_estado, OR_prioridad, OR_fecha_alta, OR_fecha_programada, OR_fecha_fin, Equipo(EQP_ID, EQP_nombre, TEQ_ID, Tipo_Equipo(TEQ_ID, TEQ_nombre))'),
 
         supabaseCliente
           .from('Ticket')
@@ -486,20 +532,24 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           .select('TCK_ID', { count: 'exact', head: true })
           .eq('TCK_activo', true)
           .is('OR_ID', null)
-          .in('TCK_estado', [0, 1]),
+          .eq('TCK_estado', 0),
 
         supabaseCliente
           .from('OR')
           .select('OR_ID', { count: 'exact', head: true })
-          .in('OR_estado', [0, 4])
-          .lt('OR_fecha_alta', haceSieteDias),
+          .not('PLMNTPR_ID', 'is', null)
+          .eq('OR_estado', 4),
 
         supabaseCliente
-          .from('Historial_Mantenimiento_Preventivo')
-          .select('HMP_ID', { count: 'exact', head: true })
-          .eq('HMP_activo', true)
-          .gte('HMP_proxima_fecha', hoyFechaSolo)
-          .lte('HMP_proxima_fecha', enSieteDias),
+          .from('OR')
+          .select('OR_ID', { count: 'exact', head: true })
+          .eq('OR_estado', 5),
+
+        supabaseCliente
+          .from('OR')
+          .select('OR_ID', { count: 'exact', head: true })
+          .eq('OR_estado', 0)
+          .eq('OR_prioridad', 2),
 
         supabaseCliente
           .from('Equipo')
@@ -507,6 +557,21 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           .eq('EQP_activo', true)
           .not('EQP_fecha_venc_garantia', 'is', null)
           .lte('EQP_fecha_venc_garantia', hoyFechaSolo),
+
+        supabaseCliente
+          .from('PlanMantPrev')
+          .select('PLMNTPR_ID, TEQ_ID, PLMNTPR_periodo_meses, PLMNTPR_activo')
+          .eq('PLMNTPR_activo', true),
+
+        supabaseCliente
+          .from('Equipo')
+          .select('EQP_ID, TEQ_ID, EQP_nombre, EQP_fecha_compra, EQP_activo, EQP_estado')
+          .eq('EQP_activo', true),
+
+        supabaseCliente
+          .from('Historial_Mantenimiento_Preventivo')
+          .select('PLMNTPR_ID, EQP_ID, HMP_fecha_hora, HMP_proxima_fecha, HMP_activo')
+          .eq('HMP_activo', true),
       ]);
 
       if (respOR.error) throw new Error(`OR: ${respOR.error.message}`);
@@ -534,11 +599,41 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
         }
       }
 
+      let conteoPreventivosProximos = 0;
+      const planesPrevData = (respPlanesPrev.data || []) as {
+        PLMNTPR_ID: number;
+        TEQ_ID: number;
+        PLMNTPR_periodo_meses: number;
+        PLMNTPR_activo: boolean;
+      }[];
+      const equiposPrevData = (respEquiposPrev.data || []) as unknown as EquipoParaPlan[];
+      const hmpData = (respHMP.data || []) as unknown as HistorialPreventivoParaPlan[];
+      const orsPrevData = (respOR.data || []) as unknown as ORParaPlan[];
+
+      if (planesPrevData.length > 0) {
+        for (const plan of planesPrevData) {
+          const proximo = calcularProximoEquipoPlan(
+            plan.PLMNTPR_ID,
+            plan.TEQ_ID,
+            plan.PLMNTPR_periodo_meses,
+            equiposPrevData,
+            hmpData,
+            orsPrevData
+          );
+          if (proximo?.fecha && proximo.fecha >= hoyFechaSolo && proximo.fecha <= enSieteDias) {
+            conteoPreventivosProximos++;
+          }
+        }
+      }
+
       setAlertasAtencion({
         ticketsSinOR: respTckSinOR.count || 0,
-        orDemoradasMasDe7Dias: respORDemoradas.count || 0,
-        preventivosProximos7Dias: respPrevProximos.count || 0,
+        orDemoradasMasDe7Dias: 0,
+        preventivosProximos7Dias: conteoPreventivosProximos,
         equiposGarantiaVencida: respGarantiasVencidas.count || 0,
+        orPreventivasPendientes: respORPreventivasPendientes.count || 0,
+        orEnRevision: respOREnRevision.count || 0,
+        orPrioridadAltaAbiertas: respORPrioridadAltaAbiertas.count || 0,
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al cargar los datos de analítica.';
@@ -1321,70 +1416,72 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                   </div>
                 </div>
 
-                <div className={estilos.graficoContenidoGrande}>
-                  <ResponsiveContainer width="100%" height={280}>
-                    <BarChart
-                      data={seriesMensuales}
-                      margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
-                      barGap={5}
-                    >
-                      <CartesianGrid
-                        stroke={COLOR_LINEA}
-                        strokeDasharray="3 3"
-                        vertical={false}
-                        opacity={0.6}
-                      />
-                      <XAxis
-                        dataKey="etiquetaMes"
-                        tick={axisTick}
-                        axisLine={{ stroke: COLOR_LINEA }}
-                        tickLine={false}
-                      />
-                      <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
-                      <Tooltip
-                        cursor={{ fill: 'rgba(60, 194, 194, 0.08)' }}
-                        content={({ active, payload, label }) => {
-                          if (!active || !payload || !payload.length) return null;
-                          return (
-                            <div className={estilos.tooltipPersonalizado}>
-                              <div className={estilos.tooltipTitulo}>Mes: {label}</div>
-                              {payload.map((p, idx) => (
-                                <div key={String(p.dataKey ?? idx)} className={estilos.tooltipItem}>
-                                  <span
-                                    className={
-                                      p.dataKey === 'orCreadas'
-                                        ? estilos.tooltipMuestraTickets
-                                        : estilos.tooltipMuestraOR
-                                    }
-                                  />
-                                  <span className={estilos.tooltipNombre}>{p.name}:</span>
-                                  <span className={estilos.tooltipValor}>{p.value} OR</span>
-                                </div>
-                              ))}
-                            </div>
-                          );
-                        }}
-                      />
-                      <Bar
-                        dataKey="orCreadas"
-                        name="OR abiertas"
-                        fill={COLOR_PRIMARIO_BRILLANTE}
-                        radius={[4, 4, 0, 0]}
-                        barSize={16}
-                        hide={ocultosFlujoOR.orCreadas}
-                        isAnimationActive={!reducirAnimaciones}
-                      />
-                      <Bar
-                        dataKey="orFinalizadas"
-                        name="OR finalizadas"
-                        fill={COLOR_BARRA_SECUNDARIA}
-                        radius={[4, 4, 0, 0]}
-                        barSize={16}
-                        hide={ocultosFlujoOR.orFin}
-                        isAnimationActive={!reducirAnimaciones}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
+                <div className={estilos.graficoContenidoFlexible}>
+                  <div className={estilos.envoltorioGraficoAbsoluto}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={seriesMensuales}
+                        margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+                        barGap={5}
+                      >
+                        <CartesianGrid
+                          stroke={COLOR_LINEA}
+                          strokeDasharray="3 3"
+                          vertical={false}
+                          opacity={0.6}
+                        />
+                        <XAxis
+                          dataKey="etiquetaMes"
+                          tick={axisTick}
+                          axisLine={{ stroke: COLOR_LINEA }}
+                          tickLine={false}
+                        />
+                        <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
+                        <Tooltip
+                          cursor={{ fill: 'rgba(60, 194, 194, 0.08)' }}
+                          content={({ active, payload, label }) => {
+                            if (!active || !payload || !payload.length) return null;
+                            return (
+                              <div className={estilos.tooltipPersonalizado}>
+                                <div className={estilos.tooltipTitulo}>Mes: {label}</div>
+                                {payload.map((p, idx) => (
+                                  <div key={String(p.dataKey ?? idx)} className={estilos.tooltipItem}>
+                                    <span
+                                      className={
+                                        p.dataKey === 'orCreadas'
+                                          ? estilos.tooltipMuestraTickets
+                                          : estilos.tooltipMuestraOR
+                                      }
+                                    />
+                                    <span className={estilos.tooltipNombre}>{p.name}:</span>
+                                    <span className={estilos.tooltipValor}>{p.value} OR</span>
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          }}
+                        />
+                        <Bar
+                          dataKey="orCreadas"
+                          name="OR abiertas"
+                          fill={COLOR_PRIMARIO_BRILLANTE}
+                          radius={[4, 4, 0, 0]}
+                          barSize={16}
+                          hide={ocultosFlujoOR.orCreadas}
+                          isAnimationActive={!reducirAnimaciones}
+                        />
+                        <Bar
+                          dataKey="orFinalizadas"
+                          name="OR finalizadas"
+                          fill={COLOR_BARRA_SECUNDARIA}
+                          radius={[4, 4, 0, 0]}
+                          barSize={16}
+                          hide={ocultosFlujoOR.orFin}
+                          isAnimationActive={!reducirAnimaciones}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
               </section>
 
@@ -1436,27 +1533,83 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                   <button
                     type="button"
                     className={estilos.filaAlerta}
-                    onClick={manejarNavegarAORDemoradas}
-                    title="Ir a Órdenes de Reparación filtrando órdenes abiertas"
+                    onClick={manejarNavegarAORPrioridadAlta}
+                    title="Ir a Órdenes de Reparación filtrando abiertas con prioridad alta"
                   >
                     <div
                       className={
-                        alertasAtencion.orDemoradasMasDe7Dias > 0
+                        alertasAtencion.orPrioridadAltaAbiertas > 0
                           ? estilos.iconoAlertaWrapperAlerta
                           : estilos.iconoAlertaWrapperOk
                       }
                     >
-                      <Clock size={14} />
+                      <Flame size={14} />
                     </div>
-                    <span className={estilos.textoAlerta}>OR abiertas hace más de 7 días</span>
+                    <span className={estilos.textoAlerta}>OR con prioridad alta abiertas</span>
                     <span
                       className={
-                        alertasAtencion.orDemoradasMasDe7Dias > 0
+                        alertasAtencion.orPrioridadAltaAbiertas > 0
                           ? estilos.conteoAlertaAlerta
                           : estilos.conteoAlertaOk
                       }
                     >
-                      {alertasAtencion.orDemoradasMasDe7Dias}
+                      {alertasAtencion.orPrioridadAltaAbiertas}
+                    </span>
+                    <ChevronRight size={14} className={estilos.flechaAlerta} />
+                  </button>
+
+                  <button
+                    type="button"
+                    className={estilos.filaAlerta}
+                    onClick={manejarNavegarAORPreventivasPendientes}
+                    title="Ir a Órdenes de Reparación filtrando preventivas pendientes de asignación"
+                  >
+                    <div
+                      className={
+                        alertasAtencion.orPreventivasPendientes > 0
+                          ? estilos.iconoAlertaWrapperAlerta
+                          : estilos.iconoAlertaWrapperOk
+                      }
+                    >
+                      <CalendarClock size={14} />
+                    </div>
+                    <span className={estilos.textoAlerta}>OR preventivas pendientes</span>
+                    <span
+                      className={
+                        alertasAtencion.orPreventivasPendientes > 0
+                          ? estilos.conteoAlertaAlerta
+                          : estilos.conteoAlertaOk
+                      }
+                    >
+                      {alertasAtencion.orPreventivasPendientes}
+                    </span>
+                    <ChevronRight size={14} className={estilos.flechaAlerta} />
+                  </button>
+
+                  <button
+                    type="button"
+                    className={estilos.filaAlerta}
+                    onClick={manejarNavegarAOREnRevision}
+                    title="Ir a Órdenes de Reparación filtrando órdenes en revisión"
+                  >
+                    <div
+                      className={
+                        alertasAtencion.orEnRevision > 0
+                          ? estilos.iconoAlertaWrapperAlerta
+                          : estilos.iconoAlertaWrapperOk
+                      }
+                    >
+                      <FileCheck size={14} />
+                    </div>
+                    <span className={estilos.textoAlerta}>OR en revisión</span>
+                    <span
+                      className={
+                        alertasAtencion.orEnRevision > 0
+                          ? estilos.conteoAlertaAlerta
+                          : estilos.conteoAlertaOk
+                      }
+                    >
+                      {alertasAtencion.orEnRevision}
                     </span>
                     <ChevronRight size={14} className={estilos.flechaAlerta} />
                   </button>
@@ -1465,7 +1618,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     type="button"
                     className={estilos.filaAlerta}
                     onClick={manejarNavegarAPreventivos}
-                    title="Ir a Planes Preventivos programados"
+                    title="Ir a Planes Preventivos programados en los próximos 7 días"
                   >
                     <div className={estilos.iconoAlertaWrapperOk}>
                       <Repeat size={14} />
@@ -2655,8 +2808,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           />
         )}
 
-        {/* Modal con el ranking completo de técnicos (portal a body para centrarse en la pantalla) */}
-        {createPortal(
+        {/* Modal con el ranking completo de técnicos */}
         <Modal
           estaAbierto={modalRankingAbierto}
           alCerrar={() => setModalRankingAbierto(false)}
@@ -2771,9 +2923,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               {rankingTecnicosOrdenado.length} técnicos
             </span>
           </div>
-        </Modal>,
-        document.body
-        )}
+        </Modal>
       </div>
     </main>
   );

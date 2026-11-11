@@ -708,6 +708,24 @@
   min-width: 0;
 }
 
+.graficoContenidoFlexible {
+  width: 100%;
+  flex: 1;
+  min-height: 280px;
+  min-width: 0;
+  position: relative;
+}
+
+.envoltorioGraficoAbsoluto {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .graficoContenidoMediano {
   width: 100%;
   height: 255px;
@@ -859,6 +877,10 @@
   width: 100%;
   text-align: left;
   transition: background var(--transicion-rapida);
+}
+
+.filaAlerta:last-child {
+  border-bottom: none;
 }
 
 .filaAlerta:hover {
@@ -1580,7 +1602,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 

@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import estilos from './Modal.module.css';
 
 interface PropiedadesModal {
@@ -25,6 +26,12 @@ export const Modal: React.FC<PropiedadesModal> = ({
   cerrarAlClicFuera = false,
   children,
 }) => {
+  const [montado, setMontado] = useState<boolean>(false);
+
+  useEffect(() => {
+    setMontado(true);
+  }, []);
+
   useEffect(() => {
     if (estaAbierto) {
       contadorModalesAbiertos++;
@@ -46,7 +53,7 @@ export const Modal: React.FC<PropiedadesModal> = ({
     return null;
   }
 
-  return (
+  const elementoModal = (
     <div
       className={`${estilos.overlayBackdrop} ${claseOverlay}`.trim()}
       role="dialog"
@@ -63,6 +70,12 @@ export const Modal: React.FC<PropiedadesModal> = ({
       </div>
     </div>
   );
+
+  if (montado && typeof document !== 'undefined') {
+    return createPortal(elementoModal, document.body);
+  }
+
+  return elementoModal;
 };
 
 export default Modal;
