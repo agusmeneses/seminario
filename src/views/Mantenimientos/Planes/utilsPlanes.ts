@@ -73,8 +73,8 @@ export const formatearFechaCorta = (fechaIso?: string | null): string => {
 
 /**
  * Calcula una fecha flotante sumando meses a una fecha base, ajustando días de fin de mes.
- * Si asegurarFutura es true y la fecha resultante es anterior a hoy, avanza los períodos necesarios
- * hasta alcanzar una fecha presente o futura.
+ * Si asegurarFutura es true y el período desde la fecha base ya se cumplió (fechaCalc <= hoy),
+ * retorna la fecha de hoy (indicando que el mantenimiento ya le corresponde ahora).
  */
 export function calcularProximaFechaFlotante(
   fechaBaseStr: string,
@@ -91,23 +91,17 @@ export function calcularProximaFechaFlotante(
 
   if (isNaN(anio) || isNaN(mes) || isNaN(dia)) return fechaBaseStr;
 
-  const hoyStr = obtenerFechaLocalISO();
-  let mesObjetivoTotal = mes + periodoMeses;
-
-  const calcularStr = (totalMeses: number): string => {
-    const nuevoAnio = anio + Math.floor(totalMeses / 12);
-    const nuevoMes = ((totalMeses % 12) + 12) % 12;
-    const maxDias = new Date(nuevoAnio, nuevoMes + 1, 0).getDate();
-    const nuevoDia = Math.min(dia, maxDias);
-    return `${nuevoAnio}-${String(nuevoMes + 1).padStart(2, '0')}-${String(nuevoDia).padStart(2, '0')}`;
-  };
-
-  let fechaCalc = calcularStr(mesObjetivoTotal);
+  const mesObjetivoTotal = mes + periodoMeses;
+  const nuevoAnio = anio + Math.floor(mesObjetivoTotal / 12);
+  const nuevoMes = ((mesObjetivoTotal % 12) + 12) % 12;
+  const maxDias = new Date(nuevoAnio, nuevoMes + 1, 0).getDate();
+  const nuevoDia = Math.min(dia, maxDias);
+  const fechaCalc = `${nuevoAnio}-${String(nuevoMes + 1).padStart(2, '0')}-${String(nuevoDia).padStart(2, '0')}`;
 
   if (asegurarFutura) {
-    while (fechaCalc < hoyStr) {
-      mesObjetivoTotal += periodoMeses;
-      fechaCalc = calcularStr(mesObjetivoTotal);
+    const hoyStr = obtenerFechaLocalISO();
+    if (fechaCalc < hoyStr) {
+      return hoyStr;
     }
   }
 
@@ -205,8 +199,8 @@ export const calcularProximoEquipoPlan = (
       !equiposConORAbierta.has(hmp.EQP_ID)
     ) {
       let fecha = hmp.HMP_proxima_fecha.split('T')[0];
-      if (fecha < hoyStr && periodoMeses > 0) {
-        fecha = calcularProximaFechaFlotante(fecha, periodoMeses, true);
+      if (fecha < hoyStr) {
+        fecha = hoyStr;
       }
       candidatosProgramados.push({
         equipoId: hmp.EQP_ID,
