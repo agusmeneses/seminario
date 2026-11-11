@@ -36,6 +36,7 @@ export interface RegistroORCrudo {
   OR_estado: number;
   OR_prioridad: number;
   OR_fecha_alta: string;
+  OR_fecha_programada?: string | null;
   OR_fecha_fin: string | null;
   Equipo?: {
     EQP_ID: number;

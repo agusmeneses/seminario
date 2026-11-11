@@ -512,14 +512,20 @@ function construirInformeMantenimientos(params: {
         <div class="${alertas.ticketsSinOR > 0 ? 'w' : ''}">
           <b>${alertas.ticketsSinOR}</b>Tickets pendientes sin OR vinculada
         </div>
-        <div class="${alertas.orDemoradasMasDe7Dias > 0 ? 'w' : ''}">
-          <b>${alertas.orDemoradasMasDe7Dias}</b>OR abiertas hace más de 7 días
-        </div>
         <div>
           <b>${alertas.preventivosProximos7Dias}</b>Preventivos en los próximos 7 días
         </div>
         <div>
           <b>${alertas.equiposGarantiaVencida}</b>Equipos con garantía vencida
+        </div>
+        <div class="${alertas.orPreventivasPendientes > 0 ? 'w' : ''}">
+          <b>${alertas.orPreventivasPendientes}</b>OR preventivas pendientes
+        </div>
+        <div class="${alertas.orEnRevision > 0 ? 'w' : ''}">
+          <b>${alertas.orEnRevision}</b>OR en revisión
+        </div>
+        <div class="${alertas.orPrioridadAltaAbiertas > 0 ? 'w' : ''}">
+          <b>${alertas.orPrioridadAltaAbiertas}</b>OR abiertas con prioridad alta
         </div>
       </div>
 
@@ -806,8 +812,6 @@ function construirInformeTecnicos(params: {
           graficoDonutTercHtml
         )}
       </div>
-
-      <p class="nt">Nota: el tiempo medio general mezcla tareas de distinta naturaleza. Para comparar, usar el tiempo de cada tarea consigo misma o de cada técnico dentro de su especialidad.</p>
 
       ${renderPie(nombreEmpresa, 'Informe de desempeño de técnicos', fechaStr, 1)}
     </section>
