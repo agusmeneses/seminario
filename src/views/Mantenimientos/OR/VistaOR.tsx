@@ -594,12 +594,24 @@ export const VistaOR: React.FC<VistaORProps> = ({
     return filtradas;
   }, [listaOR, terminoBusqueda, valoresFiltros, criterioOrden]);
 
+  // IDs de equipos que actualmente tienen una OR de mantenimiento correctivo activa (ignora las preventivas con plmn_id)
+  const idsEquiposConORCorrectivaActiva = useMemo(() => {
+    const ids = new Set<number>();
+    listaOR.forEach((o) => {
+      if (!o.plmn_id && o.activo !== false && o.estado !== 1 && o.estado !== 3) {
+        ids.add(Number(o.eqp_id));
+      }
+    });
+    return ids;
+  }, [listaOR]);
+
   // Registrar nueva orden de reparación en Supabase
   const manejarGuardarOR = async (datos: TipoFormularioOR) => {
     setEstaGuardando(true);
     try {
+      // Verificar que el equipo no tenga otra OR de mantenimiento correctivo activa (PLMNTPR_ID IS NULL)
       const equipoId = Number(datos.eqp_id);
-      const { data: orActiva } = await supabaseCliente
+      const { data: orActiva, error: errorVerifOR } = await supabaseCliente
         .from('OR')
         .select('OR_ID')
         .eq('EQUIPO_ID', equipoId)
@@ -608,9 +620,13 @@ export const VistaOR: React.FC<VistaORProps> = ({
         .limit(1)
         .maybeSingle();
 
+      if (errorVerifOR) {
+        throw new Error(`Error al verificar órdenes activas del equipo: ${errorVerifOR.message}`);
+      }
+
       if (orActiva) {
         mostrarNotificacion(
-          `El equipo ya tiene la OR correctiva #${orActiva.OR_ID} activa. Edita esa orden para agregar nuevas tareas o fallas.`,
+          `El equipo ya tiene la OR correctiva #${String(orActiva.OR_ID).padStart(3, "0")} activa. Edita esa orden para agregar nuevas tareas o fallas.`,
           'error'
         );
         setEstaGuardando(false);
@@ -822,6 +838,25 @@ export const VistaOR: React.FC<VistaORProps> = ({
       };
       // El equipo solo cambia si la OR no tiene tickets vinculados y no es preventiva
       if (!esPreventivo && !equipoBloqueadoEdicion && Number(datos.eqp_id) !== Number(ordenAEditar.eqp_id)) {
+        const { data: orExistenteDestino, error: errVerifDestino } = await supabaseCliente
+          .from('OR')
+          .select('OR_ID')
+          .eq('EQUIPO_ID', Number(datos.eqp_id))
+          .eq('OR_activo', true)
+          .is('PLMNTPR_ID', null)
+          .in('OR_estado', [0, 2, 4, 5])
+          .neq('OR_ID', idOR)
+          .limit(1);
+
+        if (errVerifDestino) {
+          throw new Error(`Error al verificar órdenes activas del equipo: ${errVerifDestino.message}`);
+        }
+        const filasDestino = (orExistenteDestino as { OR_ID: number }[]) || [];
+        if (filasDestino.length > 0) {
+          throw new Error(
+            `El equipo seleccionado ya tiene una OR de mantenimiento correctivo activa (#${String(filasDestino[0].OR_ID).padStart(3, '0')}).`
+          );
+        }
         actualizacion.EQUIPO_ID = Number(datos.eqp_id);
       }
       const { error: errOR } = await supabaseCliente.from('OR').update(actualizacion).eq('OR_ID', idOR);
@@ -984,6 +1019,26 @@ export const VistaOR: React.FC<VistaORProps> = ({
   // Restaurar orden cancelada (deshacer cambios)
   const restaurarOR = async (ordenRecuperar: OR) => {
     try {
+      if (!ordenRecuperar.plmn_id) {
+        const { data: orExistente, error: errVerifRestaurar } = await supabaseCliente
+          .from("OR")
+          .select("OR_ID")
+          .eq("EQUIPO_ID", Number(ordenRecuperar.eqp_id))
+          .eq("OR_activo", true)
+          .is("PLMNTPR_ID", null)
+          .in("OR_estado", [0, 2, 4, 5])
+          .neq("OR_ID", Number(ordenRecuperar.or_id))
+          .limit(1);
+
+        if (errVerifRestaurar) throw new Error(errVerifRestaurar.message);
+        const filasActivas = (orExistente as { OR_ID: number }[]) || [];
+        if (filasActivas.length > 0) {
+          throw new Error(
+            `No se puede restaurar la orden #${ordenRecuperar.or_id}: el equipo ya tiene otra OR de mantenimiento correctivo activa (#${String(filasActivas[0].OR_ID).padStart(3, "0")}).`
+          );
+        }
+      }
+
       const { error } = await supabaseCliente
         .from("OR")
         .update({ OR_estado: ordenRecuperar.estado, OR_fecha_fin: ordenRecuperar.fecha_fin })
@@ -1406,7 +1461,7 @@ export const VistaOR: React.FC<VistaORProps> = ({
         alCerrar={() => setModalCrearAbierto(false)}
         alGuardar={manejarGuardarOR}
         estaGuardando={estaGuardando}
-        equipos={listaEquipos}
+        equipos={listaEquipos.filter((eq) => !idsEquiposConORCorrectivaActiva.has(eq.id))}
         tecnicos={listaTecnicos}
         empresasExternas={listaEmpresas}
         tareasGenericas={listaTareasGenericas}
@@ -1426,7 +1481,9 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }}
         alGuardar={manejarGuardarEdicion}
         estaGuardando={estaGuardandoEdicion}
-        equipos={listaEquipos}
+        equipos={listaEquipos.filter(
+          (eq) => !idsEquiposConORCorrectivaActiva.has(eq.id) || String(eq.id) === String(ordenAEditar?.eqp_id)
+        )}
         tecnicos={listaTecnicos}
         empresasExternas={listaEmpresas}
         tareasGenericas={listaTareasGenericas}

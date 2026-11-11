@@ -401,6 +401,16 @@ export const DetalleEquipoSheetMovil: React.FC<PropiedadesDetalleEquipoSheetMovi
               ? 'No disponible (Equipo retirado)'
               : undefined;
 
+            const tooltip = !equipo
+              ? undefined
+              : equipo.activo === false
+              ? 'No se puede crear un ticket para un equipo inhabilitado'
+              : equipo.estado === 2
+              ? 'No se pueden levantar tickets sobre un equipo fuera de servicio'
+              : equipo.estado === 3
+              ? 'No se pueden levantar tickets sobre un equipo retirado'
+              : 'Crear ticket para este equipo';
+
             return (
               <button
                 type="button"
@@ -409,7 +419,7 @@ export const DetalleEquipoSheetMovil: React.FC<PropiedadesDetalleEquipoSheetMovi
                 onClick={() => {
                   if (!noDisponible) alCrearTicket(equipo);
                 }}
-                title={motivoNoDisponible}
+                title={tooltip}
               >
                 <Plus size={18} strokeWidth={2.4} />
                 <span>{motivoNoDisponible || 'Crear ticket para este equipo'}</span>
