@@ -65,8 +65,6 @@ import { filtrosIniciales } from '../../lib/utilsFiltros';
 import {
   META_RESOLUCION_DIAS,
   META_ATENCION_TICKET_HORAS,
-  UMBRAL_TERCERIZACION_BAJA,
-  UMBRAL_TERCERIZACION_ALTA,
   normalizarRelacionUnica,
   procesarDatosAnalitica,
   RegistroORCrudo,
@@ -100,7 +98,7 @@ const COLOR_LINEA = '#1b383c';
 const COLOR_BLANCO = '#ffffff';
 const LIMITE_RANKING_VISIBLE = 5;
 
-type ColumnaOrdenRanking = 'tecnico' | 'completadas' | 'pendientes' | 'cumplimiento' | 'tiempo';
+type ColumnaOrdenRanking = 'tecnico' | 'completadas' | 'cumplimiento' | 'tiempo';
 
 const axisTick = { fill: '#8ba3a6', fontSize: 11, fontFamily: "'JetBrains Mono', monospace" };
 
@@ -304,7 +302,7 @@ interface BadgeDeltaProps {
 
 const BadgeVariacionDelta: React.FC<BadgeDeltaProps> = ({ delta, mejorSiBaja = false }) => {
   if (delta === null || delta === undefined || !Number.isFinite(delta)) {
-    return null;
+    return <span className={estilos.badgeDeltaNeutro}>Sin datos previos</span>;
   }
 
   if (Math.abs(delta) < 0.1) {
@@ -356,6 +354,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
   // Ficha laboral de técnico desde el ranking
   const [modalRankingAbierto, setModalRankingAbierto] = useState<boolean>(false);
   const [busquedaRanking, setBusquedaRanking] = useState<string>('');
+  const [mostrarSinAsignacionesModal, setMostrarSinAsignacionesModal] = useState<boolean>(false);
   const [ordenModal, setOrdenModal] = useState<{
     columna: ColumnaOrdenRanking;
     direccion: 'asc' | 'desc';
@@ -755,42 +754,53 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     }
   };
 
-  const rankingModalFiltrado = useMemo(() => {
+  const { tecnicosActivosModal, tecnicosSinAsignacionModal } = useMemo(() => {
     const termino = busquedaRanking.trim().toLowerCase();
-    const base = termino
-      ? rankingTecnicosOrdenado.filter(
-          (t) => t.nombre.toLowerCase().includes(termino) || String(t.legajo).includes(termino)
-        )
-      : [...rankingTecnicosOrdenado];
-    if (!ordenModal) return base;
+    const coincide = (t: DesempenoTecnicoItem) =>
+      !termino || t.nombre.toLowerCase().includes(termino) || String(t.legajo).includes(termino);
 
-    const factor = ordenModal.direccion === 'asc' ? 1 : -1;
-    const valorDe = (t: DesempenoTecnicoItem): number | string => {
-      switch (ordenModal.columna) {
-        case 'tecnico':
-          return t.nombre.toLowerCase();
-        case 'completadas':
-          return t.tareasCompletadasPeriodo;
-        case 'pendientes':
-          return t.tareasEnCursoPeriodo;
-        case 'cumplimiento':
-          return t.tasaCumplimiento;
-        default:
-          return t.horasPromedioTarea;
+    const activos = rankingTecnicosOrdenado.filter(
+      (t) => t.tareasAsignadasPeriodo > 0 && coincide(t)
+    );
+    const inactivos = rankingTecnicosOrdenado.filter(
+      (t) => t.tareasAsignadasPeriodo === 0 && coincide(t)
+    );
+
+    if (ordenModal) {
+      const factor = ordenModal.direccion === 'asc' ? 1 : -1;
+      const valorDe = (t: DesempenoTecnicoItem): number | string => {
+        switch (ordenModal.columna) {
+          case 'tecnico':
+            return t.nombre.toLowerCase();
+          case 'completadas':
+            return t.tareasCompletadasPeriodo;
+          case 'cumplimiento':
+            return t.tasaCumplimiento;
+          default:
+            return t.horasPromedioTarea;
+        }
+      };
+
+      activos.sort((a, b) => {
+        if (ordenModal.columna === 'tiempo') {
+          if (a.horasPromedioTarea === 0 && b.horasPromedioTarea === 0) return 0;
+          if (a.horasPromedioTarea === 0) return 1;
+          if (b.horasPromedioTarea === 0) return -1;
+        }
+        const va = valorDe(a);
+        const vb = valorDe(b);
+        if (typeof va === 'string' && typeof vb === 'string') return va.localeCompare(vb) * factor;
+        return ((va as number) - (vb as number)) * factor;
+      });
+
+      if (ordenModal.columna === 'tecnico') {
+        inactivos.sort((a, b) =>
+          a.nombre.toLowerCase().localeCompare(b.nombre.toLowerCase()) * factor
+        );
       }
-    };
-    return base.sort((a, b) => {
-      // Los técnicos sin tiempos registrados siempre quedan al final
-      if (ordenModal.columna === 'tiempo') {
-        if (a.horasPromedioTarea === 0 && b.horasPromedioTarea === 0) return 0;
-        if (a.horasPromedioTarea === 0) return 1;
-        if (b.horasPromedioTarea === 0) return -1;
-      }
-      const va = valorDe(a);
-      const vb = valorDe(b);
-      if (typeof va === 'string' && typeof vb === 'string') return va.localeCompare(vb) * factor;
-      return ((va as number) - (vb as number)) * factor;
-    });
+    }
+
+    return { tecnicosActivosModal: activos, tecnicosSinAsignacionModal: inactivos };
   }, [rankingTecnicosOrdenado, busquedaRanking, ordenModal]);
 
   const textoFiltrosActivos = useMemo(() => {
@@ -863,7 +873,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     );
   };
 
-  const renderTablaRanking = (lista: DesempenoTecnicoItem[], ordenable = false) => {
+  const renderTablaRanking = (lista: DesempenoTecnicoItem[]) => {
     const maxCompletadas = Math.max(...rankingTecnicosOrdenado.map((t) => t.tareasCompletadasPeriodo), 1);
 
     return (
@@ -872,23 +882,10 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           <thead>
             <tr>
               <th className={estilos.celdaCentro}>#</th>
-              {ordenable ? (
-                <>
-                  {renderCabeceraOrdenable('tecnico', 'Técnico')}
-                  {renderCabeceraOrdenable('completadas', 'Completadas')}
-                  {renderCabeceraOrdenable('pendientes', 'Pendientes')}
-                  {renderCabeceraOrdenable('cumplimiento', 'Cumplimiento')}
-                  {renderCabeceraOrdenable('tiempo', 'Tiempo por tarea')}
-                </>
-              ) : (
-                <>
-                  <th>Técnico</th>
-                  <th>Completadas</th>
-                  <th>Pendientes</th>
-                  <th>Cumplimiento</th>
-                  <th>Tiempo por tarea</th>
-                </>
-              )}
+              <th>Técnico</th>
+              <th>Completadas</th>
+              <th>Cumplimiento</th>
+              <th>Tiempo por tarea</th>
             </tr>
           </thead>
           <tbody>
@@ -938,7 +935,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                       </span>
                     </div>
                   </td>
-                  <td className={estilos.celdaValorTabla}>{tec.tareasEnCursoPeriodo}</td>
                   <td>
                     {tec.tareasAsignadasPeriodo > 0 ? (
                       <span className={claseBadgeCumplimiento}>{tec.tasaCumplimiento}%</span>
@@ -957,6 +953,91 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           </tbody>
         </table>
       </div>
+    );
+  };
+
+  const renderFilaTecnicoModal = (
+    tec: DesempenoTecnicoItem,
+    posicion: number,
+    esTop3: boolean,
+    esSinAsignacion: boolean
+  ) => {
+    let clasePill = estilos.pillCumplimientoMock;
+    if (tec.tasaCumplimiento >= 90) {
+      clasePill = `${estilos.pillCumplimientoMock} ${estilos.pillCumplimientoOk}`;
+    } else if (tec.tasaCumplimiento < 80) {
+      clasePill = `${estilos.pillCumplimientoMock} ${estilos.pillCumplimientoWarn}`;
+    }
+
+    const maxCompletadas = Math.max(
+      ...rankingTecnicosOrdenado.map((t) => t.tareasCompletadasPeriodo),
+      1
+    );
+
+    return (
+      <tr
+        key={tec.legajo}
+        className={`${estilos.modalFilaInteractiva} ${esSinAsignacion ? estilos.filaTecnicoIdle : ''}`}
+        onClick={() => abrirFichaTecnico(tec)}
+        title="Haga clic para abrir la ficha laboral e historial del técnico"
+      >
+        <td className={estilos.celdaCentro}>
+          <div
+            className={`${estilos.badgePosicionMock} ${
+              esTop3 && !esSinAsignacion ? estilos.badgePosicionMockTop : ''
+            }`}
+          >
+            {posicion}
+          </div>
+        </td>
+        <td>
+          <div className={estilos.celdaQuienMock}>
+            <Avatar
+              initials={obtenerIniciales(tec.nombre)}
+              urlImagen={tec.urlFoto}
+              size={32}
+              tipo="tecnico"
+              title={tec.nombre}
+            />
+            <div className={estilos.textosQuienMock}>
+              <span className={estilos.nombreQuienMock}>{tec.nombre}</span>
+              <small className={estilos.legajoQuienMock}>Legajo #{tec.legajo}</small>
+            </div>
+          </div>
+        </td>
+        <td>
+          {tec.tareasAsignadasPeriodo > 0 ? (
+            <div className={estilos.contenedorBarraMock}>
+              <progress
+                className={estilos.barraProgresoMock}
+                value={tec.tareasCompletadasPeriodo}
+                max={maxCompletadas}
+              />
+              <span className={estilos.cifraCompletadasMock}>
+                {tec.tareasCompletadasPeriodo}/{tec.tareasAsignadasPeriodo}
+              </span>
+            </div>
+          ) : (
+            <span className={estilos.subtextoTecnicoFila}>—</span>
+          )}
+        </td>
+        <td>
+          {tec.tareasAsignadasPeriodo > 0 ? (
+            <span className={clasePill}>{tec.tasaCumplimiento}%</span>
+          ) : (
+            <span className={estilos.subtextoTecnicoFila}>—</span>
+          )}
+        </td>
+        <td>
+          {tec.horasPromedioTarea > 0 ? (
+            <span className={estilos.celdaValorTabla}>
+              {formatearNumero(tec.horasPromedioTarea, 1)} h
+            </span>
+          ) : (
+            <span className={estilos.textoSinTiempos}>Sin tiempos</span>
+          )}
+        </td>
+      </tr>
     );
   };
 
@@ -991,7 +1072,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           <div className={estilos.grupoFiltrosIzquierda}>
             {/* Selector de Período: 3 meses | 6 meses | 12 meses */}
             <div className={estilos.segmentadoPeriodo}>
-              {([3, 6, 12] as PeriodoMeses[]).map((cant) => (
+              {([1, 3, 6, 12] as PeriodoMeses[]).map((cant) => (
                 <button
                   key={cant}
                   type="button"
@@ -1000,7 +1081,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                   }`}
                   onClick={() => setPeriodo(cant)}
                 >
-                  {cant} meses
+                  {cant === 1 ? '1 mes' : `${cant} meses`}
                 </button>
               ))}
             </div>
@@ -1137,12 +1218,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                 </div>
                 <div className={estilos.kpiPieFila}>
                   <BadgeVariacionDelta delta={resumen.deltas?.atencionTicket} mejorSiBaja={true} />
-                  <span
-                    className={estilos.kpiSubtexto}
-                    title="Tiempo promedio desde que se crea un ticket hasta que se levanta su OR"
-                  >
-                    De creación de ticket a alta de OR ({resumen.ticketsVinculadosPeriodo} casos)
-                  </span>
                 </div>
               </div>
 
@@ -1162,9 +1237,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                 </div>
                 <div className={estilos.kpiPieFila}>
                   <BadgeVariacionDelta delta={resumen.deltas?.resolucion} mejorSiBaja={true} />
-                  <span className={estilos.kpiSubtexto}>
-                    Desde alta de OR hasta su finalización (meta ≤ {META_RESOLUCION_DIAS} d)
-                  </span>
                 </div>
               </div>
 
@@ -1180,9 +1252,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                 </div>
                 <div className={estilos.kpiPieFila}>
                   <BadgeVariacionDelta delta={resumen.deltas?.tasaCierreOR} mejorSiBaja={false} />
-                  <span className={estilos.kpiSubtexto}>
-                    {resumen.totalOrFinalizadas} cerradas de {resumen.totalOrCreadas} OR abiertas en el período
-                  </span>
                 </div>
               </div>
 
@@ -1198,9 +1267,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                 </div>
                 <div className={estilos.kpiPieFila}>
                   <BadgeVariacionDelta delta={resumen.deltas?.orFinalizadas} mejorSiBaja={false} />
-                  <span className={estilos.kpiSubtexto}>
-                    {resumen.totalOrCorrectivasFinalizadas} correctivas · {resumen.totalOrPreventivasFinalizadas} preventivas
-                  </span>
                 </div>
               </div>
             </section>
@@ -1898,9 +1964,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     delta={resumenTecnicos.deltas?.tareasCompletadas}
                     mejorSiBaja={false}
                   />
-                  <span className={estilos.kpiSubtexto}>
-                    De {resumenTecnicos.totalTareasTecnicosPeriodo} asignadas a técnicos internos
-                  </span>
                 </div>
               </div>
 
@@ -1921,9 +1984,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     delta={resumenTecnicos.deltas?.tasaCumplimiento}
                     mejorSiBaja={false}
                   />
-                  <span className={estilos.kpiSubtexto}>
-                    {resumenTecnicos.tareasPendientesTecnicosPeriodo} tareas en curso o pendientes
-                  </span>
                 </div>
               </div>
 
@@ -1948,9 +2008,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     delta={resumenTecnicos.deltas?.promedioHoras}
                     mejorSiBaja={true}
                   />
-                  <span className={estilos.kpiSubtexto}>
-                    Promedio real de ejecución por tarea finalizada
-                  </span>
                 </div>
               </div>
 
@@ -1969,25 +2026,13 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     delta={resumenTecnicos.deltas?.tercerizacion}
                     mejorSiBaja={true}
                   />
-                  <span
-                    className={
-                      resumenTecnicos.porcentajeExternasPeriodo >= UMBRAL_TERCERIZACION_ALTA
-                        ? estilos.badgeDeltaNegativo
-                        : resumenTecnicos.porcentajeExternasPeriodo >= UMBRAL_TERCERIZACION_BAJA
-                        ? estilos.badgeDeltaNeutro
-                        : estilos.badgeDeltaPositivo
-                    }
-                  >
-                    {resumenTecnicos.totalTareasExternasPeriodo} ext. vs.{' '}
-                    {resumenTecnicos.totalTareasTecnicosPeriodo} internas
-                  </span>
                 </div>
               </div>
             </section>
 
             {/* Grilla de Ranking y Gráficos de Técnicos */}
             <div className={estilos.gridGraficos}>
-              {/* 1. Ranking de Desempeño por Técnico (Estilo Imagen 2 sin columna "En plazo") */}
+              {/* 1. Desempeño por técnico */}
               <section className={`${estilos.tarjetaGrafico} ${estilos.colSpan12}`}>
                 <div className={estilos.graficoCabecera}>
                   <div className={estilos.graficoTituloArea}>
@@ -1995,9 +2040,9 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                       <Award size={16} />
                     </div>
                     <div className={estilos.graficoTitulosTexto}>
-                      <h3 className={estilos.graficoTitulo}>Ranking de desempeño por técnico</h3>
+                      <h3 className={estilos.graficoTitulo}>Desempeño por técnico</h3>
                       <span className={estilos.graficoSubtitulo}>
-                        Tareas completadas, pendientes, cumplimiento y tiempo por tarea en el período
+                        Tareas completadas, cumplimiento y tiempo por tarea en el período
                       </span>
                     </div>
                   </div>
@@ -2052,6 +2097,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                           onClick={() => {
                             setBusquedaRanking('');
                             setOrdenModal(null);
+                            setMostrarSinAsignacionesModal(false);
                             setModalRankingAbierto(true);
                           }}
                         >
@@ -2615,45 +2661,115 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           estaAbierto={modalRankingAbierto}
           alCerrar={() => setModalRankingAbierto(false)}
           ariaLabelledby="titulo-modal-ranking"
-          anchoMaximo="920px"
+          anchoMaximo="min(820px, calc(100vw - 24px))"
+          claseOverlay={estilos.overlayRankingModal}
+          className={estilos.dialogoRankingModal}
           cerrarAlClicFuera
         >
-          <div className={estilos.modalRankingContenido}>
-            <div className={estilos.modalRankingCabecera}>
-              <div className={estilos.graficoTitulosTexto}>
-                <h3 id="titulo-modal-ranking" className={estilos.graficoTitulo}>
-                  Ranking completo de técnicos
-                </h3>
-                <span className={estilos.graficoSubtitulo}>
-                  {rankingTecnicosOrdenado.length} técnicos · ordenados por el criterio seleccionado
-                </span>
-              </div>
-              <button
-                type="button"
-                className={estilos.botonCerrarModalRanking}
-                onClick={() => setModalRankingAbierto(false)}
-                aria-label="Cerrar"
-              >
-                <X size={16} />
-              </button>
+          <div className={estilos.modalRankingCabecera}>
+            <div>
+              <h2 id="titulo-modal-ranking" className={estilos.modalRankingTitulo}>
+                Ranking completo de técnicos
+              </h2>
+              <p className={estilos.modalRankingSubtitulo}>
+                {rankingTecnicosOrdenado.length}{' '}
+                {rankingTecnicosOrdenado.length === 1 ? 'técnico' : 'técnicos'} ·{' '}
+                {rankingTecnicosOrdenado.filter((t) => t.tareasAsignadasPeriodo > 0).length}{' '}
+                con asignaciones en el período
+              </p>
             </div>
+            <button
+              type="button"
+              className={estilos.botonCerrarModalRanking}
+              onClick={() => setModalRankingAbierto(false)}
+              aria-label="Cerrar modal de técnicos"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className={estilos.modalRankingBarraHerramientas}>
             <input
               type="search"
               className={estilos.inputBusquedaRanking}
               placeholder="Buscar por nombre o legajo..."
+              aria-label="Buscar técnico"
               value={busquedaRanking}
               onChange={(e) => setBusquedaRanking(e.target.value)}
             />
-            <div className={estilos.cuerpoModalRanking}>
-              {rankingModalFiltrado.length === 0 ? (
-                <div className={estilos.estadoVacioGrafico}>
-                  <Inbox size={32} className={estilos.iconoVacioGrafico} />
-                  <span>Ningún técnico coincide con la búsqueda.</span>
-                </div>
-              ) : (
-                renderTablaRanking(rankingModalFiltrado, true)
-              )}
-            </div>
+          </div>
+
+          <div className={estilos.modalRankingCuerpoTabla}>
+            <table className={estilos.modalTabla}>
+              <thead>
+                <tr>
+                  <th className={estilos.celdaCentro}>#</th>
+                  {renderCabeceraOrdenable('tecnico', 'Técnico')}
+                  {renderCabeceraOrdenable('completadas', 'Completadas')}
+                  {renderCabeceraOrdenable('cumplimiento', 'Cumplimiento')}
+                  {renderCabeceraOrdenable('tiempo', 'Tiempo por tarea')}
+                </tr>
+              </thead>
+              <tbody>
+                {tecnicosActivosModal.map((tec, idx) =>
+                  renderFilaTecnicoModal(tec, idx + 1, idx < 3, false)
+                )}
+
+                {tecnicosSinAsignacionModal.length > 0 && (
+                  <tr className={estilos.filaGrupoSinAsignaciones}>
+                    <td colSpan={5}>
+                      <button
+                        type="button"
+                        className={estilos.botonGrupoSinAsignaciones}
+                        onClick={() => setMostrarSinAsignacionesModal((prev) => !prev)}
+                        aria-expanded={
+                          mostrarSinAsignacionesModal || busquedaRanking.trim().length > 0
+                        }
+                      >
+                        <span className={estilos.iconoFlechaGrupo}>
+                          {mostrarSinAsignacionesModal || busquedaRanking.trim().length > 0
+                            ? '▾'
+                            : '▸'}
+                        </span>
+                        <span>
+                          {tecnicosSinAsignacionModal.length}{' '}
+                          {tecnicosSinAsignacionModal.length === 1
+                            ? 'técnico sin asignaciones'
+                            : 'técnicos sin asignaciones'}{' '}
+                          en el período
+                        </span>
+                      </button>
+                    </td>
+                  </tr>
+                )}
+
+                {(mostrarSinAsignacionesModal || busquedaRanking.trim().length > 0) &&
+                  tecnicosSinAsignacionModal.map((tec, idx) =>
+                    renderFilaTecnicoModal(
+                      tec,
+                      tecnicosActivosModal.length + idx + 1,
+                      false,
+                      true
+                    )
+                  )}
+
+                {tecnicosActivosModal.length === 0 &&
+                  tecnicosSinAsignacionModal.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className={estilos.estadoVacioTablaModal}>
+                        Ningún técnico coincide con la búsqueda.
+                      </td>
+                    </tr>
+                  )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className={estilos.modalRankingPie}>
+            <span>
+              {tecnicosActivosModal.length + tecnicosSinAsignacionModal.length} de{' '}
+              {rankingTecnicosOrdenado.length} técnicos
+            </span>
           </div>
         </Modal>,
         document.body

@@ -2,7 +2,7 @@
 
 export type VistaActivaAnalitica = 'mantenimientos' | 'tareas' | 'tecnicos';
 
-export type PeriodoMeses = 3 | 6 | 12 | 'personalizado';
+export type PeriodoMeses = 1 | 3 | 6 | 12 | 'personalizado';
 
 export type FiltroTipoMantenimiento = 'todos' | 'correctivo' | 'preventivo';
 

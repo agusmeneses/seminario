@@ -553,12 +553,6 @@
   min-height: 28px;
 }
 
-.kpiSubtexto {
-  font-size: 11.5px;
-  color: var(--color-texto-atenuado);
-  line-height: 1.35;
-}
-
 .badgeDeltaPositivo {
   display: inline-flex;
   align-items: center;
@@ -1680,77 +1674,329 @@
   color: var(--color-texto-principal);
 }
 
-/* Modal de ranking completo */
-.modalRankingContenido {
+/* ==========================================================================
+   Modal de Ranking de Técnicos (Diseño Clean según mock modal-ranking-tecnicos.html)
+   ========================================================================== */
+.overlayRankingModal.overlayRankingModal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(2, 10, 12, 0.72);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  padding: 16px;
+  z-index: 1000;
+  overflow-y: auto;
+}
+
+.dialogoRankingModal.dialogoRankingModal {
+  width: min(820px, calc(100vw - 24px));
+  max-height: calc(100vh - 40px);
+  padding: 0;
+  border: 1px solid var(--color-borde-principal, #15333a);
+  border-radius: 16px;
+  background: var(--color-fondo-card, #0a171a);
+  color: var(--color-texto-principal, #e8f3f2);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 64px);
-  box-sizing: border-box;
-  min-height: 0;
+  gap: 0;
+  margin: auto;
+  flex-shrink: 0;
 }
 
 .modalRankingCabecera {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: var(--espacio-md);
-  padding: 18px 22px 14px;
-  border-bottom: 1px solid var(--color-borde-principal);
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 22px 14px;
+  flex-shrink: 0;
+}
+
+.modalRankingTitulo {
+  font-size: 18px;
+  font-weight: 500;
+  font-family: var(--fuente-titular);
+  color: var(--color-texto-principal, #e8f3f2);
+  line-height: 1.25;
+  margin: 0;
+}
+
+.modalRankingSubtitulo {
+  font-size: 12px;
+  color: var(--color-texto-secundario, #86a2a3);
+  margin-top: 2px;
+  font-family: var(--fuente-cuerpo);
 }
 
 .botonCerrarModalRanking {
-  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--color-borde-principal, #15333a);
+  color: var(--color-texto-secundario, #86a2a3);
+  background: transparent;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border-radius: var(--radio-md);
-  border: 1px solid var(--color-borde-principal);
-  background: transparent;
-  color: var(--color-texto-secundario);
   cursor: pointer;
+  flex-shrink: 0;
   transition: all var(--transicion-rapida);
 }
 
 .botonCerrarModalRanking:hover {
-  color: var(--color-texto-principal);
-  border-color: var(--color-borde-activo);
-  background: var(--color-fondo-superficie-hover);
+  color: var(--color-texto-principal, #e8f3f2);
+  border-color: var(--color-primario-brillante, #3cc4c0);
+  background: var(--color-fondo-superficie-hover, rgba(14, 32, 36, 0.6));
+}
+
+.modalRankingBarraHerramientas {
+  display: flex;
+  padding: 0 22px 14px;
+  flex-shrink: 0;
 }
 
 .inputBusquedaRanking {
-  height: 34px;
-  margin: 14px 22px 4px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid var(--color-borde-principal);
-  background: var(--color-fondo-superficie);
-  color: var(--color-texto-principal);
-  font-size: 12.5px;
+  width: 100%;
+  background: var(--color-fondo-principal, #061012);
+  border: 1px solid var(--color-borde-principal, #15333a);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: var(--color-texto-principal, #e8f3f2);
   font-family: var(--fuente-cuerpo);
+  transition: border-color var(--transicion-rapida);
   box-sizing: border-box;
 }
 
+.inputBusquedaRanking::placeholder {
+  color: var(--color-texto-secundario, #86a2a3);
+}
+
 .inputBusquedaRanking:focus {
+  border-color: var(--color-primario-brillante, #3cc4c0);
   outline: none;
-  border-color: var(--color-primario-brillante);
 }
 
-.cuerpoModalRanking {
+.modalRankingCuerpoTabla {
   overflow-y: auto;
+  border-top: 1px solid var(--color-borde-principal, #15333a);
+  flex: 1;
   min-height: 0;
-  padding: 0 22px 18px;
 }
 
-.cuerpoModalRanking .tablaAnalitica thead th {
+.modalTabla {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+  font-size: 13px;
+}
+
+.modalTabla th {
   position: sticky;
   top: 0;
-  z-index: 1;
-  background: var(--color-fondo-principal);
+  background: #0c1d21;
+  z-index: 2;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--color-texto-secundario, #86a2a3);
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-borde-principal, #15333a);
+  white-space: nowrap;
 }
 
-/* Cabeceras ordenables del ranking completo */
+.modalTabla td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(21, 51, 58, 0.4);
+  font-size: 13px;
+  vertical-align: middle;
+  color: var(--color-texto-principal, #e8f3f2);
+}
+
+.modalFilaInteractiva {
+  cursor: pointer;
+  transition: background-color var(--transicion-rapida);
+}
+
+.modalFilaInteractiva:hover td {
+  background: rgba(14, 32, 36, 0.45);
+}
+
+.badgePosicionMock {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--color-borde-principal, #15333a);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-family: "JetBrains Mono", monospace;
+  color: var(--color-texto-secundario, #86a2a3);
+}
+
+.badgePosicionMockTop {
+  border-color: var(--color-primario-brillante, #3cc4c0);
+  color: var(--color-primario-brillante, #3cc4c0);
+  background: rgba(60, 194, 194, 0.08);
+  font-weight: 600;
+}
+
+.celdaQuienMock {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.textosQuienMock {
+  display: flex;
+  flex-direction: column;
+}
+
+.nombreQuienMock {
+  font-weight: 500;
+  color: var(--color-texto-principal, #e8f3f2);
+}
+
+.legajoQuienMock {
+  font-size: 11px;
+  color: var(--color-texto-secundario, #86a2a3);
+  margin-top: 1px;
+}
+
+.contenedorBarraMock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 140px;
+  max-width: 210px;
+}
+
+.barraProgresoMock {
+  flex: 1;
+  min-width: 70px;
+  height: 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  border-radius: 5px;
+  background-color: #0e2024;
+  overflow: hidden;
+  display: block;
+}
+
+.barraProgresoMock::-webkit-progress-bar {
+  background-color: #0e2024;
+  border-radius: 5px;
+}
+
+.barraProgresoMock::-webkit-progress-value {
+  background-color: var(--color-primario-brillante, #3cc4c0);
+  border-radius: 5px;
+}
+
+.barraProgresoMock::-moz-progress-bar {
+  background-color: var(--color-primario-brillante, #3cc4c0);
+  border-radius: 5px;
+}
+
+.cifraCompletadasMock {
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: right;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  color: var(--color-texto-principal, #e8f3f2);
+}
+
+.pillCumplimientoMock {
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 20px;
+  border: 1px solid var(--color-borde-principal, #15333a);
+  color: var(--color-texto-secundario, #86a2a3);
+  font-family: "JetBrains Mono", monospace;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pillCumplimientoOk {
+  color: #4cc38a;
+  border-color: rgba(76, 195, 138, 0.33);
+  background: rgba(76, 195, 138, 0.08);
+}
+
+.pillCumplimientoWarn {
+  color: #e0875f;
+  border-color: rgba(224, 135, 95, 0.4);
+  background: rgba(224, 135, 95, 0.08);
+}
+
+.textoSinTiempos {
+  color: var(--color-texto-secundario, #86a2a3);
+  font-size: 12px;
+}
+
+.filaGrupoSinAsignaciones td {
+  padding: 0;
+}
+
+.botonGrupoSinAsignaciones {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  color: var(--color-texto-secundario, #86a2a3);
+  font-size: 13px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all var(--transicion-rapida);
+  font-family: var(--fuente-cuerpo);
+}
+
+.botonGrupoSinAsignaciones:hover {
+  color: var(--color-texto-principal, #e8f3f2);
+  background: rgba(14, 32, 36, 0.45);
+}
+
+.iconoFlechaGrupo {
+  font-size: 11px;
+}
+
+.filaTecnicoIdle td {
+  color: var(--color-texto-secundario, #86a2a3);
+}
+
+.estadoVacioTablaModal {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--color-texto-secundario, #86a2a3);
+  font-size: 13px;
+}
+
+.modalRankingPie {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 12px 22px;
+  border-top: 1px solid var(--color-borde-principal, #15333a);
+  font-size: 12px;
+  color: var(--color-texto-secundario, #86a2a3);
+  flex-shrink: 0;
+}
+
 .botonCabeceraOrden {
   display: inline-flex;
   align-items: center;
@@ -1762,14 +2008,32 @@
   font: inherit;
   text-transform: inherit;
   letter-spacing: inherit;
+  font-size: 12px;
   cursor: pointer;
   transition: color var(--transicion-rapida);
 }
 
 .botonCabeceraOrden:hover {
-  color: var(--color-texto-principal);
+  color: var(--color-texto-principal, #e8f3f2);
 }
 
 .botonCabeceraOrdenActivo {
-  color: var(--color-primario-brillante);
+  color: var(--color-primario-brillante, #3cc4c0);
+  font-weight: 500;
+}
+
+.accionesCabeceraGrafico {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filaLeyendaGrafico {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
 }
