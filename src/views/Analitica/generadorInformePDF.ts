@@ -458,7 +458,6 @@ function construirInformeMantenimientos(params: {
       })}
 
       <div class="ok ${operacionOk ? '' : 'warn'}">
-        <b>${operacionOk ? 'Operación dentro de meta.' : 'Atención a metas operativas.'}</b>
         Se abrieron ${resumen.totalOrCreadas} OR y se finalizaron ${resumen.totalOrFinalizadas} (${
     resumen.totalOrCorrectivasFinalizadas
   } correctivas, ${resumen.totalOrPreventivasFinalizadas} preventivas). ${
@@ -749,7 +748,6 @@ function construirInformeTecnicos(params: {
       })}
 
       <div class="ok ${cumplimientoAlto ? '' : 'warn'}">
-        <b>${cumplimientoAlto ? 'Desempeño y capacidad saludables.' : 'Atención al cumplimiento de tareas.'}</b>
         De ${resumenTecnicos.totalTecnicosPlantel} técnicos activos, ${
     resumenTecnicos.tecnicosConActividad
   } tuvieron asignaciones. Se completaron ${resumenTecnicos.tareasCompletadasTecnicosPeriodo} de ${
