@@ -540,27 +540,6 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           </div>
 
           <div className={estilos.columnaDerechaHeader}>
-            <div className={estilos.ticketStatusGroup}>
-              {/* Prioridad Badge (solo para correctivas) */}
-              {!orden.plmn_id && (
-                <div
-                  className={`${estilos.badgePriority} ${
-                    CLASE_BADGE_PRIORIDAD[orden.prioridad] || estilos.prioridadBadgeMedia
-                  }`}
-                >
-                  PRIORIDAD {prioridadLabel.toUpperCase()}
-                </div>
-              )}
-
-              {/* Estado Badge */}
-              <div
-                className={`${estilos.badgeStatus} ${
-                  CLASE_BADGE_ESTADO[estadoOR] || estilos.estadoBadgeAbierta
-                }`}
-              >
-                {MAPA_ESTADO_OR[estadoOR] || "Abierta"}
-              </div>
-            </div>
             <button
               type="button"
               className={estilos.botonCerrarHeader}
@@ -574,6 +553,27 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         </div>
 
         <div className={estilos.modalBody}>
+          {/* Estado y Prioridad de la orden */}
+          <div className={`${estilos.filaBadgesCuerpo} ${orden.plmn_id ? estilos.filaBadgesOcultaMovil : ""}`}>
+            <div
+              className={`${estilos.badgeStatus} ${estilos.badgeStatusDesktop} ${
+                CLASE_BADGE_ESTADO[estadoOR] || estilos.estadoBadgeAbierta
+              }`}
+            >
+              {MAPA_ESTADO_OR[estadoOR] || "Abierta"}
+            </div>
+
+            {!orden.plmn_id && (
+              <div
+                className={`${estilos.badgePriority} ${
+                  CLASE_BADGE_PRIORIDAD[orden.prioridad] || estilos.prioridadBadgeMedia
+                }`}
+              >
+                PRIORIDAD {prioridadLabel.toUpperCase()}
+              </div>
+            )}
+          </div>
+
           {/* Descripción */}
           <div className={estilos.seccionDescripcionFila}>
             <div className={estilos.columnaDescripcion}>
@@ -588,7 +588,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
           {/* Meta grid */}
           <div className={estilos.metaGrid}>
-            <div>
+            <div className={estilos.metaCeldaVinculo}>
               <div className={estilos.metaLabel}>
                 {orden.plmn_id ? "PLAN VINCULADO" : "ORDEN ASOCIADA"}
               </div>
@@ -599,27 +599,39 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 {referenciaVinculada}
               </div>
             </div>
-            <div>
+            <div className={estilos.metaCeldaEstadoMovil}>
+              <div className={estilos.metaLabel}>ESTADO</div>
+              <div className={estilos.metaValorBadge}>
+                <div
+                  className={`${estilos.badgeStatus} ${
+                    CLASE_BADGE_ESTADO[estadoOR] || estilos.estadoBadgeAbierta
+                  }`}
+                >
+                  {MAPA_ESTADO_OR[estadoOR] || "Abierta"}
+                </div>
+              </div>
+            </div>
+            <div className={estilos.metaCeldaTipo}>
               <div className={estilos.metaLabel}>TIPO DE MANTENIMIENTO</div>
               <div className={estilos.metaValue}>
                 {orden.plmn_id ? "Preventivo" : "Correctivo"}
               </div>
             </div>
-            <div>
+            <div className={estilos.metaCeldaFechaAlta}>
               <div className={estilos.metaLabel}>FECHA ALTA</div>
               <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
                 {orden.fecha_alta ? new Date(orden.fecha_alta).toLocaleDateString("es-AR") : "-"}
               </div>
             </div>
             {orden.fecha_programada && (
-              <div>
+              <div className={estilos.metaCeldaFechaProgramada}>
                 <div className={estilos.metaLabel}>FECHA PROGRAMADA</div>
                 <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
                   {new Date(`${orden.fecha_programada}T12:00:00`).toLocaleDateString("es-AR")}
                 </div>
               </div>
             )}
-            <div>
+            <div className={estilos.metaCeldaFechaFin}>
               <div className={estilos.metaLabel}>FECHA FIN</div>
               <div className={`${estilos.metaValue} ${orden.fecha_fin ? estilos.metaValueMono : estilos.metaValueFaint}`}>
                 {orden.fecha_fin

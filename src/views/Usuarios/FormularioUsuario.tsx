@@ -459,7 +459,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
 
       {datosFormulario.tipo === "Técnico" && (
         <div className={esEdicion ? estilos.fieldRow : estilos.field}>
-          <div className={esEdicion ? estilos.halfField : ""} style={esEdicion ? { flex: '0 0 68%' } : { width: '100%', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+          <div className={esEdicion ? estilos.campoEspecialidadesEdicion : estilos.campoEspecialidadesAlta}>
             <p className={esEdicion ? estilos.halfLabel : estilos.label}>
               <span className={estilos.labelText}>Especialidades </span>
               <span className={estilos.required}>*</span>
@@ -546,7 +546,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
           </div>
 
           {esEdicion && (
-            <div className={estilos.halfField} style={{ flex: '1' }}>
+            <div className={estilos.campoDisponibilidadEdicion}>
               <p className={estilos.halfLabel}>
                 <span className={estilos.labelText}>Disponibilidad</span>
               </p>

@@ -399,15 +399,42 @@
   background: rgba(239, 68, 68, 0.12);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+  .filaNombreYTipo {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
   .inlineComposer {
     flex-direction: column;
     align-items: stretch;
   }
 
+  .inlineComposerInputs {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .composerColumna {
+    width: 100%;
+  }
+
   .btnSaveInline {
     width: 100%;
-    height: 34px;
+    height: 36px;
+  }
+
+  .taskItem {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .taskColumnaAsignado {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
   }
 }
 

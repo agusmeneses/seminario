@@ -699,7 +699,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
 
         <div className={estilos.columnaDerechaHeader}>
           {tipo === 'tecnico' && (
-            <div className={estilos.ticketStatusGroup}>
+            <div className={`${estilos.ticketStatusGroup} ${estilos.estadoSoloEscritorio}`}>
               {datosEntidad.estaDisponible === false ? (
                 <span className={estilos.badgeNoDisponible}>
                   <Clock size={11} />
@@ -728,6 +728,22 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
 
       {/* Cuerpo del modal con grilla de datos e historial */}
       <div className={estilos.modalBody}>
+        {tipo === 'tecnico' && (
+          <div className={estilos.filaBadgeMovil}>
+            {datosEntidad.estaDisponible === false ? (
+              <span className={estilos.badgeNoDisponible}>
+                <Clock size={11} />
+                No disponible
+              </span>
+            ) : (
+              <span className={estilos.badgeDisponible}>
+                <CheckCircle2 size={11} />
+                Disponible
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Grilla de metadatos de contacto */}
         <div className={estilos.metaGrid}>
           <div className={estilos.metaGridFila}>
@@ -792,7 +808,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         {/* Sección de Métricas / KPI Stats */}
         <div className={estilos.lineaSeparadoraMeta} />
         <div className={estilos.seccionStats}>
-          <div className={estilos.cardStat}>
+          <div className={`${estilos.cardStat} ${estilos.cardStatOcultaMovil}`}>
             <div className={estilos.valorStat}>
               {tipo === 'autorizado' ? statsTickets.total : statsOR.total}
             </div>

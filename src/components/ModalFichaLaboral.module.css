@@ -4,7 +4,6 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 100%;
   box-sizing: border-box;
   background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
   border-radius: var(--radio-md, 8px);
@@ -1016,21 +1015,36 @@
   flex-shrink: 0;
 }
 
+.filaBadgeMovil {
+  display: none;
+}
+
 /* ==========================================================================
    Responsividad
    ========================================================================== */
 @media (max-width: 768px) {
-  .ticketHeader {
+  .estadoSoloEscritorio {
+    display: none;
+  }
+
+  .filaBadgeMovil {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
+  }
+
+  .ticketHeader {
+    flex-wrap: nowrap;
     gap: 12px;
     padding: 12px 16px 10px;
   }
 
   .columnaDerechaHeader {
-    width: 100%;
-    justify-content: space-between;
-    margin-left: 0;
-    order: 5;
+    width: auto;
+    justify-content: flex-end;
+    margin-left: auto;
+    order: 0;
   }
 
   .metaGridFila {
@@ -1038,9 +1052,42 @@
     gap: 12px;
   }
 
+  .listaEspecialidades {
+    flex-direction: column;
+  }
+
+  .chipEspecialidad {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 13.5px;
+    padding: 8px 14px;
+  }
+
   .seccionStats {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .cardStat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 12px 10px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--color-borde-principal, #1b383c);
+    border-radius: var(--radio-md, 8px);
+    box-sizing: border-box;
+  }
+
+  .cardStat.cardStatOcultaMovil {
+    display: none;
+  }
+
+  .contadorOrdenes {
+    display: none;
   }
 
   .modalBody {

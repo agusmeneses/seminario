@@ -430,6 +430,22 @@
   }
 
   .edificioContenido {
-    padding-left: 18px;
+    padding: 14px 16px;
+  }
+
+  .ubicacionFila {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ubicacionNombre {
+    flex: 1 1 160px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .ubicacionAcciones {
+    margin-left: auto;
   }
 }

@@ -205,3 +205,11 @@
   min-width: 0;
   position: relative;
 }
+
+@media (max-width: 768px) {
+  .botonEscanerEquipo {
+    width: 40px;
+    min-width: 40px;
+    min-height: 38px;
+  }
+}

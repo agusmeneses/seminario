@@ -45,18 +45,18 @@
 }
 
 /* Modificadores de ancho máximo para escritorio */
-.ancho380 { max-width: 380px; }
-.ancho418 { max-width: 418px; }
-.ancho420 { max-width: 420px; }
-.ancho460 { max-width: 460px; }
-.ancho480 { max-width: 480px; }
-.ancho520 { max-width: 520px; }
-.ancho610 { max-width: 610px; }
-.ancho620 { max-width: 620px; }
-.ancho640 { max-width: 640px; }
-.ancho680 { max-width: 680px; }
-.ancho720 { max-width: 720px; }
-.ancho820 { max-width: min(820px, calc(100vw - 24px)); }
+.contenidoModal.ancho380 { max-width: 380px; }
+.contenidoModal.ancho418 { max-width: 418px; }
+.contenidoModal.ancho420 { max-width: 420px; }
+.contenidoModal.ancho460 { max-width: 460px; }
+.contenidoModal.ancho480 { max-width: 480px; }
+.contenidoModal.ancho520 { max-width: 520px; }
+.contenidoModal.ancho610 { max-width: 610px; }
+.contenidoModal.ancho620 { max-width: 620px; }
+.contenidoModal.ancho640 { max-width: 640px; }
+.contenidoModal.ancho680 { max-width: 680px; }
+.contenidoModal.ancho720 { max-width: 720px; }
+.contenidoModal.ancho820 { max-width: min(820px, calc(100vw - 24px)); }
 
 /* Scrollbar para el overlay */
 .overlayBackdrop::-webkit-scrollbar {

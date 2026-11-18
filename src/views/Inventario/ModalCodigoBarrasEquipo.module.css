@@ -157,3 +157,32 @@
   padding: 16px 20px;
   border-top: 1px solid var(--color-borde-sutil, #124549);
 }
+
+@media (max-width: 768px) {
+  .contenedorModal {
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .cuerpo {
+    padding: 16px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .pie {
+    padding: 12px 16px;
+    position: sticky;
+    bottom: 0;
+    background: var(--color-fondo-principal, #041012);
+    z-index: 10;
+  }
+
+  .pie > button {
+    flex: 1;
+    min-height: 40px;
+    justify-content: center;
+  }
+}

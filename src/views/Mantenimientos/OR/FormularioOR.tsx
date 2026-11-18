@@ -142,10 +142,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
 
   const [descripcion, setDescripcion] = useState("");
 
-  // --- Estados de Secciones Colapsables ---
-  const [seccionFallasAbierta, setSeccionFallasAbierta] = useState(true);
-  const [seccionTareasAbierta, setSeccionTareasAbierta] = useState(true);
-
   // --- Estados de las Líneas de Tarea ---
   const [lineaEnEdicionUiId, setLineaEnEdicionUiId] = useState<string | null>(null);
 
@@ -244,8 +240,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
         cancelarInline();
         cancelarInlineFalla();
       }
-      setSeccionFallasAbierta(true);
-      setSeccionTareasAbierta(true);
       setErrores({});
     }
     estaAbiertoPrevio.current = estaAbierto;
@@ -544,12 +538,10 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
 
     if (!esPreventivo && fallasGuardadas.length === 0) {
       nuevosErrores.fallas = "Debe agregar al menos una falla a la orden.";
-      setSeccionFallasAbierta(true);
     }
 
     if (lineasGuardadas.length === 0) {
       nuevosErrores.tareas = "Debe agregar al menos una línea de tarea.";
-      setSeccionTareasAbierta(true);
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -742,32 +734,16 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
               </div>
             </div>
 
-            {/* SECCIÓN 1 (Colapsable): Fallas genéricas identificadas (solo correctivo) */}
+            {/* SECCIÓN 1: Fallas genéricas identificadas (solo correctivo) */}
             {!esPreventivo && (
-              <div className={`${estilos.seccionColapsable} ${dropdownFallaAbierto ? estilos.seccionColapsableElevada : ""}`}>
-                <button
-                  type="button"
-                  className={`${estilos.cabeceraColapsable} ${seccionFallasAbierta ? estilos.cabeceraColapsableAbierta : ""}`}
-                  onClick={() => setSeccionFallasAbierta((prev) => !prev)}
-                  aria-expanded={seccionFallasAbierta}
-                >
-                  <span className={estilos.cabeceraColapsableTitulo}>
-                    <AlertTriangle size={14} className={estilos.iconoCabeceraFallas} />
-                    <span className={estilos.textoCabecera}>Fallas identificadas</span>
-                    <span className={estilosModal.required}>*</span>
-                    <span className={`${estilos.contadorBadge} ${estilos.contadorBadgeFalla}`}>
-                      {fallasGuardadas.length} {fallasGuardadas.length === 1 ? "falla" : "fallas"}
-                    </span>
-                  </span>
-                  <span className={`${estilos.iconoChevron} ${seccionFallasAbierta ? estilos.iconoChevronAbierto : ""}`}>
-                    <ChevronDown size={14} />
-                  </span>
-                </button>
+              <div className={`${estilosModal.field} ${dropdownFallaAbierto ? estilos.seccionColapsableElevada : ""}`}>
+                <p className={estilosModal.label}>
+                  <span className={estilosModal.labelText}>Fallas identificadas </span>
+                  <span className={estilosModal.required}>*</span>
+                </p>
 
-                {seccionFallasAbierta && (
-                  <div className={estilos.cuerpoColapsable}>
-                    <div className={estilos.fallasSection}>
-                      {/* Selector de Fallas con lista desplegable y búsqueda continua */}
+                <div className={estilos.fallasSection}>
+                  {/* Selector de Fallas con lista desplegable y búsqueda continua */}
                       <div className={estilos.inlineComposerFallas}>
                         <div className={estilos.inlineComposerInputs}>
                           <div
@@ -901,37 +877,19 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                     {errores.fallas && (
                       <span className={estilosModal.etiquetaErrorFormato}>{errores.fallas}</span>
                     )}
-                  </div>
-                )}
               </div>
             )}
 
-            {/* SECCIÓN 2 (Colapsable): Líneas de tarea */}
-            <div className={`${estilos.seccionColapsable} ${(dropdownTareaAbierto || dropdownAsignadoAbierto) ? estilos.seccionColapsableElevada : ""}`}>
-              <button
-                type="button"
-                className={`${estilos.cabeceraColapsable} ${seccionTareasAbierta ? estilos.cabeceraColapsableAbierta : ""}`}
-                onClick={() => setSeccionTareasAbierta((prev) => !prev)}
-                aria-expanded={seccionTareasAbierta}
-              >
-                <span className={estilos.cabeceraColapsableTitulo}>
-                  <Wrench size={14} className={estilos.iconoCabeceraTareas} />
-                  <span className={estilos.textoCabecera}>
-                    {esPreventivo ? "Asignación de tareas del plan" : "Líneas de tarea"}
-                  </span>
-                  <span className={estilosModal.required}>*</span>
-                  <span className={`${estilos.contadorBadge} ${estilos.contadorBadgeTarea}`}>
-                    {lineasGuardadas.length} {lineasGuardadas.length === 1 ? "tarea" : "tareas"}
-                  </span>
+            {/* SECCIÓN 2: Líneas de tarea */}
+            <div className={`${estilosModal.field} ${(dropdownTareaAbierto || dropdownAsignadoAbierto) ? estilos.seccionColapsableElevada : ""}`}>
+              <p className={estilosModal.label}>
+                <span className={estilosModal.labelText}>
+                  {esPreventivo ? "Asignación de tareas del plan " : "Líneas de tarea "}
                 </span>
-                <span className={`${estilos.iconoChevron} ${seccionTareasAbierta ? estilos.iconoChevronAbierto : ""}`}>
-                  <ChevronDown size={14} />
-                </span>
-              </button>
+                <span className={estilosModal.required}>*</span>
+              </p>
 
-              {seccionTareasAbierta && (
-                <div className={estilos.cuerpoColapsable}>
-                  {/* Pestañas de asignación: Técnico vs Empresa Externa */}
+              {/* Pestañas de asignación: Técnico vs Empresa Externa */}
                   <div className={estilos.contenedorTabsAsignacion}>
                     <button
                       type="button"
@@ -1295,8 +1253,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   {errores.tareas && (
                     <span className={estilosModal.etiquetaErrorFormato}>{errores.tareas}</span>
                   )}
-                </div>
-              )}
             </div>
           </div>
 

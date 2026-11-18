@@ -440,24 +440,36 @@
 
 /* Responsividad de Listado y FilaLista en móvil */
 @media (max-width: 768px) {
-  .contenedorListado:has(table) {
+  .contenedorListado {
     background-color: transparent;
     border: none;
     overflow: visible;
+    gap: var(--espacio-md, 12px);
+  }
+
+  .filaContenedorWrapper {
+    background-color: var(--color-fondo-panel, #081b1d);
+    border: 1px solid var(--color-borde-principal, #124549);
+    border-radius: var(--radio-md, 8px);
+    overflow: hidden;
+  }
+
+  .filaContenedorWrapper:last-child {
+    border-bottom: 1px solid var(--color-borde-principal, #124549);
   }
 
   .filaContenedor {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
-    padding: 14px;
+    padding: 14px 14px 10px;
   }
 
   .seccionSecundaria {
     width: 100%;
     justify-content: space-between;
     flex-wrap: wrap;
-    padding-top: 8px;
+    padding-top: 10px;
     border-top: 1px solid rgba(255, 255, 255, 0.05);
   }
 

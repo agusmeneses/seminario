@@ -1446,7 +1446,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                     />
                     <BotonAccion
                       variante="confirmar"
-                      texto="Crear Orden de Reparación"
+                      texto="Crear Orden"
                       onClick={() => abrirCrearOR()}
                       disabled={!puedeCrearOR.ok}
                       title={
@@ -1815,14 +1815,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               </div>
 
               <div className={estilosVista.columnaDerechaHeader}>
-                <div className={estilosVista.ticketStatusGroup}>
-                  <div
-                    className={`${estilosVista.badgeStatus} ${estilosVista.badgeEstado}`}
-                    data-estado={ticketDetalle.estado}
-                  >
-                    {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
-                  </div>
-                </div>
                 <button
                   type="button"
                   className={estilosVista.botonCerrarHeader}
@@ -1837,6 +1829,16 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
             {/* Body */}
             <div className={estilosVista.modalBody}>
+              {/* Estado del ticket */}
+              <div className={estilosVista.filaBadgesCuerpo}>
+                <div
+                  className={`${estilosVista.badgeStatus} ${estilosVista.badgeEstado}`}
+                  data-estado={ticketDetalle.estado}
+                >
+                  {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
+                </div>
+              </div>
+
               {/* Descripción */}
               <div className={estilosVista.seccionDescripcionFila}>
                 <div className={estilosVista.columnaDescripcion}>
@@ -1853,25 +1855,36 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
               {/* Meta grid de 4 columnas (Orden vinculada, Ubicación, Fecha alta, Fecha fin) */}
               <div className={estilosVista.metaGridTicket}>
-                <div className={estilosVista.metaItem}>
+                <div className={`${estilosVista.metaItem} ${estilosVista.metaCeldaOrden}`}>
                   <div className={estilosVista.metaLabel}>ORDEN VINCULADA</div>
                   <div className={`${estilosVista.metaValue} ${ticketDetalle.orId ? estilosVista.metaValueMono : ''}`}>
                     {ticketDetalle.orId ? `#${ticketDetalle.orId}${estadoOrVinculada ? ` · ${estadoOrVinculada}` : ''}` : 'Ninguna'}
                   </div>
                 </div>
-                <div className={estilosVista.metaItem}>
+                <div className={`${estilosVista.metaItem} ${estilosVista.metaCeldaEstadoMovil}`}>
+                  <div className={estilosVista.metaLabel}>ESTADO</div>
+                  <div className={estilosVista.metaValorBadge}>
+                    <div
+                      className={`${estilosVista.badgeStatus} ${estilosVista.badgeEstado}`}
+                      data-estado={ticketDetalle.estado}
+                    >
+                      {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
+                    </div>
+                  </div>
+                </div>
+                <div className={`${estilosVista.metaItem} ${estilosVista.metaCeldaUbicacion}`}>
                   <div className={estilosVista.metaLabel}>UBICACIÓN</div>
                   <div className={estilosVista.metaValue}>
                     {ticketDetalle.edificioNombre} — {ticketDetalle.ubiDescripcion}
                   </div>
                 </div>
-                <div className={estilosVista.metaItem}>
+                <div className={`${estilosVista.metaItem} ${estilosVista.metaCeldaFechaAlta}`}>
                   <div className={estilosVista.metaLabel}>FECHA ALTA</div>
                   <div className={`${estilosVista.metaValue} ${estilosVista.metaValueMono}`}>
                     {new Date(ticketDetalle.fechaCreado).toLocaleDateString("es-AR")}
                   </div>
                 </div>
-                <div className={estilosVista.metaItem}>
+                <div className={`${estilosVista.metaItem} ${estilosVista.metaCeldaFechaFin}`}>
                   <div className={estilosVista.metaLabel}>FECHA FIN</div>
                   <div className={`${estilosVista.metaValue} ${ticketDetalle.estado === 2 || ticketDetalle.estado === 3 ? '' : estilosVista.metaValueFaint}`}>
                     {ticketDetalle.estado === 2 ? 'Resuelto' : ticketDetalle.estado === 3 ? 'Anulado' : 'En curso'}
@@ -1967,7 +1980,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                     <BotonAccion
                       variante="confirmar"
                       type="button"
-                      texto="Crear Orden de Reparación"
+                      texto="Crear Orden"
                       icono={<Plus size={14} />}
                       posicionIcono="derecha"
                       disabled={mapaOrCorrectivaActiva.has(ticketDetalle.eqpId)}
