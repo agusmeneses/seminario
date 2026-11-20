@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { User, Moon, LogOut } from "lucide-react";
+import { User, LogOut } from "lucide-react";
 import { useAutenticacion } from "../context/ContextoAutenticacion";
-import { useNotificacion } from "../context/ContextoNotificacion";
 import { obtenerIniciales } from "./Avatar";
 import { CampanaNotificaciones } from "./CampanaNotificaciones";
 import estilos from "./SeccionCabecera.module.css";
@@ -22,7 +21,6 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
   alNavegarAPerfil,
 }) => {
   const { usuario, cerrarSesion } = useAutenticacion();
-  const { mostrarNotificacion } = useNotificacion();
 
   const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
@@ -58,14 +56,6 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
         detail: { seccion: "perfil" },
       })
     );
-  };
-
-  const manejarModoOscuro = () => {
-    mostrarNotificacion(
-      "El modo oscuro está activo como tema base por defecto.",
-      "info"
-    );
-    setMenuAbierto(false);
   };
 
   const manejarCerrarSesion = async () => {
@@ -125,16 +115,6 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
             >
               <User size={15} />
               <span>Perfil</span>
-            </button>
-
-            <button
-              type="button"
-              className={`${estilos.opcionMenu} ${estilos.opcionMenuDeshabilitada}`}
-              onClick={manejarModoOscuro}
-            >
-              <Moon size={15} />
-              <span>Modo oscuro</span>
-              <span className={estilos.etiquetaProximamente}>Base</span>
             </button>
 
             <button
