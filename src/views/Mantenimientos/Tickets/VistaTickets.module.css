@@ -672,9 +672,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 14px;
-  height: 46px;
-  border-radius: var(--radio-lg, 14px);
+  padding: 0 12px;
+  height: 36px;
+  border-radius: var(--radio-md);
   border: 1px solid var(--color-borde-principal);
   background-color: var(--color-fondo-superficie);
   box-sizing: border-box;
@@ -687,7 +687,7 @@
   border: none;
   outline: none;
   color: var(--color-texto-principal);
-  font-size: 14px;
+  font-size: 13.5px;
   font-family: var(--fuente-cuerpo);
 }
 
@@ -695,52 +695,9 @@
   color: var(--color-texto-atenuado);
 }
 
-.botonFiltrosMovil {
+.contenedorFiltrarMovil {
   position: relative;
-  width: 46px;
-  height: 46px;
-  border-radius: var(--radio-lg, 14px);
-  border: 1px solid var(--color-borde-principal);
-  background-color: var(--color-fondo-superficie);
-  color: var(--color-texto-secundario);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
-  cursor: pointer;
-  transition: all var(--transicion-rapida);
-}
-
-.botonFiltrosMovilActivo {
-  border-color: var(--color-primario);
-  background: rgba(45, 122, 122, 0.2);
-  color: var(--color-primario-brillante);
-}
-
-.botonFiltrosMovil:active {
-  transform: scale(0.92);
-}
-
-.botonEscanerMovil {
-  width: 46px;
-  height: 46px;
-  border-radius: var(--radio-lg, 14px);
-  border: 1px solid var(--color-borde-principal);
-  background-color: var(--color-fondo-superficie);
-  color: var(--color-primario-brillante, #4fa89f);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: all var(--transicion-rapida);
-}
-
-.botonEscanerMovil:hover,
-.botonEscanerMovil:active {
-  background: rgba(79, 168, 159, 0.12);
-  border-color: var(--color-primario-brillante, #4fa89f);
-  transform: scale(0.94);
 }
 
 .badgeFiltrosActivosMovil {
@@ -817,6 +774,23 @@
   border: 1px dashed var(--color-borde-principal);
   border-radius: var(--radio-xl, 16px);
   background: rgba(11, 23, 25, 0.4);
+}
+
+.estadoCargaMovil {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 18px;
+  color: var(--color-texto-secundario);
+  font-size: 13px;
+}
+
+.accionErrorMovil {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
 }
 
 .iconoVacioMovilWrapper {
@@ -935,6 +909,36 @@
     flex: 1;
     min-height: 40px;
     justify-content: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .tituloSaludo {
+    font-size: 23px;
+  }
+
+  .bannerInstalarMovil {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .barraHerramientasMovil {
+    gap: 8px;
+  }
+
+  .envoltorioBusquedaMovil {
+    padding: 0 10px;
+  }
+
+  .botonPestanaMovil {
+    font-size: 12px;
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .conteoPestanaMovil {
+    font-size: 10.5px;
   }
 }
 

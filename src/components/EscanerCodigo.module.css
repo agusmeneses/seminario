@@ -137,5 +137,9 @@
   .marcoVideo {
     max-height: 52dvh;
   }
+
+  .cuerpoEscaner {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
