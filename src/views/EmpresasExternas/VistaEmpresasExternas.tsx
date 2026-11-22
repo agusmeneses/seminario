@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Building, RotateCcw, Pencil, Trash2, Mail, Phone, BookOpenText } from "lucide-react";
+import { Building, RotateCcw, Pencil, Trash2, Mail, Phone, BookOpenText, ChevronRight } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { ListaGenerica, TablaDatos } from "../../components/Listado";
 import { BotonIconoFila, AccionCelda } from "../../components/Listado/BotonIconoFila";
@@ -249,13 +249,13 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
             .map((emp) =>
               emp.cuit === cuitNumerico
                 ? {
-                    ...emp,
-                    nombre: datos.nombre.trim(),
-                    correo: datos.correo.trim(),
-                    telefono: datos.telefono.trim(),
-                    especialidades: nombresEspecialidades,
-                    especialidadesIds: datos.especialidadesIds || [],
-                  }
+                  ...emp,
+                  nombre: datos.nombre.trim(),
+                  correo: datos.correo.trim(),
+                  telefono: datos.telefono.trim(),
+                  especialidades: nombresEspecialidades,
+                  especialidadesIds: datos.especialidadesIds || [],
+                }
                 : emp,
             )
             .sort((a, b) => a.nombre.localeCompare(b.nombre)),
@@ -446,16 +446,16 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
   const datosFormularioIniciales:
     | Partial<FormularioNuevaEmpresaExterna>
     | undefined = useMemo(() => {
-    return empresaEditando
-      ? {
+      return empresaEditando
+        ? {
           cuit: String(empresaEditando.cuit),
           nombre: empresaEditando.nombre,
           correo: empresaEditando.correo,
           telefono: empresaEditando.telefono,
           especialidadesIds: empresaEditando.especialidadesIds || [],
         }
-      : undefined;
-  }, [empresaEditando]);
+        : undefined;
+    }, [empresaEditando]);
 
   return (
     <>
@@ -492,6 +492,12 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
             iconoVacio={<Building size={32} />}
           >
             <TablaDatos
+              claseContenedor={estilos.tablaEmpresasCompactaMovil}
+              alHacerClicFila={(e) => {
+                if (window.matchMedia('(max-width: 768px)').matches) {
+                  setEmpresaFichaLaboral(e);
+                }
+              }}
               columnas={[
                 {
                   id: 'cuit',
@@ -508,7 +514,11 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
                   renderCelda: (e) => (
                     <div className={estilos.celdaEntidad}>
                       <Avatar initials={e.nombre.substring(0, 2).toUpperCase()} title={e.nombre} size={28} tipo="empresa" />
-                      <span className={estilos.nombreEntidad}>{e.nombre}</span>
+                      <div className={estilos.infoEntidad}>
+                        <span className={estilos.nombreEntidad}>{e.nombre}</span>
+                        <span className={estilos.cuitSecundarioMovil}>CUIT: {e.cuit}</span>
+                      </div>
+                      <ChevronRight size={16} className={estilos.iconoChevronMovil} aria-hidden="true" />
                     </div>
                   )
                 },
@@ -608,9 +618,8 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
       <ModalConfirmacion
         estaAbierto={empresaAEliminar !== null}
         titulo="Inhabilitar empresa externa"
-        mensaje={`¿Estás seguro de que deseas inhabilitar la empresa externa "${
-          empresaAEliminar?.nombre || ""
-        }"?`}
+        mensaje={`¿Estás seguro de que deseas inhabilitar la empresa externa "${empresaAEliminar?.nombre || ""
+          }"?`}
         textoConfirmar="Inhabilitar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarEmpresa}

@@ -294,6 +294,10 @@
   min-width: 0;
 }
 
+.itemMetadatoCuitMovil {
+  display: none;
+}
+
 .etiquetaMetadato {
   display: flex;
   align-items: center;
@@ -1023,8 +1027,13 @@
    Responsividad
    ========================================================================== */
 @media (max-width: 768px) {
-  .estadoSoloEscritorio {
+  .estadoSoloEscritorio,
+  .cuitSoloEscritorio {
     display: none;
+  }
+
+  .itemMetadatoCuitMovil {
+    display: flex;
   }
 
   .filaBadgeMovil {

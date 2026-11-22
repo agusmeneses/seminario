@@ -24,6 +24,8 @@ interface TablaDatosProps<T> {
   claveFila: (item: T) => string | number;
   inhabilitado?: (item: T) => boolean;
   claseFilaEspecial?: (item: T) => string;
+  claseContenedor?: string;
+  alHacerClicFila?: (item: T) => void;
   columnaOrden?: string | null;
   direccionOrden?: DireccionOrden;
   alCambiarOrden?: (columnaId: string, direccion: DireccionOrden) => void;
@@ -35,6 +37,8 @@ export function TablaDatos<T>({
   claveFila,
   inhabilitado,
   claseFilaEspecial,
+  claseContenedor,
+  alHacerClicFila,
   columnaOrden: columnaOrdenProp,
   direccionOrden: direccionOrdenProp,
   alCambiarOrden,
@@ -139,7 +143,7 @@ export function TablaDatos<T>({
   };
 
   return (
-    <div className={estilos.envoltorioTabla}>
+    <div className={`${estilos.envoltorioTabla} ${claseContenedor || ''}`.trim()}>
       <table className={estilos.tablaEstructurada}>
         <thead>
           <tr>
@@ -219,6 +223,15 @@ export function TablaDatos<T>({
                 className={`${estilos.filaTabla} ${
                   estaInhabilitada ? estilos.filaInhabilitada : ''
                 } ${claseEspecial}`.trim()}
+                onClick={
+                  alHacerClicFila
+                    ? (e) => {
+                        const objetivo = e.target as HTMLElement;
+                        if (objetivo.closest('button, a, input, select, textarea')) return;
+                        alHacerClicFila(item);
+                      }
+                    : undefined
+                }
               >
                 {columnas.map((col) => {
                   const etiquetaCelda =
