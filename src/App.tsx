@@ -263,7 +263,7 @@ const ContenidoPrincipal: React.FC = () => {
     if (esMovil) {
       return (
         <div className={estilosMovil.contenedorMovil}>
-          <BarraSuperiorMovil />
+          <BarraSuperiorMovil mostrarBotonPerfil={true} />
           <div className={estilosMovil.contenidoMovil}>
             {seccionActiva === 'perfil' ? (
               <VistaPerfil alCambiarSeccion={cambiarSeccion} />
@@ -271,7 +271,10 @@ const ContenidoPrincipal: React.FC = () => {
               <VistaMisTickets />
             )}
           </div>
-          <PieMovilUsuario />
+          <PieMovilUsuario
+            seccionActiva={seccionActiva}
+            alCambiarSeccion={cambiarSeccion}
+          />
         </div>
       );
     }

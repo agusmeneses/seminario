@@ -248,9 +248,25 @@ export const BarraSuperiorMovil: React.FC<PropiedadesBarraSuperiorMovil> = ({
   );
 };
 
+interface PropiedadesPieMovilUsuario {
+  seccionActiva: TipoSeccionBarraLateral;
+  alCambiarSeccion: (seccion: TipoSeccionBarraLateral) => void;
+}
+
 // Pie móvil con dock flotante idéntico al mock (Tickets, Botón central +, Perfil)
-export const PieMovilUsuario: React.FC = () => {
+export const PieMovilUsuario: React.FC<PropiedadesPieMovilUsuario> = ({
+  seccionActiva,
+  alCambiarSeccion,
+}) => {
+  const esPerfilActivo = seccionActiva === 'perfil';
+  const esTicketsActivo = !esPerfilActivo;
+
   const nuevoTicket = () => {
+    if (esPerfilActivo) {
+      sessionStorage.setItem('prisma_nuevo_ticket_pendiente', '1');
+      alCambiarSeccion('tickets');
+      return;
+    }
     window.dispatchEvent(new CustomEvent('prisma:nuevo-ticket'));
   };
 
@@ -263,9 +279,12 @@ export const PieMovilUsuario: React.FC = () => {
       <div className={estilos.dockContenedor}>
         <button
           type="button"
-          className={`${estilos.botonDock} ${estilos.botonDockActivo}`}
+          className={`${estilos.botonDock} ${
+            esTicketsActivo ? estilos.botonDockActivo : ''
+          }`}
+          onClick={() => alCambiarSeccion('tickets')}
           aria-label="Mis tickets"
-          aria-current="page"
+          aria-current={esTicketsActivo ? 'page' : undefined}
         >
           <Ticket size={22} />
           <span>Tickets</span>
@@ -275,9 +294,12 @@ export const PieMovilUsuario: React.FC = () => {
 
         <button
           type="button"
-          className={estilos.botonDock}
+          className={`${estilos.botonDock} ${
+            esPerfilActivo ? estilos.botonDockActivo : ''
+          }`}
           onClick={abrirPerfil}
           aria-label="Mi perfil"
+          aria-current={esPerfilActivo ? 'page' : undefined}
         >
           <User size={22} />
           <span>Perfil</span>

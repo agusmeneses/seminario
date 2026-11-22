@@ -259,13 +259,14 @@ interface PropiedadesSelectorRangoFecha {
   alCambiar: (nuevosValores: string[]) => void;
 }
 
-const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
+export const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
   grupo,
   valores,
   estaAbierto,
   alAlternar,
   alCambiar,
 }) => {
+  const refPanel = useRef<HTMLDivElement>(null);
   const [mesVisible, setMesVisible] = useState<Date>(() => {
     if (valores && valores[0]) {
       const [a, m] = valores[0].split("-").map(Number);
@@ -290,6 +291,9 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
       }
       setInicioTemporal(null);
       setDiaHover(null);
+      requestAnimationFrame(() => {
+        refPanel.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
     }
   }, [estaAbierto, valores]);
 
@@ -435,6 +439,7 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
 
       {estaAbierto && (
         <div
+          ref={refPanel}
           className={estilos.panelCalendarioRango}
           onClick={(e) => e.stopPropagation()}
         >

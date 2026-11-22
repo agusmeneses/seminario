@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { FormularioNuevoTicket } from '../../../types/ticket';
 import type { EquipoOpcionTicket } from './FormularioTicket';
+import { BotonAccion } from '../../../components/BotonAccion';
 import { EscanerCodigo } from '../../../components/EscanerCodigo';
 import { prepararFotoEvidencia, MAX_FOTOS_POR_TICKET } from '../../../lib/evidencias';
 import { useNotificacion } from '../../../context/ContextoNotificacion';
@@ -286,15 +287,14 @@ export const NuevoTicketSheetMovil: React.FC<PropiedadesNuevoTicketSheetMovil> =
                         autoFocus
                       />
                     </div>
-                    <button
+                    <BotonAccion
                       type="button"
-                      className={estilos.botonEscaner}
                       onClick={() => setEscanerAbierto(true)}
                       aria-label="Escanear código del equipo"
                       title="Escanear código de barras o QR"
-                    >
-                      <ScanBarcode size={19} />
-                    </button>
+                      variante="cancelar"
+                      icono={<ScanBarcode size={17} strokeWidth={1.5} />}
+                    />
                   </div>
 
                   {busquedaEquipo.trim().length > 0 && (
