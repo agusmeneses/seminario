@@ -129,7 +129,7 @@
   white-space: nowrap;
 }
 
-.celdaAcciones > * {
+.celdaAcciones>* {
   display: flex;
   gap: 6px;
   justify-content: flex-end;
@@ -246,7 +246,7 @@
   }
 
   .filaTabla:has(td[data-columna="correo"]) td span {
-    font-size: 10.5px;
+    font-size: 12.5px;
   }
 
   .tablaEstructurada td[data-columna="correo"],

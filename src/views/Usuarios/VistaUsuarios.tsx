@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, UserX, Shield, Wrench, UserCheck, Pencil, Trash2, Briefcase, Mail, Phone, BookOpenText } from "lucide-react";
+import { RotateCcw, UserX, Shield, Wrench, UserCheck, Pencil, Trash2, Briefcase, Mail, Phone, BookOpenText, MoreVertical, X, User } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioUsuario } from "./FormularioUsuario";
@@ -9,6 +9,8 @@ import { Avatar, obtenerIniciales } from "../../components/Avatar";
 import { TabEspecialidades } from "../Catalogos/TabEspecialidades";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { ModalFichaLaboral } from "../../components/ModalFichaLaboral";
+import { Modal } from "../../components/Modal";
+import { BotonAccion } from "../../components/BotonAccion";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { ModalFiltros } from "../../components/ModalFiltros";
@@ -85,6 +87,7 @@ export const VistaUsuarios: React.FC<{
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
   const [usuarioFichaLaboral, setUsuarioFichaLaboral] = useState<Usuario | null>(null);
+  const [adminDetalle, setAdminDetalle] = useState<Usuario | null>(null);
 
   const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
@@ -309,15 +312,15 @@ export const VistaUsuarios: React.FC<{
       const coincideEspecialidad =
         usuarioActual.tipo === "Técnico" && filtroEspecialidad && filtroEspecialidad.length > 0
           ? (usuarioActual.especialidadesIds || []).some((id) =>
-              filtroEspecialidad.includes(String(id)),
-            )
+            filtroEspecialidad.includes(String(id)),
+          )
           : true;
       const coincideDisponibilidad =
         usuarioActual.tipo === "Técnico"
           ? coincideMultiseleccion(
-              valoresFiltros["disponibilidad"],
-              usuarioActual.estaDisponible ? "disponible" : "indisponible",
-            )
+            valoresFiltros["disponibilidad"],
+            usuarioActual.estaDisponible ? "disponible" : "indisponible",
+          )
           : true;
       const coincideTexto = coincideBusqueda(
         [usuarioActual.legajo, String(usuarioActual.legajo).padStart(4, "0"), usuarioActual.nombre],
@@ -376,28 +379,28 @@ export const VistaUsuarios: React.FC<{
             })
             .eq("TEC_LEG", legajoOriginalNum);
           if (resp.error) throw new Error(resp.error.message);
-          
+
           if (datos.estaDisponible === false) {
-             const resLineas = await supabaseCliente
-                .from("Linea_Tarea")
-                .select("OR_ID")
-                .eq("TEC_LEG", legajoOriginalNum)
-                .in("LINTAR_estado", [0, 1, 2])
-                .eq("LINTAR_activo", true);
-                
-             if (resLineas.data && resLineas.data.length > 0) {
-                const orIds = Array.from(new Set(resLineas.data.map((d: { OR_ID: number }) => d.OR_ID)));
-                const resUpdate = await supabaseCliente
-                   .from("OR")
-                   .update({ OR_estado: 2 }) // 2 = Suspendida / Pausado
-                   .in("OR_ID", orIds)
-                   .neq("OR_estado", 1) // Do not pause if already closed
-                   .neq("OR_estado", 3); // Do not pause if cancelled
-                   
-                if (resUpdate.error) {
-                  console.error("Error al pausar ORs:", resUpdate.error);
-                }
-             }
+            const resLineas = await supabaseCliente
+              .from("Linea_Tarea")
+              .select("OR_ID")
+              .eq("TEC_LEG", legajoOriginalNum)
+              .in("LINTAR_estado", [0, 1, 2])
+              .eq("LINTAR_activo", true);
+
+            if (resLineas.data && resLineas.data.length > 0) {
+              const orIds = Array.from(new Set(resLineas.data.map((d: { OR_ID: number }) => d.OR_ID)));
+              const resUpdate = await supabaseCliente
+                .from("OR")
+                .update({ OR_estado: 2 }) // 2 = Suspendida / Pausado
+                .in("OR_ID", orIds)
+                .neq("OR_estado", 1) // Do not pause if already closed
+                .neq("OR_estado", 3); // Do not pause if cancelled
+
+              if (resUpdate.error) {
+                console.error("Error al pausar ORs:", resUpdate.error);
+              }
+            }
           }
 
           const especialidadesOriginales = usuarioEditando.especialidadesIds || [];
@@ -583,7 +586,7 @@ export const VistaUsuarios: React.FC<{
         errorCapturado instanceof Error
           ? errorCapturado.message
           : "Error al guardar.";
-      
+
       if (desc.includes("duplicate key value violates unique constraint")) {
         desc = "Error: Valor duplicado en un elemento inactivo";
       }
@@ -601,18 +604,18 @@ export const VistaUsuarios: React.FC<{
       const resp =
         usuarioRecuperar.tipo === "Administrador"
           ? await supabaseCliente
-              .from("Admin")
-              .update({ ADM_activo: true })
-              .eq("ADM_LEG", legajoNumerico)
+            .from("Admin")
+            .update({ ADM_activo: true })
+            .eq("ADM_LEG", legajoNumerico)
           : usuarioRecuperar.tipo === "Técnico"
             ? await supabaseCliente
-                .from("Tecnico")
-                .update({ TEC_activo: true })
-                .eq("TEC_LEG", legajoNumerico)
+              .from("Tecnico")
+              .update({ TEC_activo: true })
+              .eq("TEC_LEG", legajoNumerico)
             : await supabaseCliente
-                .from("Usuario_Autorizado")
-                .update({ USAUT_activo: true })
-                .eq("USRAUT_LEG", legajoNumerico);
+              .from("Usuario_Autorizado")
+              .update({ USAUT_activo: true })
+              .eq("USRAUT_LEG", legajoNumerico);
 
       if (resp.error) throw new Error(resp.error.message);
 
@@ -687,19 +690,19 @@ export const VistaUsuarios: React.FC<{
       const resp =
         usuarioCopia.tipo === "Administrador"
           ? await supabaseCliente
-              .from("Admin")
-              .update({ ADM_activo: false })
-              .eq("ADM_LEG", legajoNumerico)
+            .from("Admin")
+            .update({ ADM_activo: false })
+            .eq("ADM_LEG", legajoNumerico)
           : usuarioCopia.tipo === "Técnico"
             ? await supabaseCliente
-                .from("Tecnico")
-                .update({ TEC_activo: false })
-                .eq("TEC_LEG", legajoNumerico)
+              .from("Tecnico")
+              .update({ TEC_activo: false })
+              .eq("TEC_LEG", legajoNumerico)
             : await supabaseCliente
-                .from("Usuario_Autorizado")
-                .update({ USAUT_activo: false })
-                .eq("USRAUT_LEG", legajoNumerico);
-      
+              .from("Usuario_Autorizado")
+              .update({ USAUT_activo: false })
+              .eq("USRAUT_LEG", legajoNumerico);
+
       if (resp.error) {
         throw new Error(resp.error.message);
       }
@@ -745,17 +748,17 @@ export const VistaUsuarios: React.FC<{
   const datosFormularioIniciales: Partial<FormularioNuevoUsuario> | undefined = useMemo(() => {
     return usuarioEditando
       ? {
-          nombre: usuarioEditando.nombre,
-          correo: usuarioEditando.correo,
-          legajo: usuarioEditando.legajo,
-          telefono:
-            usuarioEditando.telefono !== "Sin teléfono"
-              ? usuarioEditando.telefono
-              : "",
-          tipo: usuarioEditando.tipo,
-          especialidadesIds: usuarioEditando.especialidadesIds || [],
-          estaDisponible: usuarioEditando.estaDisponible ?? true,
-        }
+        nombre: usuarioEditando.nombre,
+        correo: usuarioEditando.correo,
+        legajo: usuarioEditando.legajo,
+        telefono:
+          usuarioEditando.telefono !== "Sin teléfono"
+            ? usuarioEditando.telefono
+            : "",
+        tipo: usuarioEditando.tipo,
+        especialidadesIds: usuarioEditando.especialidadesIds || [],
+        estaDisponible: usuarioEditando.estaDisponible ?? true,
+      }
       : undefined;
   }, [usuarioEditando]);
 
@@ -764,7 +767,7 @@ export const VistaUsuarios: React.FC<{
       <main className={estilos.areaContenido}>
         <div className={estilos.envoltorioContenido}>
           <SeccionCabecera titulo="Usuarios" />
-          
+
           <Tabs<TipoFiltroRol>
             tabs={configTabs}
             tabActivo={filtroRol}
@@ -812,6 +815,16 @@ export const VistaUsuarios: React.FC<{
                 iconoVacio={<UserX size={32} />}
               >
                 <TablaDatos
+                  claseContenedor={estilos.tablaUsuariosCompactaMovil}
+                  alHacerClicFila={(u) => {
+                    if (window.matchMedia('(max-width: 768px)').matches) {
+                      if (u.tipo === 'Administrador') {
+                        setAdminDetalle(u);
+                      } else {
+                        setUsuarioFichaLaboral(u);
+                      }
+                    }
+                  }}
                   columnas={([
                     {
                       id: 'legajo',
@@ -839,14 +852,21 @@ export const VistaUsuarios: React.FC<{
                               tipo={tipoAvatar}
                               urlImagen={u.urlFoto}
                             />
-                            <span className={estilos.nombreUsuario}>
-                              {u.nombre}
-                              {u.tipo === "Técnico" && u.estaDisponible === false && (
-                                <span className={estilos.etiquetaNoDisponible}>
-                                  (No disponible)
-                                </span>
-                              )}
-                            </span>
+                            <div className={estilos.infoUsuarioMovil}>
+                              <span className={estilos.nombreUsuario}>
+                                {u.nombre}
+                                {u.tipo === "Técnico" && u.estaDisponible === false && (
+                                  <span className={estilos.etiquetaNoDisponible}>
+                                    (No disponible)
+                                  </span>
+                                )}
+                              </span>
+                              <span className={estilos.legajoSecundarioMovil}>
+                                <Mail size={12} className={estilos.iconoSecundarioMovil} aria-hidden="true" />
+                                <span className={estilos.textoSecundarioMovil}>{u.correo}</span>
+                              </span>
+                            </div>
+                            <MoreVertical size={16} className={estilos.iconoChevronMovil} aria-hidden="true" />
                           </div>
                         );
                       }
@@ -931,12 +951,12 @@ export const VistaUsuarios: React.FC<{
                       }
                     }
                   ]).filter(Boolean) as any[]}
-              datos={usuariosFiltrados}
-              claveFila={(u) => u.id}
-              inhabilitado={(u) => u.activo === false}
-              claseFilaEspecial={(u) => (u.tipo === 'Técnico' && u.estaDisponible === false) ? estilos.filaNoDisponible : ''}
-            />
-          </ListaGenerica>
+                  datos={usuariosFiltrados}
+                  claveFila={(u) => u.id}
+                  inhabilitado={(u) => u.activo === false}
+                  claseFilaEspecial={(u) => (u.tipo === 'Técnico' && u.estaDisponible === false) ? estilos.filaNoDisponible : ''}
+                />
+              </ListaGenerica>
             </div>
           )}
         </div>
@@ -972,8 +992,8 @@ export const VistaUsuarios: React.FC<{
           usuarioFichaLaboral?.tipo === 'Usuario autorizado'
             ? 'autorizado'
             : usuarioFichaLaboral?.tipo === 'Administrador'
-            ? 'administrador'
-            : 'tecnico'
+              ? 'administrador'
+              : 'tecnico'
         }
         usuario={usuarioFichaLaboral}
         alEditar={(u) => {
@@ -984,10 +1004,10 @@ export const VistaUsuarios: React.FC<{
         alInhabilitar={
           usuarioFichaLaboral?.correo !== usuario?.email
             ? (u) => {
-                const usr = u as Usuario;
-                setUsuarioFichaLaboral(null);
-                abrirModalEliminar(usr);
-              }
+              const usr = u as Usuario;
+              setUsuarioFichaLaboral(null);
+              abrirModalEliminar(usr);
+            }
             : undefined
         }
         alRestaurar={(u) => {
@@ -1016,6 +1036,127 @@ export const VistaUsuarios: React.FC<{
           })
         }
       />
+
+      <Modal
+        estaAbierto={adminDetalle !== null}
+        alCerrar={() => setAdminDetalle(null)}
+        ariaLabelledby="titulo-detalle-admin"
+        anchoMaximo="480px"
+        cerrarAlClicFuera
+      >
+        {adminDetalle && (
+          <div className={estilos.detalleAdminContenedor}>
+            <div
+              className={`${estilos.detalleAdminCabecera} ${
+                adminDetalle.activo === false
+                  ? estilos.detalleAdminCabeceraInactiva
+                  : estilos.detalleAdminCabeceraActiva
+              }`}
+            >
+              <div className={estilos.detalleAdminAvatarWrapper}>
+                <Avatar
+                  initials={obtenerIniciales(adminDetalle.nombre)}
+                  title={adminDetalle.nombre}
+                  size={44}
+                  tipo="administrador"
+                  urlImagen={adminDetalle.urlFoto}
+                />
+              </div>
+              <div className={estilos.detalleAdminTitulos}>
+                <div className={estilos.detalleAdminTipo}>
+                  <Shield size={11} aria-hidden="true" />
+                  <span>Administrador</span>
+                </div>
+                <h3 id="titulo-detalle-admin" className={estilos.detalleAdminNombre}>
+                  {adminDetalle.nombre}
+                </h3>
+              </div>
+              <div className={estilos.detalleAdminDerechaCabecera}>
+                <button
+                  type="button"
+                  className={estilos.botonCerrarDetalleAdmin}
+                  onClick={() => setAdminDetalle(null)}
+                  aria-label="Cerrar detalle de administrador"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className={estilos.detalleAdminCuerpo}>
+              <div className={estilos.detalleAdminMetaGrid}>
+                <div className={estilos.detalleAdminItem}>
+                  <div className={estilos.detalleAdminEtiqueta}>
+                    <User size={11} strokeWidth={2} aria-hidden="true" />
+                    <span>NOMBRE Y APELLIDO</span>
+                  </div>
+                  <div className={estilos.detalleAdminValor}>{adminDetalle.nombre}</div>
+                </div>
+                <div className={estilos.detalleAdminItem}>
+                  <div className={estilos.detalleAdminEtiqueta}>
+                    <Mail size={11} strokeWidth={2} aria-hidden="true" />
+                    <span>CORREO ELECTRÓNICO</span>
+                  </div>
+                  <div className={estilos.detalleAdminValor}>
+                    {adminDetalle.correo || "No registrado"}
+                  </div>
+                </div>
+                <div className={estilos.detalleAdminItem}>
+                  <div className={estilos.detalleAdminEtiqueta}>
+                    <Phone size={11} strokeWidth={2} aria-hidden="true" />
+                    <span>TELÉFONO</span>
+                  </div>
+                  <div className={estilos.detalleAdminValor}>
+                    {adminDetalle.telefono || "No registrado"}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className={estilos.detalleAdminPie}>
+              {adminDetalle.activo === false ? (
+                adminDetalle.correo !== usuario?.email && (
+                  <BotonAccion
+                    texto="Restaurar administrador"
+                    variante="confirmar"
+                    icono={<RotateCcw size={15} />}
+                    onClick={() => {
+                      const adm = adminDetalle;
+                      setAdminDetalle(null);
+                      restaurarUsuario(adm);
+                    }}
+                  />
+                )
+              ) : (
+                <>
+                  {adminDetalle.correo !== usuario?.email && (
+                    <BotonAccion
+                      texto="Inhabilitar"
+                      variante="peligro"
+                      icono={<Trash2 size={15} />}
+                      onClick={() => {
+                        const adm = adminDetalle;
+                        setAdminDetalle(null);
+                        abrirModalEliminar(adm);
+                      }}
+                    />
+                  )}
+                  <BotonAccion
+                    texto="Editar administrador"
+                    variante="confirmar"
+                    icono={<Pencil size={15} />}
+                    onClick={() => {
+                      const adm = adminDetalle;
+                      setAdminDetalle(null);
+                      abrirModalEditar(adm);
+                    }}
+                  />
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
     </>
   );
 };

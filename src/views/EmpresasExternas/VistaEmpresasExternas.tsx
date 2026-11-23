@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Building, RotateCcw, Pencil, Trash2, Mail, Phone, BookOpenText, ChevronRight } from "lucide-react";
+import { Building, RotateCcw, Pencil, Trash2, Mail, Phone, BookOpenText, MoreVertical } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { ListaGenerica, TablaDatos } from "../../components/Listado";
 import { BotonIconoFila, AccionCelda } from "../../components/Listado/BotonIconoFila";
@@ -516,9 +516,12 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
                       <Avatar initials={e.nombre.substring(0, 2).toUpperCase()} title={e.nombre} size={28} tipo="empresa" />
                       <div className={estilos.infoEntidad}>
                         <span className={estilos.nombreEntidad}>{e.nombre}</span>
-                        <span className={estilos.cuitSecundarioMovil}>CUIT: {e.cuit}</span>
+                        <span className={estilos.cuitSecundarioMovil}>
+                          <Mail size={12} className={estilos.iconoSecundarioMovil} aria-hidden="true" />
+                          <span className={estilos.textoSecundarioMovil}>{e.correo}</span>
+                        </span>
                       </div>
-                      <ChevronRight size={16} className={estilos.iconoChevronMovil} aria-hidden="true" />
+                      <MoreVertical size={16} className={estilos.iconoChevronMovil} aria-hidden="true" />
                     </div>
                   )
                 },
