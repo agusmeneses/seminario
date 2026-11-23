@@ -521,12 +521,18 @@ function construirInformeMantenimientos(params: {
           claseCierre,
         )}
         ${renderKpiCard(
-          "OR finalizadas",
-          fmt(resumen.totalOrFinalizadas),
-          "órdenes",
-          `${resumen.totalOrCorrectivasFinalizadas} correctivas · ${resumen.totalOrPreventivasFinalizadas} preventivas`,
+          "Tasa de cierre de OR",
+          `${fmt(resumen.tasaCierreOR)}%`,
+          `(${resumen.totalOrFinalizadas} de ${resumen.totalOrCreadas})`,
+          chipCierre,
+          claseCierre,
         )}
-        ${renderKpiCard("Fallas registradas", fmt(resumen.totalFallasPeriodo), "incidencias", "En el período")}
+        ${renderKpiCard(
+          "Tickets atendidos",
+          `${fmt(resumen.tasaTicketsAtendidos)}%`,
+          `(${resumen.ticketsAtendidosPeriodo} de ${resumen.totalTicketsCreados})`,
+          "En el período",
+        )}
       </div>
 
       ${renderCard(
@@ -769,11 +775,11 @@ function construirInformeTecnicos(params: {
           <td>${i + 1}</td>
           <td><b>${esc(t.nombre)}</b><br><span class="nt">Legajo #${t.legajo}</span></td>
           <td>${espChips}</td>
-          <td class="n">${t.tareasCompletadasPeriodo} / ${t.tareasAsignadasPeriodo}</td>
-          <td class="n">${t.tareasEnCursoPeriodo}</td>
-          <td class="n">${c !== null ? `<span class="chip ${chipClass}">${c}%</span>` : "—"}</td>
           <td class="n">${t.horasPromedioTarea > 0 ? `${fmt(t.horasPromedioTarea, 1)} h` : "Sin tiempos"}</td>
           <td class="n">${t.conteoTareasConDemoraInicio > 0 ? `${fmt(t.horasPromedioDemoraInicio, 1)} h` : "—"}</td>
+          <td class="n">${c !== null ? `<span class="chip ${chipClass}">${c}%</span>` : "—"}</td>
+          <td class="n">${t.tareasCompletadasPeriodo} / ${t.tareasAsignadasPeriodo}</td>
+          <td class="n">${t.tareasEnCursoPeriodo}</td>
         </tr>
       `;
     })
@@ -835,27 +841,22 @@ function construirInformeTecnicos(params: {
           "Media general",
         )}
         ${renderKpiCard(
-          "Cumplimiento",
-          `${resumenTecnicos.tasaCumplimientoTecnicos}`,
-          "% completadas",
-          `${resumenTecnicos.tareasPendientesTecnicosPeriodo} ${
-            resumenTecnicos.tareasPendientesTecnicosPeriodo === 1
-              ? "tarea pendiente"
-              : "tareas pendientes"
-          }`,
-          cumplimientoAlto ? "g" : "w",
-        )}
-        ${renderKpiCard(
-          "Tareas completadas",
-          fmt(resumenTecnicos.tareasCompletadasTecnicosPeriodo),
+          "Tareas suspendidas",
+          fmt(resumenTecnicos.tareasSuspendidasTecnicosPeriodo),
           "tareas",
-          `De ${resumenTecnicos.totalTareasTecnicosPeriodo} asignadas`,
+          "Con suspensiones",
         )}
         ${renderKpiCard(
           "Tercerización",
           fmt(resumenTecnicos.porcentajeExternasPeriodo, 1),
           "% externas",
           `${resumenTecnicos.totalTareasExternasPeriodo} tareas a externos`,
+        )}
+        ${renderKpiCard(
+          "Cumplimiento",
+          `${resumenTecnicos.tasaCumplimientoTecnicos}%`,
+          `(${resumenTecnicos.tareasCompletadasTecnicosPeriodo} de ${resumenTecnicos.totalTareasTecnicosPeriodo})`,
+          cumplimientoAlto ? "g" : "w",
         )}
       </div>
 
@@ -902,11 +903,11 @@ function construirInformeTecnicos(params: {
               <th>#</th>
               <th>Técnico</th>
               <th>Especialidades</th>
-              <th class="n">Completadas / asignadas</th>
-              <th class="n">Pendientes</th>
-              <th class="n">Cumplimiento</th>
               <th class="n">Tiempo por tarea</th>
               <th class="n">Demora en inicio</th>
+              <th class="n">Cumplimiento</th>
+              <th class="n">Completadas / asignadas</th>
+              <th class="n">Pendientes</th>
             </tr>
           </thead>
           <tbody>

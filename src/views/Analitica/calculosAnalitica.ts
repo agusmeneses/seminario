@@ -70,6 +70,7 @@ export interface RegistroLineaTareaCrudo {
   LINTAR_fecha_hr_fin_real: string | null;
   LINTAR_estado: number;
   LINTAR_activo: boolean;
+  LINTAR_motivo_suspension?: string | null;
   Tarea_Generica?: {
     TAR_ID: number;
     TAR_nombre: string;
@@ -284,6 +285,15 @@ function calcularDiasDuracionOR(orden: RegistroORCrudo): number | null {
   return null;
 }
 
+function tieneMotivoSuspensionReal(motivo?: string | null): boolean {
+  if (!motivo) return false;
+  const lineas = motivo
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => Boolean(l) && !l.startsWith('Cancelación'));
+  return lineas.length > 0;
+}
+
 export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica): DatosAnaliticaProcesados {
   const {
     periodo,
@@ -460,6 +470,7 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
   // 1.1 Acumular Tickets y Tiempo de Atención de Tickets (Ticket -> OR)
   let ticketsVinculadosAct = 0;
   let ticketsAtendidosOResueltosAct = 0;
+  let ticketsAtendidosOResueltosPrev = 0;
   let sumaAtencionHorasAct = 0;
   let ticketsVinculadosPrev = 0;
   let sumaAtencionHorasPrev = 0;
@@ -481,6 +492,8 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
 
     if (enActual && (tck.OR_ID !== null || tck.TCK_estado === 2)) {
       ticketsAtendidosOResueltosAct += 1;
+    } else if (enPrevio && (tck.OR_ID !== null || tck.TCK_estado === 2)) {
+      ticketsAtendidosOResueltosPrev += 1;
     }
 
     if (tck.OR_ID) {
@@ -1089,12 +1102,14 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
 
   let tareasPeriodoTecnicosAct = 0;
   let tareasCompletadasTecnicosAct = 0;
+  let tareasSuspendidasTecnicosAct = 0;
   let tareasPeriodoExternasAct = 0;
   let sumaHorasTecnicosAct = 0;
   let conteoHorasTecnicosAct = 0;
 
   let tareasPeriodoTecnicosPrev = 0;
   let tareasCompletadasTecnicosPrev = 0;
+  let tareasSuspendidasTecnicosPrev = 0;
   let tareasPeriodoExternasPrev = 0;
   let sumaHorasTecnicosPrev = 0;
   let conteoHorasTecnicosPrev = 0;
@@ -1167,6 +1182,8 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
       if (esTecnico && lt.TEC_LEG) {
         tareasPeriodoTecnicosAct += 1;
         if (estaTerminada) tareasCompletadasTecnicosAct += 1;
+        const fueSuspendida = lt.LINTAR_estado === 2 || tieneMotivoSuspensionReal(lt.LINTAR_motivo_suspension);
+        if (fueSuspendida) tareasSuspendidasTecnicosAct += 1;
 
         if (horasTarea !== null) {
           sumaHorasTecnicosAct += horasTarea;
@@ -1279,6 +1296,8 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
       if (esTecnico) {
         tareasPeriodoTecnicosPrev += 1;
         if (estaTerminada) tareasCompletadasTecnicosPrev += 1;
+        const fueSuspendida = lt.LINTAR_estado === 2 || tieneMotivoSuspensionReal(lt.LINTAR_motivo_suspension);
+        if (fueSuspendida) tareasSuspendidasTecnicosPrev += 1;
         if (horasTarea !== null) {
           sumaHorasTecnicosPrev += horasTarea;
           conteoHorasTecnicosPrev += 1;
@@ -1407,6 +1426,7 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
     totalTareasTecnicosPeriodo: tareasPeriodoTecnicosAct,
     tareasCompletadasTecnicosPeriodo: tareasCompletadasTecnicosAct,
     tareasPendientesTecnicosPeriodo: Math.max(0, tareasPeriodoTecnicosAct - tareasCompletadasTecnicosAct),
+    tareasSuspendidasTecnicosPeriodo: tareasSuspendidasTecnicosAct,
     tasaCumplimientoTecnicos: tasaCumplimientoTecAct,
     promedioHorasTecnicos: promHorasTecnicosAct,
     tecnicosConActividad,
@@ -1415,11 +1435,15 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
     porcentajeTecnicosPeriodo: pctTecVista3Act,
     porcentajeExternasPeriodo: pctExtVista3Act,
     deltas:
-      tareasCompletadasTecnicosPrev > 0 || conteoHorasTecnicosPrev > 0 || totalTareasVista3Prev > 0
+      tareasCompletadasTecnicosPrev > 0 || conteoHorasTecnicosPrev > 0 || totalTareasVista3Prev > 0 || tareasSuspendidasTecnicosPrev > 0
         ? {
             tareasCompletadas: calcularDeltaPorcentual(
               tareasCompletadasTecnicosAct,
               tareasCompletadasTecnicosPrev
+            ),
+            tareasSuspendidas: calcularDeltaPorcentual(
+              tareasSuspendidasTecnicosAct,
+              tareasSuspendidasTecnicosPrev
             ),
             tasaCumplimiento: calcularDeltaPorcentual(tasaCumplimientoTecAct, tasaCumplimientoTecPrev),
             promedioHoras: calcularDeltaPorcentual(promHorasTecnicosAct, promHorasTecnicosPrev),
@@ -1523,6 +1547,8 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
 
   const tasaTicketsAtendidos =
     totalTicketsAct > 0 ? Number(((ticketsAtendidosOResueltosAct / totalTicketsAct) * 100).toFixed(0)) : 0;
+  const tasaTicketsAtendidosPrev =
+    totalTicketsPrev > 0 ? Number(((ticketsAtendidosOResueltosPrev / totalTicketsPrev) * 100).toFixed(0)) : 0;
 
   const deltas = {
     atencionTicket: calcularDeltaPorcentual(promAtencionTicketAct, promAtencionTicketPrev),
@@ -1531,6 +1557,7 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
     orFinalizadas: calcularDeltaPorcentual(totalOrFinAct, totalOrFinPrev),
     tasaCierreOR: calcularDeltaPorcentual(tasaCierreORAct, tasaCierreORPrev),
     tickets: calcularDeltaPorcentual(totalTicketsAct, totalTicketsPrev),
+    ticketsAtendidos: calcularDeltaPorcentual(tasaTicketsAtendidos, tasaTicketsAtendidosPrev),
     fallas: calcularDeltaPorcentual(totalCasosFallas, totalFallasPrev),
     cierreVsDemanda: calcularDeltaPorcentual(tasaCierreORAct, tasaCierreORPrev),
   };
@@ -1538,6 +1565,7 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
   const resumen: ResumenPeriodo = {
     promedioAtencionTicketHoras: promAtencionTicketAct,
     ticketsVinculadosPeriodo: ticketsVinculadosAct,
+    ticketsAtendidosPeriodo: ticketsAtendidosOResueltosAct,
     tasaTicketsAtendidos,
     promedioResolucionDias: promResolAct,
     promedioEjecucionHoras: promHorasTecnicosAct,

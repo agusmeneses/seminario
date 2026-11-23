@@ -34,6 +34,7 @@ import {
   Award,
   RotateCcw,
   Ticket as TicketIcon,
+  PauseCircle,
   Check,
   X,
   ArrowUp,
@@ -49,6 +50,7 @@ import { supabaseCliente } from '../../lib/supabaseCliente';
 import { obtenerFechaLocalISO } from '../../lib/utilsFechas';
 import { CuboAnimado } from '../../components/CuboAnimado';
 import { Modal } from '../../components/Modal';
+import { SelectorPeriodoAnalitica } from '../../components/SelectorPeriodoAnalitica';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { Tabs, TabConfig } from '../../components/Tabs';
 import { Avatar, obtenerIniciales } from '../../components/Avatar';
@@ -58,6 +60,7 @@ import { Usuario } from '../../types/usuario';
 import {
   VistaActivaAnalitica,
   PeriodoMeses,
+  RangoFechaPersonalizado,
   FiltroTipoMantenimiento,
   OpcionFiltroSimple,
   DesempenoTecnicoItem,
@@ -348,8 +351,10 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
   // Pestaña activa: Mantenimientos o Técnicos
   const [vistaActiva, setVistaActiva] = useState<VistaActivaAnalitica>('mantenimientos');
 
-  // Filtro global de Período (3, 6 o 12 meses)
+  // Filtro global de Período (1, 3, 6, 12 meses o rango personalizado)
   const [periodo, setPeriodo] = useState<PeriodoMeses>(6);
+  const [rangoPersonalizado, setRangoPersonalizado] =
+    useState<RangoFechaPersonalizado | null>(null);
 
   // Filtros contextuales de Vista 1 (Mantenimientos y Equipos: Mantenimiento + Tipo de equipo)
   const [filtroTipoMantenimiento, setFiltroTipoMantenimiento] = useState<FiltroTipoMantenimiento>('todos');
@@ -515,7 +520,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
 
         supabaseCliente
           .from('Linea_Tarea')
-          .select('OR_ID, LINTAR_NRO, TAR_ID, TEC_LEG, EMPEX_CUIT, LINTAR_fecha_hr_ini_real, LINTAR_fecha_hr_fin_real, LINTAR_estado, LINTAR_activo, Tarea_Generica(TAR_ID, TAR_nombre, ESP_ID, Especialidad(ESP_ID, ESP_nombre)), Tecnico(TEC_LEG, TEC_nya, TEC_correo, TEC_telefono, TEC_estaDisponible, TEC_activo, url_foto), Empresa_Externa(EMPEX_CUIT, EMPEX_nombre)')
+          .select('OR_ID, LINTAR_NRO, TAR_ID, TEC_LEG, EMPEX_CUIT, LINTAR_fecha_hr_ini_real, LINTAR_fecha_hr_fin_real, LINTAR_estado, LINTAR_activo, LINTAR_motivo_suspension, Tarea_Generica(TAR_ID, TAR_nombre, ESP_ID, Especialidad(ESP_ID, ESP_nombre)), Tecnico(TEC_LEG, TEC_nya, TEC_correo, TEC_telefono, TEC_estaDisponible, TEC_activo, url_foto), Empresa_Externa(EMPEX_CUIT, EMPEX_nombre)')
           .eq('LINTAR_activo', true),
 
         supabaseCliente
@@ -711,7 +716,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
   const datosProcesados = useMemo(() => {
     return procesarDatosAnalitica({
       periodo,
-      rangoPersonalizado: null,
+      rangoPersonalizado: periodo === 'personalizado' ? rangoPersonalizado : null,
       filtroTipoMantenimiento,
       filtroTipoEquipoId,
       filtroPrioridadOR: 'todas',
@@ -731,6 +736,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     });
   }, [
     periodo,
+    rangoPersonalizado,
     filtroTipoMantenimiento,
     filtroTipoEquipoId,
     filtroEspecialidadTecnicosId,
@@ -755,13 +761,13 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
   const valAtencionTck = useContadorAnimado(resumen.promedioAtencionTicketHoras, reducirAnimaciones);
   const valTiempoCierreOR = useContadorAnimado(resumen.promedioResolucionDias, reducirAnimaciones);
   const valTasaCierreOR = useContadorAnimado(resumen.tasaCierreOR, reducirAnimaciones);
-  const valOrFin = useContadorAnimado(resumen.totalOrFinalizadas, reducirAnimaciones);
+  const valTasaTicketsAtendidos = useContadorAnimado(resumen.tasaTicketsAtendidos, reducirAnimaciones);
 
   // Contadores animados para Vista 2 (Técnicos — 4 KPIs)
-  const valTareasTecResueltas = useContadorAnimado(resumenTecnicos.tareasCompletadasTecnicosPeriodo, reducirAnimaciones);
-  const valCumplimientoTecnicos = useContadorAnimado(resumenTecnicos.tasaCumplimientoTecnicos, reducirAnimaciones);
   const valHorasTecProm = useContadorAnimado(resumenTecnicos.promedioHorasTecnicos, reducirAnimaciones);
+  const valTareasSuspendidas = useContadorAnimado(resumenTecnicos.tareasSuspendidasTecnicosPeriodo, reducirAnimaciones);
   const valTercerizacion = useContadorAnimado(resumenTecnicos.porcentajeExternasPeriodo, reducirAnimaciones);
+  const valCumplimientoTecnicos = useContadorAnimado(resumenTecnicos.tasaCumplimientoTecnicos, reducirAnimaciones);
 
   // Especialidades agrupadas para el Donut de Vista de Técnicos
   const especialidadesAgrupadas = useMemo(() => {
@@ -1000,9 +1006,9 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               <th className={estilos.celdaCentro}>#</th>
               {renderCabeceraOrdenable('tecnico', 'Técnico')}
               {renderCabeceraOrdenable('tiempo', 'Tiempo por tarea')}
+              {renderCabeceraOrdenable('demoraInicio', 'Demora en inicio')}
               {renderCabeceraOrdenable('cumplimiento', 'Cumplimiento')}
               {renderCabeceraOrdenable('completadas', 'Completadas')}
-              {renderCabeceraOrdenable('demoraInicio', 'Demora en inicio')}
             </tr>
           </thead>
           <tbody>
@@ -1045,6 +1051,11 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                       ? `${formatearNumero(tec.horasPromedioTarea, 1)} h`
                       : 's/t'}
                   </td>
+                  <td className={estilos.celdaValorTabla}>
+                    {tec.conteoTareasConDemoraInicio > 0
+                      ? `${formatearNumero(tec.horasPromedioDemoraInicio, 1)} h`
+                      : 's/t'}
+                  </td>
                   <td>
                     {tec.tareasAsignadasPeriodo > 0 ? (
                       <span className={claseBadgeCumplimiento}>{tec.tasaCumplimiento}%</span>
@@ -1063,11 +1074,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                         {tec.tareasCompletadasPeriodo}/{tec.tareasAsignadasPeriodo}
                       </span>
                     </div>
-                  </td>
-                  <td className={estilos.celdaValorTabla}>
-                    {tec.conteoTareasConDemoraInicio > 0
-                      ? `${formatearNumero(tec.horasPromedioDemoraInicio, 1)} h`
-                      : 's/t'}
                   </td>
                 </tr>
               );
@@ -1137,6 +1143,15 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           )}
         </td>
         <td>
+          {tec.conteoTareasConDemoraInicio > 0 ? (
+            <span className={estilos.celdaValorTabla}>
+              {formatearNumero(tec.horasPromedioDemoraInicio, 1)} h
+            </span>
+          ) : (
+            <span className={estilos.textoSinTiempos}>Sin registros</span>
+          )}
+        </td>
+        <td>
           {tec.tareasAsignadasPeriodo > 0 ? (
             <span className={clasePill}>{tec.tasaCumplimiento}%</span>
           ) : (
@@ -1157,15 +1172,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
             </div>
           ) : (
             <span className={estilos.subtextoTecnicoFila}>—</span>
-          )}
-        </td>
-        <td>
-          {tec.conteoTareasConDemoraInicio > 0 ? (
-            <span className={estilos.celdaValorTabla}>
-              {formatearNumero(tec.horasPromedioDemoraInicio, 1)} h
-            </span>
-          ) : (
-            <span className={estilos.textoSinTiempos}>Sin registros</span>
           )}
         </td>
       </tr>
@@ -1201,21 +1207,13 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
         {/* 3. Barra de Filtros Unificada */}
         <section className={estilos.barraFiltrosContextuales} aria-label="Filtros del panel de análisis">
           <div className={estilos.grupoFiltrosIzquierda}>
-            {/* Selector de Período: 3 meses | 6 meses | 12 meses */}
-            <div className={estilos.segmentadoPeriodo}>
-              {([1, 3, 6, 12] as PeriodoMeses[]).map((cant) => (
-                <button
-                  key={cant}
-                  type="button"
-                  className={`${estilos.botonSegmentado} ${
-                    periodo === cant ? estilos.botonSegmentadoActivo : ''
-                  }`}
-                  onClick={() => setPeriodo(cant)}
-                >
-                  {cant === 1 ? '1 mes' : `${cant} meses`}
-                </button>
-              ))}
-            </div>
+            {/* Selector de Período: 1 mes | 3 meses | 6 meses | 12 meses | Calendario personalizado */}
+            <SelectorPeriodoAnalitica
+              periodo={periodo}
+              rangoPersonalizado={rangoPersonalizado}
+              alCambiarPeriodo={setPeriodo}
+              alCambiarRango={setRangoPersonalizado}
+            />
 
             {vistaActiva === 'mantenimientos' && (
               <>
@@ -1312,7 +1310,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                 datos: datosProcesados,
                 vistaActiva,
                 periodo,
-                rangoPersonalizado: null,
+                rangoPersonalizado: periodo === 'personalizado' ? rangoPersonalizado : null,
                 nombreUsuario: usuario?.nombre,
                 rolUsuario: usuario?.rol,
                 nombreEmpresa: datosEmpresa.nombre,
@@ -1437,30 +1435,33 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                 <div className={estilos.kpiCifraWrapper}>
                   <span className={estilos.kpiNumero}>{formatearNumero(valTasaCierreOR)}</span>
                   <span className={estilos.kpiUnidad}>% resueltas</span>
+                  <span className={estilos.kpiDetalleFraccion}>
+                    ({resumen.totalOrFinalizadas} de {resumen.totalOrCreadas})
+                  </span>
                 </div>
                 <div className={estilos.kpiPieFila}>
                   <BadgeVariacionDelta delta={resumen.deltas?.tasaCierreOR} mejorSiBaja={false} />
                 </div>
               </div>
 
-              {/* KPI 4: Órdenes Finalizadas */}
+              {/* KPI 4: Tasa de tickets atendidos */}
               <div className={estilos.tarjetaKpi}>
                 <div className={estilos.kpiCabecera}>
                   <span className={estilos.kpiEtiqueta}>
-                    OR{' '}
+                    Tasa de tickets{' '}
                     <span className={estilos.kpiNoWrap}>
-                      finalizadas
+                      atendidos
                       <span
                         className={estilos.kpiBotonInfo}
                         tabIndex={0}
                         role="button"
-                        aria-label="Información sobre órdenes finalizadas"
+                        aria-label="Información sobre tasa de tickets atendidos"
                       >
                         <Info size={12} />
                         <span className={estilos.kpiTooltipTexto} role="tooltip">
-                          <span className={estilos.kpiTooltipTitulo}>Órdenes finalizadas</span>
+                          <span className={estilos.kpiTooltipTitulo}>Tickets atendidos</span>
                           <span className={estilos.kpiTooltipCuerpo}>
-                            Cantidad total de órdenes de reparación completadas con éxito en el período.
+                            Porcentaje de tickets del período vinculados a una orden de reparación o resueltos.
                           </span>
                         </span>
                       </span>
@@ -1469,11 +1470,14 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                   <CheckCircle2 size={16} className={estilos.kpiIcono} />
                 </div>
                 <div className={estilos.kpiCifraWrapper}>
-                  <span className={estilos.kpiNumero}>{formatearNumero(valOrFin)}</span>
-                  <span className={estilos.kpiUnidad}>órdenes</span>
+                  <span className={estilos.kpiNumero}>{formatearNumero(valTasaTicketsAtendidos)}</span>
+                  <span className={estilos.kpiUnidad}>% atendidos</span>
+                  <span className={estilos.kpiDetalleFraccion}>
+                    ({resumen.ticketsAtendidosPeriodo} de {resumen.totalTicketsCreados})
+                  </span>
                 </div>
                 <div className={estilos.kpiPieFila}>
-                  <BadgeVariacionDelta delta={resumen.deltas?.orFinalizadas} mejorSiBaja={false} />
+                  <BadgeVariacionDelta delta={resumen.deltas?.ticketsAtendidos} mejorSiBaja={false} />
                 </div>
               </div>
             </section>
@@ -2257,83 +2261,46 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                 </div>
               </div>
 
-              {/* KPI 2: Cumplimiento de tareas */}
-              <div className={estilos.tarjetaKpi}>
-                <div className={estilos.kpiCabecera}>
-                  <span className={estilos.kpiEtiqueta}>
-                    Cumplimiento de{' '}
-                    <span className={estilos.kpiNoWrap}>
-                      tareas
-                      <span
-                        className={estilos.kpiBotonInfo}
-                        tabIndex={0}
-                        role="button"
-                        aria-label="Información sobre cumplimiento de tareas"
-                      >
-                        <Info size={12} />
-                        <span className={estilos.kpiTooltipTexto} role="tooltip">
-                          <span className={estilos.kpiTooltipTitulo}>Cumplimiento</span>
-                          <span className={estilos.kpiTooltipCuerpo}>
-                            Porcentaje de tareas completadas exitosamente respecto al total de tareas asignadas a técnicos en el período.
-                          </span>
-                        </span>
-                      </span>
-                    </span>
-                  </span>
-                  <Award size={16} className={estilos.kpiIcono} />
-                </div>
-                <div className={estilos.kpiCifraWrapper}>
-                  <span className={estilos.kpiNumero}>
-                    {formatearNumero(valCumplimientoTecnicos)}
-                  </span>
-                  <span className={estilos.kpiUnidad}>% completadas</span>
-                </div>
-                <div className={estilos.kpiPieFila}>
-                  <BadgeVariacionDelta
-                    delta={resumenTecnicos.deltas?.tasaCumplimiento}
-                    mejorSiBaja={false}
-                  />
-                </div>
-              </div>
-
-              {/* KPI 3: Tareas completadas */}
+              {/* KPI 2: Tareas suspendidas */}
               <div className={estilos.tarjetaKpi}>
                 <div className={estilos.kpiCabecera}>
                   <span className={estilos.kpiEtiqueta}>
                     Tareas{' '}
                     <span className={estilos.kpiNoWrap}>
-                      completadas
+                      suspendidas
                       <span
                         className={estilos.kpiBotonInfo}
                         tabIndex={0}
                         role="button"
-                        aria-label="Información sobre tareas completadas"
+                        aria-label="Información sobre tareas suspendidas"
                       >
                         <Info size={12} />
                         <span className={estilos.kpiTooltipTexto} role="tooltip">
-                          <span className={estilos.kpiTooltipTitulo}>Tareas completadas</span>
+                          <span className={estilos.kpiTooltipTitulo}>Tareas suspendidas</span>
                           <span className={estilos.kpiTooltipCuerpo}>
-                            Total de líneas de tarea ejecutadas y finalizadas por el personal técnico interno en el período seleccionado.
+                            Cantidad de tareas que sufrieron suspensiones o se encuentran pausadas en el período.
                           </span>
                         </span>
                       </span>
                     </span>
                   </span>
-                  <CheckCircle2 size={16} className={estilos.kpiIcono} />
+                  <PauseCircle size={16} className={estilos.kpiIcono} />
                 </div>
                 <div className={estilos.kpiCifraWrapper}>
-                  <span className={estilos.kpiNumero}>{formatearNumero(valTareasTecResueltas)}</span>
+                  <span className={estilos.kpiNumero}>
+                    {formatearNumero(valTareasSuspendidas)}
+                  </span>
                   <span className={estilos.kpiUnidad}>tareas</span>
                 </div>
                 <div className={estilos.kpiPieFila}>
                   <BadgeVariacionDelta
-                    delta={resumenTecnicos.deltas?.tareasCompletadas}
-                    mejorSiBaja={false}
+                    delta={resumenTecnicos.deltas?.tareasSuspendidas}
+                    mejorSiBaja={true}
                   />
                 </div>
               </div>
 
-              {/* KPI 4: Tasa de tercerización */}
+              {/* KPI 3: Tasa de tercerización */}
               <div className={estilos.tarjetaKpi}>
                 <div className={estilos.kpiCabecera}>
                   <span className={estilos.kpiEtiqueta}>
@@ -2366,6 +2333,48 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                   <BadgeVariacionDelta
                     delta={resumenTecnicos.deltas?.tercerizacion}
                     mejorSiBaja={true}
+                  />
+                </div>
+              </div>
+
+              {/* KPI 4: Cumplimiento de tareas */}
+              <div className={estilos.tarjetaKpi}>
+                <div className={estilos.kpiCabecera}>
+                  <span className={estilos.kpiEtiqueta}>
+                    Cumplimiento de{' '}
+                    <span className={estilos.kpiNoWrap}>
+                      tareas
+                      <span
+                        className={estilos.kpiBotonInfo}
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Información sobre cumplimiento de tareas"
+                      >
+                        <Info size={12} />
+                        <span className={estilos.kpiTooltipTexto} role="tooltip">
+                          <span className={estilos.kpiTooltipTitulo}>Cumplimiento</span>
+                          <span className={estilos.kpiTooltipCuerpo}>
+                            Porcentaje de tareas completadas exitosamente respecto al total de tareas asignadas a técnicos en el período.
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                  <Award size={16} className={estilos.kpiIcono} />
+                </div>
+                <div className={estilos.kpiCifraWrapper}>
+                  <span className={estilos.kpiNumero}>
+                    {formatearNumero(valCumplimientoTecnicos)}
+                  </span>
+                  <span className={estilos.kpiUnidad}>% completadas</span>
+                  <span className={estilos.kpiDetalleFraccion}>
+                    ({resumenTecnicos.tareasCompletadasTecnicosPeriodo} de {resumenTecnicos.totalTareasTecnicosPeriodo})
+                  </span>
+                </div>
+                <div className={estilos.kpiPieFila}>
+                  <BadgeVariacionDelta
+                    delta={resumenTecnicos.deltas?.tasaCumplimiento}
+                    mejorSiBaja={false}
                   />
                 </div>
               </div>
@@ -2981,9 +2990,9 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     {datosProcesados.empresasExternasRanking.length > 0 && (
                       <div className={estilos.bloqueSublistaExternas}>
                         <span className={estilos.tituloSublistaExternas}>
-                          Empresas externas con mayor asignación en el período
+                          Empresa externa con mayor asignación
                         </span>
-                        {datosProcesados.empresasExternasRanking.slice(0, 3).map((emp) => (
+                        {datosProcesados.empresasExternasRanking.slice(0, 1).map((emp) => (
                           <div key={emp.cuit} className={estilos.filaEmpresaExterna}>
                             <span className={estilos.nombreEmpresaExterna}>{emp.nombre}</span>
                             <span className={estilos.cifraEmpresaExterna}>
@@ -3062,9 +3071,9 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                   <th className={estilos.celdaCentro}>#</th>
                   {renderCabeceraOrdenable('tecnico', 'Técnico')}
                   {renderCabeceraOrdenable('tiempo', 'Tiempo por tarea')}
+                  {renderCabeceraOrdenable('demoraInicio', 'Demora en inicio')}
                   {renderCabeceraOrdenable('cumplimiento', 'Cumplimiento')}
                   {renderCabeceraOrdenable('completadas', 'Completadas')}
-                  {renderCabeceraOrdenable('demoraInicio', 'Demora en inicio')}
                 </tr>
               </thead>
               <tbody>

@@ -31,8 +31,15 @@ const VistaAnalitica = React.lazy(() =>
   import('./views/Analitica/VistaAnalitica').then((mod) => ({ default: mod.VistaAnalitica }))
 );
 
+const VistaDesempenoTecnico = React.lazy(() =>
+  import('./views/Analitica/VistaDesempenoTecnico').then((mod) => ({
+    default: mod.VistaDesempenoTecnico,
+  }))
+);
+
 const SECCIONES_VALIDAS: Set<TipoSeccionBarraLateral> = new Set([
   'analitica',
+  'desempeno_tecnico',
   'usuarios',
   'usuarios_administradores',
   'usuarios_tecnicos',
@@ -61,6 +68,7 @@ const esSeccionPermitidaParaRol = (
   if (rol === 'Técnico') {
     return (
       seccion === 'tareas_tecnico' ||
+      seccion === 'desempeno_tecnico' ||
       seccion === 'ordenes_reparacion' ||
       seccion === 'equipos_gestion' ||
       seccion === 'equipos'
@@ -286,22 +294,40 @@ const ContenidoPrincipal: React.FC = () => {
     );
   }
 
-  // Vista para Técnico (acceso prioritario a Tareas, y acceso a Equipos y a Órdenes de reparación)
+  // Vista para Técnico (acceso prioritario a Tareas, Mi desempeño, Equipos y Órdenes de reparación)
   const seccionActual =
     seccionActiva === 'perfil'
       ? 'perfil'
       :
     usuario.rol === 'Técnico'
-      ? (seccionActiva === 'equipos_gestion' || seccionActiva === 'ordenes_reparacion'
+      ? (seccionActiva === 'equipos_gestion' ||
+         seccionActiva === 'ordenes_reparacion' ||
+         seccionActiva === 'desempeno_tecnico'
           ? seccionActiva
           : 'tareas_tecnico')
-      : (seccionActiva === 'tareas_tecnico' ? 'ordenes_reparacion' : seccionActiva);
+      : (seccionActiva === 'tareas_tecnico' || seccionActiva === 'desempeno_tecnico'
+          ? 'ordenes_reparacion'
+          : seccionActiva);
 
   const renderizarVista = () => {
     if (seccionActual === 'perfil') {
       return <VistaPerfil alCambiarSeccion={cambiarSeccion} />;
     }
     if (usuario.rol === 'Técnico') {
+      if (seccionActual === 'desempeno_tecnico') {
+        return (
+          <React.Suspense
+            fallback={
+              <div className={estilos.contenedorCargando}>
+                <CuboAnimado size={48} modo="cargando" />
+                <span className={estilos.textoCargando}>Cargando mi desempeño...</span>
+              </div>
+            }
+          >
+            <VistaDesempenoTecnico />
+          </React.Suspense>
+        );
+      }
       if (seccionActual === 'ordenes_reparacion') {
         return (
           <VistaMantenimientos
