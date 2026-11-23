@@ -216,7 +216,7 @@
 }
 
 .filaBadgesCuerpo {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
@@ -1203,6 +1203,7 @@
   }
 
   .ticketStatusGroup {
+    display: none;
     width: auto;
   }
 
@@ -1211,7 +1212,11 @@
     gap: 16px;
   }
 
-  .filaBadgesOcultaMovil {
+  .filaBadgesCuerpo {
+    display: flex;
+  }
+
+  .filaBadgesCuerpo.filaBadgesOcultaMovil {
     display: none;
   }
 

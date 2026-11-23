@@ -540,6 +540,25 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
           </div>
 
           <div className={estilos.columnaDerechaHeader}>
+            <div className={estilos.ticketStatusGroup}>
+              {!orden.plmn_id && (
+                <div
+                  className={`${estilos.badgePriority} ${
+                    CLASE_BADGE_PRIORIDAD[orden.prioridad] || estilos.prioridadBadgeMedia
+                  }`}
+                >
+                  PRIORIDAD {prioridadLabel.toUpperCase()}
+                </div>
+              )}
+
+              <div
+                className={`${estilos.badgeStatus} ${
+                  CLASE_BADGE_ESTADO[estadoOR] || estilos.estadoBadgeAbierta
+                }`}
+              >
+                {MAPA_ESTADO_OR[estadoOR] || "Abierta"}
+              </div>
+            </div>
             <button
               type="button"
               className={estilos.botonCerrarHeader}
