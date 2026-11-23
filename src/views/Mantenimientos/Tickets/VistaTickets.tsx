@@ -1477,6 +1477,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             valoresIniciales={filtrosInicialesTickets}
             alCerrar={() => setModalFiltrosAbierto(false)}
             alAplicar={setValoresFiltros}
+            opcionesOrden={OPCIONES_ORDEN_TICKETS}
+            ordenActivo={criterioOrden}
+            ordenInicial={OPCIONES_ORDEN_TICKETS[0]?.id}
+            alCambiarOrden={setCriterioOrden}
           />
 
           {modoSeleccion && esAdmin && (

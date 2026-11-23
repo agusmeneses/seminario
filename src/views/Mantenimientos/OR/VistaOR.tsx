@@ -1405,6 +1405,10 @@ export const VistaOR: React.FC<VistaORProps> = ({
             valoresIniciales={filtrosInicialesOR}
             alCerrar={() => setModalFiltrosAbierto(false)}
             alAplicar={setValoresFiltros}
+            opcionesOrden={OPCIONES_ORDEN_OR}
+            ordenActivo={criterioOrden}
+            ordenInicial={OPCIONES_ORDEN_OR[0]?.id}
+            alCambiarOrden={setCriterioOrden}
           />
 
           {/* Renderizado de lista de Tarjetas en lugar de Tabla */}

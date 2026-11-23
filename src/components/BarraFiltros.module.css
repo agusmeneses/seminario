@@ -308,9 +308,12 @@
     width: auto;
   }
 
-  .contenedorFiltrar,
-  .contenedorOrdenar {
+  .contenedorFiltrar {
     flex-shrink: 0;
+  }
+
+  .contenedorOrdenar {
+    display: none;
   }
 
   .menuOrdenarDropdown {
@@ -328,6 +331,7 @@
   .grupoDerecho > button {
     flex: 1;
     justify-content: center;
+    font-size: 0.8rem;
   }
 
   .grupoPestanas {
