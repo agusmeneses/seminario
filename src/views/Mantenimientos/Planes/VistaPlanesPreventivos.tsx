@@ -250,7 +250,12 @@ function construirEventosCalendario(
     const plan = mapaPlanes.get(ord.PLMNTPR_ID);
     const equipo = mapaEquipos.get(ord.EQUIPO_ID);
 
-    if (ord.OR_estado === 0 || ord.OR_estado === 4 || ord.OR_estado === 5) {
+    if (
+      ord.OR_estado === 0 ||
+      ord.OR_estado === 2 ||
+      ord.OR_estado === 4 ||
+      ord.OR_estado === 5
+    ) {
       planesConORAbierta.add(clave);
     } else if (ord.OR_estado === 1 && ord.OR_fecha_fin) {
       const fechaFin = ord.OR_fecha_fin.split('T')[0];
@@ -874,7 +879,7 @@ interface BloqueoEdicionPlanEstado {
         .from('OR')
         .select('OR_ID')
         .eq('PLMNTPR_ID', plan.id)
-        .in('OR_estado', [0, 2, 4]);
+        .in('OR_estado', [0, 2, 4, 5]);
 
       if (error) throw new Error(error.message);
 
@@ -901,7 +906,7 @@ interface BloqueoEdicionPlanEstado {
         .from('OR')
         .select('OR_ID')
         .eq('PLMNTPR_ID', plan.id)
-        .in('OR_estado', [0, 2, 4]);
+        .in('OR_estado', [0, 2, 4, 5]);
 
       if (error) throw new Error(error.message);
 
@@ -938,7 +943,7 @@ interface BloqueoEdicionPlanEstado {
           .from('OR')
           .select('OR_ID, OR_estado, Linea_Tarea(LINTAR_estado, LINTAR_activo)')
           .eq('PLMNTPR_ID', plan.id)
-          .in('OR_estado', [0, 2, 4]);
+          .in('OR_estado', [0, 2, 4, 5]);
 
         interface FilaORPlan {
           OR_ID: number;
