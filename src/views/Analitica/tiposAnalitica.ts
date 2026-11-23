@@ -146,6 +146,9 @@ export interface DesempenoTecnicoItem {
   horasPromedioTarea: number;
   horasTotalesRegistradas: number;
   conteoTareasConTiempo: number;
+  horasPromedioDemoraInicio: number;
+  horasTotalesDemoraInicio: number;
+  conteoTareasConDemoraInicio: number;
 }
 
 export interface DesempenoEmpresaExternaItem {
@@ -160,6 +163,7 @@ export interface ResumenTecnicosPeriodo {
   totalTareasTecnicosPeriodo: number;
   tareasCompletadasTecnicosPeriodo: number;
   tareasPendientesTecnicosPeriodo: number;
+  tareasSuspendidasTecnicosPeriodo: number;
   tasaCumplimientoTecnicos: number;
   promedioHorasTecnicos: number;
   tecnicosConActividad: number;
@@ -169,6 +173,7 @@ export interface ResumenTecnicosPeriodo {
   porcentajeExternasPeriodo: number;
   deltas: {
     tareasCompletadas: number | null;
+    tareasSuspendidas?: number | null;
     tasaCumplimiento: number | null;
     promedioHoras: number | null;
     tercerizacion: number | null;
@@ -182,6 +187,7 @@ export interface ResumenTecnicosPeriodo {
 export interface ResumenPeriodo {
   promedioAtencionTicketHoras: number;
   ticketsVinculadosPeriodo: number;
+  ticketsAtendidosPeriodo: number;
   tasaTicketsAtendidos: number; // % de tickets del período que ya tienen OR o fueron resueltos
   promedioResolucionDias: number;
   promedioEjecucionHoras: number;
@@ -207,6 +213,7 @@ export interface ResumenPeriodo {
     orFinalizadas: number | null;
     tasaCierreOR: number | null;
     tickets: number | null;
+    ticketsAtendidos?: number | null;
     fallas: number | null;
     cierreVsDemanda: number | null;
   } | null;

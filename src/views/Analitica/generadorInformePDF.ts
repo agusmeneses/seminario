@@ -7,11 +7,11 @@ import {
   PeriodoMeses,
   RangoFechaPersonalizado,
   VistaActivaAnalitica,
-} from './tiposAnalitica';
+} from "./tiposAnalitica";
 import {
   META_RESOLUCION_DIAS,
   META_ATENCION_TICKET_HORAS,
-} from './calculosAnalitica';
+} from "./calculosAnalitica";
 
 export interface OpcionesInformePDF {
   datos: DatosAnaliticaProcesados;
@@ -26,25 +26,25 @@ export interface OpcionesInformePDF {
 }
 
 const PALETA_ESPECIALIDADES_PDF = [
-  '#2a7f7b',
-  '#c4552d',
-  '#2f6fd0',
-  '#d99a1e',
-  '#7b4bc9',
-  '#5f7a7c',
+  "#2a7f7b",
+  "#c4552d",
+  "#2f6fd0",
+  "#d99a1e",
+  "#7b4bc9",
+  "#5f7a7c",
 ];
 
 function esc(texto: string | number | null | undefined): string {
-  return String(texto ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+  return String(texto ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
 function fmt(valor: number, decimales = 0): string {
-  return Number(valor || 0).toLocaleString('es-AR', {
+  return Number(valor || 0).toLocaleString("es-AR", {
     minimumFractionDigits: decimales,
     maximumFractionDigits: decimales,
   });
@@ -57,31 +57,25 @@ function fmt(valor: number, decimales = 0): string {
 function renderCabecera1(params: {
   nombreEmpresa: string;
   logoEmpresaUrl: string | null;
-  area: string;
   titulo: string;
   periodoTexto: string;
   rangoMeses: string;
   filtrosTexto: string;
   fechaStr: string;
-  horaStr: string;
-  emisor: string;
 }): string {
   const {
     nombreEmpresa,
     logoEmpresaUrl,
-    area,
     titulo,
     periodoTexto,
     rangoMeses,
     filtrosTexto,
     fechaStr,
-    horaStr,
-    emisor,
   } = params;
 
   const logoHtml = logoEmpresaUrl
     ? `<div class="lo"><img src="${esc(logoEmpresaUrl)}" alt="${esc(nombreEmpresa)}" crossorigin="anonymous" /></div>`
-    : '';
+    : "";
 
   return `
     <div class="hd">
@@ -89,15 +83,14 @@ function renderCabecera1(params: {
         <div class="id">
           ${logoHtml}
           <div>
-            <b>${esc(nombreEmpresa)}</b><br>
-            <small>${esc(area)}</small>
+            <b>${esc(nombreEmpresa)}</b>
           </div>
         </div>
         <h1>${esc(titulo)}</h1>
         <p>Período: <b>${esc(periodoTexto)}</b> (${esc(rangoMeses)}) · ${esc(filtrosTexto)}</p>
       </div>
       <div class="r">
-        <small>Emitido: ${esc(fechaStr)} · ${esc(horaStr)} hs<br>Generado por: ${esc(emisor)}</small>
+        <small>${esc(fechaStr)}</small>
       </div>
     </div>
   `;
@@ -118,16 +111,26 @@ function renderCabecera2(params: {
   `;
 }
 
-function renderPie(nombreEmpresa: string, nombreInforme: string, fechaStr: string, pagina: number): string {
+function renderPie(
+  nombreEmpresa: string,
+  nombreInforme: string,
+  pagina: number,
+): string {
   return `
     <div class="ft">
       <span>${esc(nombreEmpresa)} · ${esc(nombreInforme)}</span>
-      <span>Generado el ${esc(fechaStr)} · Página ${pagina} de 2</span>
+      <span>Página ${pagina} de 2</span>
     </div>
   `;
 }
 
-function renderKpiCard(label: string, valor: string, unidad: string, chipText: string, chipClass = ''): string {
+function renderKpiCard(
+  label: string,
+  valor: string,
+  unidad: string,
+  chipText: string,
+  chipClass = "",
+): string {
   return `
     <div class="kpi">
       <div class="kl">${esc(label)}</div>
@@ -137,7 +140,12 @@ function renderKpiCard(label: string, valor: string, unidad: string, chipText: s
   `;
 }
 
-function renderCard(titulo: string, subtitulo: string, contenido: string, claseExtra = ''): string {
+function renderCard(
+  titulo: string,
+  subtitulo: string,
+  contenido: string,
+  claseExtra = "",
+): string {
   return `
     <div class="ch ${claseExtra}">
       <h3>${esc(titulo)}</h3>
@@ -161,7 +169,7 @@ function renderBarrasVerticales(
     metaLabel?: string;
     formatearValor?: (val: number) => string;
     ocultarValor?: boolean;
-  } = {}
+  } = {},
 ): string {
   if (!etiquetas.length) {
     return '<div class="nt" style="padding:20px 0;text-align:center">Sin datos en el período</div>';
@@ -169,11 +177,7 @@ function renderBarrasVerticales(
 
   const maxVal =
     opciones.max ||
-    Math.max(
-      ...columnas.flatMap((c) => c.valores),
-      opciones.meta || 0,
-      1
-    );
+    Math.max(...columnas.flatMap((c) => c.valores), opciones.meta || 0, 1);
 
   const columnasHtml = etiquetas
     .map((etiqueta, i) => {
@@ -184,11 +188,11 @@ function renderBarrasVerticales(
           const bg = c.color(val);
           const txt =
             opciones.ocultarValor || !val
-              ? ''
+              ? ""
               : `<u>${opciones.formatearValor ? opciones.formatearValor(val) : val}</u>`;
           return `<i style="height:${Math.max(h, 1.5).toFixed(1)}%;background:${bg}">${txt}</i>`;
         })
-        .join('');
+        .join("");
 
       return `
         <div class="vc">
@@ -197,11 +201,11 @@ function renderBarrasVerticales(
         </div>
       `;
     })
-    .join('');
+    .join("");
 
   const metaHtml = opciones.meta
-    ? `<div class="mt" style="bottom:${((opciones.meta / maxVal) * 100).toFixed(1)}%">${esc(opciones.metaLabel || '')}</div>`
-    : '';
+    ? `<div class="mt" style="bottom:${((opciones.meta / maxVal) * 100).toFixed(1)}%">${esc(opciones.metaLabel || "")}</div>`
+    : "";
 
   return `
     <div class="vb">
@@ -213,7 +217,7 @@ function renderBarrasVerticales(
 
 function renderBarrasHorizontales(
   filas: [nombre: string, subtexto: string, valor: number, color?: string][],
-  formatearValor: (val: number) => string = (v) => String(v)
+  formatearValor: (val: number) => string = (v) => String(v),
 ): string {
   if (!filas.length) {
     return '<div class="nt" style="padding:16px 0;text-align:center">Sin datos en el período</div>';
@@ -224,16 +228,16 @@ function renderBarrasHorizontales(
   const filasHtml = filas
     .map((r) => {
       const w = Math.max((r[2] / maxVal) * 100, 2);
-      const bg = r[3] || 'var(--teal)';
+      const bg = r[3] || "var(--teal)";
       return `
         <div class="hr">
-          <div>${esc(r[0])}${r[1] ? `<em>${esc(r[1])}</em>` : ''}</div>
+          <div>${esc(r[0])}${r[1] ? `<em>${esc(r[1])}</em>` : ""}</div>
           <div class="tr"><i style="width:${w.toFixed(1)}%;background:${bg}"></i></div>
           <b>${esc(formatearValor(r[2]))}</b>
         </div>
       `;
     })
-    .join('');
+    .join("");
 
   return `<div class="hb">${filasHtml}</div>`;
 }
@@ -241,7 +245,7 @@ function renderBarrasHorizontales(
 function renderDonut(
   partes: [nombre: string, valor: number, color: string][],
   centroTexto: string,
-  centroSub: string
+  centroSub: string,
 ): string {
   const total = partes.reduce((acc, p) => acc + p[1], 0);
   if (!partes.length || total === 0) {
@@ -255,7 +259,7 @@ function renderDonut(
       acum += (p[1] / total) * 100;
       return `${p[2]} ${start.toFixed(2)}% ${acum.toFixed(2)}%`;
     })
-    .join(', ');
+    .join(", ");
 
   const leyenda = partes
     .map((p) => {
@@ -267,7 +271,7 @@ function renderDonut(
         </div>
       `;
     })
-    .join('');
+    .join("");
 
   return `
     <div class="dn">
@@ -291,8 +295,6 @@ function construirInformeMantenimientos(params: {
   rangoMeses: string;
   filtrosTexto: string;
   fechaStr: string;
-  horaStr: string;
-  emisor: string;
 }): string {
   const {
     datos,
@@ -302,36 +304,46 @@ function construirInformeMantenimientos(params: {
     rangoMeses,
     filtrosTexto,
     fechaStr,
-    horaStr,
-    emisor,
   } = params;
 
-  const { resumen, seriesMensuales, equiposCriticos, fallasPareto, alertas } = datos;
+  const { resumen, seriesMensuales, equiposCriticos, fallasPareto, alertas } =
+    datos;
 
   // Diagnóstico
   const cumpleAtencion =
     resumen.ticketsVinculadosPeriodo === 0 ||
     resumen.promedioAtencionTicketHoras <= META_ATENCION_TICKET_HORAS;
   const cumpleCierre =
-    resumen.totalOrFinalizadas === 0 || resumen.promedioResolucionDias <= META_RESOLUCION_DIAS;
+    resumen.totalOrFinalizadas === 0 ||
+    resumen.promedioResolucionDias <= META_RESOLUCION_DIAS;
   const operacionOk = cumpleAtencion && cumpleCierre;
 
   // Chips KPI 1 y 2
   const chipAtencion =
     resumen.ticketsVinculadosPeriodo === 0
-      ? 'Sin datos'
+      ? "Sin datos"
       : cumpleAtencion
-      ? `Meta ≤ ${META_ATENCION_TICKET_HORAS} h · cumple`
-      : `Meta ≤ ${META_ATENCION_TICKET_HORAS} h · desvío`;
-  const claseAtencion = cumpleAtencion && resumen.ticketsVinculadosPeriodo > 0 ? 'g' : !cumpleAtencion ? 'w' : '';
+        ? `Meta ≤ ${META_ATENCION_TICKET_HORAS} h · cumple`
+        : `Meta ≤ ${META_ATENCION_TICKET_HORAS} h · desvío`;
+  const claseAtencion =
+    cumpleAtencion && resumen.ticketsVinculadosPeriodo > 0
+      ? "g"
+      : !cumpleAtencion
+        ? "w"
+        : "";
 
   const chipCierre =
     resumen.totalOrFinalizadas === 0
-      ? 'Sin cierres'
+      ? "Sin cierres"
       : cumpleCierre
-      ? `Meta ≤ ${META_RESOLUCION_DIAS} d · cumple`
-      : `Meta ≤ ${META_RESOLUCION_DIAS} d · desvío`;
-  const claseCierre = cumpleCierre && resumen.totalOrFinalizadas > 0 ? 'g' : !cumpleCierre ? 'w' : '';
+        ? `Meta ≤ ${META_RESOLUCION_DIAS} d · cumple`
+        : `Meta ≤ ${META_RESOLUCION_DIAS} d · desvío`;
+  const claseCierre =
+    cumpleCierre && resumen.totalOrFinalizadas > 0
+      ? "g"
+      : !cumpleCierre
+        ? "w"
+        : "";
 
   // Gráfico 1: Flujo de órdenes
   const etiquetasMeses = seriesMensuales.map((m) => m.etiquetaMes);
@@ -342,24 +354,31 @@ function construirInformeMantenimientos(params: {
     renderBarrasVerticales(
       etiquetasMeses,
       [
-        { valores: abiertasValores, color: () => 'var(--teal)' },
-        { valores: finalizadasValores, color: () => 'var(--t2)' },
+        { valores: abiertasValores, color: () => "var(--teal)" },
+        { valores: finalizadasValores, color: () => "var(--t2)" },
       ],
       {
         formatearValor: (v) => String(v),
-      }
+      },
     ) +
     `<div class="lg"><span><i style="background:var(--teal)"></i>Abiertas</span><span><i style="background:var(--t2)"></i>Finalizadas</span></div>`;
 
   // Gráfico 2: Tiempo de atención de tickets
-  const atencionValores = seriesMensuales.map((m) => m.tiempoPromedioAtencionTicketHoras);
-  const maxAtencion = Math.max(...atencionValores, META_ATENCION_TICKET_HORAS + 4, 1);
+  const atencionValores = seriesMensuales.map(
+    (m) => m.tiempoPromedioAtencionTicketHoras,
+  );
+  const maxAtencion = Math.max(
+    ...atencionValores,
+    META_ATENCION_TICKET_HORAS + 4,
+    1,
+  );
   const graficoAtencionHtml = renderBarrasVerticales(
     etiquetasMeses,
     [
       {
         valores: atencionValores,
-        color: (v) => (v > META_ATENCION_TICKET_HORAS ? 'var(--warn)' : 'var(--teal)'),
+        color: (v) =>
+          v > META_ATENCION_TICKET_HORAS ? "var(--warn)" : "var(--teal)",
       },
     ],
     {
@@ -367,18 +386,21 @@ function construirInformeMantenimientos(params: {
       meta: META_ATENCION_TICKET_HORAS,
       metaLabel: `Meta ${META_ATENCION_TICKET_HORAS} h`,
       formatearValor: (v) => `${fmt(v, 1)} h`,
-    }
+    },
   );
 
   // Gráfico 3: Tiempo de cierre de OR
-  const cierreValores = seriesMensuales.map((m) => m.tiempoPromedioResolucionDias);
+  const cierreValores = seriesMensuales.map(
+    (m) => m.tiempoPromedioResolucionDias,
+  );
   const maxCierre = Math.max(...cierreValores, META_RESOLUCION_DIAS + 2, 1);
   const graficoCierreHtml = renderBarrasVerticales(
     etiquetasMeses,
     [
       {
         valores: cierreValores,
-        color: (v) => (v > META_RESOLUCION_DIAS ? 'var(--warn)' : 'var(--teal)'),
+        color: (v) =>
+          v > META_RESOLUCION_DIAS ? "var(--warn)" : "var(--teal)",
       },
     ],
     {
@@ -386,26 +408,33 @@ function construirInformeMantenimientos(params: {
       meta: META_RESOLUCION_DIAS,
       metaLabel: `Meta ${META_RESOLUCION_DIAS} d`,
       formatearValor: (v) => `${fmt(v, 1)} d`,
-    }
+    },
   );
 
   // Gráfico 4: Equipos con más fallas
   const topEquipos = equiposCriticos.slice(0, 6);
-  const sumFallasTop6 = topEquipos.reduce((acc, e) => acc + e.cantidadFallas, 0);
+  const sumFallasTop6 = topEquipos.reduce(
+    (acc, e) => acc + e.cantidadFallas,
+    0,
+  );
   const pctFallasTop6 =
-    resumen.totalFallasPeriodo > 0 ? fmt((sumFallasTop6 / resumen.totalFallasPeriodo) * 100, 1) : '0';
+    resumen.totalFallasPeriodo > 0
+      ? fmt((sumFallasTop6 / resumen.totalFallasPeriodo) * 100, 1)
+      : "0";
 
-  const filasEquipos: [string, string, number, string][] = topEquipos.map((e, idx) => [
-    e.nombre,
-    e.tipoEquipo,
-    e.cantidadFallas,
-    idx === 0 ? 'var(--warn)' : 'var(--teal)',
-  ]);
+  const filasEquipos: [string, string, number, string][] = topEquipos.map(
+    (e, idx) => [
+      e.nombre,
+      e.tipoEquipo,
+      e.cantidadFallas,
+      idx === 0 ? "var(--warn)" : "var(--teal)",
+    ],
+  );
   const graficoEquiposHtml =
     renderBarrasHorizontales(filasEquipos, (v) => String(v)) +
     (topEquipos.length > 0
       ? `<p class="nt" style="margin-top:9px">Estos ${topEquipos.length} equipos suman ${sumFallasTop6} de las ${resumen.totalFallasPeriodo} fallas (${pctFallasTop6} %).</p>`
-      : '');
+      : "");
 
   // Gráfico 5: Fallas más frecuentes (Pareto)
   const topFallas = fallasPareto.slice(0, 6);
@@ -413,33 +442,41 @@ function construirInformeMantenimientos(params: {
     f.nombre,
     `${fmt(f.porcentaje, 1)} % del total`,
     f.casos,
-    f.esVital ? 'var(--warn)' : 'var(--teal)',
+    f.esVital ? "var(--warn)" : "var(--teal)",
   ]);
-  const graficoFallasHtml = renderBarrasHorizontales(filasFallas, (v) => String(v));
+  const graficoFallasHtml = renderBarrasHorizontales(filasFallas, (v) =>
+    String(v),
+  );
 
   // Tabla mensual
   const filasMensuales = seriesMensuales
     .map((m) => {
       const alertaAtencion =
-        m.ticketsAtendidos > 0 && m.tiempoPromedioAtencionTicketHoras > META_ATENCION_TICKET_HORAS;
+        m.ticketsAtendidos > 0 &&
+        m.tiempoPromedioAtencionTicketHoras > META_ATENCION_TICKET_HORAS;
       const alertaCierre =
-        m.orFinalizadas > 0 && m.tiempoPromedioResolucionDias > META_RESOLUCION_DIAS;
+        m.orFinalizadas > 0 &&
+        m.tiempoPromedioResolucionDias > META_RESOLUCION_DIAS;
       return `
         <tr>
           <td>${esc(m.etiquetaMes)}</td>
           <td class="n">${m.ticketsCreados}</td>
           <td class="n">${m.orCreadas}</td>
           <td class="n">${m.orFinalizadas}</td>
-          <td class="n" style="color:${alertaAtencion ? 'var(--warn)' : 'inherit'}">${
-        m.ticketsAtendidos > 0 ? `${fmt(m.tiempoPromedioAtencionTicketHoras, 1)} h` : '—'
-      }</td>
-          <td class="n" style="color:${alertaCierre ? 'var(--warn)' : 'inherit'}">${
-        m.orFinalizadas > 0 ? `${fmt(m.tiempoPromedioResolucionDias, 1)} d` : '—'
-      }</td>
+          <td class="n" style="color:${alertaAtencion ? "var(--warn)" : "inherit"}">${
+            m.ticketsAtendidos > 0
+              ? `${fmt(m.tiempoPromedioAtencionTicketHoras, 1)} h`
+              : "—"
+          }</td>
+          <td class="n" style="color:${alertaCierre ? "var(--warn)" : "inherit"}">${
+            m.orFinalizadas > 0
+              ? `${fmt(m.tiempoPromedioResolucionDias, 1)} d`
+              : "—"
+          }</td>
         </tr>
       `;
     })
-    .join('');
+    .join("");
 
   return `
     <!-- PÁGINA 1: MANTENIMIENTOS Y EQUIPOS -->
@@ -447,69 +484,78 @@ function construirInformeMantenimientos(params: {
       ${renderCabecera1({
         nombreEmpresa,
         logoEmpresaUrl,
-        area: 'ÁREA DE MANTENIMIENTO Y CONFIABILIDAD DE ACTIVOS',
-        titulo: 'Informe ejecutivo de mantenimientos y equipos',
+        titulo: "Informe ejecutivo de mantenimientos y equipos",
         periodoTexto,
         rangoMeses,
         filtrosTexto,
         fechaStr,
-        horaStr,
-        emisor,
       })}
 
-      <div class="ok ${operacionOk ? '' : 'warn'}">
+      <div class="ok ${operacionOk ? "" : "warn"}">
         Se abrieron ${resumen.totalOrCreadas} OR y se finalizaron ${resumen.totalOrFinalizadas} (${
-    resumen.totalOrCorrectivasFinalizadas
-  } correctivas, ${resumen.totalOrPreventivasFinalizadas} preventivas). ${
-    operacionOk ? 'Los dos tiempos de servicio cumplen su meta.' : `Tasa de resolución del ${fmt(resumen.tasaCierreOR)}%.`
-  }
+          resumen.totalOrCorrectivasFinalizadas
+        } correctivas, ${resumen.totalOrPreventivasFinalizadas} preventivas). ${
+          operacionOk
+            ? "Los dos tiempos de servicio cumplen su meta."
+            : `Tasa de resolución del ${fmt(resumen.tasaCierreOR)}%.`
+        }
       </div>
 
       <div class="k4">
         ${renderKpiCard(
-          'Atención de tickets',
-          resumen.ticketsVinculadosPeriodo > 0 ? fmt(resumen.promedioAtencionTicketHoras, 1) : '—',
-          resumen.ticketsVinculadosPeriodo > 0 ? 'h prom.' : '',
+          "Atención de tickets",
+          resumen.ticketsVinculadosPeriodo > 0
+            ? fmt(resumen.promedioAtencionTicketHoras, 1)
+            : "—",
+          resumen.ticketsVinculadosPeriodo > 0 ? "h prom." : "",
           chipAtencion,
-          claseAtencion
+          claseAtencion,
         )}
         ${renderKpiCard(
-          'Cierre de órdenes',
-          resumen.totalOrFinalizadas > 0 ? fmt(resumen.promedioResolucionDias, 1) : '—',
-          resumen.totalOrFinalizadas > 0 ? 'días prom.' : '',
+          "Cierre de órdenes",
+          resumen.totalOrFinalizadas > 0
+            ? fmt(resumen.promedioResolucionDias, 1)
+            : "—",
+          resumen.totalOrFinalizadas > 0 ? "días prom." : "",
           chipCierre,
-          claseCierre
+          claseCierre,
         )}
         ${renderKpiCard(
-          'OR finalizadas',
-          fmt(resumen.totalOrFinalizadas),
-          'órdenes',
-          `${resumen.totalOrCorrectivasFinalizadas} correctivas · ${resumen.totalOrPreventivasFinalizadas} preventivas`
+          "Tasa de cierre de OR",
+          `${fmt(resumen.tasaCierreOR)}%`,
+          `(${resumen.totalOrFinalizadas} de ${resumen.totalOrCreadas})`,
+          chipCierre,
+          claseCierre,
         )}
-        ${renderKpiCard('Fallas registradas', fmt(resumen.totalFallasPeriodo), 'incidencias', 'En el período')}
+        ${renderKpiCard(
+          "Tickets atendidos",
+          `${fmt(resumen.tasaTicketsAtendidos)}%`,
+          `(${resumen.ticketsAtendidosPeriodo} de ${resumen.totalTicketsCreados})`,
+          "En el período",
+        )}
       </div>
 
       ${renderCard(
-        'Flujo de órdenes: creadas vs. finalizadas',
-        'Órdenes de trabajo abiertas y cerradas en cada mes del período',
-        graficoFlujoHtml
+        "Flujo de órdenes: creadas vs. finalizadas",
+        "Órdenes de trabajo abiertas y cerradas en cada mes del período",
+        graficoFlujoHtml,
       )}
 
       <div class="g2">
         ${renderCard(
-          'Tiempo de atención de tickets',
+          "Tiempo de atención de tickets",
           `Horas desde la creación del ticket hasta el alta de su OR (meta ≤ ${META_ATENCION_TICKET_HORAS} h)`,
-          graficoAtencionHtml
+          graficoAtencionHtml,
         )}
         ${renderCard(
-          'Tiempo de resolución de órdenes',
+          "Tiempo de resolución de órdenes",
           `Días promedio desde el alta hasta la finalización de la OR (meta ≤ ${META_RESOLUCION_DIAS} d)`,
-          graficoCierreHtml
+          graficoCierreHtml,
         )}
       </div>
 
       <div class="st">
-        <div class="${alertas.ticketsSinOR > 0 ? 'w' : ''}">
+        <div class="${alertas.ticketsSinOR > 0 ? "w" : ""}">
           <b>${alertas.ticketsSinOR}</b>Tickets pendientes sin OR vinculada
         </div>
         <div>
@@ -518,45 +564,45 @@ function construirInformeMantenimientos(params: {
         <div>
           <b>${alertas.equiposGarantiaVencida}</b>Equipos con garantía vencida
         </div>
-        <div class="${alertas.orPreventivasPendientes > 0 ? 'w' : ''}">
+        <div class="${alertas.orPreventivasPendientes > 0 ? "w" : ""}">
           <b>${alertas.orPreventivasPendientes}</b>OR preventivas pendientes
         </div>
-        <div class="${alertas.orEnRevision > 0 ? 'w' : ''}">
+        <div class="${alertas.orEnRevision > 0 ? "w" : ""}">
           <b>${alertas.orEnRevision}</b>OR en revisión
         </div>
-        <div class="${alertas.orPrioridadAltaAbiertas > 0 ? 'w' : ''}">
+        <div class="${alertas.orPrioridadAltaAbiertas > 0 ? "w" : ""}">
           <b>${alertas.orPrioridadAltaAbiertas}</b>OR abiertas con prioridad alta
         </div>
       </div>
 
-      ${renderPie(nombreEmpresa, 'Informe de mantenimientos y equipos', fechaStr, 1)}
+      ${renderPie(nombreEmpresa, "Informe de mantenimientos y equipos", 1)}
     </section>
 
     <!-- PÁGINA 2: MANTENIMIENTOS Y EQUIPOS -->
     <section class="pg">
       ${renderCabecera2({
         nombreEmpresa,
-        titulo: 'Informe de mantenimientos y equipos',
+        titulo: "Informe de mantenimientos y equipos",
         periodoTexto,
         rangoMeses,
       })}
 
       <div class="g2">
         ${renderCard(
-          'Equipos con más fallas',
-          'Activos con más incidentes en el período',
-          graficoEquiposHtml
+          "Equipos con más fallas",
+          "Activos con más incidentes en el período",
+          graficoEquiposHtml,
         )}
         ${renderCard(
-          'Fallas más frecuentes (Pareto)',
+          "Fallas más frecuentes (Pareto)",
           `Causas raíz de los ${resumen.totalFallasPeriodo} incidentes registrados en el período`,
-          graficoFallasHtml
+          graficoFallasHtml,
         )}
       </div>
 
       ${renderCard(
-        'Desglose mensual de actividad',
-        'Los tickets no equivalen a las OR: una orden de reparación puede agrupar múltiples tickets.',
+        "Desglose mensual de actividad",
+        "Los tickets no equivalen a las OR: una orden de reparación puede agrupar múltiples tickets.",
         `<table>
           <thead>
             <tr>
@@ -572,10 +618,10 @@ function construirInformeMantenimientos(params: {
             ${filasMensuales || '<tr><td colspan="6" class="nt" style="text-align:center">Sin datos de actividad en el período</td></tr>'}
           </tbody>
         </table>
-        <p class="nt" style="margin:8px 0 0">* Los valores en terracota indican desvíos respecto de las metas operativas.</p>`
+        <p class="nt" style="margin:8px 0 0">* Los valores en terracota indican desvíos respecto de las metas operativas.</p>`,
       )}
 
-      ${renderPie(nombreEmpresa, 'Informe de mantenimientos y equipos', fechaStr, 2)}
+      ${renderPie(nombreEmpresa, "Informe de mantenimientos y equipos", 2)}
     </section>
   `;
 }
@@ -592,8 +638,6 @@ function construirInformeTecnicos(params: {
   rangoMeses: string;
   filtrosTexto: string;
   fechaStr: string;
-  horaStr: string;
-  emisor: string;
 }): string {
   const {
     datos,
@@ -603,8 +647,6 @@ function construirInformeTecnicos(params: {
     rangoMeses,
     filtrosTexto,
     fechaStr,
-    horaStr,
-    emisor,
   } = params;
 
   const {
@@ -616,10 +658,6 @@ function construirInformeTecnicos(params: {
   } = datos;
 
   const cumplimientoAlto = resumenTecnicos.tasaCumplimientoTecnicos >= 80;
-  const sinAsignacionesCount = Math.max(
-    0,
-    resumenTecnicos.totalTecnicosPlantel - resumenTecnicos.tecnicosConActividad
-  );
 
   // Gráfico 1: Carga por técnico (Horizontal stacked bars)
   const tecnicosCarga = [...rankingTecnicos]
@@ -627,7 +665,10 @@ function construirInformeTecnicos(params: {
     .sort((a, b) => b.tareasAsignadasPeriodo - a.tareasAsignadasPeriodo)
     .slice(0, 6);
 
-  const maxCarga = Math.max(...tecnicosCarga.map((t) => t.tareasAsignadasPeriodo), 1);
+  const maxCarga = Math.max(
+    ...tecnicosCarga.map((t) => t.tareasAsignadasPeriodo),
+    1,
+  );
   const filasCargaHtml = tecnicosCarga
     .map((t) => {
       const wComp = (t.tareasCompletadasPeriodo / maxCarga) * 100;
@@ -637,21 +678,21 @@ function construirInformeTecnicos(params: {
           <div>${esc(t.nombre)}</div>
           <div class="tr" style="display:flex">
             <i style="width:${wComp.toFixed(1)}%;background:var(--teal);border-radius:${
-        wPend > 0 ? '4px 0 0 4px' : '4px'
-      }"></i>
+              wPend > 0 ? "4px 0 0 4px" : "4px"
+            }"></i>
             ${
               wPend > 0
                 ? `<i style="width:${wPend.toFixed(1)}%;background:var(--warn);border-radius:${
-                    wComp > 0 ? '0 4px 4px 0' : '4px'
+                    wComp > 0 ? "0 4px 4px 0" : "4px"
                   }"></i>`
-                : ''
+                : ""
             }
           </div>
           <b>${t.tareasAsignadasPeriodo}</b>
         </div>
       `;
     })
-    .join('');
+    .join("");
 
   const graficoCargaHtml =
     filasCargaHtml.length > 0
@@ -664,32 +705,56 @@ function construirInformeTecnicos(params: {
 
   // Gráfico 2: Tiempo por tipo de tarea
   const mediaGeneralTarea = resumenTareas.tiempoPromedioTareaHoras;
-  const filasTareasLentas: [string, string, number, string][] = tareasMasLentas.slice(0, 6).map((t) => [
-    t.nombre,
-    '',
-    t.horasPromedio,
-    mediaGeneralTarea > 0 && t.horasPromedio > mediaGeneralTarea * 1.2 ? 'var(--warn)' : 'var(--teal)',
-  ]);
-  const graficoTareasHtml = renderBarrasHorizontales(filasTareasLentas, (v) => `${fmt(v, 1)} h`);
+  const filasTareasLentas: [string, string, number, string][] = tareasMasLentas
+    .slice(0, 6)
+    .map((t) => [
+      t.nombre,
+      "",
+      t.horasPromedio,
+      mediaGeneralTarea > 0 && t.horasPromedio > mediaGeneralTarea * 1.2
+        ? "var(--warn)"
+        : "var(--teal)",
+    ]);
+  const graficoTareasHtml = renderBarrasHorizontales(
+    filasTareasLentas,
+    (v) => `${fmt(v, 1)} h`,
+  );
 
   // Gráfico 3: Donut Especialidades
-  const totalTareasEsp = especialidadesCarga.reduce((acc, e) => acc + e.cantidadTareas, 0);
-  const partesEsp: [string, number, string][] = especialidadesCarga.map((e, idx) => [
-    e.nombre,
-    e.cantidadTareas,
-    PALETA_ESPECIALIDADES_PDF[idx % PALETA_ESPECIALIDADES_PDF.length],
-  ]);
-  const graficoDonutEspHtml = renderDonut(partesEsp, String(totalTareasEsp), 'tareas');
+  const totalTareasEsp = especialidadesCarga.reduce(
+    (acc, e) => acc + e.cantidadTareas,
+    0,
+  );
+  const partesEsp: [string, number, string][] = especialidadesCarga.map(
+    (e, idx) => [
+      e.nombre,
+      e.cantidadTareas,
+      PALETA_ESPECIALIDADES_PDF[idx % PALETA_ESPECIALIDADES_PDF.length],
+    ],
+  );
+  const graficoDonutEspHtml = renderDonut(
+    partesEsp,
+    String(totalTareasEsp),
+    "tareas",
+  );
 
   // Gráfico 4: Donut Tercerización
   const partesEjec: [string, number, string][] = [
-    ['Técnicos internos', resumenTecnicos.totalTareasTecnicosPeriodo, 'var(--teal)'],
-    ['Empresas externas', resumenTecnicos.totalTareasExternasPeriodo || 0.0001, 'var(--warn)'],
+    [
+      "Técnicos internos",
+      resumenTecnicos.totalTareasTecnicosPeriodo,
+      "var(--teal)",
+    ],
+    [
+      "Empresas externas",
+      resumenTecnicos.totalTareasExternasPeriodo || 0.0001,
+      "var(--warn)",
+    ],
   ];
   const graficoDonutTercHtml = renderDonut(
     partesEjec,
     `${fmt(resumenTecnicos.porcentajeTecnicosPeriodo, 0)}%`,
-    'internos'
+    "internos",
   );
 
   // Tabla Página 2: Ranking de técnicos
@@ -698,44 +763,52 @@ function construirInformeTecnicos(params: {
     .map((t, i) => {
       const espChips =
         t.especialidades.length > 0
-          ? t.especialidades.map((s) => `<span class="sp">${esc(s)}</span>`).join('')
+          ? t.especialidades
+              .map((s) => `<span class="sp">${esc(s)}</span>`)
+              .join("")
           : '<span class="sp">General</span>';
       const c = t.tareasAsignadasPeriodo > 0 ? t.tasaCumplimiento : null;
-      const chipClass = c !== null && c >= 90 ? 'g' : c !== null && c < 80 ? 'w' : '';
+      const chipClass =
+        c !== null && c >= 90 ? "g" : c !== null && c < 80 ? "w" : "";
       return `
         <tr>
           <td>${i + 1}</td>
           <td><b>${esc(t.nombre)}</b><br><span class="nt">Legajo #${t.legajo}</span></td>
           <td>${espChips}</td>
+          <td class="n">${t.horasPromedioTarea > 0 ? `${fmt(t.horasPromedioTarea, 1)} h` : "Sin tiempos"}</td>
+          <td class="n">${t.conteoTareasConDemoraInicio > 0 ? `${fmt(t.horasPromedioDemoraInicio, 1)} h` : "—"}</td>
+          <td class="n">${c !== null ? `<span class="chip ${chipClass}">${c}%</span>` : "—"}</td>
           <td class="n">${t.tareasCompletadasPeriodo} / ${t.tareasAsignadasPeriodo}</td>
           <td class="n">${t.tareasEnCursoPeriodo}</td>
-          <td class="n">${c !== null ? `<span class="chip ${chipClass}">${c}%</span>` : '—'}</td>
-          <td class="n">${t.horasPromedioTarea > 0 ? `${fmt(t.horasPromedioTarea, 1)} h` : 'Sin tiempos'}</td>
         </tr>
       `;
     })
-    .join('');
+    .join("");
 
   // Tabla Página 2: Resumen por especialidad
   const filasEspResumen = especialidadesCarga
     .slice(0, 6)
     .map((e, idx) => {
-      const color = PALETA_ESPECIALIDADES_PDF[idx % PALETA_ESPECIALIDADES_PDF.length];
-      const pct = totalTareasEsp > 0 ? fmt((e.cantidadTareas / totalTareasEsp) * 100, 1) : '0';
+      const color =
+        PALETA_ESPECIALIDADES_PDF[idx % PALETA_ESPECIALIDADES_PDF.length];
+      const pct =
+        totalTareasEsp > 0
+          ? fmt((e.cantidadTareas / totalTareasEsp) * 100, 1)
+          : "0";
       return `
         <tr>
           <td><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${color};margin-right:7px"></i>${esc(
-        e.nombre
-      )}</td>
+            e.nombre,
+          )}</td>
           <td class="n">${e.cantidadTareas}</td>
           <td class="n">${pct}%</td>
           <td class="n">${e.tareasCompletadas}</td>
           <td class="n">${e.tareasPendientes}</td>
-          <td class="n">${e.horasPromedio > 0 ? `${fmt(e.horasPromedio, 1)} h` : '—'}</td>
+          <td class="n">${e.horasPromedio > 0 ? `${fmt(e.horasPromedio, 1)} h` : "—"}</td>
         </tr>
       `;
     })
-    .join('');
+    .join("");
 
   return `
     <!-- PÁGINA 1: DESEMPEÑO DE TÉCNICOS -->
@@ -743,112 +816,109 @@ function construirInformeTecnicos(params: {
       ${renderCabecera1({
         nombreEmpresa,
         logoEmpresaUrl,
-        area: 'ÁREA DE GESTIÓN DE PERSONAL TÉCNICO Y PRODUCTIVIDAD',
-        titulo: 'Informe ejecutivo de desempeño de técnicos',
+        titulo: "Informe ejecutivo de desempeño de técnicos",
         periodoTexto,
         rangoMeses,
         filtrosTexto,
         fechaStr,
-        horaStr,
-        emisor,
       })}
 
-      <div class="ok ${cumplimientoAlto ? '' : 'warn'}">
+      <div class="ok ${cumplimientoAlto ? "" : "warn"}">
         De ${resumenTecnicos.totalTecnicosPlantel} técnicos activos, ${
-    resumenTecnicos.tecnicosConActividad
-  } tuvieron asignaciones. Se completaron ${resumenTecnicos.tareasCompletadasTecnicosPeriodo} de ${
-    resumenTecnicos.totalTareasTecnicosPeriodo
-  } tareas (${resumenTecnicos.tasaCumplimientoTecnicos}%).
+          resumenTecnicos.tecnicosConActividad
+        } tuvieron asignaciones. Se completaron ${resumenTecnicos.tareasCompletadasTecnicosPeriodo} de ${
+          resumenTecnicos.totalTareasTecnicosPeriodo
+        } tareas (${resumenTecnicos.tasaCumplimientoTecnicos}%).
       </div>
 
       <div class="k4">
         ${renderKpiCard(
-          'Tareas completadas',
-          fmt(resumenTecnicos.tareasCompletadasTecnicosPeriodo),
-          'tareas',
-          `De ${resumenTecnicos.totalTareasTecnicosPeriodo} asignadas`
+          "Tiempo por tarea",
+          resumenTecnicos.promedioHorasTecnicos > 0
+            ? fmt(resumenTecnicos.promedioHorasTecnicos, 1)
+            : "—",
+          resumenTecnicos.promedioHorasTecnicos > 0 ? "h / tarea" : "",
+          "Media general",
         )}
         ${renderKpiCard(
-          'Cumplimiento',
-          `${resumenTecnicos.tasaCumplimientoTecnicos}`,
-          '% completadas',
-          `${resumenTecnicos.tareasPendientesTecnicosPeriodo} ${
-            resumenTecnicos.tareasPendientesTecnicosPeriodo === 1 ? 'tarea pendiente' : 'tareas pendientes'
-          }`,
-          cumplimientoAlto ? 'g' : 'w'
+          "Tareas suspendidas",
+          fmt(resumenTecnicos.tareasSuspendidasTecnicosPeriodo),
+          "tareas",
+          "Con suspensiones",
         )}
         ${renderKpiCard(
-          'Técnicos con carga',
-          `${resumenTecnicos.tecnicosConActividad}`,
-          `de ${resumenTecnicos.totalTecnicosPlantel}`,
-          `${sinAsignacionesCount} sin asignaciones`
-        )}
-        ${renderKpiCard(
-          'Tercerización',
+          "Tercerización",
           fmt(resumenTecnicos.porcentajeExternasPeriodo, 1),
-          '% externas',
-          `${resumenTecnicos.totalTareasExternasPeriodo} tareas a externos`
+          "% externas",
+          `${resumenTecnicos.totalTareasExternasPeriodo} tareas a externos`,
+        )}
+        ${renderKpiCard(
+          "Cumplimiento",
+          `${resumenTecnicos.tasaCumplimientoTecnicos}%`,
+          `(${resumenTecnicos.tareasCompletadasTecnicosPeriodo} de ${resumenTecnicos.totalTareasTecnicosPeriodo})`,
+          cumplimientoAlto ? "g" : "w",
         )}
       </div>
 
       <div class="g2">
-        ${renderCard('Carga por técnico', 'Tareas asignadas: completadas y pendientes', graficoCargaHtml)}
+        ${renderCard("Carga por técnico", "Tareas asignadas: completadas y pendientes", graficoCargaHtml)}
         ${renderCard(
-          'Tiempo por tarea genérica',
+          "Tiempo por tarea genérica",
           `Horas reales promedio · media general ${fmt(mediaGeneralTarea, 1)} h`,
-          graficoTareasHtml
+          graficoTareasHtml,
         )}
       </div>
 
       <div class="g2">
         ${renderCard(
-          'Distribución por especialidad',
+          "Distribución por especialidad",
           `${totalTareasEsp} tareas asignadas`,
-          graficoDonutEspHtml
+          graficoDonutEspHtml,
         )}
         ${renderCard(
-          'Técnicos internos vs. empresas externas',
-          'Quién ejecutó las tareas del período',
-          graficoDonutTercHtml
+          "Técnicos internos vs. empresas externas",
+          "Quién ejecutó las tareas del período",
+          graficoDonutTercHtml,
         )}
       </div>
 
-      ${renderPie(nombreEmpresa, 'Informe de desempeño de técnicos', fechaStr, 1)}
+      ${renderPie(nombreEmpresa, "Informe de desempeño de técnicos", 1)}
     </section>
 
     <!-- PÁGINA 2: DESEMPEÑO DE TÉCNICOS -->
     <section class="pg">
       ${renderCabecera2({
         nombreEmpresa,
-        titulo: 'Informe de desempeño de técnicos',
+        titulo: "Informe de desempeño de técnicos",
         periodoTexto,
         rangoMeses,
       })}
 
       ${renderCard(
-        'Ranking de desempeño por técnico',
-        'Completadas, pendientes, cumplimiento y tiempo por tarea',
+        "Ranking de desempeño por técnico",
+        "Completadas, pendientes, cumplimiento y tiempo por tarea",
         `<table>
           <thead>
             <tr>
               <th>#</th>
               <th>Técnico</th>
               <th>Especialidades</th>
+              <th class="n">Tiempo por tarea</th>
+              <th class="n">Demora en inicio</th>
+              <th class="n">Cumplimiento</th>
               <th class="n">Completadas / asignadas</th>
               <th class="n">Pendientes</th>
-              <th class="n">Cumplimiento</th>
-              <th class="n">Tiempo por tarea</th>
             </tr>
           </thead>
           <tbody>
-            ${filasRankingTec || '<tr><td colspan="7" class="nt" style="text-align:center">Sin datos de técnicos</td></tr>'}
+            ${filasRankingTec || '<tr><td colspan="8" class="nt" style="text-align:center">Sin datos de técnicos</td></tr>'}
           </tbody>
-        </table>`
+        </table>`,
       )}
 
       ${renderCard(
-        'Resumen por especialidad',
-        'Volumen, resolución y duración promedio por área técnica',
+        "Resumen por especialidad",
+        "Volumen, resolución y duración promedio por área técnica",
         `<table>
           <thead>
             <tr>
@@ -863,10 +933,10 @@ function construirInformeTecnicos(params: {
           <tbody>
             ${filasEspResumen || '<tr><td colspan="6" class="nt" style="text-align:center">Sin datos de especialidades</td></tr>'}
           </tbody>
-        </table>`
+        </table>`,
       )}
 
-      ${renderPie(nombreEmpresa, 'Informe de desempeño de técnicos', fechaStr, 2)}
+      ${renderPie(nombreEmpresa, "Informe de desempeño de técnicos", 2)}
     </section>
   `;
 }
@@ -875,14 +945,14 @@ function construirInformeTecnicos(params: {
 // FUNCIÓN PRINCIPAL EXPORTADA
 // =============================================================
 
-export function exportarInformeAnaliticaPDF(opciones: OpcionesInformePDF): void {
+export function exportarInformeAnaliticaPDF(
+  opciones: OpcionesInformePDF,
+): void {
   const {
     datos,
     vistaActiva,
     periodo,
     rangoPersonalizado,
-    nombreUsuario,
-    rolUsuario,
     nombreEmpresa,
     logoEmpresaUrl,
     filtrosAplicadosTexto,
@@ -891,52 +961,49 @@ export function exportarInformeAnaliticaPDF(opciones: OpcionesInformePDF): void 
   const { seriesMensuales } = datos;
 
   const ahora = new Date();
-  const fechaStr = ahora.toLocaleDateString('es-AR', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  });
-  const horaStr = ahora.toLocaleTimeString('es-AR', {
-    hour: '2-digit',
-    minute: '2-digit',
+  const fechaStr = ahora.toLocaleDateString("es-AR", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
   });
 
-  const primerMes = seriesMensuales[0]?.etiquetaMes.replace('*', '') || '';
+  const primerMes = seriesMensuales[0]?.etiquetaMes.replace("*", "") || "";
   const ultimoMes =
-    seriesMensuales[seriesMensuales.length - 1]?.etiquetaMes.replace('*', '') || '';
+    seriesMensuales[seriesMensuales.length - 1]?.etiquetaMes.replace("*", "") ||
+    "";
   const rangoMesesTexto =
     primerMes && ultimoMes && primerMes !== ultimoMes
       ? `${primerMes} – ${ultimoMes}`
-      : primerMes || 'Período actual';
+      : primerMes || "Período actual";
 
   const periodoTexto =
-    periodo === 'personalizado' && rangoPersonalizado
+    periodo === "personalizado" && rangoPersonalizado
       ? `${rangoPersonalizado.desde} a ${rangoPersonalizado.hasta}`
       : periodo === 1
-      ? 'Último mes'
-      : `Últimos ${periodo} meses`;
-
-  const emisor = nombreUsuario
-    ? `${nombreUsuario}${rolUsuario ? ` (${rolUsuario})` : ''}`
-    : 'Administración';
+        ? "Último mes"
+        : `Últimos ${periodo} meses`;
 
   const nombreEmpresaFinal =
-    nombreEmpresa && nombreEmpresa.trim().length > 0 ? nombreEmpresa.trim() : 'Empresa';
+    nombreEmpresa && nombreEmpresa.trim().length > 0
+      ? nombreEmpresa.trim()
+      : "Empresa";
   const logoEmpresaFinal =
-    logoEmpresaUrl && logoEmpresaUrl.trim().length > 0 ? logoEmpresaUrl.trim() : null;
+    logoEmpresaUrl && logoEmpresaUrl.trim().length > 0
+      ? logoEmpresaUrl.trim()
+      : null;
 
   const filtrosTextoFinal =
     filtrosAplicadosTexto && filtrosAplicadosTexto.trim().length > 0
       ? filtrosAplicadosTexto
-      : 'Sin filtros adicionales';
+      : "Sin filtros adicionales";
 
   const tituloDocumento =
-    vistaActiva === 'tecnicos'
+    vistaActiva === "tecnicos"
       ? `Informe Desempeño de Técnicos - ${nombreEmpresaFinal} (${periodoTexto})`
       : `Informe Mantenimientos y Equipos - ${nombreEmpresaFinal} (${periodoTexto})`;
 
   const paginasHtml =
-    vistaActiva === 'tecnicos'
+    vistaActiva === "tecnicos"
       ? construirInformeTecnicos({
           datos,
           nombreEmpresa: nombreEmpresaFinal,
@@ -945,8 +1012,6 @@ export function exportarInformeAnaliticaPDF(opciones: OpcionesInformePDF): void 
           rangoMeses: rangoMesesTexto,
           filtrosTexto: filtrosTextoFinal,
           fechaStr,
-          horaStr,
-          emisor,
         })
       : construirInformeMantenimientos({
           datos,
@@ -956,8 +1021,6 @@ export function exportarInformeAnaliticaPDF(opciones: OpcionesInformePDF): void 
           rangoMeses: rangoMesesTexto,
           filtrosTexto: filtrosTextoFinal,
           fechaStr,
-          horaStr,
-          emisor,
         });
 
   const html = `<!DOCTYPE html>
@@ -1468,7 +1531,7 @@ export function exportarInformeAnaliticaPDF(opciones: OpcionesInformePDF): void 
 </body>
 </html>`;
 
-  const ventana = window.open('', '_blank', 'width=1024,height=840');
+  const ventana = window.open("", "_blank", "width=1024,height=840");
   if (!ventana) {
     return;
   }

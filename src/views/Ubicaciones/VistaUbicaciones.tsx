@@ -14,6 +14,8 @@ import { FormularioUbicacion } from "./FormularioUbicacion";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
 import { ModalFiltros } from "../../components/ModalFiltros";
 import { ListaGenerica, FilaLista } from "../../components/Listado";
+import { TipoSeccionBarraLateral } from "../../components/BarraLateral";
+import { guardarFiltroSesion } from "../../lib/cacheFiltrosSesion";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -78,6 +80,7 @@ interface PropsEdificioNode {
   alEliminarUbicacion: (ubicacion: Ubicacion) => void;
   alRestaurarUbicacion: (ubicacion: Ubicacion) => void;
   cantidadEquiposPorUbicacion: Record<number, number>;
+  alVerEquipos: (edificio: Edificio, ubicacion: Ubicacion) => void;
 }
 
 const EdificioNode: React.FC<PropsEdificioNode> = ({
@@ -92,6 +95,7 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
   alEliminarUbicacion,
   alRestaurarUbicacion,
   cantidadEquiposPorUbicacion,
+  alVerEquipos,
 }) => {
   const [abierto, setAbierto] = useState(inicialmenteAbierto);
   const pisos = agruparPorPiso(ubicaciones);
@@ -156,69 +160,96 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
                 <div className={estilos.pisoLinea} />
               </div>
 
-              {oficinas.map((ubicacion) => (
-                <div
-                  key={ubicacion.id}
-                  className={`${estilos.ubicacionFila} ${
-                    ubicacion.activo === false
-                      ? estilos.ubicacionFilaInhabilitada
-                      : ""
-                  }`}
-                >
-                  <DoorOpen
-                    size={13}
-                    className={estilos.ubicacionIcono}
-                  />
-                  <span
-                    className={estilos.ubicacionNombre}
-                    title={`${ubicacion.oficina} (${cantidadEquiposPorUbicacion[ubicacion.id] || 0} ${cantidadEquiposPorUbicacion[ubicacion.id] === 1 ? "equipo" : "equipos"})`}
+              {oficinas.map((ubicacion) => {
+                const cantidadEquipos =
+                  cantidadEquiposPorUbicacion[ubicacion.id] || 0;
+                const tieneEquipos = cantidadEquipos > 0;
+
+                return (
+                  <div
+                    key={ubicacion.id}
+                    className={`${estilos.ubicacionFila} ${
+                      ubicacion.activo === false
+                        ? estilos.ubicacionFilaInhabilitada
+                        : ""
+                    }`}
                   >
-                    {ubicacion.oficina}{" "}
-                    <span className={estilos.ubicacionCantidadEquipos}>
-                      ({cantidadEquiposPorUbicacion[ubicacion.id] || 0} {cantidadEquiposPorUbicacion[ubicacion.id] === 1 ? "equipo" : "equipos"})
-                    </span>
-                  </span>
-                  <div className={estilos.ubicacionAcciones}>
-                    <button
-                      type="button"
-                      className={`${estilos.botonIcono} ${
-                        ubicacion.activo === false ? estilos.botonIconoDeshabilitado : ""
-                      }`}
-                      title={
-                        ubicacion.activo === false
-                          ? "No se puede editar una ubicación inhabilitada"
-                          : "Editar ubicación"
-                      }
-                      aria-label="Editar ubicación"
-                      disabled={ubicacion.activo === false}
-                      onClick={() => alEditarUbicacion(ubicacion)}
-                    >
-                      <Pencil size={12} />
-                    </button>
-                    {ubicacion.activo === false ? (
+                    <DoorOpen
+                      size={13}
+                      className={estilos.ubicacionIcono}
+                    />
+                    <div className={estilos.ubicacionInfo}>
+                      <span
+                        className={estilos.ubicacionNombre}
+                        title={ubicacion.oficina}
+                      >
+                        {ubicacion.oficina}
+                      </span>
+                      {tieneEquipos ? (
+                        <button
+                          type="button"
+                          className={estilos.ubicacionCantidadEquiposClickable}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            alVerEquipos(edificio, ubicacion);
+                          }}
+                          title={`Ver ${cantidadEquipos} ${
+                            cantidadEquipos === 1 ? "equipo" : "equipos"
+                          } en Inventario (filtrar por ${edificio.nombre} - ${ubicacion.oficina})`}
+                          aria-label={`Ver ${cantidadEquipos} ${
+                            cantidadEquipos === 1 ? "equipo" : "equipos"
+                          } en Inventario`}
+                        >
+                          ({cantidadEquipos} {cantidadEquipos === 1 ? "equipo" : "equipos"})
+                        </button>
+                      ) : (
+                        <span className={estilos.ubicacionCantidadEquipos}>
+                          (0 equipos)
+                        </span>
+                      )}
+                    </div>
+                    <div className={estilos.ubicacionAcciones}>
                       <button
                         type="button"
-                        className={`${estilos.botonIcono} ${estilos.botonIconoRestaurar}`}
-                        title="Restaurar ubicación"
-                        aria-label="Restaurar ubicación"
-                        onClick={() => alRestaurarUbicacion(ubicacion)}
+                        className={`${estilos.botonIcono} ${
+                          ubicacion.activo === false ? estilos.botonIconoDeshabilitado : ""
+                        }`}
+                        title={
+                          ubicacion.activo === false
+                            ? "No se puede editar una ubicación inhabilitada"
+                            : "Editar ubicación"
+                        }
+                        aria-label="Editar ubicación"
+                        disabled={ubicacion.activo === false}
+                        onClick={() => alEditarUbicacion(ubicacion)}
                       >
-                        <RotateCcw size={12} />
+                        <Pencil size={12} />
                       </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className={`${estilos.botonIcono} ${estilos.botonIconoEliminar}`}
-                        title="Inhabilitar ubicación"
-                        aria-label="Inhabilitar ubicación"
-                        onClick={() => alEliminarUbicacion(ubicacion)}
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    )}
+                      {ubicacion.activo === false ? (
+                        <button
+                          type="button"
+                          className={`${estilos.botonIcono} ${estilos.botonIconoRestaurar}`}
+                          title="Restaurar ubicación"
+                          aria-label="Restaurar ubicación"
+                          onClick={() => alRestaurarUbicacion(ubicacion)}
+                        >
+                          <RotateCcw size={12} />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className={`${estilos.botonIcono} ${estilos.botonIconoEliminar}`}
+                          title="Inhabilitar ubicación"
+                          aria-label="Inhabilitar ubicación"
+                          onClick={() => alEliminarUbicacion(ubicacion)}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ))}
         </div>
@@ -229,8 +260,36 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
 
 /* ───────── Componente principal: VistaEdificios ───────── */
 
-export const VistaUbicaciones: React.FC = () => {
+interface VistaUbicacionesProps {
+  alCambiarSeccion?: (seccion: TipoSeccionBarraLateral) => void;
+}
+
+export const VistaUbicaciones: React.FC<VistaUbicacionesProps> = ({
+  alCambiarSeccion,
+}) => {
   const { mostrarNotificacion } = useNotificacion();
+
+  // ── Redirección a equipos con filtros ──
+  const manejarVerEquipos = useCallback(
+    (edificio: Edificio, ubicacion: Ubicacion) => {
+      guardarFiltroSesion<ValoresFiltro>("filtro_equipos_valores", {
+        ...filtrosIniciales,
+        edificio: [edificio.nombre],
+        ubicacion: [String(ubicacion.id)],
+      });
+      guardarFiltroSesion<string>("filtro_equipos_busqueda", "");
+
+      if (alCambiarSeccion) {
+        alCambiarSeccion("equipos_gestion");
+      }
+      window.dispatchEvent(
+        new CustomEvent("prisma:navegar", {
+          detail: { seccion: "equipos_gestion" },
+        })
+      );
+    },
+    [alCambiarSeccion],
+  );
 
   // ── Datos ──
   const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
@@ -742,7 +801,7 @@ export const VistaUbicaciones: React.FC = () => {
 
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+      <div className={estilos.contenedorVista}>
         <BarraFiltros
           tooltipAgregar="Nuevo edificio"
           terminoBusqueda={terminoBusqueda}
@@ -787,6 +846,7 @@ export const VistaUbicaciones: React.FC = () => {
               alEliminarUbicacion={abrirModalEliminarUbicacion}
               alRestaurarUbicacion={restaurarUbicacion}
               cantidadEquiposPorUbicacion={equiposPorUbicacion}
+              alVerEquipos={manejarVerEquipos}
             />
           ))}
         </ListaGenerica>
