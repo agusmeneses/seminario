@@ -1307,7 +1307,10 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
             className={estilos.botonExportar}
             onClick={() =>
               exportarInformeAnaliticaPDF({
-                datos: datosProcesados,
+                datos: {
+                  ...datosProcesados,
+                  rankingTecnicos: rankingTecnicosOrdenado,
+                },
                 vistaActiva,
                 periodo,
                 rangoPersonalizado: periodo === 'personalizado' ? rangoPersonalizado : null,

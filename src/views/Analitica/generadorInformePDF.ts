@@ -895,8 +895,8 @@ function construirInformeTecnicos(params: {
       })}
 
       ${renderCard(
-        "Ranking de desempeño por técnico",
-        "Completadas, pendientes, cumplimiento y tiempo por tarea",
+        "Ranking de desempeño por técnico (Top 10)",
+        "Completadas, pendientes, cumplimiento y tiempo por tarea · Hasta 10 técnicos",
         `<table>
           <thead>
             <tr>
@@ -913,7 +913,12 @@ function construirInformeTecnicos(params: {
           <tbody>
             ${filasRankingTec || '<tr><td colspan="8" class="nt" style="text-align:center">Sin datos de técnicos</td></tr>'}
           </tbody>
-        </table>`,
+        </table>
+        ${
+          rankingTecnicos.length > 10
+            ? `<div style="font-size:10.5px;color:var(--mut);margin-top:6px;text-align:right;">Mostrando los 10 primeros de ${rankingTecnicos.length} técnicos</div>`
+            : ""
+        }`,
       )}
 
       ${renderCard(
