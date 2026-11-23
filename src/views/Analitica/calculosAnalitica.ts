@@ -1068,6 +1068,9 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
       horasPromedioTarea: 0,
       horasTotalesRegistradas: 0,
       conteoTareasConTiempo: 0,
+      horasPromedioDemoraInicio: 0,
+      horasTotalesDemoraInicio: 0,
+      conteoTareasConDemoraInicio: 0,
     });
   });
 
@@ -1219,6 +1222,9 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
             horasPromedioTarea: 0,
             horasTotalesRegistradas: 0,
             conteoTareasConTiempo: 0,
+            horasPromedioDemoraInicio: 0,
+            horasTotalesDemoraInicio: 0,
+            conteoTareasConDemoraInicio: 0,
           });
         }
         const itemTec = mapaDesempenoTecnicos.get(lt.TEC_LEG)!;
@@ -1231,6 +1237,27 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
         if (horasTarea !== null) {
           itemTec.horasTotalesRegistradas += horasTarea;
           itemTec.conteoTareasConTiempo += 1;
+        }
+
+        // Demora en iniciar tareas (tiempo desde asignación/alta OR hasta inicio real)
+        if (lt.LINTAR_fecha_hr_ini_real) {
+          const fechaAsignacion =
+            orden?.OR_fecha_programada &&
+            new Date(orden.OR_fecha_programada).getTime() > new Date(orden.OR_fecha_alta).getTime()
+              ? orden.OR_fecha_programada
+              : orden?.OR_fecha_alta;
+          if (fechaAsignacion) {
+            const msIni = new Date(lt.LINTAR_fecha_hr_ini_real).getTime();
+            const msAsig = new Date(fechaAsignacion).getTime();
+            if (!Number.isNaN(msIni) && !Number.isNaN(msAsig)) {
+              const diffHoras = (msIni - msAsig) / (1000 * 60 * 60);
+              const demoraValida = Math.max(0, diffHoras);
+              if (demoraValida <= 8760) {
+                itemTec.horasTotalesDemoraInicio += demoraValida;
+                itemTec.conteoTareasConDemoraInicio += 1;
+              }
+            }
+          }
         }
       } else if (esExterna && lt.EMPEX_CUIT && filtroTecnicoLegajo === 'todos') {
         tareasPeriodoExternasAct += 1;
@@ -1272,11 +1299,17 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
         tec.conteoTareasConTiempo > 0
           ? Number((tec.horasTotalesRegistradas / tec.conteoTareasConTiempo).toFixed(1))
           : 0;
+      const promDemora =
+        tec.conteoTareasConDemoraInicio > 0
+          ? Number((tec.horasTotalesDemoraInicio / tec.conteoTareasConDemoraInicio).toFixed(1))
+          : 0;
       return {
         ...tec,
         tasaCumplimiento: tasa,
         horasPromedioTarea: promHs,
         horasTotalesRegistradas: Number(tec.horasTotalesRegistradas.toFixed(1)),
+        horasPromedioDemoraInicio: promDemora,
+        horasTotalesDemoraInicio: Number(tec.horasTotalesDemoraInicio.toFixed(1)),
       };
     })
     .sort((a, b) => {
@@ -1547,7 +1580,7 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
   const insightEjec =
     especialidadMasLenta && especialidadMasLenta.horasPromedio > 0
       ? `"${especialidadMasLenta.nombre}" registra la mayor demora con ${especialidadMasLenta.horasPromedio} h por tarea (${promHorasTecnicosAct > 0 ? (especialidadMasLenta.horasPromedio / promHorasTecnicosAct).toFixed(1) : 1}× la media general).`
-      : `Registrá los tiempos de inicio y fin en las tareas técnicas para visualizar las especialidades con mayor demora.`;
+      : `Registrá los tiempos de inicio y fin en las tareas para visualizar las especialidades con mayor demora.`;
 
   const topEquipo = equiposCriticos[0];
   const totalFallasTop = equiposCriticos.reduce((acc, eq) => acc + eq.cantidadFallas, 0);

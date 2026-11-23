@@ -146,6 +146,9 @@ export interface DesempenoTecnicoItem {
   horasPromedioTarea: number;
   horasTotalesRegistradas: number;
   conteoTareasConTiempo: number;
+  horasPromedioDemoraInicio: number;
+  horasTotalesDemoraInicio: number;
+  conteoTareasConDemoraInicio: number;
 }
 
 export interface DesempenoEmpresaExternaItem {

@@ -16,6 +16,7 @@ import {
 import {
   Activity,
   Timer,
+  Info,
   Hourglass,
   CheckCircle2,
   Gauge,
@@ -106,7 +107,7 @@ const COLOR_LINEA = '#1b383c';
 const COLOR_BLANCO = '#ffffff';
 const LIMITE_RANKING_VISIBLE = 5;
 
-type ColumnaOrdenRanking = 'tecnico' | 'completadas' | 'cumplimiento' | 'tiempo';
+type ColumnaOrdenRanking = 'tecnico' | 'tiempo' | 'cumplimiento' | 'completadas' | 'demoraInicio';
 
 const axisTick = { fill: '#8ba3a6', fontSize: 11, fontFamily: "'JetBrains Mono', monospace" };
 
@@ -357,16 +358,22 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
   // Filtros contextuales de Vista 2 (Desempeño de Técnicos: Especialidad + Tipo de tarea)
   const [filtroEspecialidadTecnicosId, setFiltroEspecialidadTecnicosId] = useState<string>('todas');
   const [filtroTareaTecnicosId, setFiltroTareaTecnicosId] = useState<string>('todas');
-  const [ordenRankingTecnicos, setOrdenRankingTecnicos] = useState<'completadas' | 'velocidad' | 'cumplimiento'>('completadas');
+
+  // Criterio de ordenamiento para la tabla y modal de técnicos
+  const [ordenRanking, setOrdenRanking] = useState<{
+    columna: ColumnaOrdenRanking;
+    direccion: 'asc' | 'desc';
+  }>({
+    columna: 'tiempo',
+    direccion: 'asc',
+  });
+
+  // Ordenamiento para el gráfico visual de Carga por Técnico (ascendente / descendente)
+  const [ordenCargaTecnicos, setOrdenCargaTecnicos] = useState<'desc' | 'asc'>('desc');
 
   // Ficha laboral de técnico desde el ranking
   const [modalRankingAbierto, setModalRankingAbierto] = useState<boolean>(false);
   const [busquedaRanking, setBusquedaRanking] = useState<string>('');
-  const [mostrarSinAsignacionesModal, setMostrarSinAsignacionesModal] = useState<boolean>(false);
-  const [ordenModal, setOrdenModal] = useState<{
-    columna: ColumnaOrdenRanking;
-    direccion: 'asc' | 'desc';
-  } | null>(null);
   const [datosEmpresa, setDatosEmpresa] = useState<{ nombre: string; urlLogo: string | null }>({
     nombre: 'Empresa',
     urlLogo: null,
@@ -783,38 +790,87 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     ];
   }, [datosProcesados.especialidadesCarga]);
 
-  // Ranking de técnicos ordenado según el criterio elegido
+  // Especialidad con mayor asignación en el período
+  const topEspecialidadCarga = useMemo(() => {
+    const lista = datosProcesados.especialidadesCarga;
+    if (!lista || lista.length === 0 || lista[0].cantidadTareas === 0) return null;
+    return lista[0];
+  }, [datosProcesados.especialidadesCarga]);
+
+  // Ranking de técnicos ordenado según la columna y dirección seleccionada
   const rankingTecnicosOrdenado = useMemo(() => {
     const copia = [...datosProcesados.rankingTecnicos];
-    if (ordenRankingTecnicos === 'velocidad') {
-      return copia.sort((a, b) => {
-        if (a.horasPromedioTarea === 0 && b.horasPromedioTarea === 0) {
-          return b.tareasCompletadasPeriodo - a.tareasCompletadasPeriodo;
-        }
-        if (a.horasPromedioTarea === 0) return 1;
-        if (b.horasPromedioTarea === 0) return -1;
-        return a.horasPromedioTarea - b.horasPromedioTarea;
-      });
-    }
-    if (ordenRankingTecnicos === 'cumplimiento') {
-      return copia.sort(
-        (a, b) =>
-          b.tasaCumplimiento - a.tasaCumplimiento ||
-          b.tareasCompletadasPeriodo - a.tareasCompletadasPeriodo
-      );
-    }
-    return copia;
-  }, [datosProcesados.rankingTecnicos, ordenRankingTecnicos]);
+    const { columna, direccion } = ordenRanking;
+    const factor = direccion === 'asc' ? 1 : -1;
 
-  // Datos para el ranking visual de Carga por Técnico (Top 8 ordenados por total de tareas asignadas)
+    return copia.sort((a, b) => {
+      const aSinAsignar = a.tareasAsignadasPeriodo === 0;
+      const bSinAsignar = b.tareasAsignadasPeriodo === 0;
+
+      // Los técnicos sin asignaciones en el período siempre se posicionan al final
+      if (aSinAsignar !== bSinAsignar) {
+        return aSinAsignar ? 1 : -1;
+      }
+      if (aSinAsignar && bSinAsignar) {
+        return a.nombre.localeCompare(b.nombre);
+      }
+
+      switch (columna) {
+        case 'tecnico':
+          return a.nombre.localeCompare(b.nombre) * factor;
+
+        case 'tiempo':
+          if (a.horasPromedioTarea === 0 && b.horasPromedioTarea === 0) {
+            return (b.tareasCompletadasPeriodo - a.tareasCompletadasPeriodo) * factor;
+          }
+          if (a.horasPromedioTarea === 0) return 1;
+          if (b.horasPromedioTarea === 0) return -1;
+          return (a.horasPromedioTarea - b.horasPromedioTarea) * factor;
+
+        case 'cumplimiento':
+          return (
+            (a.tasaCumplimiento - b.tasaCumplimiento) * factor ||
+            (a.tareasCompletadasPeriodo - b.tareasCompletadasPeriodo) * factor
+          );
+
+        case 'completadas':
+          return (
+            (a.tareasCompletadasPeriodo - b.tareasCompletadasPeriodo) * factor ||
+            (a.tareasAsignadasPeriodo - b.tareasAsignadasPeriodo) * factor
+          );
+
+        case 'demoraInicio':
+          if (a.conteoTareasConDemoraInicio === 0 && b.conteoTareasConDemoraInicio === 0) {
+            return (b.tareasCompletadasPeriodo - a.tareasCompletadasPeriodo) * factor;
+          }
+          if (a.conteoTareasConDemoraInicio === 0) return 1;
+          if (b.conteoTareasConDemoraInicio === 0) return -1;
+          return (a.horasPromedioDemoraInicio - b.horasPromedioDemoraInicio) * factor;
+
+        default:
+          return (a.horasPromedioTarea - b.horasPromedioTarea) * factor;
+      }
+    });
+  }, [datosProcesados.rankingTecnicos, ordenRanking]);
+
+  // Datos para el ranking visual de Carga por Técnico (Top 8 según orden ascendente o descendente)
   const datosCargaPorTecnico = useMemo(() => {
     return [...datosProcesados.rankingTecnicos]
       .filter((t) => t.tareasAsignadasPeriodo > 0)
-      .sort(
-        (a, b) =>
+      .sort((a, b) => {
+        if (ordenCargaTecnicos === 'asc') {
+          return (
+            a.tareasAsignadasPeriodo - b.tareasAsignadasPeriodo ||
+            a.tareasCompletadasPeriodo - b.tareasCompletadasPeriodo ||
+            a.nombre.localeCompare(b.nombre)
+          );
+        }
+        return (
           b.tareasAsignadasPeriodo - a.tareasAsignadasPeriodo ||
-          b.tareasCompletadasPeriodo - a.tareasCompletadasPeriodo
-      )
+          b.tareasCompletadasPeriodo - a.tareasCompletadasPeriodo ||
+          a.nombre.localeCompare(b.nombre)
+        );
+      })
       .slice(0, 8)
       .map((t) => ({
         legajo: t.legajo,
@@ -823,7 +879,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
         pendientes: t.tareasEnCursoPeriodo,
         total: t.tareasAsignadasPeriodo,
       }));
-  }, [datosProcesados.rankingTecnicos]);
+  }, [datosProcesados.rankingTecnicos, ordenCargaTecnicos]);
 
   // Estado de si existen filtros contextuales activos en la vista actual
   const hayFiltrosContextualesActivos = useMemo(() => {
@@ -849,54 +905,13 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     }
   };
 
-  const { tecnicosActivosModal, tecnicosSinAsignacionModal } = useMemo(() => {
+  const tecnicosModal = useMemo(() => {
     const termino = busquedaRanking.trim().toLowerCase();
-    const coincide = (t: DesempenoTecnicoItem) =>
-      !termino || t.nombre.toLowerCase().includes(termino) || String(t.legajo).includes(termino);
-
-    const activos = rankingTecnicosOrdenado.filter(
-      (t) => t.tareasAsignadasPeriodo > 0 && coincide(t)
+    if (!termino) return rankingTecnicosOrdenado;
+    return rankingTecnicosOrdenado.filter(
+      (t) => t.nombre.toLowerCase().includes(termino) || String(t.legajo).includes(termino)
     );
-    const inactivos = rankingTecnicosOrdenado.filter(
-      (t) => t.tareasAsignadasPeriodo === 0 && coincide(t)
-    );
-
-    if (ordenModal) {
-      const factor = ordenModal.direccion === 'asc' ? 1 : -1;
-      const valorDe = (t: DesempenoTecnicoItem): number | string => {
-        switch (ordenModal.columna) {
-          case 'tecnico':
-            return t.nombre.toLowerCase();
-          case 'completadas':
-            return t.tareasCompletadasPeriodo;
-          case 'cumplimiento':
-            return t.tasaCumplimiento;
-          default:
-            return t.horasPromedioTarea;
-        }
-      };
-
-      activos.sort((a, b) => {
-        if (ordenModal.columna === 'tiempo') {
-          if (a.horasPromedioTarea === 0 && b.horasPromedioTarea === 0) return 0;
-          if (a.horasPromedioTarea === 0) return 1;
-          if (b.horasPromedioTarea === 0) return -1;
-        }
-        const va = valorDe(a);
-        const vb = valorDe(b);
-        if (typeof va === 'string' && typeof vb === 'string') return va.localeCompare(vb) * factor;
-        return ((va as number) - (vb as number)) * factor;
-      });
-
-      if (ordenModal.columna === 'tecnico') {
-        inactivos.sort((a, b) =>
-          a.nombre.toLowerCase().localeCompare(b.nombre.toLowerCase()) * factor
-        );
-      }
-    }
-
-    return { tecnicosActivosModal: activos, tecnicosSinAsignacionModal: inactivos };
-  }, [rankingTecnicosOrdenado, busquedaRanking, ordenModal]);
+  }, [rankingTecnicosOrdenado, busquedaRanking]);
 
   const textoFiltrosActivos = useMemo(() => {
     if (vistaActiva === 'mantenimientos') {
@@ -943,23 +958,29 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
     });
   };
 
-  const alternarOrdenModal = (columna: ColumnaOrdenRanking) => {
-    setOrdenModal((prev) =>
-      prev && prev.columna === columna
-        ? { columna, direccion: prev.direccion === 'asc' ? 'desc' : 'asc' }
-        : { columna, direccion: columna === 'tecnico' ? 'asc' : 'desc' }
-    );
+  const alternarOrdenRanking = (columna: ColumnaOrdenRanking) => {
+    setOrdenRanking((prev) => {
+      if (prev.columna === columna) {
+        return {
+          columna,
+          direccion: prev.direccion === 'asc' ? 'desc' : 'asc',
+        };
+      }
+      const direccionInicial: 'asc' | 'desc' =
+        columna === 'cumplimiento' || columna === 'completadas' ? 'desc' : 'asc';
+      return { columna, direccion: direccionInicial };
+    });
   };
 
   const renderCabeceraOrdenable = (columna: ColumnaOrdenRanking, texto: string) => {
-    const activa = ordenModal?.columna === columna;
-    const Icono = !activa ? ChevronsUpDown : ordenModal?.direccion === 'asc' ? ArrowUp : ArrowDown;
+    const activa = ordenRanking.columna === columna;
+    const Icono = !activa ? ChevronsUpDown : ordenRanking.direccion === 'asc' ? ArrowUp : ArrowDown;
     return (
-      <th aria-sort={activa ? (ordenModal?.direccion === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <th aria-sort={activa ? (ordenRanking.direccion === 'asc' ? 'ascending' : 'descending') : 'none'}>
         <button
           type="button"
           className={`${estilos.botonCabeceraOrden} ${activa ? estilos.botonCabeceraOrdenActivo : ''}`}
-          onClick={() => alternarOrdenModal(columna)}
+          onClick={() => alternarOrdenRanking(columna)}
         >
           <span>{texto}</span>
           <Icono size={12} />
@@ -977,10 +998,11 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           <thead>
             <tr>
               <th className={estilos.celdaCentro}>#</th>
-              <th>Técnico</th>
-              <th>Completadas</th>
-              <th>Cumplimiento</th>
-              <th>Tiempo por tarea</th>
+              {renderCabeceraOrdenable('tecnico', 'Técnico')}
+              {renderCabeceraOrdenable('tiempo', 'Tiempo por tarea')}
+              {renderCabeceraOrdenable('cumplimiento', 'Cumplimiento')}
+              {renderCabeceraOrdenable('completadas', 'Completadas')}
+              {renderCabeceraOrdenable('demoraInicio', 'Demora en inicio')}
             </tr>
           </thead>
           <tbody>
@@ -1018,6 +1040,18 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                       </div>
                     </div>
                   </td>
+                  <td className={estilos.celdaValorTabla}>
+                    {tec.horasPromedioTarea > 0
+                      ? `${formatearNumero(tec.horasPromedioTarea, 1)} h`
+                      : 's/t'}
+                  </td>
+                  <td>
+                    {tec.tareasAsignadasPeriodo > 0 ? (
+                      <span className={claseBadgeCumplimiento}>{tec.tasaCumplimiento}%</span>
+                    ) : (
+                      <span className={estilos.subtextoTecnicoFila}>—</span>
+                    )}
+                  </td>
                   <td>
                     <div className={estilos.celdaCompletadasEnLinea}>
                       <progress
@@ -1030,16 +1064,9 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                       </span>
                     </div>
                   </td>
-                  <td>
-                    {tec.tareasAsignadasPeriodo > 0 ? (
-                      <span className={claseBadgeCumplimiento}>{tec.tasaCumplimiento}%</span>
-                    ) : (
-                      <span className={estilos.subtextoTecnicoFila}>—</span>
-                    )}
-                  </td>
                   <td className={estilos.celdaValorTabla}>
-                    {tec.horasPromedioTarea > 0
-                      ? `${formatearNumero(tec.horasPromedioTarea, 1)} h`
+                    {tec.conteoTareasConDemoraInicio > 0
+                      ? `${formatearNumero(tec.horasPromedioDemoraInicio, 1)} h`
                       : 's/t'}
                   </td>
                 </tr>
@@ -1101,6 +1128,22 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           </div>
         </td>
         <td>
+          {tec.horasPromedioTarea > 0 ? (
+            <span className={estilos.celdaValorTabla}>
+              {formatearNumero(tec.horasPromedioTarea, 1)} h
+            </span>
+          ) : (
+            <span className={estilos.textoSinTiempos}>Sin tiempos</span>
+          )}
+        </td>
+        <td>
+          {tec.tareasAsignadasPeriodo > 0 ? (
+            <span className={clasePill}>{tec.tasaCumplimiento}%</span>
+          ) : (
+            <span className={estilos.subtextoTecnicoFila}>—</span>
+          )}
+        </td>
+        <td>
           {tec.tareasAsignadasPeriodo > 0 ? (
             <div className={estilos.contenedorBarraMock}>
               <progress
@@ -1117,19 +1160,12 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           )}
         </td>
         <td>
-          {tec.tareasAsignadasPeriodo > 0 ? (
-            <span className={clasePill}>{tec.tasaCumplimiento}%</span>
-          ) : (
-            <span className={estilos.subtextoTecnicoFila}>—</span>
-          )}
-        </td>
-        <td>
-          {tec.horasPromedioTarea > 0 ? (
+          {tec.conteoTareasConDemoraInicio > 0 ? (
             <span className={estilos.celdaValorTabla}>
-              {formatearNumero(tec.horasPromedioTarea, 1)} h
+              {formatearNumero(tec.horasPromedioDemoraInicio, 1)} h
             </span>
           ) : (
-            <span className={estilos.textoSinTiempos}>Sin tiempos</span>
+            <span className={estilos.textoSinTiempos}>Sin registros</span>
           )}
         </td>
       </tr>
@@ -1300,7 +1336,26 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               {/* KPI 1: Tiempo de Atención de Tickets (Ticket -> OR) */}
               <div className={estilos.tarjetaKpi}>
                 <div className={estilos.kpiCabecera}>
-                  <span className={estilos.kpiEtiqueta}>Tiempo de atención de tickets</span>
+                  <span className={estilos.kpiEtiqueta}>
+                    Tiempo de atención de{' '}
+                    <span className={estilos.kpiNoWrap}>
+                      tickets
+                      <span
+                        className={estilos.kpiBotonInfo}
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Información sobre tiempo de atención de tickets"
+                      >
+                        <Info size={12} />
+                        <span className={estilos.kpiTooltipTexto} role="tooltip">
+                          <span className={estilos.kpiTooltipTitulo}>Tiempo de atención</span>
+                          <span className={estilos.kpiTooltipCuerpo}>
+                            Tiempo promedio transcurrido desde que un usuario crea un ticket hasta que se genera y vincula su orden de reparación (OR).
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                  </span>
                   <Timer size={16} className={estilos.kpiIcono} />
                 </div>
                 <div className={estilos.kpiCifraWrapper}>
@@ -1319,7 +1374,26 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               {/* KPI 2: Tiempo de cierre de órdenes (Alta OR -> Fin OR) */}
               <div className={estilos.tarjetaKpi}>
                 <div className={estilos.kpiCabecera}>
-                  <span className={estilos.kpiEtiqueta}>Tiempo de cierre de órdenes</span>
+                  <span className={estilos.kpiEtiqueta}>
+                    Tiempo de cierre de{' '}
+                    <span className={estilos.kpiNoWrap}>
+                      órdenes
+                      <span
+                        className={estilos.kpiBotonInfo}
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Información sobre tiempo de cierre de órdenes"
+                      >
+                        <Info size={12} />
+                        <span className={estilos.kpiTooltipTexto} role="tooltip">
+                          <span className={estilos.kpiTooltipTitulo}>Tiempo de cierre</span>
+                          <span className={estilos.kpiTooltipCuerpo}>
+                            Días promedio transcurridos desde la fecha de alta de una orden de reparación hasta su finalización o cierre definitivo.
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                  </span>
                   <Hourglass size={16} className={estilos.kpiIcono} />
                 </div>
                 <div className={estilos.kpiCifraWrapper}>
@@ -1338,7 +1412,26 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               {/* KPI 3: Tasa de Cierre de OR */}
               <div className={estilos.tarjetaKpi}>
                 <div className={estilos.kpiCabecera}>
-                  <span className={estilos.kpiEtiqueta}>Tasa de cierre de OR</span>
+                  <span className={estilos.kpiEtiqueta}>
+                    Tasa de cierre de{' '}
+                    <span className={estilos.kpiNoWrap}>
+                      OR
+                      <span
+                        className={estilos.kpiBotonInfo}
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Información sobre tasa de cierre de OR"
+                      >
+                        <Info size={12} />
+                        <span className={estilos.kpiTooltipTexto} role="tooltip">
+                          <span className={estilos.kpiTooltipTitulo}>Tasa de cierre</span>
+                          <span className={estilos.kpiTooltipCuerpo}>
+                            Porcentaje de órdenes de reparación resueltas y cerradas sobre el total de órdenes gestionadas en el período.
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                  </span>
                   <Gauge size={16} className={estilos.kpiIcono} />
                 </div>
                 <div className={estilos.kpiCifraWrapper}>
@@ -1353,7 +1446,26 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               {/* KPI 4: Órdenes Finalizadas */}
               <div className={estilos.tarjetaKpi}>
                 <div className={estilos.kpiCabecera}>
-                  <span className={estilos.kpiEtiqueta}>OR finalizadas</span>
+                  <span className={estilos.kpiEtiqueta}>
+                    OR{' '}
+                    <span className={estilos.kpiNoWrap}>
+                      finalizadas
+                      <span
+                        className={estilos.kpiBotonInfo}
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Información sobre órdenes finalizadas"
+                      >
+                        <Info size={12} />
+                        <span className={estilos.kpiTooltipTexto} role="tooltip">
+                          <span className={estilos.kpiTooltipTitulo}>Órdenes finalizadas</span>
+                          <span className={estilos.kpiTooltipCuerpo}>
+                            Cantidad total de órdenes de reparación completadas con éxito en el período.
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                  </span>
                   <CheckCircle2 size={16} className={estilos.kpiIcono} />
                 </div>
                 <div className={estilos.kpiCifraWrapper}>
@@ -2102,48 +2214,29 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           <>
             {/* Fila de 4 KPIs Cuantitativos de Técnicos */}
             <section className={estilos.gridKpis} aria-label="Indicadores clave de técnicos">
-              {/* KPI 1: Tareas completadas por técnicos */}
+              {/* KPI 1: Tiempo medio por tarea */}
               <div className={estilos.tarjetaKpi}>
                 <div className={estilos.kpiCabecera}>
-                  <span className={estilos.kpiEtiqueta}>Tareas completadas por técnicos</span>
-                  <CheckCircle2 size={16} className={estilos.kpiIcono} />
-                </div>
-                <div className={estilos.kpiCifraWrapper}>
-                  <span className={estilos.kpiNumero}>{formatearNumero(valTareasTecResueltas)}</span>
-                  <span className={estilos.kpiUnidad}>tareas</span>
-                </div>
-                <div className={estilos.kpiPieFila}>
-                  <BadgeVariacionDelta
-                    delta={resumenTecnicos.deltas?.tareasCompletadas}
-                    mejorSiBaja={false}
-                  />
-                </div>
-              </div>
-
-              {/* KPI 2: Cumplimiento de tareas técnicas */}
-              <div className={estilos.tarjetaKpi}>
-                <div className={estilos.kpiCabecera}>
-                  <span className={estilos.kpiEtiqueta}>Cumplimiento de tareas técnicas</span>
-                  <Award size={16} className={estilos.kpiIcono} />
-                </div>
-                <div className={estilos.kpiCifraWrapper}>
-                  <span className={estilos.kpiNumero}>
-                    {formatearNumero(valCumplimientoTecnicos)}
+                  <span className={estilos.kpiEtiqueta}>
+                    Tiempo medio por{' '}
+                    <span className={estilos.kpiNoWrap}>
+                      tarea
+                      <span
+                        className={estilos.kpiBotonInfo}
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Información sobre tiempo medio por tarea"
+                      >
+                        <Info size={12} />
+                        <span className={estilos.kpiTooltipTexto} role="tooltip">
+                          <span className={estilos.kpiTooltipTitulo}>Tiempo por tarea</span>
+                          <span className={estilos.kpiTooltipCuerpo}>
+                            Promedio de horas reales insumidas por los técnicos en ejecutar cada línea de tarea con tiempos registrados.
+                          </span>
+                        </span>
+                      </span>
+                    </span>
                   </span>
-                  <span className={estilos.kpiUnidad}>% completadas</span>
-                </div>
-                <div className={estilos.kpiPieFila}>
-                  <BadgeVariacionDelta
-                    delta={resumenTecnicos.deltas?.tasaCumplimiento}
-                    mejorSiBaja={false}
-                  />
-                </div>
-              </div>
-
-              {/* KPI 3: Tiempo medio por tarea técnica */}
-              <div className={estilos.tarjetaKpi}>
-                <div className={estilos.kpiCabecera}>
-                  <span className={estilos.kpiEtiqueta}>Tiempo medio por tarea técnica</span>
                   <Timer size={16} className={estilos.kpiIcono} />
                 </div>
                 <div className={estilos.kpiCifraWrapper}>
@@ -2164,10 +2257,105 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                 </div>
               </div>
 
+              {/* KPI 2: Cumplimiento de tareas */}
+              <div className={estilos.tarjetaKpi}>
+                <div className={estilos.kpiCabecera}>
+                  <span className={estilos.kpiEtiqueta}>
+                    Cumplimiento de{' '}
+                    <span className={estilos.kpiNoWrap}>
+                      tareas
+                      <span
+                        className={estilos.kpiBotonInfo}
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Información sobre cumplimiento de tareas"
+                      >
+                        <Info size={12} />
+                        <span className={estilos.kpiTooltipTexto} role="tooltip">
+                          <span className={estilos.kpiTooltipTitulo}>Cumplimiento</span>
+                          <span className={estilos.kpiTooltipCuerpo}>
+                            Porcentaje de tareas completadas exitosamente respecto al total de tareas asignadas a técnicos en el período.
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                  <Award size={16} className={estilos.kpiIcono} />
+                </div>
+                <div className={estilos.kpiCifraWrapper}>
+                  <span className={estilos.kpiNumero}>
+                    {formatearNumero(valCumplimientoTecnicos)}
+                  </span>
+                  <span className={estilos.kpiUnidad}>% completadas</span>
+                </div>
+                <div className={estilos.kpiPieFila}>
+                  <BadgeVariacionDelta
+                    delta={resumenTecnicos.deltas?.tasaCumplimiento}
+                    mejorSiBaja={false}
+                  />
+                </div>
+              </div>
+
+              {/* KPI 3: Tareas completadas */}
+              <div className={estilos.tarjetaKpi}>
+                <div className={estilos.kpiCabecera}>
+                  <span className={estilos.kpiEtiqueta}>
+                    Tareas{' '}
+                    <span className={estilos.kpiNoWrap}>
+                      completadas
+                      <span
+                        className={estilos.kpiBotonInfo}
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Información sobre tareas completadas"
+                      >
+                        <Info size={12} />
+                        <span className={estilos.kpiTooltipTexto} role="tooltip">
+                          <span className={estilos.kpiTooltipTitulo}>Tareas completadas</span>
+                          <span className={estilos.kpiTooltipCuerpo}>
+                            Total de líneas de tarea ejecutadas y finalizadas por el personal técnico interno en el período seleccionado.
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                  <CheckCircle2 size={16} className={estilos.kpiIcono} />
+                </div>
+                <div className={estilos.kpiCifraWrapper}>
+                  <span className={estilos.kpiNumero}>{formatearNumero(valTareasTecResueltas)}</span>
+                  <span className={estilos.kpiUnidad}>tareas</span>
+                </div>
+                <div className={estilos.kpiPieFila}>
+                  <BadgeVariacionDelta
+                    delta={resumenTecnicos.deltas?.tareasCompletadas}
+                    mejorSiBaja={false}
+                  />
+                </div>
+              </div>
+
               {/* KPI 4: Tasa de tercerización */}
               <div className={estilos.tarjetaKpi}>
                 <div className={estilos.kpiCabecera}>
-                  <span className={estilos.kpiEtiqueta}>Tasa de tercerización</span>
+                  <span className={estilos.kpiEtiqueta}>
+                    Tasa de{' '}
+                    <span className={estilos.kpiNoWrap}>
+                      tercerización
+                      <span
+                        className={estilos.kpiBotonInfo}
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Información sobre tasa de tercerización"
+                      >
+                        <Info size={12} />
+                        <span className={estilos.kpiTooltipTexto} role="tooltip">
+                          <span className={estilos.kpiTooltipTitulo}>Tasa de tercerización</span>
+                          <span className={estilos.kpiTooltipCuerpo}>
+                            Porcentaje de tareas del período derivadas y ejecutadas por empresas externas contratadas frente al total de tareas.
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                  </span>
                   <Briefcase size={16} className={estilos.kpiIcono} />
                 </div>
                 <div className={estilos.kpiCifraWrapper}>
@@ -2199,36 +2387,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                       </span>
                     </div>
                   </div>
-
-                  <div className={estilos.segmentadoPeriodo}>
-                    <button
-                      type="button"
-                      className={`${estilos.botonSegmentado} ${
-                        ordenRankingTecnicos === 'completadas' ? estilos.botonSegmentadoActivo : ''
-                      }`}
-                      onClick={() => setOrdenRankingTecnicos('completadas')}
-                    >
-                      Más completadas
-                    </button>
-                    <button
-                      type="button"
-                      className={`${estilos.botonSegmentado} ${
-                        ordenRankingTecnicos === 'velocidad' ? estilos.botonSegmentadoActivo : ''
-                      }`}
-                      onClick={() => setOrdenRankingTecnicos('velocidad')}
-                    >
-                      Menor tiempo / tarea
-                    </button>
-                    <button
-                      type="button"
-                      className={`${estilos.botonSegmentado} ${
-                        ordenRankingTecnicos === 'cumplimiento' ? estilos.botonSegmentadoActivo : ''
-                      }`}
-                      onClick={() => setOrdenRankingTecnicos('cumplimiento')}
-                    >
-                      Mayor cumplimiento
-                    </button>
-                  </div>
                 </div>
 
                 {rankingTecnicosOrdenado.length === 0 ? (
@@ -2249,8 +2407,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                           className={estilos.botonVerTodos}
                           onClick={() => {
                             setBusquedaRanking('');
-                            setOrdenModal(null);
-                            setMostrarSinAsignacionesModal(false);
                             setModalRankingAbierto(true);
                           }}
                         >
@@ -2517,6 +2673,34 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     </ResponsiveContainer>
                   )}
                 </div>
+
+                {datosCargaPorTecnico.length > 0 && (
+                  <div className={estilos.pieCargaPorTecnico}>
+                    <button
+                      type="button"
+                      className={estilos.botonOrdenCarga}
+                      onClick={() => setOrdenCargaTecnicos((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+                      title={
+                        ordenCargaTecnicos === 'desc'
+                          ? 'Orden actual: Mayor a menor carga. Clic para ordenar de menor a mayor.'
+                          : 'Orden actual: Menor a mayor carga. Clic para ordenar de mayor a menor.'
+                      }
+                      aria-label="Alternar orden ascendente o descendente de carga"
+                    >
+                      {ordenCargaTecnicos === 'desc' ? (
+                        <>
+                          <ArrowDown size={12} className={estilos.iconoOrdenCarga} />
+                          <span>Mayor a menor</span>
+                        </>
+                      ) : (
+                        <>
+                          <ArrowUp size={12} className={estilos.iconoOrdenCarga} />
+                          <span>Menor a mayor</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
               </section>
 
               {/* 4. Distribución de tareas por Especialidad en el período */}
@@ -2543,98 +2727,118 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                     <span>Sin tareas de técnicos internos en el período seleccionado.</span>
                   </div>
                 ) : (
-                  <div className={estilos.contenedorDonutFila}>
-                    <div className={estilos.areaGraficoDonut}>
-                      <ResponsiveContainer width={190} height={190}>
-                        <PieChart>
-                          <Pie
-                            data={especialidadesAgrupadas}
-                            dataKey="cantidadTareas"
-                            nameKey="nombre"
-                            innerRadius={58}
-                            outerRadius={82}
-                            paddingAngle={3}
-                            stroke="none"
-                            onMouseEnter={(_, idx) => setHoverEspecialidadIndex(idx)}
-                            onMouseLeave={() => setHoverEspecialidadIndex(null)}
-                            isAnimationActive={!reducirAnimaciones}
-                          >
-                            {especialidadesAgrupadas.map((esp, i) => {
-                              const color =
-                                esp.nombre === 'Otros' || esp.id === 'otros'
-                                  ? '#8ba3a6'
-                                  : PALETA_ESPECIALIDADES[i % PALETA_ESPECIALIDADES.length];
-                              return (
-                                <Cell
-                                  key={esp.nombre}
-                                  fill={color}
-                                  fillOpacity={
-                                    hoverEspecialidadIndex === null || hoverEspecialidadIndex === i
-                                      ? 1
-                                      : 0.35
-                                  }
-                                />
-                              );
-                            })}
-                          </Pie>
-                        </PieChart>
-                      </ResponsiveContainer>
-                      <div className={estilos.centroDonut}>
-                        <span className={estilos.centroCifra}>
-                          {formatearNumero(
-                            especialidadesAgrupadas.reduce((acc, esp) => acc + esp.cantidadTareas, 0)
-                          )}
-                        </span>
-                        <span className={estilos.centroEtiqueta}>tareas</span>
+                  <>
+                    <div className={estilos.contenedorDonutFila}>
+                      <div className={estilos.areaGraficoDonut}>
+                        <ResponsiveContainer width={190} height={190}>
+                          <PieChart>
+                            <Pie
+                              data={especialidadesAgrupadas}
+                              dataKey="cantidadTareas"
+                              nameKey="nombre"
+                              innerRadius={58}
+                              outerRadius={82}
+                              paddingAngle={3}
+                              stroke="none"
+                              onMouseEnter={(_, idx) => setHoverEspecialidadIndex(idx)}
+                              onMouseLeave={() => setHoverEspecialidadIndex(null)}
+                              isAnimationActive={!reducirAnimaciones}
+                            >
+                              {especialidadesAgrupadas.map((esp, i) => {
+                                const color =
+                                  esp.nombre === 'Otros' || esp.id === 'otros'
+                                    ? '#8ba3a6'
+                                    : PALETA_ESPECIALIDADES[i % PALETA_ESPECIALIDADES.length];
+                                return (
+                                  <Cell
+                                    key={esp.nombre}
+                                    fill={color}
+                                    fillOpacity={
+                                      hoverEspecialidadIndex === null || hoverEspecialidadIndex === i
+                                        ? 1
+                                        : 0.35
+                                    }
+                                  />
+                                );
+                              })}
+                            </Pie>
+                          </PieChart>
+                        </ResponsiveContainer>
+                        <div className={estilos.centroDonut}>
+                          <span className={estilos.centroCifra}>
+                            {formatearNumero(
+                              especialidadesAgrupadas.reduce((acc, esp) => acc + esp.cantidadTareas, 0)
+                            )}
+                          </span>
+                          <span className={estilos.centroEtiqueta}>tareas</span>
+                        </div>
+                      </div>
+
+                      <div className={estilos.desgloseDonut}>
+                        {especialidadesAgrupadas.map((esp, i) => {
+                          const esOtros = esp.nombre === 'Otros' || esp.id === 'otros';
+                          const claseColor = esOtros
+                            ? estilos.indicadorEspecialidadOtros
+                            : estilos[
+                                `indicadorEspecialidad${
+                                  i % PALETA_ESPECIALIDADES.length
+                                }` as keyof typeof estilos
+                              ] || '';
+                          const estaAtenuado =
+                            hoverEspecialidadIndex !== null && hoverEspecialidadIndex !== i;
+                          const estaDestacado = hoverEspecialidadIndex === i;
+
+                          return (
+                            <div
+                              key={esp.nombre}
+                              className={`${estilos.itemDesgloseInteractivo} ${
+                                estaAtenuado ? estilos.itemDesgloseAtenuado : ''
+                              } ${estaDestacado ? estilos.itemDesgloseDestacado : ''}`}
+                              onMouseEnter={() => setHoverEspecialidadIndex(i)}
+                              onMouseLeave={() => setHoverEspecialidadIndex(null)}
+                            >
+                              <div className={estilos.filaDesgloseSuperior}>
+                                <span className={`${estilos.indicadorEspecialidad} ${claseColor}`} />
+                                <span
+                                  className={`${estilos.nombreDesglose} ${
+                                    estaDestacado ? estilos.nombreDesgloseDestacado : ''
+                                  }`}
+                                  title={esp.nombre}
+                                >
+                                  {esp.nombre}
+                                </span>
+                                <span className={estilos.pctDesglose}>
+                                  {formatearNumero(esp.porcentaje, 1)}%
+                                </span>
+                              </div>
+                              <span className={estilos.subtextoDesglose}>
+                                {formatearNumero(esp.cantidadTareas)} tareas ({esp.tareasCompletadas}{' '}
+                                completadas)
+                              </span>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
 
-                    <div className={estilos.desgloseDonut}>
-                      {especialidadesAgrupadas.map((esp, i) => {
-                        const esOtros = esp.nombre === 'Otros' || esp.id === 'otros';
-                        const claseColor = esOtros
-                          ? estilos.indicadorEspecialidadOtros
-                          : estilos[
-                              `indicadorEspecialidad${
-                                i % PALETA_ESPECIALIDADES.length
-                              }` as keyof typeof estilos
-                            ] || '';
-                        const estaAtenuado =
-                          hoverEspecialidadIndex !== null && hoverEspecialidadIndex !== i;
-                        const estaDestacado = hoverEspecialidadIndex === i;
-
-                        return (
-                          <div
-                            key={esp.nombre}
-                            className={`${estilos.itemDesgloseInteractivo} ${
-                              estaAtenuado ? estilos.itemDesgloseAtenuado : ''
-                            } ${estaDestacado ? estilos.itemDesgloseDestacado : ''}`}
-                            onMouseEnter={() => setHoverEspecialidadIndex(i)}
-                            onMouseLeave={() => setHoverEspecialidadIndex(null)}
-                          >
-                            <div className={estilos.filaDesgloseSuperior}>
-                              <span className={`${estilos.indicadorEspecialidad} ${claseColor}`} />
-                              <span
-                                className={`${estilos.nombreDesglose} ${
-                                  estaDestacado ? estilos.nombreDesgloseDestacado : ''
-                                }`}
-                                title={esp.nombre}
-                              >
-                                {esp.nombre}
-                              </span>
-                              <span className={estilos.pctDesglose}>
-                                {formatearNumero(esp.porcentaje, 1)}%
-                              </span>
-                            </div>
-                            <span className={estilos.subtextoDesglose}>
-                              {formatearNumero(esp.cantidadTareas)} tareas ({esp.tareasCompletadas}{' '}
-                              completadas)
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                    {topEspecialidadCarga && (
+                      <div className={estilos.bloqueSublistaExternas}>
+                        <span className={estilos.tituloSublistaExternas}>
+                          Especialidad con mayor asignación en el período
+                        </span>
+                        <div className={estilos.filaEmpresaExterna}>
+                          <span className={estilos.nombreEmpresaExterna}>
+                            {topEspecialidadCarga.nombre}
+                          </span>
+                          <span className={estilos.cifraEmpresaExterna}>
+                            {topEspecialidadCarga.cantidadTareas}{' '}
+                            {topEspecialidadCarga.cantidadTareas === 1 ? 'tarea' : 'tareas'} (
+                            {formatearNumero(topEspecialidadCarga.porcentaje, 0)}%)
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </section>
 
@@ -2813,7 +3017,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
           estaAbierto={modalRankingAbierto}
           alCerrar={() => setModalRankingAbierto(false)}
           ariaLabelledby="titulo-modal-ranking"
-          anchoMaximo="min(820px, calc(100vw - 24px))"
+          anchoMaximo="min(980px, calc(100vw - 32px))"
           claseOverlay={estilos.overlayRankingModal}
           className={estilos.dialogoRankingModal}
           cerrarAlClicFuera
@@ -2836,7 +3040,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
               onClick={() => setModalRankingAbierto(false)}
               aria-label="Cerrar modal de técnicos"
             >
-              <X size={16} />
+              <X size={18} />
             </button>
           </div>
 
@@ -2857,70 +3061,36 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({ alCambiarSeccion
                 <tr>
                   <th className={estilos.celdaCentro}>#</th>
                   {renderCabeceraOrdenable('tecnico', 'Técnico')}
-                  {renderCabeceraOrdenable('completadas', 'Completadas')}
-                  {renderCabeceraOrdenable('cumplimiento', 'Cumplimiento')}
                   {renderCabeceraOrdenable('tiempo', 'Tiempo por tarea')}
+                  {renderCabeceraOrdenable('cumplimiento', 'Cumplimiento')}
+                  {renderCabeceraOrdenable('completadas', 'Completadas')}
+                  {renderCabeceraOrdenable('demoraInicio', 'Demora en inicio')}
                 </tr>
               </thead>
               <tbody>
-                {tecnicosActivosModal.map((tec, idx) =>
-                  renderFilaTecnicoModal(tec, idx + 1, idx < 3, false)
+                {tecnicosModal.map((tec, idx) =>
+                  renderFilaTecnicoModal(
+                    tec,
+                    idx + 1,
+                    idx < 3,
+                    tec.tareasAsignadasPeriodo === 0
+                  )
                 )}
 
-                {tecnicosSinAsignacionModal.length > 0 && (
-                  <tr className={estilos.filaGrupoSinAsignaciones}>
-                    <td colSpan={5}>
-                      <button
-                        type="button"
-                        className={estilos.botonGrupoSinAsignaciones}
-                        onClick={() => setMostrarSinAsignacionesModal((prev) => !prev)}
-                        aria-expanded={
-                          mostrarSinAsignacionesModal || busquedaRanking.trim().length > 0
-                        }
-                      >
-                        <span className={estilos.iconoFlechaGrupo}>
-                          {mostrarSinAsignacionesModal || busquedaRanking.trim().length > 0
-                            ? '▾'
-                            : '▸'}
-                        </span>
-                        <span>
-                          {tecnicosSinAsignacionModal.length}{' '}
-                          {tecnicosSinAsignacionModal.length === 1
-                            ? 'técnico sin asignaciones'
-                            : 'técnicos sin asignaciones'}{' '}
-                          en el período
-                        </span>
-                      </button>
+                {tecnicosModal.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className={estilos.estadoVacioTablaModal}>
+                      Ningún técnico coincide con la búsqueda.
                     </td>
                   </tr>
                 )}
-
-                {(mostrarSinAsignacionesModal || busquedaRanking.trim().length > 0) &&
-                  tecnicosSinAsignacionModal.map((tec, idx) =>
-                    renderFilaTecnicoModal(
-                      tec,
-                      tecnicosActivosModal.length + idx + 1,
-                      false,
-                      true
-                    )
-                  )}
-
-                {tecnicosActivosModal.length === 0 &&
-                  tecnicosSinAsignacionModal.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className={estilos.estadoVacioTablaModal}>
-                        Ningún técnico coincide con la búsqueda.
-                      </td>
-                    </tr>
-                  )}
               </tbody>
             </table>
           </div>
 
           <div className={estilos.modalRankingPie}>
             <span>
-              {tecnicosActivosModal.length + tecnicosSinAsignacionModal.length} de{' '}
-              {rankingTecnicosOrdenado.length} técnicos
+              {tecnicosModal.length} de {rankingTecnicosOrdenado.length} técnicos
             </span>
           </div>
         </Modal>
