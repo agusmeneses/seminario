@@ -188,13 +188,13 @@
 }
 
 .marcadorProgramado {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.95), rgba(139, 92, 246, 0.95));
-  border: 2px solid rgba(168, 85, 247, 0.55);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(37, 99, 235, 0.95));
+  border: 2px solid rgba(59, 130, 246, 0.6);
   color: #ffffff;
 }
 
 .marcadorProgramado::before {
-  border-color: rgba(168, 85, 247, 0.4);
+  border-color: rgba(59, 130, 246, 0.4);
 }
 
 .marcadorORPendiente {
@@ -215,6 +215,26 @@
 
 .marcadorORAbierta::before {
   border-color: rgba(60, 194, 194, 0.4);
+}
+
+.marcadorORSuspendida {
+  background: linear-gradient(135deg, rgba(201, 117, 79, 0.95), rgba(168, 88, 52, 0.95));
+  border: 2px solid rgba(201, 117, 79, 0.65);
+  color: #ffffff;
+}
+
+.marcadorORSuspendida::before {
+  border-color: rgba(201, 117, 79, 0.4);
+}
+
+.marcadorORRevision {
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.95), rgba(139, 92, 246, 0.95));
+  border: 2px solid rgba(167, 139, 250, 0.65);
+  color: #ffffff;
+}
+
+.marcadorORRevision::before {
+  border-color: rgba(167, 139, 250, 0.45);
 }
 
 .marcadorORCerrada {
@@ -350,9 +370,9 @@
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 500;
-  background: rgba(168, 85, 247, 0.14);
-  color: #c084fc;
-  border: 1px solid rgba(168, 85, 247, 0.35);
+  background: rgba(59, 130, 246, 0.14);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.4);
 }
 
 .bloqueTareasModal {
@@ -502,8 +522,8 @@
 }
 
 .indicadorProgramado {
-  background: #a855f7;
-  box-shadow: 0 0 6px rgba(168, 85, 247, 0.5);
+  background: #3b82f6;
+  box-shadow: 0 0 6px rgba(59, 130, 246, 0.55);
 }
 
 .indicadorPendiente {
@@ -514,6 +534,16 @@
 .indicadorAbierta {
   background: var(--color-primario-brillante);
   box-shadow: 0 0 6px rgba(60, 194, 194, 0.5);
+}
+
+.indicadorSuspendida {
+  background: #c9754f;
+  box-shadow: 0 0 6px rgba(201, 117, 79, 0.5);
+}
+
+.indicadorRevision {
+  background: #a78bfa;
+  box-shadow: 0 0 6px rgba(167, 139, 250, 0.5);
 }
 
 .indicadorCerrada {

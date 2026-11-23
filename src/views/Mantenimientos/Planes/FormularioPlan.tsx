@@ -330,7 +330,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
           .from('OR')
           .select('OR_ID')
           .eq('PLMNTPR_ID', planAEditar.id)
-          .in('OR_estado', [0, 2]);
+          .in('OR_estado', [0, 2, 4, 5]);
 
         if (!errorVerif && orsAbiertas && orsAbiertas.length > 0) {
           mostrarNotificacion(

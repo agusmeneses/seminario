@@ -160,6 +160,12 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
     if (ev.orEstado === 4) {
       return estilos.marcadorORPendiente;
     }
+    if (ev.orEstado === 2) {
+      return estilos.marcadorORSuspendida;
+    }
+    if (ev.orEstado === 5) {
+      return estilos.marcadorORRevision;
+    }
     if (ev.orEstado === 1) {
       return estilos.marcadorORCerrada;
     }
@@ -313,11 +319,19 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
         </div>
         <div className={estilos.itemLeyenda}>
           <span className={`${estilos.indicadorLeyenda} ${estilos.indicadorAbierta}`} />
-          <span>OR Abierta / En curso</span>
+          <span>OR Abierta</span>
+        </div>
+        <div className={estilos.itemLeyenda}>
+          <span className={`${estilos.indicadorLeyenda} ${estilos.indicadorSuspendida}`} />
+          <span>OR Suspendida</span>
+        </div>
+        <div className={estilos.itemLeyenda}>
+          <span className={`${estilos.indicadorLeyenda} ${estilos.indicadorRevision}`} />
+          <span>OR en Revisión</span>
         </div>
         <div className={estilos.itemLeyenda}>
           <span className={`${estilos.indicadorLeyenda} ${estilos.indicadorCerrada}`} />
-          <span>OR Completada</span>
+          <span>OR Cerrada</span>
         </div>
       </div>
 
