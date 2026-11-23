@@ -81,6 +81,7 @@ export const TarjetaHistorialOREquipo: React.FC<PropiedadesTarjetaHistorialOREqu
   const tituloCard = esPreventivo
     ? `Orden #${nroOR}: Mantenimiento preventivo${orden.plmn_id ? ` (Plan #${orden.plmn_id})` : ''}`
     : `Orden #${nroOR}: Mantenimiento correctivo`;
+  const tituloCardMovil = `Orden #${nroOR}`;
 
   return (
     <article
@@ -113,13 +114,23 @@ export const TarjetaHistorialOREquipo: React.FC<PropiedadesTarjetaHistorialOREqu
                 }}
                 title={`Ir a la Orden #${nroOR} en la vista de Órdenes de Reparación`}
               >
-                <span className={estilos.textoTituloLink}>{tituloCard}</span>
+                <span className={`${estilos.textoTituloLink} ${estilos.tituloSoloEscritorio}`}>
+                  {tituloCard}
+                </span>
+                <span className={`${estilos.textoTituloLink} ${estilos.tituloSoloMovil}`}>
+                  {tituloCardMovil}
+                </span>
                 <ExternalLink size={13} className={estilos.iconoLinkOR} />
               </button>
             ) : (
-              <h3 className={estilos.tituloCard} title={tituloCard}>
-                {tituloCard}
-              </h3>
+              <>
+                <h3 className={`${estilos.tituloCard} ${estilos.tituloSoloEscritorio}`} title={tituloCard}>
+                  {tituloCard}
+                </h3>
+                <h3 className={`${estilos.tituloCard} ${estilos.tituloSoloMovil}`} title={tituloCardMovil}>
+                  {tituloCardMovil}
+                </h3>
+              </>
             )}
 
             <div className={estilos.filaFechas}>
@@ -161,6 +172,16 @@ export const TarjetaHistorialOREquipo: React.FC<PropiedadesTarjetaHistorialOREqu
       {/* Contenido desplegado hacia abajo */}
       {estaDesplegada && (
         <div className={estilos.cuerpoDesplegado}>
+          {/* Tipo de mantenimiento y plan en pantallas pequeñas */}
+          <div className={estilos.bloqueTipoMantenimientoMovil}>
+            <span className={estilos.badgeTipoMantenimientoMovil}>
+              {esPreventivo ? 'Mantenimiento preventivo' : 'Mantenimiento correctivo'}
+            </span>
+            {esPreventivo && orden.plmn_id && (
+              <span className={estilos.badgePlanMovil}>Plan #{orden.plmn_id}</span>
+            )}
+          </div>
+
           {/* Descripción del trabajo si existe */}
           {orden.descripcion && (
             <div className={estilos.bloqueDescripcion}>

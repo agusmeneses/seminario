@@ -680,16 +680,15 @@ export const FormularioTicket: React.FC<PropiedadesFormularioTicket> = ({
           {modoUsuario ? (
             <div className={esSoloLectura ? undefined : estilosTicket.filaEquipoConEscaner}>
               {!esSoloLectura && (
-                <button
+                <BotonAccion
                   type="button"
-                  className={estilosTicket.botonEscanerEquipo}
                   onClick={() => setEscanerAbierto(true)}
                   disabled={equipoBloqueado}
                   title="Escanear código de barras del equipo"
                   aria-label="Escanear equipo"
-                >
-                  <ScanBarcode size={18} />
-                </button>
+                  variante="cancelar"
+                  icono={<ScanBarcode size={17} strokeWidth={1.5} />}
+                />
               )}
               <div className={estilosTicket.contenedorSelectorEquipo} ref={refSelectEquipo}>
                 <div

@@ -366,8 +366,111 @@
   display: none;
 }
 
-/* En móvil el botón queda fijo abajo aunque la lista scrollee */
+.overlayDrawerMovil {
+  display: none;
+}
+
+.botonCerrarDrawerMovil {
+  display: none;
+}
+
+/* En móvil el panel lateral actúa como Drawer deslizable */
 @media (max-width: 768px) {
+  .espaciadorBarra {
+    display: none;
+  }
+
+  .overlayDrawerMovil {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 340;
+    background-color: rgba(3, 7, 8, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    animation: fadeInOverlayBarra 0.2s ease both;
+  }
+
+  .BarraLateral,
+  .BarraLateral.barraContraida {
+    width: 270px;
+    height: 100dvh;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 18px
+      calc(16px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-105%);
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.28s ease;
+    z-index: 350;
+  }
+
+  .BarraLateral.barraAbiertaMovil,
+  .BarraLateral.barraContraida.barraAbiertaMovil {
+    transform: translateX(0);
+    box-shadow: 16px 0 40px rgba(0, 0, 0, 0.7);
+  }
+
+  .botonContraer {
+    display: none;
+  }
+
+  .botonCerrarDrawerMovil {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.8);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .botonCerrarDrawerMovil:active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+  }
+
+  /* Asegurar que aunque esté contraída en desktop, en el drawer móvil se vea expandida */
+  .barraContraida .cabeceraLogo {
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  .barraContraida .cabeceraLogo > div {
+    gap: 8px;
+  }
+
+  .barraContraida .cabeceraLogo span {
+    opacity: 1;
+    width: auto;
+    overflow: visible;
+  }
+
+  .barraContraida .botonNavegacion {
+    justify-content: flex-start;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .barraContraida .etiquetaNav,
+  .barraContraida .etiquetaNavGrupo,
+  .barraContraida .iconoGrupoChevron {
+    opacity: 1;
+    width: auto;
+  }
+
+  .barraContraida .listaSubItems {
+    display: flex;
+  }
+
+  .barraContraida .botonSubNavegacion {
+    justify-content: flex-start;
+    padding: 8px 10px 8px 24px;
+    gap: 10px;
+  }
+
   .pieBarra {
     display: block;
     width: 100%;
@@ -382,6 +485,15 @@
     );
     padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     z-index: 1;
+  }
+}
+
+@keyframes fadeInOverlayBarra {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 

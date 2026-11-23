@@ -483,9 +483,11 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
         id: "ubicacion",
         etiqueta: "Ubicación",
         tipo: "select",
+        dependeDeGrupo: "edificio",
         opciones: ubicaciones.map((u) => ({
           valor: String(u.id),
-          etiqueta: `Piso ${u.piso} - Of ${u.oficina}`,
+          etiqueta: `${u.nombreEdificio ? `${u.nombreEdificio} · ` : ""}Piso ${u.piso} - Of ${u.oficina}`,
+          grupoPadreValor: u.nombreEdificio || "",
         })),
       },
     ];
@@ -818,6 +820,10 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           valores={valoresFiltros}
           alCerrar={() => setModalFiltrosAbierto(false)}
           alAplicar={setValoresFiltros}
+          opcionesOrden={OPCIONES_ORDEN_EQUIPOS}
+          ordenActivo={criterioOrden}
+          ordenInicial={OPCIONES_ORDEN_EQUIPOS[0]?.id}
+          alCambiarOrden={setCriterioOrden}
         />
 
         {estaCargando ? (

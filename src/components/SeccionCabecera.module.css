@@ -250,6 +250,20 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
+@media (max-width: 768px) {
+  .cabeceraSeccion {
+    margin-top: 8px;
+  }
+
+  .tituloPrincipal {
+    font-size: 20px;
+  }
+
+  .ladoDerechoCabecera {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .cabeceraSeccion {
     flex-direction: column;

@@ -479,3 +479,91 @@
 .tarjetaInactiva .tituloEquipo {
   font-style: italic;
 }
+
+@media (max-width: 768px) {
+  .tarjeta {
+    flex-direction: column;
+  }
+
+  .stub {
+    width: 100%;
+    min-height: 54px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 13px 16px;
+    box-sizing: border-box;
+  }
+
+  .stubNumero {
+    font-size: 18px;
+  }
+
+  .stubPrioridad,
+  .stubPlan,
+  .stubOrigenPlan {
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  .perforacionContenedor {
+    width: 100%;
+    height: 0;
+  }
+
+  .perforacionContenedor::before {
+    top: -6px;
+    left: -6px;
+  }
+
+  .perforacionContenedor::after {
+    top: -6px;
+    bottom: auto;
+    left: auto;
+    right: -6px;
+  }
+
+  .perforacionLinea {
+    top: 0;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    border-left: none;
+    border-top: 2px dashed var(--color-borde-principal);
+  }
+
+  .cuerpo {
+    padding: 14px 16px;
+  }
+
+  .cabecera {
+    gap: 10px;
+  }
+
+  .descripcion {
+    white-space: normal;
+    max-width: 100%;
+  }
+
+  .detalles {
+    gap: 14px 20px;
+    margin-top: 12px;
+  }
+
+  .progresoYAsignados {
+    width: 100%;
+    flex: 1 1 100%;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .acciones {
+    margin-left: auto;
+  }
+
+  .botonAccion {
+    width: 34px;
+    height: 34px;
+  }
+}

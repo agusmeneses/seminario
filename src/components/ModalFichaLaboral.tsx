@@ -18,6 +18,7 @@ import {
   Pencil,
   Trash2,
   ZoomIn,
+  Hash,
 } from 'lucide-react';
 import { Modal } from './Modal';
 import { VisorImagen } from './VisorImagen';
@@ -643,7 +644,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
       >
       {/* Cabecera estilo talón con degrade de color */}
       <div className={`${estilos.ticketHeader} ${claseHeaderTone}`}>
-        <div className={estilos.ticketNumberBlock}>
+        <div className={`${estilos.ticketNumberBlock} ${tipo === 'empresa' ? estilos.cuitSoloEscritorio : ''}`.trim()}>
           <div className={estilos.ticketNumberLabel}>
             {datosEntidad.identificadorEtiqueta}
           </div>
@@ -654,7 +655,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
           </div>
         </div>
 
-        <div className={estilos.ticketDivider} />
+        <div className={`${estilos.ticketDivider} ${tipo === 'empresa' ? estilos.cuitSoloEscritorio : ''}`.trim()} />
 
         <div className={estilos.ticketAvatarWrapper}>
           {datosEntidad.urlFoto ? (
@@ -699,7 +700,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
 
         <div className={estilos.columnaDerechaHeader}>
           {tipo === 'tecnico' && (
-            <div className={estilos.ticketStatusGroup}>
+            <div className={`${estilos.ticketStatusGroup} ${estilos.estadoSoloEscritorio}`}>
               {datosEntidad.estaDisponible === false ? (
                 <span className={estilos.badgeNoDisponible}>
                   <Clock size={11} />
@@ -728,9 +729,40 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
 
       {/* Cuerpo del modal con grilla de datos e historial */}
       <div className={estilos.modalBody}>
+        {tipo === 'tecnico' && (
+          <div className={estilos.filaBadgeMovil}>
+            {datosEntidad.estaDisponible === false ? (
+              <span className={estilos.badgeNoDisponible}>
+                <Clock size={11} />
+                No disponible
+              </span>
+            ) : (
+              <span className={estilos.badgeDisponible}>
+                <CheckCircle2 size={11} />
+                Disponible
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Grilla de metadatos de contacto */}
         <div className={estilos.metaGrid}>
           <div className={estilos.metaGridFila}>
+            {tipo === 'empresa' && (
+              <div className={`${estilos.itemMetadato} ${estilos.itemMetadatoCuitMovil}`}>
+                <div className={estilos.etiquetaMetadato}>
+                  <Hash size={11} strokeWidth={2} />
+                  <span>CUIT</span>
+                </div>
+                <div
+                  className={estilos.valorMetadato}
+                  title={String(datosEntidad.identificadorValor)}
+                >
+                  {datosEntidad.identificadorValor}
+                </div>
+              </div>
+            )}
+
             <div className={estilos.itemMetadato}>
               <div className={estilos.etiquetaMetadato}>
                 <Mail size={11} strokeWidth={2} />
@@ -792,7 +824,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         {/* Sección de Métricas / KPI Stats */}
         <div className={estilos.lineaSeparadoraMeta} />
         <div className={estilos.seccionStats}>
-          <div className={estilos.cardStat}>
+          <div className={`${estilos.cardStat} ${estilos.cardStatOcultaMovil}`}>
             <div className={estilos.valorStat}>
               {tipo === 'autorizado' ? statsTickets.total : statsOR.total}
             </div>

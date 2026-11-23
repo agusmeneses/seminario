@@ -21,6 +21,7 @@ import {
   Ticket,
   Repeat,
   LayoutDashboard,
+  X,
   TrendingUp,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
@@ -52,6 +53,8 @@ export type TipoSeccionBarraLateral =
 interface PropiedadesBarraLateral {
   seccionActiva: TipoSeccionBarraLateral;
   alCambiarSeccion: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
+  abiertoEnMovil?: boolean;
+  alCerrarMovil?: () => void;
 }
 
 const CLAVE_ANCLADA = 'prisma_barra_anclada';
@@ -64,6 +67,8 @@ function leerEstadoAnclada(): boolean {
 export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
   seccionActiva,
   alCambiarSeccion,
+  abiertoEnMovil = false,
+  alCerrarMovil,
 }) => {
   const { usuario } = useAutenticacion();
   const [estaAnclada, setEstaAnclada] = useState<boolean>(leerEstadoAnclada);
@@ -201,6 +206,13 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
     setGruposAbiertos((prev) => ({ ...prev, [idGrupo]: !prev[idGrupo] }));
   };
 
+  const manejarSeleccionSeccion = (id: TipoSeccionBarraLateral) => {
+    alCambiarSeccion(id);
+    if (alCerrarMovil) {
+      alCerrarMovil();
+    }
+  };
+
   return (
     <>
       <div
@@ -209,10 +221,18 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
         }`}
       />
 
+      {abiertoEnMovil && (
+        <div
+          className={estilos.overlayDrawerMovil}
+          onClick={alCerrarMovil}
+          aria-hidden="true"
+        />
+      )}
+
       <aside
         className={`${estilos.BarraLateral} ${
           !estaAnclada ? estilos.barraContraida : ''
-        }`}
+        } ${abiertoEnMovil ? estilos.barraAbiertaMovil : ''}`}
         aria-label="Navegación principal"
       >
         <div className={estilos.cabeceraLogo}>
@@ -225,6 +245,16 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
           >
             {estaAnclada ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
           </button>
+          {alCerrarMovil && (
+            <button
+              type="button"
+              className={estilos.botonCerrarDrawerMovil}
+              onClick={alCerrarMovil}
+              aria-label="Cerrar menú"
+            >
+              <X size={20} />
+            </button>
+          )}
         </div>
 
         <nav className={estilos.navegacion}>
@@ -241,7 +271,7 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
                       className={`${estilos.botonNavegacion} ${
                         estaActivo ? estilos.botonActivo : ''
                       }`}
-                      onClick={() => alCambiarSeccion(elemento.id)}
+                      onClick={() => manejarSeleccionSeccion(elemento.id)}
                       aria-current={estaActivo ? 'page' : undefined}
                     >
                       <ComponenteIcono size={20} className={estilos.iconoNav} />
@@ -279,7 +309,7 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
                             <button
                               type="button"
                               className={`${estilos.botonSubNavegacion} ${estaActivo ? estilos.botonSubActivo : ''}`}
-                              onClick={() => alCambiarSeccion(subItem.id)}
+                              onClick={() => manejarSeleccionSeccion(subItem.id)}
                             >
                               <span className={estilos.etiquetaSubNav}>{subItem.etiqueta}</span>
                             </button>

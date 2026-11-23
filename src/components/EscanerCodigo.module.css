@@ -127,3 +127,19 @@
   text-align: center;
 }
 
+@media (max-width: 768px) {
+  .modalEscaner {
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    border: none;
+  }
+
+  .marcoVideo {
+    max-height: 52dvh;
+  }
+
+  .cuerpoEscaner {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+}
+

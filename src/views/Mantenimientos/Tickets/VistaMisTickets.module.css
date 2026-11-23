@@ -34,6 +34,13 @@
   display: block;
 }
 
+/* Responsividad para tablets y pantallas medianas */
+@media (max-width: 1024px) {
+  .areaContenido {
+    padding: var(--espacio-lg, 16px) var(--espacio-xl, 24px);
+  }
+}
+
 /* Responsividad para pantallas pequeñas (celulares y tabletas estrechas) */
 @media (max-width: 768px) {
   .areaContenido {
@@ -42,12 +49,18 @@
   }
 
   .envoltorioContenido {
-    max-width: 480px;
+    max-width: 600px;
     margin: 0 auto;
     gap: 0;
   }
 
   .cabeceraEscritorio {
     display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .areaContenido {
+    padding: 0 12px 24px 12px;
   }
 }

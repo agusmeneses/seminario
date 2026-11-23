@@ -85,3 +85,20 @@
   color: var(--color-primario-brillante, #3cc2c2);
   transform: translateY(-1px);
 }
+
+@media (max-width: 768px) {
+  .overlayVisor.overlayVisor {
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+
+  .modalVisor.modalVisor {
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+}

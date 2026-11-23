@@ -90,17 +90,52 @@
   cursor: not-allowed;
 }
 
+.contenedorNombreYSelector {
+  position: relative;
+  width: 100%;
+}
+
 .flexNombreInput {
   display: flex;
   gap: 10px;
   width: 100%;
+  align-items: center;
 }
 
 .inputNombre {
   flex: 1;
+  min-width: 0;
   margin: 0;
 }
 
 .iconoMargen {
   margin-right: 6px;
+}
+
+@media (max-width: 768px) {
+  .botonIconoSeleccionado {
+    width: 42px;
+    height: 42px;
+  }
+
+  .panelIconos {
+    position: static;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 10px;
+    padding: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 8px;
+    box-shadow: none;
+    background: var(--color-fondo-superficie, #0b1719);
+  }
+
+  .opcionSinIcono {
+    height: 40px;
+  }
+
+  .opcionIcono {
+    width: 100%;
+    height: 42px;
+  }
 }

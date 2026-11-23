@@ -16,7 +16,7 @@
 .contenedorSheet {
   position: relative;
   width: 100%;
-  max-width: 480px;
+  max-width: 600px;
   max-height: 92dvh;
   display: flex;
   flex-direction: column;

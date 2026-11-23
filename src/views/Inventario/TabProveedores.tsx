@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RotateCcw, Mail, Phone, MapPin, Pencil, Trash2, Truck } from "lucide-react";
+import { RotateCcw, Mail, Phone, MapPin, Pencil, Trash2, Truck, MoreVertical, X, Hash } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioProveedor } from "./FormularioProveedor";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { Modal } from "../../components/Modal";
+import { BotonAccion } from "../../components/BotonAccion";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -13,6 +15,7 @@ import { ListaGenerica, TablaDatos } from "../../components/Listado";
 import { BotonIconoFila, AccionCelda } from "../../components/Listado/BotonIconoFila";
 import { Avatar } from "../../components/Avatar";
 import estilosLocales from "../../components/Listado/Listado.module.css";
+import estilos from "./VistaInventario.module.css";
 import { ModalFiltros } from "../../components/ModalFiltros";
 import {
   GrupoFiltro,
@@ -57,6 +60,9 @@ export const TabProveedores: React.FC = () => {
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const [proveedorEditando, setProveedorEditando] = useState<Proveedor | null>(
+    null,
+  );
+  const [proveedorDetalle, setProveedorDetalle] = useState<Proveedor | null>(
     null,
   );
 
@@ -332,6 +338,12 @@ export const TabProveedores: React.FC = () => {
           iconoVacio={<Truck size={32} />}
         >
           <TablaDatos
+            claseContenedor={estilos.tablaProveedoresCompactaMovil}
+            alHacerClicFila={(p) => {
+              if (window.matchMedia("(max-width: 768px)").matches) {
+                setProveedorDetalle(p);
+              }
+            }}
             columnas={[
               {
                 id: 'cuit',
@@ -346,20 +358,28 @@ export const TabProveedores: React.FC = () => {
                 direccionInicial: 'asc',
                 obtenerValorOrden: (p) => p.nombre,
                 renderCelda: (p) => (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className={estilos.celdaEntidad}>
                     <Avatar initials={p.nombre.substring(0, 2).toUpperCase()} title={p.nombre} size={28} tipo="empresa" />
-                    <span style={{ fontSize: '12.5px' }}>{p.nombre}</span>
+                    <div className={estilos.infoEntidad}>
+                      <span className={estilos.nombreEntidad}>{p.nombre}</span>
+                      <span className={estilos.correoSecundarioMovil}>
+                        <Mail size={12} className={estilos.iconoSecundarioMovil} aria-hidden="true" />
+                        <span className={estilos.textoSecundarioMovil}>{p.correo || p.telefono || "Sin contacto"}</span>
+                      </span>
+                    </div>
+                    <MoreVertical size={16} className={estilos.iconoTresPuntosMovil} aria-hidden="true" />
                   </div>
                 )
               },
               {
                 id: 'correo',
                 cabecera: 'Correo electrónico',
+                etiquetaMovil: 'Correo',
                 direccionInicial: 'asc',
                 obtenerValorOrden: (p) => p.correo,
                 renderCelda: (p) => (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                  <div className={estilos.celdaConIcono}>
+                    <Mail size={14} className={estilos.iconoCelda} />
                     <span>{p.correo || "No registrado"}</span>
                   </div>
                 )
@@ -370,8 +390,8 @@ export const TabProveedores: React.FC = () => {
                 direccionInicial: 'asc',
                 obtenerValorOrden: (p) => p.telefono,
                 renderCelda: (p) => (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                  <div className={estilos.celdaConIcono}>
+                    <Phone size={14} className={estilos.iconoCelda} />
                     <span>{p.telefono || "No registrado"}</span>
                   </div>
                 )
@@ -382,8 +402,8 @@ export const TabProveedores: React.FC = () => {
                 direccionInicial: 'asc',
                 obtenerValorOrden: (p) => p.direccion,
                 renderCelda: (p) => (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <MapPin size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                  <div className={estilos.celdaConIcono}>
+                    <MapPin size={14} className={estilos.iconoCelda} />
                     <span>{p.direccion || "No registrado"}</span>
                   </div>
                 )
@@ -462,6 +482,131 @@ export const TabProveedores: React.FC = () => {
         estaCargando={estaEliminando}
         variante="peligro"
       />
+
+      <Modal
+        estaAbierto={proveedorDetalle !== null}
+        alCerrar={() => setProveedorDetalle(null)}
+        ariaLabelledby="titulo-detalle-proveedor"
+        anchoMaximo="480px"
+        cerrarAlClicFuera
+      >
+        {proveedorDetalle && (
+          <div className={estilos.detalleProveedorContenedor}>
+            <div
+              className={`${estilos.detalleProveedorCabecera} ${
+                proveedorDetalle.activo === false
+                  ? estilos.detalleProveedorCabeceraInactiva
+                  : estilos.detalleProveedorCabeceraActiva
+              }`}
+            >
+              <div className={estilos.detalleProveedorAvatarWrapper}>
+                <Avatar
+                  initials={proveedorDetalle.nombre.substring(0, 2).toUpperCase()}
+                  title={proveedorDetalle.nombre}
+                  size={44}
+                  tipo="empresa"
+                />
+              </div>
+              <div className={estilos.detalleProveedorTitulos}>
+                <div className={estilos.detalleProveedorTipo}>
+                  <Truck size={11} aria-hidden="true" />
+                  <span>Proveedor</span>
+                </div>
+                <h3 id="titulo-detalle-proveedor" className={estilos.detalleProveedorNombre}>
+                  {proveedorDetalle.nombre}
+                </h3>
+              </div>
+              <div className={estilos.detalleProveedorDerechaCabecera}>
+                <button
+                  type="button"
+                  className={estilos.botonCerrarDetalle}
+                  onClick={() => setProveedorDetalle(null)}
+                  aria-label="Cerrar detalle de proveedor"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className={estilos.detalleProveedorCuerpo}>
+              <div className={estilos.detalleProveedorMetaGrid}>
+                <div className={estilos.detalleProveedorItem}>
+                  <div className={estilos.detalleProveedorEtiqueta}>
+                    <Hash size={11} strokeWidth={2} aria-hidden="true" />
+                    <span>CUIT</span>
+                  </div>
+                  <div className={estilos.detalleProveedorValor}>{proveedorDetalle.cuit}</div>
+                </div>
+                <div className={estilos.detalleProveedorItem}>
+                  <div className={estilos.detalleProveedorEtiqueta}>
+                    <Mail size={11} strokeWidth={2} aria-hidden="true" />
+                    <span>CORREO ELECTRÓNICO</span>
+                  </div>
+                  <div className={estilos.detalleProveedorValor}>
+                    {proveedorDetalle.correo || "No registrado"}
+                  </div>
+                </div>
+                <div className={estilos.detalleProveedorItem}>
+                  <div className={estilos.detalleProveedorEtiqueta}>
+                    <Phone size={11} strokeWidth={2} aria-hidden="true" />
+                    <span>TELÉFONO</span>
+                  </div>
+                  <div className={estilos.detalleProveedorValor}>
+                    {proveedorDetalle.telefono || "No registrado"}
+                  </div>
+                </div>
+                <div className={estilos.detalleProveedorItem}>
+                  <div className={estilos.detalleProveedorEtiqueta}>
+                    <MapPin size={11} strokeWidth={2} aria-hidden="true" />
+                    <span>DIRECCIÓN</span>
+                  </div>
+                  <div className={estilos.detalleProveedorValor}>
+                    {proveedorDetalle.direccion || "No registrada"}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className={estilos.detalleProveedorPie}>
+              {proveedorDetalle.activo === false ? (
+                <BotonAccion
+                  texto="Restaurar proveedor"
+                  variante="confirmar"
+                  icono={<RotateCcw size={15} />}
+                  onClick={() => {
+                    const prov = proveedorDetalle;
+                    setProveedorDetalle(null);
+                    restaurarProveedor(prov);
+                  }}
+                />
+              ) : (
+                <>
+                  <BotonAccion
+                    texto="Inhabilitar"
+                    variante="peligro"
+                    icono={<Trash2 size={15} />}
+                    onClick={() => {
+                      const prov = proveedorDetalle;
+                      setProveedorDetalle(null);
+                      setProveedorAEliminar(prov);
+                    }}
+                  />
+                  <BotonAccion
+                    texto="Editar proveedor"
+                    variante="confirmar"
+                    icono={<Pencil size={15} />}
+                    onClick={() => {
+                      const prov = proveedorDetalle;
+                      setProveedorDetalle(null);
+                      abrirModalEditar(prov);
+                    }}
+                  />
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
 
     </>
   );

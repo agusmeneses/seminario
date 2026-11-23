@@ -14,6 +14,22 @@ interface PropiedadesModal {
   children: React.ReactNode;
 }
 
+const MAPA_ANCHO_MAXIMO: Record<string, string> = {
+  '380px': estilos.ancho380,
+  '418px': estilos.ancho418,
+  '420px': estilos.ancho420,
+  '460px': estilos.ancho460,
+  '480px': estilos.ancho480,
+  '520px': estilos.ancho520,
+  '610px': estilos.ancho610,
+  '620px': estilos.ancho620,
+  '640px': estilos.ancho640,
+  '680px': estilos.ancho680,
+  '720px': estilos.ancho720,
+  '820px': estilos.ancho820,
+  'min(820px, calc(100vw - 24px))': estilos.ancho820,
+};
+
 let contadorModalesAbiertos = 0;
 
 export const Modal: React.FC<PropiedadesModal> = ({
@@ -53,6 +69,8 @@ export const Modal: React.FC<PropiedadesModal> = ({
     return null;
   }
 
+  const claseAncho = anchoMaximo ? MAPA_ANCHO_MAXIMO[anchoMaximo] || '' : '';
+
   const elementoModal = (
     <div
       className={`${estilos.overlayBackdrop} ${claseOverlay}`.trim()}
@@ -62,8 +80,7 @@ export const Modal: React.FC<PropiedadesModal> = ({
       onClick={cerrarAlClicFuera ? alCerrar : undefined}
     >
       <div
-        className={`${estilos.contenidoModal} ${className}`.trim()}
-        style={anchoMaximo ? { maxWidth: anchoMaximo } : undefined}
+        className={`${estilos.contenidoModal} ${claseAncho} ${className}`.trim()}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

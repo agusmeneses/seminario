@@ -159,3 +159,35 @@
   gap: var(--espacio-md);
   color: var(--color-texto-secundario);
 }
+
+@media (max-width: 768px) {
+  .contenedorVista {
+    gap: var(--espacio-md);
+  }
+
+  .listaGrupos {
+    gap: 20px;
+  }
+
+  .cabeceraGrupo {
+    gap: 8px;
+  }
+
+  .tituloGrupo {
+    font-size: 14px;
+  }
+
+  .estadoVacio {
+    padding: 28px var(--espacio-lg);
+  }
+}
+
+@media (max-width: 480px) {
+  .tituloGrupo {
+    font-size: 13.5px;
+  }
+
+  .filasGrupo {
+    gap: var(--espacio-sm);
+  }
+}

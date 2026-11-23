@@ -16,7 +16,7 @@
 .contenedorSheet {
   position: relative;
   width: 100%;
-  max-width: 480px;
+  max-width: 600px;
   max-height: 85dvh;
   display: flex;
   flex-direction: column;
@@ -138,6 +138,12 @@
 
 .chipOpcionEstado:active {
   transform: scale(0.96);
+}
+
+.chipOpcionTodosActivo {
+  border-color: var(--color-primario-brillante, #4fa89f);
+  color: var(--color-primario-brillante, #4fa89f);
+  background: rgba(79, 168, 159, 0.16);
 }
 
 .chipOpcionAbiertoActivo {

@@ -374,6 +374,21 @@
   color: #ffffff;
 }
 
+@media (max-width: 768px) {
+  .listaGrupos {
+    gap: var(--espacio-lg, 18px);
+  }
+
+  .tarjetaEquipo {
+    padding: 12px 14px;
+  }
+
+  .ladoIzquierdo {
+    gap: 10px;
+    width: 100%;
+  }
+}
+
 @media (max-width: 600px) {
   .tarjetaEquipo {
     flex-direction: column;
@@ -384,5 +399,26 @@
   .ladoDerecho {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .botonAccion {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tituloGrupo {
+    font-size: 14px;
+  }
+
+  .idNumero {
+    font-size: 16px;
+  }
+
+  .separadorId {
+    height: 22px;
   }
 }
