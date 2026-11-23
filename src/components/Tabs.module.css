@@ -41,3 +41,19 @@
   color: var(--color-texto-principal, #fff);
   border-bottom: 2px solid var(--color-secundario-claro, #4fa89f);
 }
+
+@media (max-width: 768px) {
+  .botonTab {
+    padding: var(--espacio-xs, 8px) var(--espacio-sm, 12px);
+    font-size: 12.5px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .botonTab {
+    padding: 8px 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+}
