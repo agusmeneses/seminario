@@ -40,3 +40,9 @@
     padding: var(--espacio-md, 12px) var(--espacio-sm, 8px);
   }
 }
+
+@media (max-width: 480px) {
+  .areaContenido {
+    padding: var(--espacio-sm, 8px);
+  }
+}
