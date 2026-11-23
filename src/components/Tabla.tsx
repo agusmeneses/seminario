@@ -88,7 +88,6 @@ export function Tabla<T>({
                     key={columna.clave}
                     scope="col"
                     className={`${estilos.celdaCabecera} ${columna.claseCelda || ''}`}
-                    style={columna.ancho ? { width: columna.ancho } : undefined}
                   >
                     {columna.titulo}
                   </th>
@@ -165,13 +164,17 @@ export function Tabla<T>({
                       return (
                         <td
                           key={columna.clave}
+                          data-columna={columna.clave}
+                          data-label={columna.clave === 'correo' ? 'Correo' : columna.titulo}
                           className={`${estilos.celdaDato} ${columna.claseCelda || ''}`}
                         >
-                          {columna.renderizar
-                            ? columna.renderizar(fila, valor)
-                            : valor != null && String(valor).trim() !== ''
-                              ? String(valor)
-                              : <span className={estilos.textoSecundario}>Sin {columna.titulo.toLowerCase()}</span>}
+                          <div className={estilos.contenidoCeldaValor}>
+                            {columna.renderizar
+                              ? columna.renderizar(fila, valor)
+                              : valor != null && String(valor).trim() !== ''
+                                ? String(valor)
+                                : <span className={estilos.textoSecundario}>Sin {columna.titulo.toLowerCase()}</span>}
+                          </div>
                         </td>
                       );
                     })}

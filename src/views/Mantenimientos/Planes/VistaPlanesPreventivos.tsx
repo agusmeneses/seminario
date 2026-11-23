@@ -1180,6 +1180,10 @@ interface BloqueoEdicionPlanEstado {
         valoresIniciales={filtrosIniciales}
         alCerrar={() => setModalFiltrosAbierto(false)}
         alAplicar={setValoresFiltros}
+        opcionesOrden={OPCIONES_ORDEN_PLANES}
+        ordenActivo={criterioOrden}
+        ordenInicial={OPCIONES_ORDEN_PLANES[0]?.id}
+        alCambiarOrden={setCriterioOrden}
       />
 
       {/* Contenido principal: Cargando / Lista agrupada con tickets / Calendario / Vacío */}

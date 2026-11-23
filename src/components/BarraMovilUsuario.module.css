@@ -1,4 +1,4 @@
-/* Barra móvil SOLO usuario autorizado en celular (no toca PC ni otros roles) */
+/* Barra superior y dock móvil (Usuario autorizado, Técnico y Administrador) */
 
 .barraSuperior {
   position: sticky;
@@ -15,6 +15,56 @@
     rgba(8, 41, 43, 1) 75%
   );
   border-bottom: 1px solid var(--color-secundario, #226d70);
+}
+
+.grupoIzquierdoBarra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.grupoDerechoBarra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.botonMenuMovil {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--color-borde-principal);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radio-md, 8px);
+  color: var(--color-texto-principal, #ffffff);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transicion-rapida, 0.15s ease);
+  flex-shrink: 0;
+}
+
+.botonMenuMovil:hover,
+.botonMenuMovil:active {
+  background-color: rgba(60, 194, 194, 0.14);
+  border-color: var(--color-borde-activo);
+  transform: scale(0.95);
+}
+
+.botonPerfilSuperior {
+  background: transparent;
+  border: none;
+  padding: 2px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--transicion-rapida, 0.15s ease);
+}
+
+.botonPerfilSuperior:active {
+  transform: scale(0.93);
 }
 
 .botonNotificaciones {
@@ -74,6 +124,23 @@
   grid-template-columns: 1fr 84px 1fr;
   align-items: center;
   background: rgba(8, 27, 29, 0.85);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--color-borde-principal);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5), 0 0 20px rgba(37, 108, 102, 0.15);
+  position: relative;
+}
+
+.dockContenedorTecnico {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 440px;
+  height: 64px;
+  border-radius: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  background: rgba(8, 27, 29, 0.88);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--color-borde-principal);
@@ -157,7 +224,7 @@
 .contenedorSheetPerfil {
   position: relative;
   width: 100%;
-  max-width: 480px;
+  max-width: 600px;
   max-height: 80dvh;
   display: flex;
   flex-direction: column;

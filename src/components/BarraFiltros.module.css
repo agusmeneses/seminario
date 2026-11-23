@@ -21,6 +21,7 @@
   gap: var(--espacio-md);
   flex-wrap: wrap;
   flex: 1;
+  order: 1;
 }
 
 .grupoIzquierdo {
@@ -35,6 +36,17 @@
   gap: 8px;
   flex-wrap: wrap;
   margin-left: auto;
+  order: 2;
+}
+
+.slotPanelFiltros {
+  width: 100%;
+  flex-basis: 100%;
+  order: 3;
+}
+
+.slotPanelFiltros:empty {
+  display: none;
 }
 
 .contenedorFiltrar {
@@ -246,20 +258,90 @@
   flex-shrink: 0;
 }
 
+/* Responsividad para tablets (769px - 1024px) */
+@media (max-width: 1024px) {
+  .grupoIzquierdo {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .envoltorioBusqueda {
+    flex: 1 1 200px;
+    min-width: 160px;
+    width: auto;
+  }
+}
+
 /* Responsividad para pantallas pequeñas */
 @media (max-width: 768px) {
   .contenedorFiltros {
     flex-direction: column;
     align-items: stretch;
+    gap: 10px;
+  }
+
+  .seccionFiltros {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+    order: 1;
+  }
+
+  .slotPanelFiltros {
+    order: 2;
+    width: 100%;
+  }
+
+  .grupoIzquierdo {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
   }
 
   .envoltorioBusqueda {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+
+  .contenedorFiltrar {
+    flex-shrink: 0;
+  }
+
+  .contenedorOrdenar {
+    display: none;
+  }
+
+  .menuOrdenarDropdown {
+    left: auto;
+    right: 0;
+  }
+
+  .grupoDerecho {
     width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    order: 3;
+  }
+
+  .grupoDerecho > button {
+    flex: 1;
+    justify-content: center;
+    font-size: 0.8rem;
   }
 
   .grupoPestanas {
     overflow-x: auto;
     width: 100%;
     justify-content: flex-start;
+    scrollbar-width: none;
+  }
+
+  .grupoPestanas::-webkit-scrollbar {
+    display: none;
   }
 }

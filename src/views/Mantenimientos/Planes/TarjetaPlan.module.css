@@ -165,3 +165,58 @@
   color: var(--color-texto-error);
   border-color: rgba(239, 68, 68, 0.35);
 }
+
+@media (max-width: 768px) {
+  .tarjeta {
+    flex-direction: column;
+  }
+
+  .stub {
+    width: 100%;
+    min-height: 54px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 13px 16px;
+    border-right: none;
+    border-bottom: 1px solid var(--color-borde-principal);
+    box-sizing: border-box;
+  }
+
+  .stubNumero {
+    font-size: 18px;
+  }
+
+  .stubEstado {
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  .cuerpo {
+    padding: 14px 16px;
+  }
+
+  .filaInferior {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .detalles {
+    gap: 12px 18px;
+  }
+
+  .valorDetalle {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .acciones {
+    margin-left: auto;
+  }
+
+  .botonAccion {
+    width: 34px;
+    height: 34px;
+  }
+}

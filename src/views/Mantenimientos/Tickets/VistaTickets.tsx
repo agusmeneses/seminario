@@ -10,6 +10,7 @@ import { NuevoTicketSheetMovil } from './NuevoTicketSheetMovil';
 import { useEsMovil } from '../../../hooks/useEsMovil';
 import { BarraFiltros, OpcionOrden } from '../../../components/BarraFiltros';
 import { BotonAccion } from '../../../components/BotonAccion';
+import { CuboAnimado } from '../../../components/CuboAnimado';
 import { Modal } from '../../../components/Modal';
 import { ModalFiltros } from '../../../components/ModalFiltros';
 import { EscanerCodigo } from '../../../components/EscanerCodigo';
@@ -154,8 +155,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   const [bannerInstalarVisible, setBannerInstalarVisible] = useState<boolean>(true);
   const [modalFiltrosMovilAbierto, setModalFiltrosMovilAbierto] = useState<boolean>(false);
   const [ticketDetalleMovil, setTicketDetalleMovil] = useState<Ticket | null>(null);
-  const [filtrosMovilEstados, setFiltrosMovilEstados] = useState<string[]>([]);
-  const [criterioOrdenMovil, setCriterioOrdenMovil] = useState<string>('fecha_desc');
+  const [filtrosMovilEstados, setFiltrosMovilEstados] = useState<string[]>(['0', '1']);
+  const [filtrosMovilPeriodo, setFiltrosMovilPeriodo] = useState<string[]>([]);
 
   // Escáner de equipo desde la barra de herramientas para usuario autorizado
   const [escanerEquipoBarraAbierto, setEscanerEquipoBarraAbierto] = useState<boolean>(false);
@@ -526,6 +527,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
   // Pie móvil: el botón central abre el alta de ticket
   useEffect(() => {
+    if (sessionStorage.getItem('prisma_nuevo_ticket_pendiente') === '1') {
+      sessionStorage.removeItem('prisma_nuevo_ticket_pendiente');
+      setModalCrearAbierto(true);
+    }
     const abrirAlta = () => setModalCrearAbierto(true);
     window.addEventListener('prisma:nuevo-ticket', abrirAlta);
     return () => window.removeEventListener('prisma:nuevo-ticket', abrirAlta);
@@ -567,6 +572,33 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   }, [ticketDetalle?.id, ticketDetalle?.orId, ticketDetalleMovil?.id, ticketDetalleMovil?.orId]);
 
 
+  const ordenarTickets = useCallback((lista: Ticket[], criterio: string): Ticket[] => {
+    const copia = [...lista];
+    switch (criterio) {
+      case 'fecha_asc':
+        copia.sort((a, b) => new Date(a.fechaCreado).getTime() - new Date(b.fechaCreado).getTime());
+        break;
+      case 'fecha_desc':
+        copia.sort((a, b) => new Date(b.fechaCreado).getTime() - new Date(a.fechaCreado).getTime());
+        break;
+      case 'id_asc':
+        copia.sort((a, b) => a.id - b.id);
+        break;
+      case 'id_desc':
+        copia.sort((a, b) => b.id - a.id);
+        break;
+      case 'nombre_asc':
+        copia.sort((a, b) => (a.eqpNombre || '').localeCompare(b.eqpNombre || ''));
+        break;
+      case 'nombre_desc':
+        copia.sort((a, b) => (b.eqpNombre || '').localeCompare(a.eqpNombre || ''));
+        break;
+      default:
+        break;
+    }
+    return copia;
+  }, []);
+
   const ticketsFiltrados = useMemo(() => {
     const filtrados = listaTickets.filter((t) => {
       // En modo selección para nueva OR, SOLO mostrar tickets Abiertos (estado 0)
@@ -596,31 +628,8 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       return coincideBusqueda([t.id, String(t.id).padStart(3, '0'), t.eqpNombre], terminoBusqueda);
     });
 
-    switch (criterioOrden) {
-      case 'fecha_asc':
-        filtrados.sort((a, b) => new Date(a.fechaCreado).getTime() - new Date(b.fechaCreado).getTime());
-        break;
-      case 'fecha_desc':
-        filtrados.sort((a, b) => new Date(b.fechaCreado).getTime() - new Date(a.fechaCreado).getTime());
-        break;
-      case 'id_asc':
-        filtrados.sort((a, b) => a.id - b.id);
-        break;
-      case 'id_desc':
-        filtrados.sort((a, b) => b.id - a.id);
-        break;
-      case 'nombre_asc':
-        filtrados.sort((a, b) => (a.eqpNombre || '').localeCompare(b.eqpNombre || ''));
-        break;
-      case 'nombre_desc':
-        filtrados.sort((a, b) => (b.eqpNombre || '').localeCompare(a.eqpNombre || ''));
-        break;
-      default:
-        break;
-    }
-
-    return filtrados;
-  }, [listaTickets, valoresFiltros, terminoBusqueda, modoSeleccion, criterioOrden]);
+    return ordenarTickets(filtrados, criterioOrden);
+  }, [listaTickets, valoresFiltros, terminoBusqueda, modoSeleccion, criterioOrden, ordenarTickets]);
 
   // Conteos y filtrado específico para vista móvil de Usuario Autorizado
   const conteoActivos = useMemo(
@@ -633,43 +642,43 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
   );
   const conteoTodos = listaTickets.length;
 
+  const tienePeriodoMovil = Boolean(filtrosMovilPeriodo[0] || filtrosMovilPeriodo[1]);
+  const esEstadoDefaultMovil =
+    filtrosMovilEstados.length === 2 &&
+    filtrosMovilEstados.includes('0') &&
+    filtrosMovilEstados.includes('1');
   const cantFiltrosActivosMovil =
-    filtrosMovilEstados.length + (criterioOrdenMovil !== 'fecha_desc' ? 1 : 0);
+    (!esEstadoDefaultMovil ? 1 : 0) + (tienePeriodoMovil ? 1 : 0);
+
+  const seleccionarTabMovil = (nuevaTab: 'activos' | 'resueltos' | 'todos') => {
+    setTabMovil(nuevaTab);
+    if (nuevaTab === 'activos') {
+      setFiltrosMovilEstados(['0', '1']);
+    } else if (nuevaTab === 'resueltos') {
+      setFiltrosMovilEstados(['2']);
+    } else {
+      setFiltrosMovilEstados([]);
+    }
+  };
 
   const ticketsFiltradosMovil = useMemo(() => {
-    let base = [...listaTickets];
-    if (tabMovil === 'activos') {
-      base = base.filter((t) => t.estado === 0 || t.estado === 1);
-    } else if (tabMovil === 'resueltos') {
-      base = base.filter((t) => t.estado === 2);
-    }
+    const base = listaTickets.filter((t) => {
+      if (filtrosMovilEstados.length > 0 && !filtrosMovilEstados.includes(String(t.estado))) {
+        return false;
+      }
 
-    const q = terminoBusqueda.trim().toLowerCase();
-    if (q) {
-      base = base.filter(
-        (t) =>
-          t.eqpNombre.toLowerCase().includes(q) ||
-          t.eqpTipoNombre.toLowerCase().includes(q) ||
-          String(t.id).includes(q) ||
-          t.lineas.some((l) => l.descripcion.toLowerCase().includes(q))
+      if (!coincideRangoFecha(t.fechaCreado, filtrosMovilPeriodo)) {
+        return false;
+      }
+
+      return coincideBusqueda(
+        [t.id, String(t.id).padStart(3, '0'), t.eqpNombre, t.eqpTipoNombre, ...t.lineas.map((l) => l.descripcion)],
+        terminoBusqueda
       );
-    }
+    });
 
-    if (filtrosMovilEstados.length > 0) {
-      base = base.filter((t) => filtrosMovilEstados.includes(String(t.estado)));
-    }
-
-    if (criterioOrdenMovil === 'fecha_desc') {
-      base.sort((a, b) => new Date(b.fechaCreado).getTime() - new Date(a.fechaCreado).getTime());
-    } else if (criterioOrdenMovil === 'fecha_asc') {
-      base.sort((a, b) => new Date(a.fechaCreado).getTime() - new Date(b.fechaCreado).getTime());
-    } else if (criterioOrdenMovil === 'estado') {
-      base.sort((a, b) => a.estado - b.estado);
-    } else if (criterioOrdenMovil === 'nombre_asc') {
-      base.sort((a, b) => a.eqpNombre.localeCompare(b.eqpNombre));
-    }
-    return base;
-  }, [listaTickets, tabMovil, terminoBusqueda, filtrosMovilEstados, criterioOrdenMovil]);
+    return ordenarTickets(base, criterioOrden);
+  }, [listaTickets, terminoBusqueda, filtrosMovilEstados, filtrosMovilPeriodo, criterioOrden, ordenarTickets]);
 
   const primerNombre = usuario?.nombre ? usuario.nombre.split(' ')[0] : 'Usuario';
 
@@ -1446,7 +1455,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                     />
                     <BotonAccion
                       variante="confirmar"
-                      texto="Crear Orden de Reparación"
+                      texto="Crear Orden"
                       onClick={() => abrirCrearOR()}
                       disabled={!puedeCrearOR.ok}
                       title={
@@ -1468,6 +1477,10 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
             valoresIniciales={filtrosInicialesTickets}
             alCerrar={() => setModalFiltrosAbierto(false)}
             alAplicar={setValoresFiltros}
+            opcionesOrden={OPCIONES_ORDEN_TICKETS}
+            ordenActivo={criterioOrden}
+            ordenInicial={OPCIONES_ORDEN_TICKETS[0]?.id}
+            alCambiarOrden={setCriterioOrden}
           />
 
           {modoSeleccion && esAdmin && (
@@ -1647,31 +1660,29 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                   className={estilosVista.inputBusquedaMovil}
                 />
               </div>
-              <button
+              <BotonAccion
                 type="button"
-                className={estilosVista.botonEscanerMovil}
                 onClick={() => setEscanerEquipoBarraAbierto(true)}
                 title="Escanear código de barras o QR de equipo"
                 aria-label="Escanear equipo"
-              >
-                <ScanBarcode size={18} />
-              </button>
-              <button
-                type="button"
-                className={`${estilosVista.botonFiltrosMovil} ${
-                  cantFiltrosActivosMovil > 0 ? estilosVista.botonFiltrosMovilActivo : ''
-                }`}
-                onClick={() => setModalFiltrosMovilAbierto(true)}
-                title="Filtros y orden"
-                aria-label="Abrir filtros"
-              >
-                <SlidersHorizontal size={18} />
+                variante="cancelar"
+                icono={<ScanBarcode size={17} strokeWidth={1.5} />}
+              />
+              <div className={estilosVista.contenedorFiltrarMovil}>
+                <BotonAccion
+                  type="button"
+                  onClick={() => setModalFiltrosMovilAbierto(true)}
+                  title="Filtros y orden"
+                  aria-label="Abrir filtros"
+                  variante={modalFiltrosMovilAbierto ? 'confirmar' : 'cancelar'}
+                  icono={<SlidersHorizontal size={17} strokeWidth={1.5} />}
+                />
                 {cantFiltrosActivosMovil > 0 && (
                   <span className={estilosVista.badgeFiltrosActivosMovil}>
                     {cantFiltrosActivosMovil}
                   </span>
                 )}
-              </button>
+              </div>
             </div>
 
             {/* Selector de pestañas segmentadas */}
@@ -1683,7 +1694,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                 className={`${estilosVista.botonPestanaMovil} ${
                   tabMovil === 'activos' ? estilosVista.botonPestanaMovilActivo : ''
                 }`}
-                onClick={() => setTabMovil('activos')}
+                onClick={() => seleccionarTabMovil('activos')}
               >
                 <span>Activos</span>
                 <span className={estilosVista.conteoPestanaMovil}>{conteoActivos}</span>
@@ -1695,7 +1706,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                 className={`${estilosVista.botonPestanaMovil} ${
                   tabMovil === 'resueltos' ? estilosVista.botonPestanaMovilActivo : ''
                 }`}
-                onClick={() => setTabMovil('resueltos')}
+                onClick={() => seleccionarTabMovil('resueltos')}
               >
                 <span>Resueltos</span>
                 <span className={estilosVista.conteoPestanaMovil}>{conteoResueltos}</span>
@@ -1707,7 +1718,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                 className={`${estilosVista.botonPestanaMovil} ${
                   tabMovil === 'todos' ? estilosVista.botonPestanaMovilActivo : ''
                 }`}
-                onClick={() => setTabMovil('todos')}
+                onClick={() => seleccionarTabMovil('todos')}
               >
                 <span>Todos</span>
                 <span className={estilosVista.conteoPestanaMovil}>{conteoTodos}</span>
@@ -1716,7 +1727,34 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
             {/* Listado de tickets móvil con talón y stepper */}
             <div className={estilosVista.listaTicketsMovil}>
-              {ticketsFiltradosMovil.length > 0 ? (
+              {estaCargando ? (
+                <div className={estilosVista.estadoCargaMovil}>
+                  <CuboAnimado size={40} modo="cargando" />
+                  <span>Cargando tickets...</span>
+                </div>
+              ) : mensajeError ? (
+                <div className={estilosVista.estadoVacioMovil}>
+                  <div className={estilosVista.iconoVacioMovilWrapper}>
+                    <AlertCircle size={24} />
+                  </div>
+                  <div className={estilosVista.tituloVacioMovil}>
+                    No pudimos cargar tus tickets
+                  </div>
+                  <div className={estilosVista.subtituloVacioMovil}>
+                    {mensajeError}
+                  </div>
+                  <div className={estilosVista.accionErrorMovil}>
+                    <BotonAccion
+                      variante="cancelar"
+                      texto="Reintentar"
+                      onClick={() => {
+                        esCargaInicialRef.current = true;
+                        cargarTickets(false);
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : ticketsFiltradosMovil.length > 0 ? (
                 ticketsFiltradosMovil.map((t) => (
                   <TarjetaTicketMovil
                     key={t.id}
@@ -1815,14 +1853,6 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
               </div>
 
               <div className={estilosVista.columnaDerechaHeader}>
-                <div className={estilosVista.ticketStatusGroup}>
-                  <div
-                    className={`${estilosVista.badgeStatus} ${estilosVista.badgeEstado}`}
-                    data-estado={ticketDetalle.estado}
-                  >
-                    {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
-                  </div>
-                </div>
                 <button
                   type="button"
                   className={estilosVista.botonCerrarHeader}
@@ -1837,6 +1867,16 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
             {/* Body */}
             <div className={estilosVista.modalBody}>
+              {/* Estado del ticket */}
+              <div className={estilosVista.filaBadgesCuerpo}>
+                <div
+                  className={`${estilosVista.badgeStatus} ${estilosVista.badgeEstado}`}
+                  data-estado={ticketDetalle.estado}
+                >
+                  {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
+                </div>
+              </div>
+
               {/* Descripción */}
               <div className={estilosVista.seccionDescripcionFila}>
                 <div className={estilosVista.columnaDescripcion}>
@@ -1853,25 +1893,36 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
 
               {/* Meta grid de 4 columnas (Orden vinculada, Ubicación, Fecha alta, Fecha fin) */}
               <div className={estilosVista.metaGridTicket}>
-                <div className={estilosVista.metaItem}>
+                <div className={`${estilosVista.metaItem} ${estilosVista.metaCeldaOrden}`}>
                   <div className={estilosVista.metaLabel}>ORDEN VINCULADA</div>
                   <div className={`${estilosVista.metaValue} ${ticketDetalle.orId ? estilosVista.metaValueMono : ''}`}>
                     {ticketDetalle.orId ? `#${ticketDetalle.orId}${estadoOrVinculada ? ` · ${estadoOrVinculada}` : ''}` : 'Ninguna'}
                   </div>
                 </div>
-                <div className={estilosVista.metaItem}>
+                <div className={`${estilosVista.metaItem} ${estilosVista.metaCeldaEstadoMovil}`}>
+                  <div className={estilosVista.metaLabel}>ESTADO</div>
+                  <div className={estilosVista.metaValorBadge}>
+                    <div
+                      className={`${estilosVista.badgeStatus} ${estilosVista.badgeEstado}`}
+                      data-estado={ticketDetalle.estado}
+                    >
+                      {MAPA_ESTADO_TICKET[ticketDetalle.estado]}
+                    </div>
+                  </div>
+                </div>
+                <div className={`${estilosVista.metaItem} ${estilosVista.metaCeldaUbicacion}`}>
                   <div className={estilosVista.metaLabel}>UBICACIÓN</div>
                   <div className={estilosVista.metaValue}>
                     {ticketDetalle.edificioNombre} — {ticketDetalle.ubiDescripcion}
                   </div>
                 </div>
-                <div className={estilosVista.metaItem}>
+                <div className={`${estilosVista.metaItem} ${estilosVista.metaCeldaFechaAlta}`}>
                   <div className={estilosVista.metaLabel}>FECHA ALTA</div>
                   <div className={`${estilosVista.metaValue} ${estilosVista.metaValueMono}`}>
                     {new Date(ticketDetalle.fechaCreado).toLocaleDateString("es-AR")}
                   </div>
                 </div>
-                <div className={estilosVista.metaItem}>
+                <div className={`${estilosVista.metaItem} ${estilosVista.metaCeldaFechaFin}`}>
                   <div className={estilosVista.metaLabel}>FECHA FIN</div>
                   <div className={`${estilosVista.metaValue} ${ticketDetalle.estado === 2 || ticketDetalle.estado === 3 ? '' : estilosVista.metaValueFaint}`}>
                     {ticketDetalle.estado === 2 ? 'Resuelto' : ticketDetalle.estado === 3 ? 'Anulado' : 'En curso'}
@@ -1967,7 +2018,7 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
                     <BotonAccion
                       variante="confirmar"
                       type="button"
-                      texto="Crear Orden de Reparación"
+                      texto="Crear Orden"
                       icono={<Plus size={14} />}
                       posicionIcono="derecha"
                       disabled={mapaOrCorrectivaActiva.has(ticketDetalle.eqpId)}
@@ -2070,11 +2121,20 @@ export const VistaTickets: React.FC<PropiedadesVistaTickets> = ({ modo }) => {
       {modalFiltrosMovilAbierto && (
         <FiltrosTicketSheetMovil
           estadosSeleccionados={filtrosMovilEstados}
-          ordenSeleccionado={criterioOrdenMovil}
+          periodoSeleccionado={filtrosMovilPeriodo}
+          ordenSeleccionado={criterioOrden}
           alCerrar={() => setModalFiltrosMovilAbierto(false)}
-          alAplicar={(estados, orden) => {
+          alAplicar={(estados, periodo, orden) => {
             setFiltrosMovilEstados(estados);
-            setCriterioOrdenMovil(orden);
+            setFiltrosMovilPeriodo(periodo);
+            setCriterioOrden(orden);
+            if (estados.length === 2 && estados.includes('0') && estados.includes('1')) {
+              setTabMovil('activos');
+            } else if (estados.length === 1 && estados[0] === '2') {
+              setTabMovil('resueltos');
+            } else {
+              setTabMovil('todos');
+            }
           }}
         />
       )}

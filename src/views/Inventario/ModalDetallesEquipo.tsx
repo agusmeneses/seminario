@@ -15,6 +15,7 @@ import {
   Check,
   ScanBarcode,
   Plus,
+  Activity,
 } from 'lucide-react';
 import { ModalCodigoBarrasEquipo } from './ModalCodigoBarrasEquipo';
 import { Modal } from '../../components/Modal';
@@ -32,6 +33,7 @@ import {
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { TarjetaHistorialOREquipo } from '../../components/TarjetaHistorialOREquipo';
 import { MAPA_ICONOS } from './TabTipos';
+import { useEsMovil } from '../../hooks/useEsMovil';
 import estilos from './ModalDetallesEquipo.module.css';
 
 interface PropiedadesModalDetallesEquipo {
@@ -142,12 +144,12 @@ const formatoFecha = (f?: string | null): string => {
 };
 
 const OPCIONES_MINI_FILTRO_OR = [
+  { valor: 'todos', etiqueta: 'Todos' },
   { valor: '0', etiqueta: 'Abiertas' },
   { valor: '4', etiqueta: 'Pendientes' },
   { valor: '1', etiqueta: 'Cerradas' },
   { valor: '2', etiqueta: 'Suspendidas' },
   { valor: '3', etiqueta: 'Canceladas' },
-  { valor: 'todos', etiqueta: 'Todos los estados' },
 ];
 
 export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
@@ -163,11 +165,12 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   modoUsuarioAutorizado = false,
   alLevantarTicket,
 }) => {
+  const esMovil = useEsMovil();
   const [listaOR, setListaOR] = useState<OR[]>([]);
   const [orsDesplegadas, setOrsDesplegadas] = useState<Set<string>>(new Set());
   const [estaCargandoOR, setEstaCargandoOR] = useState<boolean>(false);
   const [errorOR, setErrorOR] = useState<string | null>(null);
-  const [filtroEstadoOR, setFiltroEstadoOR] = useState<string>('0');
+  const [filtroEstadoOR, setFiltroEstadoOR] = useState<string>('todos');
   const [menuFiltroAbierto, setMenuFiltroAbierto] = useState<boolean>(false);
   const [modalCodigoBarrasAbierto, setModalCodigoBarrasAbierto] = useState<boolean>(false);
   const menuFiltroRef = useRef<HTMLDivElement>(null);
@@ -260,7 +263,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
       return;
     }
 
-    setFiltroEstadoOR('0');
+    setFiltroEstadoOR('todos');
     setOrsDesplegadas(new Set());
     let cancelado = false;
 
@@ -494,7 +497,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
           </div>
 
           <div className={estilos.columnaDerechaHeader}>
-            <div className={estilos.ticketStatusGroup}>
+            <div className={`${estilos.ticketStatusGroup} ${estilos.estadoSoloEscritorio}`}>
               {estadoEquipoMeta && (
                 <div className={`${estilos.badgeEstadoEquipo} ${estadoEquipoMeta.clase}`}>
                   {estadoEquipoMeta.etiqueta}
@@ -517,7 +520,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
         <div className={estilos.modalBody}>
           {/* Grilla de metadatos (Fila 1: Marca, Modelo, Ubicación / Divisor / Fila 2: Proveedor, Fecha compra, Venc. garantía) */}
           <div className={estilos.metaGrid}>
-            <div className={estilos.metaGridFila}>
+            <div className={`${estilos.metaGridFila} ${estilos.metaGridFilaPrincipal}`}>
               <div className={estilos.itemMetadato}>
                 <div className={estilos.etiquetaMetadato}>
                   <Tag size={11} strokeWidth={2} />
@@ -538,7 +541,21 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                 </div>
               </div>
 
-              <div className={estilos.itemMetadato}>
+              {estadoEquipoMeta && (
+                <div className={`${estilos.itemMetadato} ${estilos.itemEstadoMovil}`}>
+                  <div className={estilos.etiquetaMetadato}>
+                    <Activity size={11} strokeWidth={2} />
+                    <span>ESTADO</span>
+                  </div>
+                  <div className={estilos.valorEstadoMovil}>
+                    <span className={`${estilos.badgeEstadoEquipo} ${estilos.badgeEstadoEquipoCompacto} ${estadoEquipoMeta.clase}`}>
+                      {estadoEquipoMeta.etiqueta}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className={`${estilos.itemMetadato} ${estilos.itemUbicacionMovil}`}>
                 <div className={estilos.etiquetaMetadato}>
                   <MapPin size={11} strokeWidth={2} />
                   <span>UBICACIÓN</span>
@@ -811,11 +828,13 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             )}
             <BotonAccion
               variante="cancelar"
-              texto="Código de barras"
+              className={estilos.botonCodigoBarras}
+              texto={esMovil ? undefined : "Código de barras"}
               icono={<ScanBarcode size={14} />}
               posicionIcono="derecha"
               onClick={() => setModalCodigoBarrasAbierto(true)}
               title="Mostrar código de barras del equipo"
+              aria-label="Código de barras"
             />
           </div>
         )}

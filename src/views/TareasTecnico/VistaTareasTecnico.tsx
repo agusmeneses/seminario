@@ -820,6 +820,10 @@ export const VistaTareasTecnico: React.FC = () => {
             valoresIniciales={filtrosInicialesTareas}
             alCerrar={() => setModalFiltrosAbierto(false)}
             alAplicar={setValoresFiltros}
+            opcionesOrden={OPCIONES_ORDEN_TAREAS}
+            ordenActivo={criterioOrden}
+            ordenInicial={OPCIONES_ORDEN_TAREAS[0]?.id}
+            alCambiarOrden={setCriterioOrden}
           />
 
           <ListaGenerica

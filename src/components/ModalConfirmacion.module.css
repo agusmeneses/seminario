@@ -86,3 +86,23 @@
   width: 100%;
   margin-top: 4px;
 }
+
+@media (max-width: 768px) {
+  .cabecera {
+    padding: 10px 18px 8px;
+  }
+
+  .cuerpo {
+    padding: 10px 18px 14px;
+  }
+
+  .pie {
+    padding: 12px 18px;
+  }
+
+  .pie > button {
+    flex: 1;
+    min-height: 40px;
+    justify-content: center;
+  }
+}

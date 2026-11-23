@@ -233,6 +233,7 @@
   flex-direction: column;
   gap: var(--espacio-lg);
   box-shadow: var(--sombra-card);
+  min-width: 0;
 }
 
 .cabeceraTarjeta {
@@ -299,6 +300,8 @@
   gap: var(--espacio-sm);
   font-size: 13.5px;
   color: var(--color-texto-principal);
+  min-width: 0;
+  word-break: break-word;
 }
 
 .iconoCampo {
@@ -334,6 +337,7 @@
 
 .inputEdicionCampo {
   flex: 1;
+  min-width: 0;
   background: var(--color-fondo-input);
   border: 1px solid var(--color-borde-input-focus);
   border-radius: var(--radio-sm);
@@ -650,18 +654,73 @@
   }
 
   .tarjetaHero {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
     padding: var(--espacio-lg);
-  }
-
-  .ladoHeroIzquierdo {
     gap: var(--espacio-md);
   }
 
+  .ladoHeroIzquierdo {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    gap: var(--espacio-md);
+  }
+
+  .detallesHero {
+    align-items: center;
+  }
+
+  .filaBadgesHero {
+    justify-content: center;
+    margin-top: var(--espacio-sm);
+  }
+
+  .ladoHeroDerecho {
+    display: none;
+  }
+
   .nombreHero {
-    font-size: 20px;
+    font-size: 24px;
   }
 
   .cuadriculaTarjetas {
     grid-template-columns: 1fr;
+  }
+
+  .tarjetaSeccion {
+    padding: var(--espacio-lg);
+  }
+
+  .filaValorCampo,
+  .formularioEdicionCampo {
+    flex-wrap: wrap;
+  }
+
+  .filaLogoEmpresa {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .contenedorBotonEnvio > button {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .tarjetaHero {
+    padding: var(--espacio-md);
+  }
+
+  .nombreHero {
+    font-size: 21px;
+  }
+
+  .tarjetaSeccion {
+    padding: var(--espacio-md);
   }
 }

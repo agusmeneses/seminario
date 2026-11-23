@@ -727,4 +727,68 @@
   border-color: var(--color-borde-activo);
 }
 
+@media (max-width: 768px) {
+  .cabeceraMes {
+    padding: 10px var(--espacio-md);
+  }
+
+  .diaSemana {
+    font-size: 10px;
+    padding: 6px 0;
+  }
+
+  .celdaDia {
+    min-height: 58px;
+    padding: 4px;
+  }
+
+  .numeroDia {
+    font-size: 10.5px;
+    margin-bottom: 4px;
+  }
+
+  .contenedorMarcadores {
+    gap: 3px;
+  }
+
+  .marcadorEvento,
+  .marcadorExceso,
+  .marcadorColapsar {
+    width: 20px;
+    height: 20px;
+    font-size: 9px;
+  }
+
+  .barraLeyenda {
+    gap: var(--espacio-sm) var(--espacio-md);
+    padding: 10px var(--espacio-sm);
+    justify-content: flex-start;
+  }
+
+  .overlayModal {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .contenedorModal {
+    max-width: 100%;
+    max-height: 88dvh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    border-left: none;
+    border-right: none;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .cuerpoModal {
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .filaInfoModal {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
 

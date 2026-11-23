@@ -318,6 +318,42 @@
   word-break: break-word;
 }
 
+.tituloSoloMovil {
+  display: none;
+}
+
+.soloMovilOR {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .tituloSoloEscritorio {
+    display: none;
+  }
+
+  .tituloSoloMovil {
+    display: inline;
+  }
+
+  .soloEscritorioOR {
+    display: none;
+  }
+
+  .soloMovilOR {
+    display: inline-flex;
+  }
+
+  .chipORAsociada.soloMovilOR {
+    font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 20px;
+    padding: 2.5px 10px;
+    line-height: 1.2;
+    gap: 5px;
+  }
+}
+
 @media (max-width: 600px) {
   .filaPrincipal {
     flex-direction: column;
