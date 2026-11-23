@@ -22,6 +22,7 @@ import {
   Repeat,
   LayoutDashboard,
   X,
+  TrendingUp,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import { BotonInstalarApp } from './BotonInstalarApp';
@@ -30,6 +31,7 @@ import estilos from './BarraLateral.module.css';
 
 export type TipoSeccionBarraLateral =
   | 'analitica'
+  | 'desempeno_tecnico'
   | 'usuarios'
   | 'usuarios_administradores'
   | 'usuarios_tecnicos'
@@ -160,6 +162,12 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
           id: 'tareas_tecnico',
           etiqueta: 'Mis tareas',
           Icono: ClipboardList,
+        },
+        {
+          tipo: 'simple',
+          id: 'desempeno_tecnico',
+          etiqueta: 'Mi desempeño',
+          Icono: TrendingUp,
         },
         {
           tipo: 'simple',

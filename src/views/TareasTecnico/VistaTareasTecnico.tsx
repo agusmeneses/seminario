@@ -19,6 +19,7 @@ import {
 } from '../../types/tareaTecnico';
 import { EstadoLineaTarea, EstadoOR, MAPA_ESTADO_LINEA_TAREA } from '../../types/or';
 import { coincideBusqueda } from '../../lib/utilsBusqueda';
+import { useFiltrosSesion } from '../../lib/cacheFiltrosSesion';
 import {
   GrupoFiltro,
   ValoresFiltro,
@@ -60,10 +61,16 @@ export const VistaTareasTecnico: React.FC = () => {
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
-  const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
+  const [terminoBusqueda, setTerminoBusqueda] = useFiltrosSesion<string>(
+    'filtro_tareas_tecnico_busqueda',
+    ''
+  );
   const [criterioOrden, setCriterioOrden] = useState<string>('id_desc');
   const [modalFiltrosAbierto, setModalFiltrosAbierto] = useState<boolean>(false);
-  const [valoresFiltros, setValoresFiltros] = useState<ValoresFiltro>(filtrosInicialesTareas);
+  const [valoresFiltros, setValoresFiltros] = useFiltrosSesion<ValoresFiltro>(
+    'filtro_tareas_tecnico_valores',
+    filtrosInicialesTareas
+  );
 
   const [listaEspecialidades, setListaEspecialidades] = useState<{ id: string; nombre: string }[]>([]);
   const [listaTiposEquipo, setListaTiposEquipo] = useState<{ id: string; nombre: string }[]>([]);
@@ -534,6 +541,25 @@ export const VistaTareasTecnico: React.FC = () => {
         nuevoMotivoSuspension = tarea.motivoSuspension
           ? `${tarea.motivoSuspension}\n${nuevaEntrada}`
           : nuevaEntrada;
+        camposActualizar.LINTAR_motivo_suspension = nuevoMotivoSuspension;
+      }
+
+      // Al reanudar o finalizar una tarea que estaba suspendida, registrar la marca de reanudación
+      // para poder calcular el tiempo perdido en suspensiones sin modificar el esquema de BD
+      if (tarea.lintarEstado === 2 && (nuevoEstado === 1 || nuevoEstado === 3)) {
+        const ahora = new Date();
+        const fechaHoraStr = `${ahora.toLocaleDateString('es-AR', {
+          day: '2-digit',
+          month: '2-digit',
+        })} ${ahora.toLocaleTimeString('es-AR', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        })}`;
+        const entradaReanudacion = `[${fechaHoraStr}] Reanudada`;
+        nuevoMotivoSuspension = nuevoMotivoSuspension
+          ? `${nuevoMotivoSuspension}\n${entradaReanudacion}`
+          : entradaReanudacion;
         camposActualizar.LINTAR_motivo_suspension = nuevoMotivoSuspension;
       }
 

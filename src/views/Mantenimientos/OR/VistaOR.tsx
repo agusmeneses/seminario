@@ -934,28 +934,28 @@ export const VistaOR: React.FC<VistaORProps> = ({
         }
       }
 
-      if (!esPreventivo) {
-        // Inserta las líneas nuevas del editor
-        const nuevas = (datos.tareas || []).filter((t) => !t.lintar_nro);
-        if (nuevas.length > 0) {
-          const filas = nuevas.map((t, idx) => {
-            const tec = t.tec_leg ? listaTecnicos.find((x) => String(x.legajo) === String(t.tec_leg)) : null;
-            return {
-              OR_ID: idOR,
-              LINTAR_NRO: new Date(Date.now() + idx * 1000).toISOString(),
-              TAR_ID: Number(t.tar_id),
-              TEC_LEG: t.tec_leg ? Number(t.tec_leg) : null,
-              EMPEX_CUIT: t.empex_cuit ? Number(t.empex_cuit) : null,
-              EMP_CUIT: tec?.cuitEmpresa || 20429945284,
-              LINTAR_estado: 0,
-              LINTAR_activo: true,
-            };
-          });
-          const { error } = await supabaseCliente.from('Linea_Tarea').insert(filas);
-          if (error) throw new Error(`Error al agregar tareas: ${error.message}`);
-        }
+      // Inserta las líneas nuevas del editor (correctivas y preventivas)
+      const nuevas = (datos.tareas || []).filter((t) => !t.lintar_nro);
+      if (nuevas.length > 0) {
+        const filas = nuevas.map((t, idx) => {
+          const tec = t.tec_leg ? listaTecnicos.find((x) => String(x.legajo) === String(t.tec_leg)) : null;
+          return {
+            OR_ID: idOR,
+            LINTAR_NRO: new Date(Date.now() + idx * 1000).toISOString(),
+            TAR_ID: Number(t.tar_id),
+            TEC_LEG: t.tec_leg ? Number(t.tec_leg) : null,
+            EMPEX_CUIT: t.empex_cuit ? Number(t.empex_cuit) : null,
+            EMP_CUIT: tec?.cuitEmpresa || 20429945284,
+            LINTAR_estado: 0,
+            LINTAR_activo: true,
+          };
+        });
+        const { error } = await supabaseCliente.from('Linea_Tarea').insert(filas);
+        if (error) throw new Error(`Error al agregar tareas: ${error.message}`);
+      }
 
-        // Da de baja lógica las líneas quitadas en el editor
+      if (!esPreventivo) {
+        // Da de baja lógica las líneas quitadas en el editor (las del plan preventivo no se pueden quitar)
         const quitadas = [...originales.keys()].filter((nro) => !recibidas.has(nro));
         if (quitadas.length > 0) {
           const { error } = await supabaseCliente

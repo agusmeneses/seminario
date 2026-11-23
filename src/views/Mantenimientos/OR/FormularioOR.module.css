@@ -480,6 +480,16 @@
   line-height: 1.2;
 }
 
+.encabezadoGrupoDropdown {
+  padding: 6px 12px 4px;
+  font-size: 9.5px;
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--color-texto-atenuado, rgba(255, 255, 255, 0.45));
+  border-bottom: 1px solid var(--color-borde-principal);
+}
+
 .inlineRow {
   display: flex;
   gap: 8px;
