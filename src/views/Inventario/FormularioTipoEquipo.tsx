@@ -127,72 +127,75 @@ export const FormularioTipoEquipo: React.FC<PropiedadesFormularioTipoEquipo> = (
       estaGuardando={estaGuardando}
       textoBotonConfirmar={esEdicion ? 'Guardar cambios' : 'Crear'}
     >
-      <div className={estilos.field}>
+      <div className={estilos.field} ref={panelRef}>
         <p className={estilos.label}>
           <span className={estilos.labelText}>Nombre </span>
           <span className={estilos.required}>*</span>
         </p>
-        <div className={estilosLocales.flexNombreInput}>
-          <div className={estilosLocales.iconoSelectorContenedor} ref={panelRef}>
-            <button
-              type="button"
-              className={estilosLocales.botonIconoSeleccionado}
-              onClick={() => setMostrarIconos(!mostrarIconos)}
+        <div className={estilosLocales.contenedorNombreYSelector}>
+          <div className={estilosLocales.flexNombreInput}>
+            <div className={estilosLocales.iconoSelectorContenedor}>
+              <button
+                type="button"
+                className={estilosLocales.botonIconoSeleccionado}
+                onClick={() => setMostrarIconos(!mostrarIconos)}
+                disabled={estaGuardando}
+                aria-label="Seleccionar ícono de tipo de equipo"
+              >
+                {(() => {
+                  const IconComponent = datosFormulario.icono && MAPA_ICONOS[datosFormulario.icono] ? MAPA_ICONOS[datosFormulario.icono] : Layers;
+                  return <IconComponent size={18} />;
+                })()}
+              </button>
+            </div>
+            <div className={`${estilos.input} ${estilosLocales.inputNombre} ${erroresValidacion.nombre ? estilos.inputConError : ''}`}>
+              <Tag size={14} className={estilos.iconoInput} />
+              <input
+              name="nombre"
+              type="text"
+              maxLength={120}
+              className={estilos.inputElemento}
+              placeholder="Ej. Impresora, Router, etc."
+              value={datosFormulario.nombre}
+              onChange={manejarCambio}
               disabled={estaGuardando}
-            >
-              {(() => {
-                const IconComponent = datosFormulario.icono && MAPA_ICONOS[datosFormulario.icono] ? MAPA_ICONOS[datosFormulario.icono] : Layers;
-                return <IconComponent size={18} />;
-              })()}
-            </button>
-            {mostrarIconos && (
-              <div className={estilosLocales.panelIconos}>
-                <button
-                  type="button"
-                  className={estilosLocales.opcionSinIcono}
-                  onClick={() => {
-                    manejarCambio({ target: { name: 'icono', value: '' } } as any);
-                    setMostrarIconos(false);
-                  }}
-                >
-                  Sin ícono (Por defecto)
-                </button>
-                {ICONOS_DISPONIBLES.map(nombreIcono => {
-                  const Icon = MAPA_ICONOS[nombreIcono];
-                  const estaEnUso = iconosUsados.includes(nombreIcono);
-                  const estaSeleccionado = datosFormulario.icono === nombreIcono;
-                  return (
-                    <button
-                      key={nombreIcono}
-                      type="button"
-                      className={`${estilosLocales.opcionIcono} ${estaSeleccionado ? estilosLocales.opcionIconoActivo : ''} ${estaEnUso ? estilosLocales.opcionIconoDeshabilitado : ''}`}
-                      disabled={estaEnUso}
-                      title={estaEnUso ? 'Icono ya en uso' : nombreIcono}
-                      onClick={() => {
-                        manejarCambio({ target: { name: 'icono', value: nombreIcono } } as any);
-                        setMostrarIconos(false);
-                      }}
-                    >
-                      <Icon size={16} />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+              />
+            </div>
           </div>
-          <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''}`} style={{ flex: 1 }}>
-            <Tag size={14} className={estilos.iconoInput} />
-            <input
-            name="nombre"
-            type="text"
-            maxLength={120}
-            className={estilos.inputElemento}
-            placeholder="Ej. Impresora, Router, etc."
-            value={datosFormulario.nombre}
-            onChange={manejarCambio}
-            disabled={estaGuardando}
-            />
-          </div>
+          {mostrarIconos && (
+            <div className={estilosLocales.panelIconos}>
+              <button
+                type="button"
+                className={estilosLocales.opcionSinIcono}
+                onClick={() => {
+                  manejarCambio({ target: { name: 'icono', value: '' } } as any);
+                  setMostrarIconos(false);
+                }}
+              >
+                Sin ícono (Por defecto)
+              </button>
+              {ICONOS_DISPONIBLES.map(nombreIcono => {
+                const Icon = MAPA_ICONOS[nombreIcono];
+                const estaEnUso = iconosUsados.includes(nombreIcono);
+                const estaSeleccionado = datosFormulario.icono === nombreIcono;
+                return (
+                  <button
+                    key={nombreIcono}
+                    type="button"
+                    className={`${estilosLocales.opcionIcono} ${estaSeleccionado ? estilosLocales.opcionIconoActivo : ''} ${estaEnUso ? estilosLocales.opcionIconoDeshabilitado : ''}`}
+                    disabled={estaEnUso}
+                    title={estaEnUso ? 'Icono ya en uso' : nombreIcono}
+                    onClick={() => {
+                      manejarCambio({ target: { name: 'icono', value: nombreIcono } } as any);
+                      setMostrarIconos(false);
+                    }}
+                  >
+                    <Icon size={16} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
         {renderizarErrorCampo('nombre')}
       </div>
