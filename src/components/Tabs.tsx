@@ -4,7 +4,7 @@ import estilos from './Tabs.module.css';
 export interface TabConfig<T extends string = string> {
   id: T;
   etiqueta: string;
-  Icono: LucideIcon;
+  Icono?: LucideIcon;
 }
 
 interface TabsProps<T extends string = string> {
@@ -19,18 +19,26 @@ export function Tabs<T extends string = string>({
   alCambiarTab,
 }: TabsProps<T>) {
   return (
-    <div className={estilos.contenedorTabs}>
-      {tabs.map(({ id, etiqueta, Icono }) => (
-        <button
-          key={id}
-          type="button"
-          className={`${estilos.botonTab} ${tabActivo === id ? estilos.tabActivo : ''}`}
-          onClick={() => alCambiarTab(id)}
-        >
-          <Icono size={14} />
-          {etiqueta}
-        </button>
-      ))}
+    <div className={estilos.contenedorTabs} role="tablist">
+      {tabs.map(({ id, etiqueta, Icono }) => {
+        const estaActivo = tabActivo === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={estaActivo}
+            title={etiqueta}
+            className={`${estilos.botonTab} ${estaActivo ? estilos.tabActivo : ''} ${
+              !Icono ? estilos.botonTabSinIcono : ''
+            }`}
+            onClick={() => alCambiarTab(id)}
+          >
+            {Icono && <Icono size={15} className={estilos.iconoTab} />}
+            <span className={estilos.textoTab}>{etiqueta}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

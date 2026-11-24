@@ -480,6 +480,18 @@
   font-style: italic;
 }
 
+.tarjetaOR {
+  /* Marcador para reglas específicas de OR en móvil */
+}
+
+.tarjetaTicket {
+  /* Marcador para reglas específicas de Ticket en móvil */
+}
+
+.badgeEstadoStubMovil {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .tarjeta {
     flex-direction: column;
@@ -505,6 +517,24 @@
   .stubOrigenPlan {
     margin-top: 0;
     margin-left: auto;
+  }
+
+  .tarjetaOR .stubPrioridad {
+    display: none;
+  }
+
+  .tarjetaOR .stubPlan {
+    margin-left: 0;
+  }
+
+  .badgeEstadoStubMovil {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  .tarjetaOR .cabecera .badgeEstado,
+  .tarjetaTicket .cabecera .badgeEstado {
+    display: none;
   }
 
   .perforacionContenedor {
@@ -560,6 +590,26 @@
 
   .acciones {
     margin-left: auto;
+  }
+
+  .tarjetaOR .acciones {
+    display: none;
+  }
+
+  .tarjetaTicket .botonCrearORCard,
+  .tarjetaTicket .botonEliminar {
+    display: none;
+  }
+
+  .tarjetaTicket .detalles {
+    gap: 10px 12px;
+    align-items: center;
+  }
+
+  .tarjetaTicket .grupoReporteroAcciones {
+    margin-left: auto;
+    gap: 8px;
+    flex-shrink: 0;
   }
 
   .botonAccion {

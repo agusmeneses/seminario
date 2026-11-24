@@ -3,6 +3,8 @@ import { RotateCcw, AlertTriangle, Pencil, Trash2 } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioFallaGenerica } from "./FormularioFallaGenerica";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { ModalDetalleCatalogo } from "../../components/ModalDetalleCatalogo";
+import { useEsMovil } from "../../hooks/useEsMovil";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
@@ -28,11 +30,15 @@ const formatearNombreFalla = (falla: Falla): string => {
 
 const FilaFalla = ({ 
   falla, 
+  esMovil,
+  alVerDetalle,
   alEditar, 
   alEliminar,
   alRestaurar
 }: { 
   falla: Falla, 
+  esMovil: boolean,
+  alVerDetalle: (f: Falla) => void,
   alEditar: (f: Falla) => void,
   alEliminar: (f: Falla) => void,
   alRestaurar: (f: Falla) => void
@@ -43,7 +49,8 @@ const FilaFalla = ({
       titulo={falla.nombre}
       subtitulo={falla.descripcion || "Sin descripción"}
       inhabilitado={falla.activo === false}
-      acciones={[
+      onClick={esMovil ? () => alVerDetalle(falla) : undefined}
+      acciones={esMovil ? [] : [
         {
           icono: Pencil,
           onClick: () => alEditar(falla),
@@ -67,6 +74,7 @@ const FilaFalla = ({
 
 export const TabFallas: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
+  const esMovil = useEsMovil();
 
   const [listaFallas, setListaFallas] = useState<Falla[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -84,6 +92,7 @@ export const TabFallas: React.FC = () => {
 
   const [fallaEditando, setFallaEditando] = useState<Falla | null>(null);
   const [fallaAEliminar, setFallaAEliminar] = useState<Falla | null>(null);
+  const [fallaDetalleMovil, setFallaDetalleMovil] = useState<Falla | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const cargarFallasDesdeSupabase = useCallback(async () => {
@@ -313,6 +322,8 @@ export const TabFallas: React.FC = () => {
             <FilaFalla
               key={falla.id}
               falla={falla}
+              esMovil={esMovil}
+              alVerDetalle={(f) => setFallaDetalleMovil(f)}
               alEditar={abrirModalEditar}
               alEliminar={(f) => setFallaAEliminar(f)}
               alRestaurar={restaurarFalla}
@@ -348,6 +359,36 @@ export const TabFallas: React.FC = () => {
         variante="peligro"
         estaCargando={estaEliminando}
       />
+
+      {fallaDetalleMovil && (
+        <ModalDetalleCatalogo
+          estaAbierto={true}
+          alCerrar={() => setFallaDetalleMovil(null)}
+          numeroId={fallaDetalleMovil.id}
+          etiquetaNumero="FALLA N.º"
+          titulo={fallaDetalleMovil.nombre}
+          etiquetaTipo="FALLA GENÉRICA"
+          Icono={AlertTriangle}
+          inhabilitado={fallaDetalleMovil.activo === false}
+          descripcion={fallaDetalleMovil.descripcion}
+          alEditar={() => {
+            const f = fallaDetalleMovil;
+            setFallaDetalleMovil(null);
+            abrirModalEditar(f);
+          }}
+          tituloEditar={fallaDetalleMovil.activo === false ? "No se puede editar una falla inhabilitada" : "Editar"}
+          alEliminar={() => {
+            const f = fallaDetalleMovil;
+            setFallaDetalleMovil(null);
+            setFallaAEliminar(f);
+          }}
+          alRestaurar={() => {
+            const f = fallaDetalleMovil;
+            setFallaDetalleMovil(null);
+            restaurarFalla(f);
+          }}
+        />
+      )}
 
     </>
   );

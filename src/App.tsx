@@ -43,6 +43,8 @@ const VistaDesempenoTecnico = React.lazy(() =>
 
 const SECCIONES_VALIDAS: Set<TipoSeccionBarraLateral> = new Set([
   'analitica',
+  'analitica_mantenimientos',
+  'analitica_tecnicos',
   'desempeno_tecnico',
   'usuarios',
   'usuarios_administradores',
@@ -367,6 +369,8 @@ const ContenidoPrincipal: React.FC = () => {
 
     switch (seccionActual) {
       case 'analitica':
+      case 'analitica_mantenimientos':
+      case 'analitica_tecnicos':
         return (
           <React.Suspense
             fallback={
@@ -376,7 +380,11 @@ const ContenidoPrincipal: React.FC = () => {
               </div>
             }
           >
-            <VistaAnalitica alCambiarSeccion={cambiarSeccion} alNavegarAOR={manejarNavegarAOR} />
+            <VistaAnalitica
+              seccionActiva={seccionActual}
+              alCambiarSeccion={cambiarSeccion}
+              alNavegarAOR={manejarNavegarAOR}
+            />
           </React.Suspense>
         );
       case 'equipos':

@@ -948,6 +948,10 @@ export const TabEquipos: React.FC<TabEquiposProps> = ({ alNavegarAOR }) => {
           manejarCerrarModalDetalles();
           setEquipoAEliminar(eq);
         }}
+        alRestaurar={esTecnico ? undefined : (eq) => {
+          manejarCerrarModalDetalles();
+          restaurarEquipo(eq);
+        }}
       />
 
       <ModalExportarCodigosBarra

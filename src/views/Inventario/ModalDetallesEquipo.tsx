@@ -16,6 +16,7 @@ import {
   ScanBarcode,
   Plus,
   Activity,
+  RotateCcw,
 } from 'lucide-react';
 import { ModalCodigoBarrasEquipo } from './ModalCodigoBarrasEquipo';
 import { Modal } from '../../components/Modal';
@@ -46,6 +47,7 @@ interface PropiedadesModalDetallesEquipo {
   alCerrar: () => void;
   alEditar?: (equipo: Equipo) => void;
   alInhabilitar?: (equipo: Equipo) => void;
+  alRestaurar?: (equipo: Equipo) => void;
   modoUsuarioAutorizado?: boolean;
   alLevantarTicket?: (equipo: Equipo) => void;
 }
@@ -162,6 +164,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   alCerrar,
   alEditar,
   alInhabilitar,
+  alRestaurar,
   modoUsuarioAutorizado = false,
   alLevantarTicket,
 }) => {
@@ -800,7 +803,18 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                 }
               />
             )}
-            {alInhabilitar && (
+            {equipo?.activo === false && alRestaurar ? (
+              <BotonAccion
+                variante="confirmar"
+                texto="Restaurar Equipo"
+                icono={<RotateCcw size={14} />}
+                posicionIcono="derecha"
+                onClick={() => {
+                  if (equipo) alRestaurar(equipo);
+                }}
+                title="Restaurar equipo"
+              />
+            ) : alInhabilitar && (
               <BotonAccion
                 variante="peligro"
                 texto="Inhabilitar Equipo"

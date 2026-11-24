@@ -6,7 +6,9 @@
   background: var(--color-fondo-superficie);
   position: relative;
   cursor: pointer;
-  transition: transform var(--transicion-rapida), border-color var(--transicion-rapida);
+  transition:
+    transform var(--transicion-rapida),
+    border-color var(--transicion-rapida);
   width: 100%;
 }
 
@@ -29,12 +31,16 @@
   justify-content: center;
   gap: var(--espacio-xs);
   padding: 18px var(--espacio-sm);
-  background: linear-gradient(160deg, rgba(45, 122, 122, 0.18), var(--color-fondo-principal));
+  background: linear-gradient(
+    160deg,
+    rgba(45, 122, 122, 0.18),
+    var(--color-fondo-principal)
+  );
   border-right: 1px solid var(--color-borde-principal);
 }
 
 .stubEtiqueta {
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   font-size: 10px;
   letter-spacing: 1.5px;
   color: var(--color-texto-atenuado);
@@ -51,7 +57,7 @@
 .stubEstado {
   margin-top: 6px;
   font-size: 9.5px;
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   letter-spacing: 1px;
   border-radius: var(--radio-redondo);
   padding: 3px 9px;
@@ -115,7 +121,7 @@
 .etiquetaDetalle {
   font-size: 10px;
   color: var(--color-texto-atenuado);
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   letter-spacing: 1px;
 }
 
@@ -212,11 +218,6 @@
   }
 
   .acciones {
-    margin-left: auto;
-  }
-
-  .botonAccion {
-    width: 34px;
-    height: 34px;
+    display: none;
   }
 }

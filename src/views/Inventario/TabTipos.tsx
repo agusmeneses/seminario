@@ -3,6 +3,8 @@ import { RotateCcw, Layers, Monitor, Pencil, Trash2, Laptop, Server, Printer, Sm
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTipoEquipo } from "./FormularioTipoEquipo";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { ModalDetalleCatalogo } from "../../components/ModalDetalleCatalogo";
+import { useEsMovil } from "../../hooks/useEsMovil";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
@@ -36,11 +38,15 @@ const formatearNombreTipoEquipo = (tipoEquipo: TipoEquipo): string => {
 
 const FilaTipoEquipo = ({ 
   tipo, 
+  esMovil,
+  alVerDetalle,
   alEditar, 
   alEliminar,
   alRestaurar
 }: { 
   tipo: TipoEquipo, 
+  esMovil: boolean,
+  alVerDetalle: (t: TipoEquipo) => void,
   alEditar: (t: TipoEquipo) => void,
   alEliminar: (t: TipoEquipo) => void,
   alRestaurar: (t: TipoEquipo) => void
@@ -53,7 +59,8 @@ const FilaTipoEquipo = ({
       titulo={tipo.nombre}
       subtitulo={tipo.descripcion}
       inhabilitado={tipo.activo === false}
-      acciones={[
+      onClick={esMovil ? () => alVerDetalle(tipo) : undefined}
+      acciones={esMovil ? [] : [
         {
           icono: Pencil,
           onClick: () => alEditar(tipo),
@@ -77,6 +84,7 @@ const FilaTipoEquipo = ({
 
 export const TabTipos: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
+  const esMovil = useEsMovil();
 
   const [listaTiposEquipo, setListaTiposEquipo] = useState<TipoEquipo[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -96,6 +104,7 @@ export const TabTipos: React.FC = () => {
     useState<TipoEquipo | null>(null);
 
   const [tipoEquipoAEliminar, setTipoEquipoAEliminar] = useState<TipoEquipo | null>(null);
+  const [tipoDetalleMovil, setTipoDetalleMovil] = useState<TipoEquipo | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   // Datos pendientes cuando se intenta renombrar un tipo con equipos asociados
@@ -417,6 +426,8 @@ export const TabTipos: React.FC = () => {
             <FilaTipoEquipo
               key={tipo.id}
               tipo={tipo}
+              esMovil={esMovil}
+              alVerDetalle={(t) => setTipoDetalleMovil(t)}
               alEditar={abrirModalEditar}
               alEliminar={(t) => setTipoEquipoAEliminar(t)}
               alRestaurar={restaurarTipoEquipo}
@@ -458,6 +469,36 @@ export const TabTipos: React.FC = () => {
         estaCargando={estaEliminando}
         variante="peligro"
       />
+
+      {tipoDetalleMovil && (
+        <ModalDetalleCatalogo
+          estaAbierto={true}
+          alCerrar={() => setTipoDetalleMovil(null)}
+          numeroId={tipoDetalleMovil.id}
+          etiquetaNumero="TIPO N.º"
+          titulo={tipoDetalleMovil.nombre}
+          etiquetaTipo="TIPO DE EQUIPO"
+          Icono={tipoDetalleMovil.icono && MAPA_ICONOS[tipoDetalleMovil.icono] ? MAPA_ICONOS[tipoDetalleMovil.icono] : Layers}
+          inhabilitado={tipoDetalleMovil.activo === false}
+          descripcion={tipoDetalleMovil.descripcion}
+          alEditar={() => {
+            const t = tipoDetalleMovil;
+            setTipoDetalleMovil(null);
+            abrirModalEditar(t);
+          }}
+          tituloEditar={tipoDetalleMovil.activo === false ? "No se puede editar un tipo de equipo inhabilitado" : "Editar"}
+          alEliminar={() => {
+            const t = tipoDetalleMovil;
+            setTipoDetalleMovil(null);
+            setTipoEquipoAEliminar(t);
+          }}
+          alRestaurar={() => {
+            const t = tipoDetalleMovil;
+            setTipoDetalleMovil(null);
+            restaurarTipoEquipo(t);
+          }}
+        />
+      )}
 
     </>
   );

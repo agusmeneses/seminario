@@ -10,6 +10,7 @@ import {
   Menu,
   ClipboardList,
   Monitor,
+  TrendingUp,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import { CampanaNotificaciones } from './CampanaNotificaciones';
@@ -323,7 +324,7 @@ interface PropiedadesPieMovilTecnico {
   alCambiarSeccion: (seccion: TipoSeccionBarraLateral) => void;
 }
 
-// Dock inferior móvil para Técnico (Mis tareas, Equipos, Perfil)
+// Dock inferior móvil para Técnico (Mis tareas, Desempeño, Equipos, Perfil)
 export const PieMovilTecnico: React.FC<PropiedadesPieMovilTecnico> = ({
   seccionActiva,
   alCambiarSeccion,
@@ -333,6 +334,7 @@ export const PieMovilTecnico: React.FC<PropiedadesPieMovilTecnico> = ({
   };
 
   const esTareasActiva = seccionActiva === 'tareas_tecnico';
+  const esDesempenoActiva = seccionActiva === 'desempeno_tecnico';
   const esEquiposActiva =
     seccionActiva === 'equipos_gestion' ||
     seccionActiva === 'equipos' ||
@@ -355,6 +357,19 @@ export const PieMovilTecnico: React.FC<PropiedadesPieMovilTecnico> = ({
         >
           <ClipboardList size={21} />
           <span>Mis tareas</span>
+        </button>
+
+        <button
+          type="button"
+          className={`${estilos.botonDock} ${
+            esDesempenoActiva ? estilos.botonDockActivo : ''
+          }`}
+          onClick={() => alCambiarSeccion('desempeno_tecnico')}
+          aria-label="Mi desempeño"
+          aria-current={esDesempenoActiva ? 'page' : undefined}
+        >
+          <TrendingUp size={21} />
+          <span>Desempeño</span>
         </button>
 
         <button

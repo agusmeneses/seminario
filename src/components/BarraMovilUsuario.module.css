@@ -138,7 +138,7 @@
   height: 64px;
   border-radius: 24px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   align-items: center;
   background: rgba(8, 27, 29, 0.88);
   backdrop-filter: blur(18px);

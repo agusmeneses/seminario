@@ -16,6 +16,7 @@ import { ModalFiltros } from "../../components/ModalFiltros";
 import { ListaGenerica, FilaLista } from "../../components/Listado";
 import { TipoSeccionBarraLateral } from "../../components/BarraLateral";
 import { guardarFiltroSesion } from "../../lib/cacheFiltrosSesion";
+import { useEsMovil } from "../../hooks/useEsMovil";
 
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
@@ -81,6 +82,7 @@ interface PropsEdificioNode {
   alRestaurarUbicacion: (ubicacion: Ubicacion) => void;
   cantidadEquiposPorUbicacion: Record<number, number>;
   alVerEquipos: (edificio: Edificio, ubicacion: Ubicacion) => void;
+  esMovil: boolean;
 }
 
 const EdificioNode: React.FC<PropsEdificioNode> = ({
@@ -96,6 +98,7 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
   alRestaurarUbicacion,
   cantidadEquiposPorUbicacion,
   alVerEquipos,
+  esMovil,
 }) => {
   const [abierto, setAbierto] = useState(inicialmenteAbierto);
   const pisos = agruparPorPiso(ubicaciones);
@@ -113,7 +116,7 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
       titulo={edificio.nombre}
       subtitulo={edificio.direccion}
       inhabilitado={edificio.activo === false}
-      badges={[
+      badges={esMovil ? [] : [
         <span
           key="expandir"
           className={`${estilos.chevronExpandir} ${
@@ -123,6 +126,7 @@ const EdificioNode: React.FC<PropsEdificioNode> = ({
           <ChevronRight size={14} />
         </span>,
       ]}
+      accionesEnLineaMovil={esMovil}
       acciones={[
         {
           icono: Pencil,
@@ -292,6 +296,7 @@ export const VistaUbicaciones: React.FC<VistaUbicacionesProps> = ({
   );
 
   // ── Datos ──
+  const esMovil = useEsMovil();
   const [listaEdificios, setListaEdificios] = useState<Edificio[]>([]);
   const [listaUbicaciones, setListaUbicaciones] = useState<Ubicacion[]>([]);
 
@@ -834,6 +839,7 @@ export const VistaUbicaciones: React.FC<VistaUbicacionesProps> = ({
             <EdificioNode
               key={g.edificio.id}
               edificio={g.edificio}
+              esMovil={esMovil}
               ubicaciones={g.ubicaciones}
               inicialmenteAbierto={
                 !!terminoBusqueda.trim() || filtroIncluyeInhabilitados

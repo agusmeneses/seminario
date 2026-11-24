@@ -94,7 +94,7 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
 
   return (
     <div
-      className={`${estilos.tarjeta} ${estaSeleccionado ? estilos.tarjetaSeleccionada : ""} ${
+      className={`${estilos.tarjeta} ${estilos.tarjetaTicket} ${estaSeleccionado ? estilos.tarjetaSeleccionada : ""} ${
         modoSeleccion && deshabilitadoSeleccion ? estilos.tarjetaDeshabilitadaSeleccion : ""
       }`}
       onClick={() => {
@@ -111,6 +111,9 @@ export const TarjetaTicket: React.FC<PropiedadesTarjetaTicket> = ({
         <div className={estilos.stubEtiqueta}>TICKET N.º</div>
         <div className={estilos.stubNumero}>
           {String(ticket.id).padStart(3, "0")}
+        </div>
+        <div className={`${estilos.badgeEstado} ${estilos.badgeEstadoStubMovil} ${eMeta.clase}`}>
+          {MAPA_ESTADO_TICKET[ticket.estado]}
         </div>
       </div>
 
