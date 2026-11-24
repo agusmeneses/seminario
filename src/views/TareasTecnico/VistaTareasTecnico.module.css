@@ -43,7 +43,7 @@
 /* Responsividad */
 @media (max-width: 768px) {
   .areaContenido {
-    padding: var(--espacio-md);
+    padding: var(--espacio-md, 12px) var(--espacio-lg, 16px);
   }
 
   .listaTareas {

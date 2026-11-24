@@ -1204,6 +1204,14 @@
 }
 
 @media (max-width: 768px) {
+  .tabAsignacion {
+    padding: 6px 10px;
+  }
+
+  .tabAsignacion:not(.tabAsignacionActiva) span {
+    display: none;
+  }
+
   .contenedorModal {
     max-width: 100%;
     max-height: 92dvh;

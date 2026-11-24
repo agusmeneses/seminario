@@ -381,31 +381,24 @@
 
   .tarjetaEquipo {
     padding: 12px 14px;
+    align-items: flex-start;
+    gap: 10px;
   }
 
   .ladoIzquierdo {
     gap: 10px;
-    width: 100%;
-  }
-}
-
-@media (max-width: 600px) {
-  .tarjetaEquipo {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    flex: 1;
+    min-width: 0;
   }
 
   .ladoDerecho {
-    width: 100%;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
+    width: auto;
+    flex-shrink: 0;
+    align-self: flex-start;
   }
 
-  .botonAccion {
-    width: 34px;
-    height: 34px;
+  .acciones {
+    display: none;
   }
 }
 

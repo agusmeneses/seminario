@@ -442,6 +442,10 @@
     padding-top: 12px;
     gap: 12px;
   }
+
+  .acciones {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {

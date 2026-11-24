@@ -45,13 +45,13 @@ export const BotonInstalarApp: React.FC = () => {
       <div className={estilosBarra.pieBarra}>
         <button
           type="button"
-          className={estilosBarra.botonNavegacion}
+          className={estilosBarra.botonInstalarApp}
           onClick={instalar}
           title="Instalar la app en el celular"
           aria-label="Instalar la app en el celular"
         >
-          <Download size={20} className={estilosBarra.iconoNav} />
-          <span className={estilosBarra.etiquetaNav}>Instalar app</span>
+          <Download size={18} className={estilosBarra.iconoInstalarApp} />
+          <span>Instalar app</span>
         </button>
       </div>
 

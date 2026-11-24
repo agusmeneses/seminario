@@ -179,7 +179,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
 
   return (
     <div
-      className={`${estilos.tarjeta} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""} ${orden.plmn_id ? estilos.tarjetaPreventivo : ""}`}
+      className={`${estilos.tarjeta} ${estilos.tarjetaOR} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""} ${orden.plmn_id ? estilos.tarjetaPreventivo : ""}`}
       onClick={() => alHacerClic(orden)}
     >
       {/* Stub / Sección izquierda */}
@@ -197,6 +197,9 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             {pMeta.etiqueta}
           </div>
         )}
+        <div className={`${estilos.badgeEstado} ${estilos.badgeEstadoStubMovil} ${eMeta.clase}`}>
+          {eMeta.etiqueta}
+        </div>
       </div>
 
       {/* Perforación visual */}

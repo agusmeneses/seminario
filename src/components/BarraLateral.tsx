@@ -21,6 +21,7 @@ import {
   Ticket,
   Repeat,
   LayoutDashboard,
+  Activity,
   X,
   TrendingUp,
 } from 'lucide-react';
@@ -31,6 +32,8 @@ import estilos from './BarraLateral.module.css';
 
 export type TipoSeccionBarraLateral =
   | 'analitica'
+  | 'analitica_mantenimientos'
+  | 'analitica_tecnicos'
   | 'desempeno_tecnico'
   | 'usuarios'
   | 'usuarios_administradores'
@@ -96,10 +99,14 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
 
   const todosElementos: ElementoNav[] = [
     {
-      tipo: 'simple',
-      id: 'analitica',
+      tipo: 'grupo',
+      idGrupo: 'analitica',
       etiqueta: 'Panel de Análisis',
       Icono: LayoutDashboard,
+      items: [
+        { id: 'analitica_mantenimientos', etiqueta: 'Mantenimientos y Equipos', Icono: Activity },
+        { id: 'analitica_tecnicos', etiqueta: 'Desempeño de Técnicos', Icono: Wrench },
+      ],
     },
     {
       tipo: 'grupo',
@@ -286,7 +293,9 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
               // Es un grupo
               const estaAbierto = Boolean(gruposAbiertos[elemento.idGrupo]);
               const GrupoIcono = elemento.Icono;
-              const tieneHijoActivo = elemento.items.some(i => i.id === seccionActiva);
+              const tieneHijoActivo =
+                elemento.items.some((i) => i.id === seccionActiva) ||
+                (elemento.idGrupo === 'analitica' && seccionActiva === 'analitica');
 
               return (
                 <li key={elemento.idGrupo} className={estilos.itemNavegacion}>
@@ -303,7 +312,9 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
                   {estaAbierto && (
                     <ul className={estilos.listaSubItems}>
                       {elemento.items.map((subItem) => {
-                        const estaActivo = seccionActiva === subItem.id;
+                        const estaActivo =
+                          seccionActiva === subItem.id ||
+                          (seccionActiva === 'analitica' && subItem.id === 'analitica_mantenimientos');
                         return (
                           <li key={subItem.id} className={estilos.subItemNavegacion}>
                             <button

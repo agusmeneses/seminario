@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { obtenerFechaLocalISO } from '../lib/utilsFechas';
+import { useEsMovil } from '../hooks/useEsMovil';
 import { PeriodoMeses, RangoFechaPersonalizado } from '../views/Analitica/tiposAnalitica';
 import estilos from './SelectorPeriodoAnalitica.module.css';
 
@@ -39,6 +40,7 @@ export const SelectorPeriodoAnalitica: React.FC<SelectorPeriodoAnaliticaProps> =
   alCambiarPeriodo,
   alCambiarRango,
 }) => {
+  const esMovil = useEsMovil();
   const [calendarioAbierto, setCalendarioAbierto] = useState<boolean>(false);
   const [mesVisible, setMesVisible] = useState<Date>(() => {
     const hoy = new Date();
@@ -136,7 +138,7 @@ export const SelectorPeriodoAnalitica: React.FC<SelectorPeriodoAnaliticaProps> =
             cerrarCalendario();
           }}
         >
-          {cantidad === 1 ? '1 mes' : `${cantidad} meses`}
+          {esMovil ? `${cantidad}m` : cantidad === 1 ? '1 mes' : `${cantidad} meses`}
         </button>
       ))}
 

@@ -37,7 +37,7 @@
 
 @media (max-width: 768px) {
   .areaContenido {
-    padding: var(--espacio-md, 12px) var(--espacio-sm, 8px);
+    padding: var(--espacio-md, 12px) var(--espacio-lg, 16px);
   }
 }
 

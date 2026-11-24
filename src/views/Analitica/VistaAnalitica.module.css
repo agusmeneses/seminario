@@ -1791,16 +1791,430 @@
 
 @media (max-width: 768px) {
   .areaContenido {
-    padding: var(--espacio-md, 12px) var(--espacio-sm, 8px);
+    padding: var(--espacio-md, 12px) 10px 24px;
   }
 
+  /* ---- Barra de filtros compacta en una sola fila ---- */
+  .filaControlesMovil {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .accionesDerechaMovil {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .contenedorFiltrarMovil {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .botonIconoMovil {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--color-borde-principal);
+    background: var(--color-fondo-superficie);
+    color: var(--color-texto-secundario);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: all var(--transicion-rapida);
+  }
+
+  .botonIconoMovil:active,
+  .botonIconoMovilActivo {
+    border-color: var(--color-primario-brillante);
+    color: var(--color-primario-brillante);
+    background: rgba(45, 122, 123, 0.18);
+  }
+
+  .indicadorFiltrosMovil {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--color-primario-brillante, #3cc2c2);
+    color: #041012;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+  }
+
+  .botonExportarMovil {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid rgba(60, 194, 194, 0.45);
+    background: rgba(45, 122, 123, 0.22);
+    color: var(--color-primario-brillante, #3cc2c2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: all var(--transicion-rapida);
+  }
+
+  .botonExportarMovil:active {
+    background: rgba(60, 194, 194, 0.35);
+    color: #ffffff;
+  }
+
+  .barraFiltrosContextuales {
+    width: 100%;
+  }
+
+  .grupoFiltrosIzquierda {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .bloqueControl {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .etiquetaControl {
+    font-size: 11px;
+    margin-left: 0;
+  }
+
+  .segmentadoPeriodo {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    box-sizing: border-box;
+  }
+
+  .segmentadoPeriodo::-webkit-scrollbar {
+    display: none;
+  }
+
+  .botonSegmentado {
+    flex: 1;
+    justify-content: center;
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
+
+  .contenedorDropdownFiltro {
+    width: 100%;
+  }
+
+  .botonDropdownFiltro {
+    width: 100%;
+    height: 36px;
+  }
+
+  .textoBotonDropdown {
+    max-width: none;
+  }
+
+  .menuDropdownFiltro {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  .popoverPersonalizado {
+    width: min(320px, calc(100vw - 24px));
+    left: 0;
+    right: auto;
+    box-sizing: border-box;
+  }
+
+  .botonLimpiarFiltros {
+    align-self: flex-start;
+  }
+
+  .botonExportar {
+    width: 100%;
+    justify-content: center;
+    height: 38px;
+  }
+
+  /* ---- KPIs en grilla compacta 2x2 ---- */
   .gridKpis {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tarjetaKpi {
+    padding: 12px;
+    gap: 6px;
+  }
+
+  .kpiEtiqueta {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .kpiNumero {
+    font-size: 26px;
+  }
+
+  .kpiPieFila {
+    display: none;
+  }
+
+  .kpiUnidad {
+    font-size: 10.5px;
+  }
+
+  .kpiDetalleFraccion {
+    font-size: 10px;
+  }
+
+  .kpiTooltipTexto {
+    width: 200px;
+    left: auto;
+    right: -8px;
+    transform: none;
+  }
+
+  /* ---- Gráficos y tarjetas ---- */
+  .gridGraficos {
+    gap: 12px;
+  }
+
+  .tarjetaGrafico {
+    padding: 14px 12px;
+  }
+
+  .graficoCabecera {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .graficoTitulo {
+    font-size: 14px;
+  }
+
+  .graficoSubtitulo {
+    font-size: 11px;
+  }
+
+  .accionesCabeceraGrafico {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .contenedorDonutFila {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .desgloseDonut {
+    width: 100%;
+  }
+
+  .filaAlerta {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .textoAlerta {
+    font-size: 12px;
+  }
+
+  /* ---- Tabla de Ranking compacta sin scroll horizontal ---- */
+  .ocultarMovil {
+    display: none;
+  }
+
+  .envoltorioTablaAnalitica {
+    overflow-x: visible;
+  }
+
+  .tablaAnalitica {
+    width: 100%;
+  }
+
+  .tablaAnalitica th {
+    padding: 7px 4px;
+    font-size: 9.5px;
+    letter-spacing: 0.3px;
+  }
+
+  .tablaAnalitica td {
+    padding: 8px 4px;
+    font-size: 11.5px;
+  }
+
+  .tablaAnalitica th:last-child,
+  .tablaAnalitica td:last-child {
+    text-align: right;
+  }
+
+  .tablaAnalitica th:last-child .botonCabeceraOrden {
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+
+  .celdaTecnicoInfo {
+    min-width: 0;
+    gap: 0;
+  }
+
+  .nombreTecnicoFila {
+    font-size: 11.5px;
+    line-height: 1.25;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .subtextoTecnicoFila {
+    display: none;
+  }
+
+  .celdaCompletadasEnLinea {
+    min-width: 0;
+    max-width: none;
+    justify-content: flex-end;
+    gap: 0;
+  }
+
+  .cifraCompletadasFraccion {
+    font-size: 11.5px;
+  }
+
+  .badgeCumplimientoOptimo,
+  .badgeCumplimientoMedio,
+  .badgeCumplimientoBajo {
+    padding: 2px 7px;
+    font-size: 11px;
+  }
+
+  .barraProgresoTabla {
+    display: none;
   }
 
   .accionesGlobalesDerecha {
     width: 100%;
     justify-content: space-between;
+  }
+
+  /* ---- Modal Ranking como Bottom Sheet en celular ---- */
+  .overlayRankingModal.overlayRankingModal {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .dialogoRankingModal.dialogoRankingModal {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 92dvh;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .modalRankingCabecera {
+    padding: 14px 16px;
+  }
+
+  .modalRankingCuerpoTabla {
+    padding: 0 12px 12px;
+    overflow-x: hidden;
+  }
+
+  .modalListaMovil {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 6px;
+  }
+
+  .modalCardTecnicoMovil {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--color-borde-principal, #15333a);
+    background: rgba(14, 32, 36, 0.45);
+    color: var(--color-texto-principal, #e8f3f2);
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color var(--transicion-rapida);
+  }
+
+  .modalCardTecnicoMovil:active {
+    background: rgba(60, 194, 194, 0.12);
+  }
+
+  .modalCardCabeceraMovil {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .modalCardIdentidadMovil {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .modalCardMetricasMovil {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .modalCardMetricaItem {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .modalCardMetricaLabel {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 9px;
+    letter-spacing: 0.4px;
+    color: var(--color-texto-atenuado);
+  }
+
+  .modalCardMetricaValor {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-texto-principal, #e8f3f2);
+  }
+}
+
+@media (max-width: 350px) {
+  .gridKpis {
+    grid-template-columns: 1fr;
   }
 }
 

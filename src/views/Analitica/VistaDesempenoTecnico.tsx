@@ -29,11 +29,15 @@ import {
   ArrowDown,
   ChevronsUpDown,
   X,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useAutenticacion } from '../../context/ContextoAutenticacion';
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { CuboAnimado } from '../../components/CuboAnimado';
 import { Modal } from '../../components/Modal';
+import { ModalFiltros } from '../../components/ModalFiltros';
+import { GrupoFiltro, ValoresFiltro } from '../../lib/utilsFiltros';
+import { useEsMovil } from '../../hooks/useEsMovil';
 import { SeccionCabecera } from '../../components/SeccionCabecera';
 import { SelectorPeriodoAnalitica } from '../../components/SelectorPeriodoAnalitica';
 import { ModalDetalleTareaTecnico } from '../TareasTecnico/ModalDetalleTareaTecnico';
@@ -553,7 +557,9 @@ const BadgeVariacionDelta: React.FC<BadgeDeltaProps> = ({ delta, mejorSiBaja = f
 
 export const VistaDesempenoTecnico: React.FC = () => {
   const { usuario } = useAutenticacion();
+  const esMovil = useEsMovil();
   const reducirAnimaciones = useMovimientoReducido();
+  const [modalFiltrosMovilAbierto, setModalFiltrosMovilAbierto] = useState<boolean>(false);
 
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
   const [lineasCrudas, setLineasCrudas] = useState<RegistroLineaTareaPropiaCrudo[]>([]);
@@ -1224,11 +1230,12 @@ export const VistaDesempenoTecnico: React.FC = () => {
 
   const renderCabeceraHistorial = (
     col: ColumnaOrdenHistorial,
-    etiqueta: string
+    etiqueta: string,
+    ocultarMovil = false
   ): React.ReactNode => {
     const activa = columnaOrdenHistorial === col;
     return (
-      <th>
+      <th className={ocultarMovil ? estilos.ocultarMovil : undefined}>
         <button
           type="button"
           className={`${estilos.botonCabeceraOrden} ${
@@ -1309,7 +1316,7 @@ export const VistaDesempenoTecnico: React.FC = () => {
           </span>
         </div>
       </td>
-      <td>
+      <td className={!enModal ? estilos.ocultarMovil : undefined}>
         <span className={estilos.chipEspecialidadTabla}>{item.especialidadNombre}</span>
       </td>
       <td>
@@ -1317,7 +1324,7 @@ export const VistaDesempenoTecnico: React.FC = () => {
           {formatearFechaHoraTabla(item.fechaFin)}
         </span>
       </td>
-      <td>
+      <td className={!enModal ? estilos.ocultarMovil : undefined}>
         {item.demoraInicioHoras !== null ? (
           <span className={estilos.celdaValorTabla}>
             {formatearNumero(item.demoraInicioHoras, 1)} h
@@ -1335,7 +1342,7 @@ export const VistaDesempenoTecnico: React.FC = () => {
           <span className={estilos.textoSinTiempos}>—</span>
         )}
       </td>
-      <td>
+      <td className={!enModal ? estilos.ocultarMovil : undefined}>
         {item.tiempoSuspensionHoras !== null ? (
           item.tiempoSuspensionHoras > 0 ? (
             <span className={estilos.celdaSuspensionAlerta}>
@@ -1353,7 +1360,7 @@ export const VistaDesempenoTecnico: React.FC = () => {
           </span>
         )}
       </td>
-      <td>
+      <td className={!enModal ? estilos.ocultarMovil : undefined}>
         {item.fueReabierta ? (
           <span className={estilos.badgeReabiertaSi}>Sí</span>
         ) : (
@@ -1365,6 +1372,56 @@ export const VistaDesempenoTecnico: React.FC = () => {
 
   const hayFiltrosContextuales =
     filtroEspecialidadId !== 'todas' || filtroTareaId !== 'todas';
+
+  const gruposFiltrosMovil = useMemo<GrupoFiltro[]>(() => {
+    const grupos: GrupoFiltro[] = [];
+    if (especialidadesTecnico.length > 0) {
+      grupos.push({
+        id: 'especialidad',
+        etiqueta: 'Mis especialidades',
+        tipo: 'select',
+        opciones: especialidadesTecnico.map((esp) => ({
+          valor: esp.id,
+          etiqueta: esp.nombre,
+        })),
+      });
+    }
+    if (opcionesTiposTarea.length > 0) {
+      grupos.push({
+        id: 'tarea',
+        etiqueta: 'Tipo de tarea',
+        tipo: 'select',
+        opciones: opcionesTiposTarea.map((tar) => ({
+          valor: tar.id,
+          etiqueta: tar.nombre,
+        })),
+      });
+    }
+    return grupos;
+  }, [especialidadesTecnico, opcionesTiposTarea]);
+
+  const valoresFiltrosMovil = useMemo<ValoresFiltro>(
+    (): ValoresFiltro => ({
+      especialidad: filtroEspecialidadId === 'todas' ? [] : [filtroEspecialidadId],
+      tarea: filtroTareaId === 'todas' ? [] : [filtroTareaId],
+    }),
+    [filtroEspecialidadId, filtroTareaId]
+  );
+
+  const cantidadFiltrosMovil =
+    (filtroEspecialidadId !== 'todas' ? 1 : 0) + (filtroTareaId !== 'todas' ? 1 : 0);
+
+  const manejarAplicarFiltrosMovil = (nuevos: ValoresFiltro) => {
+    const esp = nuevos.especialidad || [];
+    const nuevaEsp = esp.length > 0 ? esp[esp.length - 1] : 'todas';
+    if (nuevaEsp !== filtroEspecialidadId) {
+      setFiltroEspecialidadId(nuevaEsp);
+      setFiltroTareaId('todas');
+    } else {
+      const tar = nuevos.tarea || [];
+      setFiltroTareaId(tar.length > 0 ? tar[tar.length - 1] : 'todas');
+    }
+  };
 
   const limpiarFiltros = () => {
     setFiltroEspecialidadId('todas');
@@ -1391,66 +1448,113 @@ export const VistaDesempenoTecnico: React.FC = () => {
           className={estilos.barraFiltrosContextuales}
           aria-label="Filtros de mi desempeño"
         >
-          <div className={estilos.grupoFiltrosIzquierda}>
-            <SelectorPeriodoAnalitica
-              periodo={periodo}
-              rangoPersonalizado={rangoPersonalizado}
-              alCambiarPeriodo={setPeriodo}
-              alCambiarRango={setRangoPersonalizado}
-            />
-
-            {/* Filtro Especialidad (solo especialidades propias) */}
-            {especialidadesTecnico.length > 0 && (
-              <SelectorDesplegable
-                prefijo="Especialidad"
-                etiquetaCategoria="Mis especialidades"
-                valor={filtroEspecialidadId}
-                valorPorDefecto="todas"
-                opciones={[
-                  { valor: 'todas', texto: 'Todas' },
-                  ...especialidadesTecnico.map((esp) => ({
-                    valor: esp.id,
-                    texto: esp.nombre,
-                  })),
-                ]}
-                alCambiar={(val) => {
-                  setFiltroEspecialidadId(val);
-                  setFiltroTareaId('todas');
-                }}
+          {esMovil ? (
+            <div className={estilos.filaControlesMovil}>
+              <SelectorPeriodoAnalitica
+                periodo={periodo}
+                rangoPersonalizado={rangoPersonalizado}
+                alCambiarPeriodo={setPeriodo}
+                alCambiarRango={setRangoPersonalizado}
               />
-            )}
 
-            {/* Filtro Tipo de tarea (solo tareas de mis especialidades) */}
-            {opcionesTiposTarea.length > 0 && (
-              <SelectorDesplegable
-                prefijo="Tipo de tarea"
-                etiquetaCategoria="Tipo de tarea"
-                valor={filtroTareaId}
-                valorPorDefecto="todas"
-                opciones={[
-                  { valor: 'todas', texto: 'Todos' },
-                  ...opcionesTiposTarea.map((tar) => ({
-                    valor: tar.id,
-                    texto: tar.nombre,
-                  })),
-                ]}
-                alCambiar={setFiltroTareaId}
+              {gruposFiltrosMovil.length > 0 && (
+                <div className={estilos.contenedorFiltrarMovil}>
+                  <button
+                    type="button"
+                    className={`${estilos.botonIconoMovil} ${
+                      modalFiltrosMovilAbierto ? estilos.botonIconoMovilActivo : ''
+                    }`}
+                    onClick={() => setModalFiltrosMovilAbierto(true)}
+                    aria-label="Filtrar mi desempeño"
+                    title="Filtrar"
+                  >
+                    <SlidersHorizontal size={16} strokeWidth={1.6} />
+                  </button>
+                  {cantidadFiltrosMovil > 0 && (
+                    <span
+                      className={estilos.indicadorFiltrosMovil}
+                      aria-label={`${cantidadFiltrosMovil} filtros aplicados`}
+                    >
+                      {cantidadFiltrosMovil}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className={estilos.grupoFiltrosIzquierda}>
+              <SelectorPeriodoAnalitica
+                periodo={periodo}
+                rangoPersonalizado={rangoPersonalizado}
+                alCambiarPeriodo={setPeriodo}
+                alCambiarRango={setRangoPersonalizado}
               />
-            )}
 
-            {hayFiltrosContextuales && (
-              <button
-                type="button"
-                className={estilos.botonLimpiarFiltros}
-                onClick={limpiarFiltros}
-                title="Restablecer filtros"
-              >
-                <RotateCcw size={12} />
-                <span>Limpiar</span>
-              </button>
-            )}
-          </div>
+              {/* Filtro Especialidad (solo especialidades propias) */}
+              {especialidadesTecnico.length > 0 && (
+                <SelectorDesplegable
+                  prefijo="Especialidad"
+                  etiquetaCategoria="Mis especialidades"
+                  valor={filtroEspecialidadId}
+                  valorPorDefecto="todas"
+                  opciones={[
+                    { valor: 'todas', texto: 'Todas' },
+                    ...especialidadesTecnico.map((esp) => ({
+                      valor: esp.id,
+                      texto: esp.nombre,
+                    })),
+                  ]}
+                  alCambiar={(val) => {
+                    setFiltroEspecialidadId(val);
+                    setFiltroTareaId('todas');
+                  }}
+                />
+              )}
+
+              {/* Filtro Tipo de tarea (solo tareas de mis especialidades) */}
+              {opcionesTiposTarea.length > 0 && (
+                <SelectorDesplegable
+                  prefijo="Tipo de tarea"
+                  etiquetaCategoria="Tipo de tarea"
+                  valor={filtroTareaId}
+                  valorPorDefecto="todas"
+                  opciones={[
+                    { valor: 'todas', texto: 'Todos' },
+                    ...opcionesTiposTarea.map((tar) => ({
+                      valor: tar.id,
+                      texto: tar.nombre,
+                    })),
+                  ]}
+                  alCambiar={setFiltroTareaId}
+                />
+              )}
+
+              {hayFiltrosContextuales && (
+                <button
+                  type="button"
+                  className={estilos.botonLimpiarFiltros}
+                  onClick={limpiarFiltros}
+                  title="Restablecer filtros"
+                >
+                  <RotateCcw size={12} />
+                  <span>Limpiar</span>
+                </button>
+              )}
+            </div>
+          )}
         </section>
+
+        {esMovil && gruposFiltrosMovil.length > 0 && (
+          <ModalFiltros
+            estaAbierto={modalFiltrosMovilAbierto}
+            titulo="Filtrar mi desempeño"
+            grupos={gruposFiltrosMovil}
+            valores={valoresFiltrosMovil}
+            valoresIniciales={{ especialidad: [], tarea: [] }}
+            alCerrar={() => setModalFiltrosMovilAbierto(false)}
+            alAplicar={manejarAplicarFiltrosMovil}
+          />
+        )}
 
         {/* 3. Fila de 5 KPIs de Desempeño Personal */}
         <section className={estilos.gridKpis} aria-label="Indicadores clave de mi desempeño">
@@ -1817,7 +1921,7 @@ export const VistaDesempenoTecnico: React.FC = () => {
                     <BarChart
                       data={tareasConTiempos}
                       layout="vertical"
-                      margin={{ top: 8, right: 56, left: 4, bottom: 8 }}
+                      margin={{ top: 8, right: esMovil ? 36 : 56, left: esMovil ? 0 : 4, bottom: 8 }}
                       barGap={3}
                       barCategoryGap="24%"
                     >
@@ -1841,8 +1945,8 @@ export const VistaDesempenoTecnico: React.FC = () => {
                       <YAxis
                         type="category"
                         dataKey="nombreCorto"
-                        width={165}
-                        tick={{ fill: '#d1e2e3', fontSize: 11.5 }}
+                        width={esMovil ? 105 : 165}
+                        tick={{ fill: '#d1e2e3', fontSize: esMovil ? 10.5 : 11.5 }}
                         axisLine={false}
                         tickLine={false}
                       />
@@ -1990,12 +2094,12 @@ export const VistaDesempenoTecnico: React.FC = () => {
                     <thead>
                       <tr>
                         {renderCabeceraHistorial('tarea', 'Tarea')}
-                        {renderCabeceraHistorial('especialidad', 'Especialidad')}
+                        {renderCabeceraHistorial('especialidad', 'Especialidad', true)}
                         {renderCabeceraHistorial('fechaFin', 'Fecha fin')}
-                        {renderCabeceraHistorial('demoraInicio', 'Demora en inicio')}
+                        {renderCabeceraHistorial('demoraInicio', 'Demora en inicio', true)}
                         {renderCabeceraHistorial('duracion', 'Duración')}
-                        {renderCabeceraHistorial('tiempoSuspension', 'Tiempo en suspensiones')}
-                        {renderCabeceraHistorial('reabierta', 'Reabierta')}
+                        {renderCabeceraHistorial('tiempoSuspension', 'Tiempo en suspensiones', true)}
+                        {renderCabeceraHistorial('reabierta', 'Reabierta', true)}
                       </tr>
                     </thead>
                     <tbody>
@@ -2074,30 +2178,86 @@ export const VistaDesempenoTecnico: React.FC = () => {
           </div>
 
           <div className={estilos.modalCuerpoTabla}>
-            <table className={estilos.modalTabla}>
-              <thead>
-                <tr>
-                  {renderCabeceraHistorial('tarea', 'Tarea')}
-                  {renderCabeceraHistorial('especialidad', 'Especialidad')}
-                  {renderCabeceraHistorial('fechaFin', 'Fecha fin')}
-                  {renderCabeceraHistorial('demoraInicio', 'Demora en inicio')}
-                  {renderCabeceraHistorial('duracion', 'Duración')}
-                  {renderCabeceraHistorial('tiempoSuspension', 'Tiempo en suspensiones')}
-                  {renderCabeceraHistorial('reabierta', 'Reabierta')}
-                </tr>
-              </thead>
-              <tbody>
-                {historialFiltradoModal.map((item) => renderFilaHistorial(item, true))}
+            {esMovil ? (
+              <div className={estilos.modalListaMovil}>
+                {historialFiltradoModal.map((item) => (
+                  <button
+                    key={item.clave}
+                    type="button"
+                    className={estilos.modalCardHistorialMovil}
+                    onClick={() => setTareaDetalleSeleccionada(item.tareaDetalle)}
+                  >
+                    <div className={estilos.modalCardCabeceraMovil}>
+                      <div className={estilos.celdaTareaHistorial}>
+                        <span className={estilos.nombreTareaFila}>{item.nombreTarea}</span>
+                        <span className={estilos.subtextoORHistorial}>
+                          OR #{String(item.orId).padStart(3, '0')} · {formatearFechaHoraTabla(item.fechaFin)}
+                        </span>
+                      </div>
+                      {item.fueReabierta && (
+                        <span className={estilos.badgeReabiertaSi}>Reabierta</span>
+                      )}
+                    </div>
+
+                    <div className={estilos.modalCardMetricasMovil}>
+                      <div className={estilos.modalCardMetricaItem}>
+                        <span className={estilos.modalCardMetricaLabel}>ESPECIALIDAD</span>
+                        <span className={estilos.modalCardMetricaValor}>{item.especialidadNombre}</span>
+                      </div>
+                      <div className={estilos.modalCardMetricaItem}>
+                        <span className={estilos.modalCardMetricaLabel}>DURACIÓN</span>
+                        <span className={estilos.modalCardMetricaValor}>
+                          {item.duracionHoras !== null
+                            ? `${formatearNumero(item.duracionHoras, 1)} h`
+                            : '—'}
+                        </span>
+                      </div>
+                      <div className={estilos.modalCardMetricaItem}>
+                        <span className={estilos.modalCardMetricaLabel}>SUSPENSIONES</span>
+                        <span className={estilos.modalCardMetricaValor}>
+                          {item.tiempoSuspensionHoras !== null
+                            ? item.tiempoSuspensionHoras > 0
+                              ? `${formatearNumero(item.tiempoSuspensionHoras, 1)} h`
+                              : '0 h'
+                            : '—'}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
 
                 {historialFiltradoModal.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className={estilos.estadoVacioTablaModal}>
-                      Ninguna tarea coincide con la búsqueda.
-                    </td>
-                  </tr>
+                  <div className={estilos.estadoVacioTablaModal}>
+                    Ninguna tarea coincide con la búsqueda.
+                  </div>
                 )}
-              </tbody>
-            </table>
+              </div>
+            ) : (
+              <table className={estilos.modalTabla}>
+                <thead>
+                  <tr>
+                    {renderCabeceraHistorial('tarea', 'Tarea')}
+                    {renderCabeceraHistorial('especialidad', 'Especialidad')}
+                    {renderCabeceraHistorial('fechaFin', 'Fecha fin')}
+                    {renderCabeceraHistorial('demoraInicio', 'Demora en inicio')}
+                    {renderCabeceraHistorial('duracion', 'Duración')}
+                    {renderCabeceraHistorial('tiempoSuspension', 'Tiempo en suspensiones')}
+                    {renderCabeceraHistorial('reabierta', 'Reabierta')}
+                  </tr>
+                </thead>
+                <tbody>
+                  {historialFiltradoModal.map((item) => renderFilaHistorial(item, true))}
+
+                  {historialFiltradoModal.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className={estilos.estadoVacioTablaModal}>
+                        Ninguna tarea coincide con la búsqueda.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            )}
           </div>
 
           <div className={estilos.modalPie}>

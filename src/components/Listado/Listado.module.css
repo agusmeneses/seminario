@@ -465,6 +465,24 @@
     padding: 14px 14px 10px;
   }
 
+  .filaContenedorSinSecundaria {
+    padding: 14px;
+  }
+
+  .filaContenedorEnLineaMovil {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .filaContenedorEnLineaMovil .seccionSecundaria {
+    width: auto;
+    padding-top: 0;
+    border-top: none;
+    flex-shrink: 0;
+  }
+
   .seccionSecundaria {
     width: 100%;
     justify-content: space-between;

@@ -400,6 +400,14 @@
 }
 
 @media (max-width: 768px) {
+  .tabAsignacion {
+    padding: 6px 10px;
+  }
+
+  .tabAsignacion:not(.tabAsignacionActiva) span {
+    display: none;
+  }
+
   .filaNombreYTipo {
     grid-template-columns: 1fr;
     gap: 12px;
