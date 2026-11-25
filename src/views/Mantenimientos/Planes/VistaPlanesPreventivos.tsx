@@ -429,8 +429,10 @@ interface BloqueoEdicionPlanEstado {
   };
 
   // Carga de datos desde Supabase
-  const cargarDatos = useCallback(async () => {
-    setEstaCargando(true);
+  const cargarDatos = useCallback(async (silencioso = false) => {
+    if (!silencioso) {
+      setEstaCargando(true);
+    }
     try {
       const [
         respPlanes,
@@ -628,6 +630,16 @@ interface BloqueoEdicionPlanEstado {
         if (!prev) return null;
         return planesMapeados.find((p) => p.id === prev.id) || prev;
       });
+      setOrdenDetalleSeleccionada((prev) => {
+        if (!prev) return null;
+        const orActual = orsData.find((o) => String(o.OR_ID) === String(prev.or_id));
+        if (!orActual) return prev;
+        return {
+          ...prev,
+          estado: (orActual.OR_estado ?? prev.estado) as EstadoOR,
+          fecha_fin: orActual.OR_fecha_fin ?? prev.fecha_fin,
+        };
+      });
 
       // Construir eventos de calendario (Agenda por Equipo)
       const eventosConstruidos = construirEventosCalendario(
@@ -691,14 +703,79 @@ interface BloqueoEdicionPlanEstado {
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al cargar los planes preventivos.';
-      mostrarNotificacion(msg, 'error');
+      if (!silencioso) {
+        mostrarNotificacion(msg, 'error');
+      } else {
+        console.error('Error al recargar planes preventivos en segundo plano:', msg);
+      }
     } finally {
-      setEstaCargando(false);
+      if (!silencioso) {
+        setEstaCargando(false);
+      }
     }
   }, [mostrarNotificacion]);
 
   useEffect(() => {
-    cargarDatos();
+    // 1. Carga inicial con indicador de carga
+    cargarDatos(false);
+
+    // 2. Suscripción en tiempo real (Supabase Realtime) con debounce para actualizar planes y calendario
+    let timerDebounce: ReturnType<typeof setTimeout> | null = null;
+    const recargarDebounced = () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      timerDebounce = setTimeout(() => {
+        cargarDatos(true);
+      }, 300);
+    };
+
+    // Canal dedicado para tablas ya publicadas en supabase_realtime (OR y Linea_Tarea)
+    const canalPlanesOR = supabaseCliente
+      .channel('prisma_planes_or_canal')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'OR' }, recargarDebounced)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'Linea_Tarea' }, recargarDebounced)
+      .subscribe();
+
+    // Canal separado para tablas de planes/equipos/cronograma
+    const canalPlanes = supabaseCliente
+      .channel('prisma_planes_preventivos_canal')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'PlanMantPrev' }, recargarDebounced)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'Tareas_Generica_Plan' }, recargarDebounced)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'Historial_Mantenimiento_Preventivo' }, recargarDebounced)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'Equipo' }, recargarDebounced)
+      .subscribe();
+
+    const manejarRecargaSilenciosa = () => {
+      recargarDebounced();
+    };
+
+    const manejarCambioVisibilidad = () => {
+      if (document.visibilityState === 'visible') {
+        recargarDebounced();
+      }
+    };
+
+    // Respaldo periódico mientras la pestaña sea visible (útil en doble monitor sin foco activo)
+    const intervaloPolling = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        cargarDatos(true);
+      }
+    }, 8000);
+
+    window.addEventListener('prisma:recargar-planes', manejarRecargaSilenciosa);
+    window.addEventListener('prisma:recargar-or', manejarRecargaSilenciosa);
+    window.addEventListener('focus', manejarRecargaSilenciosa);
+    document.addEventListener('visibilitychange', manejarCambioVisibilidad);
+
+    return () => {
+      if (timerDebounce) clearTimeout(timerDebounce);
+      clearInterval(intervaloPolling);
+      supabaseCliente.removeChannel(canalPlanesOR);
+      supabaseCliente.removeChannel(canalPlanes);
+      window.removeEventListener('prisma:recargar-planes', manejarRecargaSilenciosa);
+      window.removeEventListener('prisma:recargar-or', manejarRecargaSilenciosa);
+      window.removeEventListener('focus', manejarRecargaSilenciosa);
+      document.removeEventListener('visibilitychange', manejarCambioVisibilidad);
+    };
   }, [cargarDatos]);
 
   // Grupos de filtros para el modal estándar (idéntico a la vista de ORs)
@@ -1004,7 +1081,7 @@ interface BloqueoEdicionPlanEstado {
         'exito'
       );
       setInhabilitacionPlan(null);
-      await cargarDatos();
+      await cargarDatos(true);
     } catch (err: unknown) {
       const msg =
         err instanceof Error
@@ -1277,7 +1354,7 @@ interface BloqueoEdicionPlanEstado {
         tareasGenericas={tareasGenericas}
         tecnicos={tecnicos}
         empresasExternas={empresasExternas}
-        alGuardarExitoso={cargarDatos}
+        alGuardarExitoso={() => cargarDatos(true)}
       />
 
       {/* Modal Detalle (Solo lectura) */}
@@ -1335,9 +1412,13 @@ interface BloqueoEdicionPlanEstado {
         orden={ordenDetalleSeleccionada}
         tecnicos={tecnicosParaModalOR}
         tareasGenericas={tareasGenericasParaModalOR}
-        alActualizarOrden={() => {
-          cargarDatos();
+        alActualizarOrden={(ordActualizada) => {
+          if (ordActualizada) {
+            setOrdenDetalleSeleccionada(ordActualizada);
+          }
+          cargarDatos(true);
         }}
+        alActualizarTareas={() => cargarDatos(true)}
       />
     </div>
   );
