@@ -86,8 +86,6 @@ import {
 import { guardarFiltroSesion } from "../../lib/cacheFiltrosSesion";
 import { filtrosIniciales } from "../../lib/utilsFiltros";
 import {
-  META_RESOLUCION_DIAS,
-  META_ATENCION_TICKET_HORAS,
   normalizarRelacionUnica,
   procesarDatosAnalitica,
   RegistroORCrudo,
@@ -149,6 +147,17 @@ function formatearNumero(valor: number, decimales = 0): string {
     minimumFractionDigits: decimales,
     maximumFractionDigits: decimales,
   });
+}
+
+function esPicoAlto(valor: number, valores: number[]): boolean {
+  if (valor <= 0) return false;
+  const positivos = valores.filter((v) => v > 0);
+  if (positivos.length < 2) return false;
+  const maxVal = Math.max(...positivos);
+  const minVal = Math.min(...positivos);
+  if (maxVal === minVal) return false;
+  const promedio = positivos.reduce((acc, v) => acc + v, 0) / positivos.length;
+  return valor >= promedio * 1.2 || valor === maxVal;
 }
 
 function useMovimientoReducido(): boolean {
@@ -1044,7 +1053,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
     });
   }, [datosProcesados.rankingTecnicos, ordenRanking]);
 
-  // Datos para el ranking visual de Carga por Técnico (Top 8 según orden ascendente o descendente)
+  // Datos para el ranking visual de Carga por Técnico (Top 5 según orden ascendente o descendente)
   const datosCargaPorTecnico = useMemo(() => {
     return [...datosProcesados.rankingTecnicos]
       .filter((t) => t.tareasAsignadasPeriodo > 0)
@@ -1062,7 +1071,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
           a.nombre.localeCompare(b.nombre)
         );
       })
-      .slice(0, 8)
+      .slice(0, 5)
       .map((t) => ({
         legajo: t.legajo,
         nombre: t.nombre,
@@ -1071,6 +1080,67 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
         total: t.tareasAsignadasPeriodo,
       }));
   }, [datosProcesados.rankingTecnicos, ordenCargaTecnicos]);
+
+  const topEquiposCriticos = useMemo(
+    () => datosProcesados.equiposCriticos.slice(0, 6),
+    [datosProcesados.equiposCriticos],
+  );
+
+  const mediaEquiposFallas = useMemo(() => {
+    if (topEquiposCriticos.length === 0) return 0;
+    const suma = topEquiposCriticos.reduce(
+      (acc, e) => acc + e.cantidadFallas,
+      0,
+    );
+    return Number((suma / topEquiposCriticos.length).toFixed(1));
+  }, [topEquiposCriticos]);
+
+  const topFallasFrecuentes = useMemo(
+    () => datosProcesados.fallasPareto.slice(0, 8),
+    [datosProcesados.fallasPareto],
+  );
+
+  const mediaFallasFrecuentes = useMemo(() => {
+    if (topFallasFrecuentes.length === 0) return 0;
+    const suma = topFallasFrecuentes.reduce((acc, f) => acc + f.casos, 0);
+    return Number((suma / topFallasFrecuentes.length).toFixed(1));
+  }, [topFallasFrecuentes]);
+
+  const cantidadEnBloqueInvertible = useMemo(() => {
+    if (ordenRanking.columna === "tiempo") {
+      return rankingTecnicosOrdenado.filter(
+        (t) => t.tareasAsignadasPeriodo > 0 && t.horasPromedioTarea > 0,
+      ).length;
+    }
+    if (ordenRanking.columna === "demoraInicio") {
+      return rankingTecnicosOrdenado.filter(
+        (t) =>
+          t.tareasAsignadasPeriodo > 0 && t.conteoTareasConDemoraInicio > 0,
+      ).length;
+    }
+    return rankingTecnicosOrdenado.filter(
+      (t) => t.tareasAsignadasPeriodo > 0,
+    ).length;
+  }, [rankingTecnicosOrdenado, ordenRanking.columna]);
+
+  const direccionNaturalRanking: "asc" | "desc" =
+    ordenRanking.columna === "cumplimiento" ||
+    ordenRanking.columna === "completadas"
+      ? "desc"
+      : "asc";
+  const esOrdenRankingInvertido =
+    ordenRanking.direccion !== direccionNaturalRanking;
+
+  const obtenerPosicionRanking = (tec: DesempenoTecnicoItem): number => {
+    const indice = rankingTecnicosOrdenado.findIndex(
+      (t) => t.legajo === tec.legajo,
+    );
+    if (indice === -1) return 0;
+    if (esOrdenRankingInvertido && indice < cantidadEnBloqueInvertible) {
+      return cantidadEnBloqueInvertible - indice;
+    }
+    return indice + 1;
+  };
 
   // Estado de si existen filtros contextuales activos en la vista actual
   const hayFiltrosContextualesActivos = useMemo(() => {
@@ -1237,10 +1307,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
           </thead>
           <tbody>
             {lista.map((tec) => {
-              const posicion =
-                rankingTecnicosOrdenado.findIndex(
-                  (t) => t.legajo === tec.legajo,
-                ) + 1;
+              const posicion = obtenerPosicionRanking(tec);
               let claseBadgeCumplimiento = estilos.badgeCumplimientoBajo;
               if (tec.tasaCumplimiento >= 90) {
                 claseBadgeCumplimiento = estilos.badgeCumplimientoOptimo;
@@ -2352,7 +2419,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                 </div>
 
                 <div className={estilos.graficoContenidoGrande}>
-                  {datosProcesados.equiposCriticos.length === 0 ? (
+                  {topEquiposCriticos.length === 0 ? (
                     <div className={estilos.estadoVacioGrafico}>
                       <Inbox size={32} className={estilos.iconoVacioGrafico} />
                       <span>
@@ -2363,10 +2430,10 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                   ) : (
                     <ResponsiveContainer width="100%" height={280}>
                       <BarChart
-                        data={datosProcesados.equiposCriticos}
+                        data={topEquiposCriticos}
                         layout="vertical"
                         margin={{
-                          top: 4,
+                          top: 22,
                           right: esMovil ? 28 : 38,
                           left: 0,
                           bottom: 0,
@@ -2392,7 +2459,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                           tick={(props) => (
                             <EquipoTickEje
                               {...props}
-                              listaEquipos={datosProcesados.equiposCriticos}
+                              listaEquipos={topEquiposCriticos}
                               alSeleccionarEquipo={manejarIrADetalleEquipo}
                             />
                           )}
@@ -2430,6 +2497,22 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                             );
                           }}
                         />
+                        {mediaEquiposFallas > 0 && (
+                          <ReferenceLine
+                            x={mediaEquiposFallas}
+                            stroke={COLOR_BLANCO}
+                            strokeOpacity={0.6}
+                            strokeDasharray="4 4"
+                            label={{
+                              value: `Media ${formatearNumero(mediaEquiposFallas, 1)}`,
+                              position: "top",
+                              dy: -4,
+                              fill: "#d1e2e3",
+                              fontSize: 10.5,
+                              fontFamily: "'JetBrains Mono', monospace",
+                            }}
+                          />
+                        )}
                         <Bar
                           dataKey="cantidadFallas"
                           name="Fallas"
@@ -2438,23 +2521,32 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                           isAnimationActive={false}
                           className={estilos.tickInteractivo}
                           onClick={(_data, index) => {
-                            const item = datosProcesados.equiposCriticos[index];
+                            const item = topEquiposCriticos[index];
                             if (item?.equipoId) {
                               manejarIrADetalleEquipo(item.equipoId);
                             }
                           }}
                         >
-                          {datosProcesados.equiposCriticos.map((e, index) => (
-                            <Cell
-                              key={e.nombre}
-                              fill={
-                                index < 2
-                                  ? COLOR_ALERTA
-                                  : COLOR_PRIMARIO_BRILLANTE
-                              }
-                              fillOpacity={index < 2 ? 0.95 : 0.75}
-                            />
-                          ))}
+                          {topEquiposCriticos.map((e) => {
+                            const valoresEquipos = topEquiposCriticos.map(
+                              (eq) => eq.cantidadFallas,
+                            );
+                            const esPico = esPicoAlto(
+                              e.cantidadFallas,
+                              valoresEquipos,
+                            );
+                            return (
+                              <Cell
+                                key={e.nombre}
+                                fill={
+                                  esPico
+                                    ? COLOR_ALERTA
+                                    : COLOR_PRIMARIO_BRILLANTE
+                                }
+                                fillOpacity={esPico ? 0.95 : 0.75}
+                              />
+                            );
+                          })}
                           <LabelList
                             dataKey="cantidadFallas"
                             position="right"
@@ -2469,7 +2561,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                 </div>
               </section>
 
-              {/* 4. Fallas más frecuentes (Pareto) */}
+              {/* 4. Fallas más frecuentes (Top 8) */}
               <section
                 className={`${estilos.tarjetaGrafico} ${estilos.colSpan7}`}
               >
@@ -2483,16 +2575,14 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                         Fallas más frecuentes
                       </h3>
                       <span className={estilos.graficoSubtitulo}>
-                        {esMovil
-                          ? "Causas de incidentes en el período"
-                          : "Causas de incidentes en el período (destacadas las que concentran el 80% de casos)"}
+                        Causas de incidentes en el período
                       </span>
                     </div>
                   </div>
                 </div>
 
                 <div className={estilos.graficoContenidoGrande}>
-                  {datosProcesados.fallasPareto.length === 0 ? (
+                  {topFallasFrecuentes.length === 0 ? (
                     <div className={estilos.estadoVacioGrafico}>
                       <Inbox size={32} className={estilos.iconoVacioGrafico} />
                       <span>
@@ -2502,11 +2592,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                   ) : (
                     <ResponsiveContainer width="100%" height={280}>
                       <BarChart
-                        data={
-                          esMovil
-                            ? datosProcesados.fallasPareto.slice(0, 5)
-                            : datosProcesados.fallasPareto
-                        }
+                        data={topFallasFrecuentes}
                         margin={{ top: 10, right: 16, left: -16, bottom: 0 }}
                       >
                         <defs>
@@ -2526,24 +2612,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                               offset="100%"
                               stopColor="#2d7a7b"
                               stopOpacity={0.65}
-                            />
-                          </linearGradient>
-                          <linearGradient
-                            id="gSecundaria"
-                            x1="0"
-                            y1="0"
-                            x2="0"
-                            y2="1"
-                          >
-                            <stop
-                              offset="0%"
-                              stopColor={COLOR_PRIMARIO_BRILLANTE}
-                              stopOpacity={0.4}
-                            />
-                            <stop
-                              offset="100%"
-                              stopColor={COLOR_LINEA}
-                              stopOpacity={0.5}
                             />
                           </linearGradient>
                         </defs>
@@ -2578,7 +2646,6 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                               nombre: string;
                               casos: number;
                               porcentaje: number;
-                              porcentajeAcumulado: number;
                             };
                             if (!f) return null;
                             return (
@@ -2598,14 +2665,25 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                                     {formatearNumero(f.porcentaje, 1)}%)
                                   </span>
                                 </div>
-                                <div className={estilos.tooltipSubtitulo}>
-                                  Acumulado Pareto:{" "}
-                                  {formatearNumero(f.porcentajeAcumulado, 1)}%
-                                </div>
                               </div>
                             );
                           }}
                         />
+                        {mediaFallasFrecuentes > 0 && (
+                          <ReferenceLine
+                            y={mediaFallasFrecuentes}
+                            stroke={COLOR_BLANCO}
+                            strokeOpacity={0.6}
+                            strokeDasharray="4 4"
+                            label={{
+                              value: `Media ${formatearNumero(mediaFallasFrecuentes, 1)}`,
+                              position: "insideTopRight",
+                              fill: "#d1e2e3",
+                              fontSize: 10.5,
+                              fontFamily: "'JetBrains Mono', monospace",
+                            }}
+                          />
+                        )}
                         <Bar
                           dataKey="casos"
                           name="Incidencias"
@@ -2613,19 +2691,19 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                           maxBarSize={32}
                           isAnimationActive={!reducirAnimaciones}
                         >
-                          {(esMovil
-                            ? datosProcesados.fallasPareto.slice(0, 5)
-                            : datosProcesados.fallasPareto
-                          ).map((f) => (
-                            <Cell
-                              key={f.fallaId ?? f.nombre}
-                              fill={
-                                f.esVital
-                                  ? "url(#gDestacada)"
-                                  : "url(#gSecundaria)"
-                              }
-                            />
-                          ))}
+                          {topFallasFrecuentes.map((f) => {
+                            const valoresFallas = topFallasFrecuentes.map(
+                              (item) => item.casos,
+                            );
+                            const esPico = esPicoAlto(f.casos, valoresFallas);
+                            return (
+                              <Cell
+                                key={f.fallaId ?? f.nombre}
+                                fill={esPico ? COLOR_ALERTA : "url(#gDestacada)"}
+                                fillOpacity={esPico ? 0.95 : 1}
+                              />
+                            );
+                          })}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -2689,7 +2767,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                             0,
                             (dataMax: number) =>
                               Math.max(
-                                META_ATENCION_TICKET_HORAS + 4,
+                                4,
                                 Math.ceil(
                                   (Number.isFinite(dataMax) ? dataMax : 0) *
                                     1.15,
@@ -2734,18 +2812,21 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                             );
                           }}
                         />
-                        <ReferenceLine
-                          y={META_ATENCION_TICKET_HORAS}
-                          stroke={COLOR_ALERTA}
-                          strokeDasharray="5 4"
-                          label={{
-                            value: `Meta ${META_ATENCION_TICKET_HORAS} h`,
-                            position: "insideTopRight",
-                            fill: COLOR_ALERTA,
-                            fontSize: 10.5,
-                            fontFamily: "'JetBrains Mono', monospace",
-                          }}
-                        />
+                        {resumen.promedioAtencionTicketHoras > 0 && (
+                          <ReferenceLine
+                            y={resumen.promedioAtencionTicketHoras}
+                            stroke={COLOR_BLANCO}
+                            strokeOpacity={0.6}
+                            strokeDasharray="4 4"
+                            label={{
+                              value: `Media ${formatearNumero(resumen.promedioAtencionTicketHoras, 1)} h`,
+                              position: "insideTopRight",
+                              fill: "#d1e2e3",
+                              fontSize: 10.5,
+                              fontFamily: "'JetBrains Mono', monospace",
+                            }}
+                          />
+                        )}
                         <Bar
                           dataKey="tiempoPromedioAtencionTicketHoras"
                           name="Atención"
@@ -2753,17 +2834,25 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                           maxBarSize={28}
                           isAnimationActive={!reducirAnimaciones}
                         >
-                          {seriesMensuales.map((m) => (
-                            <Cell
-                              key={m.claveMes}
-                              fill={
-                                m.tiempoPromedioAtencionTicketHoras >
-                                META_ATENCION_TICKET_HORAS
-                                  ? COLOR_ALERTA
-                                  : COLOR_PRIMARIO_BRILLANTE
-                              }
-                            />
-                          ))}
+                          {seriesMensuales.map((m) => {
+                            const valoresAtencion = seriesMensuales.map(
+                              (s) => s.tiempoPromedioAtencionTicketHoras,
+                            );
+                            const esPico = esPicoAlto(
+                              m.tiempoPromedioAtencionTicketHoras,
+                              valoresAtencion,
+                            );
+                            return (
+                              <Cell
+                                key={m.claveMes}
+                                fill={
+                                  esPico
+                                    ? COLOR_ALERTA
+                                    : COLOR_PRIMARIO_BRILLANTE
+                                }
+                              />
+                            );
+                          })}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -2830,7 +2919,7 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                             0,
                             (dataMax: number) =>
                               Math.max(
-                                META_RESOLUCION_DIAS + 1,
+                                2,
                                 Math.ceil(
                                   (Number.isFinite(dataMax) ? dataMax : 0) *
                                     1.15,
@@ -2875,18 +2964,21 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                             );
                           }}
                         />
-                        <ReferenceLine
-                          y={META_RESOLUCION_DIAS}
-                          stroke={COLOR_ALERTA}
-                          strokeDasharray="5 4"
-                          label={{
-                            value: `Meta ${META_RESOLUCION_DIAS} d`,
-                            position: "insideTopRight",
-                            fill: COLOR_ALERTA,
-                            fontSize: 10.5,
-                            fontFamily: "'JetBrains Mono', monospace",
-                          }}
-                        />
+                        {resumen.promedioResolucionDias > 0 && (
+                          <ReferenceLine
+                            y={resumen.promedioResolucionDias}
+                            stroke={COLOR_BLANCO}
+                            strokeOpacity={0.6}
+                            strokeDasharray="4 4"
+                            label={{
+                              value: `Media ${formatearNumero(resumen.promedioResolucionDias, 1)} d`,
+                              position: "insideTopRight",
+                              fill: "#d1e2e3",
+                              fontSize: 10.5,
+                              fontFamily: "'JetBrains Mono', monospace",
+                            }}
+                          />
+                        )}
                         <Bar
                           dataKey="tiempoPromedioResolucionDias"
                           name="Resolución"
@@ -2894,17 +2986,25 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                           maxBarSize={28}
                           isAnimationActive={!reducirAnimaciones}
                         >
-                          {seriesMensuales.map((m) => (
-                            <Cell
-                              key={m.claveMes}
-                              fill={
-                                m.tiempoPromedioResolucionDias >
-                                META_RESOLUCION_DIAS
-                                  ? COLOR_ALERTA
-                                  : COLOR_PRIMARIO_BRILLANTE
-                              }
-                            />
-                          ))}
+                          {seriesMensuales.map((m) => {
+                            const valoresResolucion = seriesMensuales.map(
+                              (s) => s.tiempoPromedioResolucionDias,
+                            );
+                            const esPico = esPicoAlto(
+                              m.tiempoPromedioResolucionDias,
+                              valoresResolucion,
+                            );
+                            return (
+                              <Cell
+                                key={m.claveMes}
+                                fill={
+                                  esPico
+                                    ? COLOR_ALERTA
+                                    : COLOR_PRIMARIO_BRILLANTE
+                                }
+                              />
+                            );
+                          })}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -3978,9 +4078,9 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
           <div className={estilos.modalRankingCuerpoTabla}>
             {esMovil ? (
               <div className={estilos.modalListaMovil}>
-                {tecnicosModal.map((tec, idx) => {
-                  const posicion = idx + 1;
-                  const esTop3 = idx < 3 && tec.tareasAsignadasPeriodo > 0;
+                {tecnicosModal.map((tec) => {
+                  const posicion = obtenerPosicionRanking(tec);
+                  const esTop3 = posicion <= 3 && tec.tareasAsignadasPeriodo > 0;
                   let clasePill = estilos.pillCumplimientoMock;
                   if (tec.tasaCumplimiento >= 90) {
                     clasePill = `${estilos.pillCumplimientoMock} ${estilos.pillCumplimientoOk}`;
@@ -4065,14 +4165,15 @@ export const VistaAnalitica: React.FC<VistaAnaliticaProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {tecnicosModal.map((tec, idx) =>
-                    renderFilaTecnicoModal(
+                  {tecnicosModal.map((tec) => {
+                    const posicion = obtenerPosicionRanking(tec);
+                    return renderFilaTecnicoModal(
                       tec,
-                      idx + 1,
-                      idx < 3,
+                      posicion,
+                      posicion <= 3,
                       tec.tareasAsignadasPeriodo === 0,
-                    ),
-                  )}
+                    );
+                  })}
 
                   {tecnicosModal.length === 0 && (
                     <tr>
