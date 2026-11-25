@@ -271,8 +271,8 @@ export const PieMovilUsuario: React.FC<PropiedadesPieMovilUsuario> = ({
     window.dispatchEvent(new CustomEvent('prisma:nuevo-ticket'));
   };
 
-  const abrirPerfil = () => {
-    window.dispatchEvent(new CustomEvent('prisma:abrir-perfil'));
+  const irAPerfil = () => {
+    alCambiarSeccion('perfil');
   };
 
   return (
@@ -298,7 +298,7 @@ export const PieMovilUsuario: React.FC<PropiedadesPieMovilUsuario> = ({
           className={`${estilos.botonDock} ${
             esPerfilActivo ? estilos.botonDockActivo : ''
           }`}
-          onClick={abrirPerfil}
+          onClick={irAPerfil}
           aria-label="Mi perfil"
           aria-current={esPerfilActivo ? 'page' : undefined}
         >
@@ -329,16 +329,13 @@ export const PieMovilTecnico: React.FC<PropiedadesPieMovilTecnico> = ({
   seccionActiva,
   alCambiarSeccion,
 }) => {
-  const abrirPerfil = () => {
-    window.dispatchEvent(new CustomEvent('prisma:abrir-perfil'));
-  };
-
   const esTareasActiva = seccionActiva === 'tareas_tecnico';
   const esDesempenoActiva = seccionActiva === 'desempeno_tecnico';
   const esEquiposActiva =
     seccionActiva === 'equipos_gestion' ||
     seccionActiva === 'equipos' ||
     seccionActiva === 'ordenes_reparacion';
+  const esPerfilActivo = seccionActiva === 'perfil';
 
   return (
     <nav
@@ -387,9 +384,12 @@ export const PieMovilTecnico: React.FC<PropiedadesPieMovilTecnico> = ({
 
         <button
           type="button"
-          className={estilos.botonDock}
-          onClick={abrirPerfil}
+          className={`${estilos.botonDock} ${
+            esPerfilActivo ? estilos.botonDockActivo : ''
+          }`}
+          onClick={() => alCambiarSeccion('perfil')}
           aria-label="Mi perfil"
+          aria-current={esPerfilActivo ? 'page' : undefined}
         >
           <User size={21} />
           <span>Perfil</span>
