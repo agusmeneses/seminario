@@ -12,6 +12,7 @@ import {
   Layers,
   FileText,
   RotateCcw,
+  History,
   MapPin,
   Tag,
   AlertOctagon,
@@ -382,12 +383,12 @@ export const ModalDetalleTareaTecnico: React.FC<
           </div>
         )}
 
-        {/* Motivo de suspensión registrado */}
+        {/* Historial de cambios de estado registrado */}
         {tarea.motivoSuspension && !modoSuspension && (
           <div className={estilos.seccionBloque}>
             <div className={estilos.sectionHeader}>
-              <PauseCircle size={12} />
-              <span>MOTIVO DE SUSPENSIÓN</span>
+              <History size={12} />
+              <span>HISTORIAL DE CAMBIOS DE ESTADO</span>
             </div>
             <div className={estilos.tarjetaMotivoLectura}>
               <p className={estilos.descriptionText}>

@@ -790,11 +790,11 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                                   nombre: nombreTarea,
                                   motivo:
                                     l.LINTAR_motivo_suspension ||
-                                    "No se registró justificativo de suspensión.",
+                                    "No se registró historial de cambios de estado.",
                                 });
                               }}
                             >
-                              Ver motivo
+                              Ver historial
                             </button>
                           )}
                         </div>
@@ -996,21 +996,21 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         estaAbierto={tareaMotivoSuspension !== null}
         alCerrar={() => setTareaMotivoSuspension(null)}
         anchoMaximo="420px"
-        ariaLabelledby="tituloModalMotivoSuspension"
+        ariaLabelledby="tituloModalHistorialEstado"
         className={estilos.contenedorModal}
       >
         {tareaMotivoSuspension && (
           <>
             <div className={estilos.cabeceraModalMotivo}>
-              <h3 id="tituloModalMotivoSuspension" className={estilos.tituloModalMotivo}>
-                Motivo de suspensión — {tareaMotivoSuspension.nombre}
+              <h3 id="tituloModalHistorialEstado" className={estilos.tituloModalMotivo}>
+                Historial de cambios de estado — {tareaMotivoSuspension.nombre}
               </h3>
               <button
                 type="button"
                 className={estilos.botonCerrarHeader}
                 onClick={() => setTareaMotivoSuspension(null)}
                 title="Cerrar"
-                aria-label="Cerrar motivo de suspensión"
+                aria-label="Cerrar historial de cambios de estado"
               >
                 <X size={16} />
               </button>
