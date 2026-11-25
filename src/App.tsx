@@ -438,7 +438,7 @@ const ContenidoPrincipal: React.FC = () => {
   if (esMovil && usuario.rol === 'Técnico') {
     return (
       <div className={estilosMovil.contenedorMovil}>
-        <BarraSuperiorMovil />
+        <BarraSuperiorMovil mostrarBotonPerfil={true} />
         <div className={estilosMovil.contenidoMovil}>
           <LimiteError key={seccionActual}>
             {renderizarVista()}
