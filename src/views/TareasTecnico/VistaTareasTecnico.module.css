@@ -35,19 +35,33 @@
 .listaTareas {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--espacio-lg);
   width: 100%;
   box-sizing: border-box;
 }
 
 /* Responsividad */
+@media (max-width: 1024px) {
+  .areaContenido {
+    padding: var(--espacio-lg) var(--espacio-2xl);
+  }
+}
+
 @media (max-width: 768px) {
   .areaContenido {
-    padding: var(--espacio-md, 12px) var(--espacio-lg, 16px);
+    padding: var(--espacio-md) var(--espacio-lg);
   }
 
+  .envoltorioContenido,
+  .contenidoLista,
   .listaTareas {
-    gap: 12px;
+    gap: var(--espacio-md);
+  }
+}
+
+@media (max-width: 480px) {
+  .areaContenido {
+    padding: var(--espacio-md);
   }
 }
 

@@ -226,6 +226,16 @@ export const ModalDetalleTareaTecnico: React.FC<
 
       {/* Cuerpo del modal con diseño limpio PRISMA */}
       <div className={estilos.modalBody}>
+        {/* Estado de la tarea en pantallas pequeñas */}
+        <div className={estilos.filaEstadoCuerpoMovil}>
+          <div className={estilos.sectionHeader}>
+            <span>Estado</span>
+          </div>
+          <div className={`${estilos.badgeStatus} ${claseEstado}`}>
+            {esCancelada ? 'Cancelada' : (MAPA_ESTADO_LINEA_TAREA[tarea.lintarEstado] || 'Pendiente')}
+          </div>
+        </div>
+
         {/* Descripción de la tarea */}
         <div className={estilos.seccionBloque}>
           <div className={estilos.sectionHeader}>
@@ -353,20 +363,45 @@ export const ModalDetalleTareaTecnico: React.FC<
           </div>
         </div>
 
-        {/* Contexto de la Orden si existe */}
-        {tarea.orDescripcion && (
-          <div className={estilos.seccionBloque}>
-            <div className={estilos.sectionHeader}>
-              <FileText size={12} />
-              <span>CONTEXTO DE LA ORDEN DE REPARACIÓN</span>
+        {/* Contexto de la Orden */}
+        <div
+          className={`${estilos.seccionBloque} ${
+            !tarea.orDescripcion ? estilos.seccionContextoSoloMovil : ''
+          }`.trim()}
+        >
+          <div className={estilos.sectionHeader}>
+            <FileText size={12} />
+            <span>CONTEXTO DE LA ORDEN DE REPARACIÓN</span>
+          </div>
+          <div className={estilos.tarjetaContextoOR}>
+            <div className={estilos.filaDatosORMovil}>
+              <div className={estilos.datoORMovil}>
+                <span className={estilos.etiquetaContextoInline}>OR:</span>
+                <span
+                  className={estilos.valorContextoInline}
+                  title={`Orden #${tarea.orId} (${MAPA_ESTADO_OR[tarea.orEstado] || 'Abierta'})`}
+                >
+                  #{String(tarea.orId).padStart(3, '0')}
+                </span>
+              </div>
+              <span className={estilos.separadorContexto}>·</span>
+              <div className={estilos.datoORMovil}>
+                <span className={estilos.etiquetaContextoInline}>PRIORIDAD:</span>
+                <span
+                  className={`${estilos.valorContextoInline} ${clasePrioridad}`}
+                  title={`Prioridad: ${etiquetaPrioridad}`}
+                >
+                  {etiquetaPrioridad}
+                </span>
+              </div>
             </div>
-            <div className={estilos.tarjetaContextoOR}>
+            {tarea.orDescripcion && (
               <p className={estilos.descriptionText}>
                 {tarea.orDescripcion}
               </p>
-            </div>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Motivo de cancelación registrado al cancelarse la OR */}
         {esCancelada && (
