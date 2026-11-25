@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -53,9 +53,27 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
     return new Date(hoy.getFullYear(), hoy.getMonth(), 1);
   });
 
-  const [eventosModal, setEventosModal] = useState<EventoCalendarioPreventivo[] | null>(null);
+  const [modalDiaConfig, setModalDiaConfig] = useState<{
+    fecha: string;
+    soloProgramados: boolean;
+    idsFallback: string[];
+  } | null>(null);
   const [indiceEventoModal, setIndiceEventoModal] = useState<number>(0);
   const [diasExpandidos, setDiasExpandidos] = useState<Set<number>>(new Set());
+
+  const eventosModal = useMemo<EventoCalendarioPreventivo[] | null>(() => {
+    if (!modalDiaConfig) return null;
+    if (modalDiaConfig.soloProgramados) {
+      const delDia = eventos.filter(
+        (e) => e.tipo === 'programado' && e.fecha.split('T')[0] === modalDiaConfig.fecha
+      );
+      return delDia.length > 0 ? delDia : null;
+    }
+    const porIds = modalDiaConfig.idsFallback
+      .map((id) => eventos.find((e) => e.id === id))
+      .filter((e): e is EventoCalendarioPreventivo => Boolean(e));
+    return porIds.length > 0 ? porIds : null;
+  }, [modalDiaConfig, eventos]);
 
   const anio = mesActual.getFullYear();
   const mes = mesActual.getMonth();
@@ -113,11 +131,6 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
     });
   };
 
-  const abrirDetalleEvento = (lista: EventoCalendarioPreventivo[], indice: number) => {
-    setEventosModal(lista);
-    setIndiceEventoModal(indice);
-  };
-
   const manejarClicMarcador = (
     ev: EventoCalendarioPreventivo,
     ocurrencias: EventoCalendarioPreventivo[]
@@ -128,30 +141,36 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
     }
     const soloProgramados = ocurrencias.filter((o) => o.tipo === 'programado');
     const idx = soloProgramados.findIndex((o) => o.id === ev.id);
-    abrirDetalleEvento(
-      soloProgramados.length > 0 ? soloProgramados : [ev],
-      idx >= 0 ? idx : 0
-    );
+    setModalDiaConfig({
+      fecha: ev.fecha.split('T')[0],
+      soloProgramados: soloProgramados.length > 0,
+      idsFallback: soloProgramados.length > 0 ? [] : [ev.id],
+    });
+    setIndiceEventoModal(idx >= 0 ? idx : 0);
   };
 
   const cerrarModal = () => {
-    setEventosModal(null);
+    setModalDiaConfig(null);
     setIndiceEventoModal(0);
   };
 
+  const indiceModalSeguro = eventosModal
+    ? Math.min(indiceEventoModal, Math.max(0, eventosModal.length - 1))
+    : 0;
+
   const irAnteriorEvento = () => {
-    if (indiceEventoModal > 0) {
-      setIndiceEventoModal((prev) => prev - 1);
+    if (indiceModalSeguro > 0) {
+      setIndiceEventoModal(indiceModalSeguro - 1);
     }
   };
 
   const irSiguienteEvento = () => {
-    if (eventosModal && indiceEventoModal < eventosModal.length - 1) {
-      setIndiceEventoModal((prev) => prev + 1);
+    if (eventosModal && indiceModalSeguro < eventosModal.length - 1) {
+      setIndiceEventoModal(indiceModalSeguro + 1);
     }
   };
 
-  const eventoActual = eventosModal ? eventosModal[indiceEventoModal] : null;
+  const eventoActual = eventosModal ? eventosModal[indiceModalSeguro] : null;
 
   const obtenerClaseMarcador = (ev: EventoCalendarioPreventivo) => {
     if (ev.tipo === 'programado') {
@@ -381,14 +400,14 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
               {eventosModal && eventosModal.length > 1 && (
                 <div className={estilos.selectorEventosDia}>
                   <span className={estilos.textoSelectorEventos}>
-                    Mantenimiento {indiceEventoModal + 1} de {eventosModal.length} en este día
+                    Mantenimiento {indiceModalSeguro + 1} de {eventosModal.length} en este día
                   </span>
                   <div className={estilos.botonesSelector}>
                     <button
                       type="button"
                       className={estilos.botonPaginador}
                       onClick={irAnteriorEvento}
-                      disabled={indiceEventoModal === 0}
+                      disabled={indiceModalSeguro === 0}
                       title="Mantenimiento anterior"
                     >
                       <ChevronLeft size={13} />
@@ -397,7 +416,7 @@ export const CalendarioPlanes: React.FC<CalendarioPlanesProps> = ({
                       type="button"
                       className={estilos.botonPaginador}
                       onClick={irSiguienteEvento}
-                      disabled={indiceEventoModal === eventosModal.length - 1}
+                      disabled={indiceModalSeguro === eventosModal.length - 1}
                       title="Mantenimiento siguiente"
                     >
                       <ChevronRight size={13} />
