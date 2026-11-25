@@ -381,7 +381,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 180px;
 }
 
 .iconoEstadoTarea {
@@ -552,6 +552,21 @@
     border: 1px solid rgba(60, 194, 194, 0.35);
     border-radius: 12px;
     padding: 3px 10px;
+  }
+
+  .itemTareaFilaPrincipal {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .itemTareaIzquierda {
+    width: 100%;
+    flex: none;
+  }
+
+  .itemTareaDerecha {
+    width: 100%;
   }
 }
 

@@ -440,3 +440,15 @@
     transform: translateY(0);
   }
 }
+
+@media (max-width: 380px) {
+  .navDockFlotante {
+    padding-left: var(--espacio-md);
+    padding-right: var(--espacio-md);
+  }
+
+  .dockContenedorTecnico .botonDock {
+    font-size: 10.5px;
+    gap: 2px;
+  }
+}

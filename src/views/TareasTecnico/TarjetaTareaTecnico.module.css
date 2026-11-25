@@ -307,6 +307,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   font-size: 12px;
   font-family: var(--fuente-cuerpo, 'Poppins', sans-serif);
   color: rgba(255, 255, 255, 0.7);
@@ -318,15 +320,23 @@
 }
 
 .textoEquipo {
-  color: #ffffff;
+  color: var(--color-texto-principal);
   font-weight: 500;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .textoModelo {
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   color: rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+  flex-shrink: 0;
 }
 
 .separadorPunto {
@@ -335,8 +345,12 @@
 }
 
 .textoUbicacion {
-  color: #ffffff;
+  color: var(--color-texto-principal);
   font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Botones de Acción Icon-Only estilo TarjetaOR */
@@ -428,10 +442,22 @@
 }
 
 /* Responsividad */
+@media (hover: none) {
+  .tarjeta:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .tarjeta:active {
+    background: linear-gradient(180deg, rgba(14, 30, 33, 0.98) 0%, rgba(9, 20, 22, 1) 100%);
+    border-color: rgba(60, 194, 194, 0.4);
+  }
+}
+
 @media (max-width: 768px) {
   .tarjeta {
-    padding: 16px 18px;
-    gap: 12px;
+    padding: var(--espacio-lg);
+    gap: var(--espacio-md);
   }
 
   .tituloTarea {
@@ -439,8 +465,8 @@
   }
 
   .pieMetadatos {
-    padding-top: 12px;
-    gap: 12px;
+    padding-top: var(--espacio-md);
+    gap: var(--espacio-md);
   }
 
   .acciones {
@@ -451,26 +477,63 @@
 @media (max-width: 640px) {
   .cuerpoPrincipal {
     flex-direction: column;
-    gap: 8px;
+    gap: var(--espacio-sm);
   }
 
   .bloqueFechasLateral {
-    align-items: flex-start;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
     margin-top: 0;
   }
 
   .pieMetadatos {
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espacio-sm);
   }
 
   .grupoContexto {
-    flex: 1;
-    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
   }
 
-  .acciones {
-    margin-left: auto;
+  .itemMetadato {
+    width: 100%;
+  }
+
+  .separadorPunto {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .tarjeta {
+    padding: 14px var(--espacio-lg);
+    gap: 10px;
+  }
+
+  .cabecera {
+    flex-wrap: wrap;
+    gap: var(--espacio-sm);
+  }
+
+  .badgeORId {
+    font-size: 10.5px;
+    padding: 3px 10px;
+  }
+
+  .chipPrioridad,
+  .badgeStatus {
+    font-size: 9.5px;
+    padding: 3px 10px;
+  }
+
+  .tituloTarea {
+    font-size: 15px;
   }
 }
 

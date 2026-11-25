@@ -252,6 +252,10 @@
   background: var(--color-primario-brillante, #3cc2c2);
 }
 
+.filaEstadoCuerpoMovil {
+  display: none;
+}
+
 .seccionBloque {
   display: flex;
   flex-direction: column;
@@ -373,6 +377,20 @@
   border: 1px solid var(--color-borde-sutil, rgba(27, 56, 60, 0.45));
   border-radius: var(--radio-md, 7px);
   padding: 10px 14px;
+}
+
+.seccionContextoSoloMovil {
+  display: none;
+}
+
+.filaDatosORMovil {
+  display: none;
+}
+
+.datoORMovil {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .tarjetaMotivoCancelada {
@@ -515,30 +533,115 @@
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .contenedorModal.contenedorModal.contenedorModal {
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+    overflow: hidden;
+    gap: 0;
+    padding-bottom: 0;
+  }
+
   .ticketHeader {
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    padding: 16px var(--espacio-xl);
+  }
+
+  .ticketType {
+    display: none;
+  }
+
+  .ticketTitle {
+    -webkit-line-clamp: 3;
+  }
+
+  .filaContextoHeader {
+    display: none;
+  }
+
+  .ticketStatusGroup {
+    display: none;
+  }
+
+  .columnaDerechaHeader {
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .filaEstadoCuerpoMovil {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espacio-sm);
+  }
+
+  .seccionContextoSoloMovil {
+    display: flex;
+  }
+
+  .filaDatosORMovil {
+    display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 14px;
-    padding: 16px;
+    gap: 6px 10px;
+  }
+
+  .filaDatosORMovil+.descriptionText {
+    margin-top: var(--espacio-sm);
+    padding-top: var(--espacio-sm);
+    border-top: 1px solid var(--color-borde-sutil);
+  }
+
+  .modalBody {
+    padding: 18px var(--espacio-xl) calc(var(--espacio-xl) + env(safe-area-inset-bottom, 0px));
+    gap: var(--espacio-lg);
   }
 
   .metaGridFila {
-    grid-template-columns: 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espacio-md) 14px;
+  }
+
+  .modalFooter {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding: var(--espacio-md) var(--espacio-xl) calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 640px) {
+  .ticketHeader {
+    gap: var(--espacio-md);
+    padding: 14px var(--espacio-lg);
+  }
+
+  .modalBody {
+    padding: var(--espacio-lg);
   }
 
   .modalFooter {
     justify-content: stretch;
-    padding: 12px 16px;
+    gap: var(--espacio-sm);
+    padding: var(--espacio-md) var(--espacio-lg) calc(14px + env(safe-area-inset-bottom, 0px));
   }
 
-  .modalFooter > button {
-    flex: 1;
+  .modalFooter>button {
+    flex: 1 1 140px;
+    min-height: 40px;
     justify-content: center;
+  }
+}
+
+@media (max-width: 540px) {
+  .metaGridFila {
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
 }
