@@ -611,7 +611,7 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
 
   const equiposCriticos: EquipoCriticoFalla[] = Array.from(equiposConteoMap.values())
     .sort((a, b) => b.fallas - a.fallas)
-    .slice(0, 6)
+    .slice(0, 8)
     .map((e) => ({
       equipoId: e.id,
       nombre: e.nombre,
@@ -914,7 +914,7 @@ export function procesarDatosAnalitica(params: ParametrosProcesamientoAnalitica)
   const tareasMasLentas = [...catalogoTareasAnalitica]
     .filter((t) => t.horasPromedio > 0)
     .sort((a, b) => b.horasPromedio - a.horasPromedio)
-    .slice(0, 7);
+    .slice(0, 5);
 
   const tareasMayorRiesgoDemoraOR = [...catalogoTareasAnalitica]
     .filter((t) => t.orEvaluadasConTarea > 0)

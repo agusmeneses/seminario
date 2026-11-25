@@ -1156,7 +1156,7 @@ export const VistaDesempenoTecnico: React.FC = () => {
         };
       })
       .sort((a, b) => b.horasPromedio - a.horasPromedio)
-      .slice(0, 6);
+      .slice(0, 5);
 
     return {
       seriesMensuales: Array.from(mapaSeriesActual.values()),
