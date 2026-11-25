@@ -7,6 +7,7 @@ export type TipoGrupoFiltro = "chips" | "select" | "texto" | "rangoFecha";
 export interface OpcionFiltro {
   valor: string;
   etiqueta: string;
+  grupoPadreValor?: string;
 }
 
 export interface GrupoFiltro {
@@ -15,6 +16,8 @@ export interface GrupoFiltro {
   tipo: TipoGrupoFiltro;
   opciones?: OpcionFiltro[];
   placeholder?: string;
+  permitirFechasFuturas?: boolean;
+  dependeDeGrupo?: string;
 }
 
 // Todos los grupos guardan arrays de strings:

@@ -88,6 +88,11 @@
   background-color: var(--color-secundario);
 }
 
+.iconoReintentar {
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
 
 /* ===== FilaLista ===== */
 .filaContenedorWrapper {
@@ -332,6 +337,17 @@
   background: rgba(255, 255, 255, 0.06);
 }
 
+.botonAccionConTexto {
+  width: auto;
+  padding: 0 8px;
+  gap: 6px;
+}
+
+.textoBotonAccion {
+  font-size: 13px;
+  font-weight: 500;
+}
+
 /* Restaurar: siempre habilitado y destacado sobre filas inhabilitadas */
 .botonAccionRestaurar {
   color: var(--color-primario-brillante, #3cc2c2);
@@ -420,5 +436,75 @@
 .filaInhabilitada .estadoInhabilitado,
 .filaInhabilitada .badgeGenerico.estadoInhabilitado {
   opacity: 1;
+}
+
+/* Responsividad de Listado y FilaLista en móvil */
+@media (max-width: 768px) {
+  .contenedorListado {
+    background-color: transparent;
+    border: none;
+    overflow: visible;
+    gap: var(--espacio-md, 12px);
+  }
+
+  .filaContenedorWrapper {
+    background-color: var(--color-fondo-panel, #081b1d);
+    border: 1px solid var(--color-borde-principal, #124549);
+    border-radius: var(--radio-md, 8px);
+    overflow: hidden;
+  }
+
+  .filaContenedorWrapper:last-child {
+    border-bottom: 1px solid var(--color-borde-principal, #124549);
+  }
+
+  .filaContenedor {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px 14px 10px;
+  }
+
+  .filaContenedorSinSecundaria {
+    padding: 14px;
+  }
+
+  .filaContenedorEnLineaMovil {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .filaContenedorEnLineaMovil .seccionSecundaria {
+    width: auto;
+    padding-top: 0;
+    border-top: none;
+    flex-shrink: 0;
+  }
+
+  .seccionSecundaria {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .accionesFila {
+    margin-left: auto;
+  }
+
+  .filaExpandida {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 440px) {
+  .filaExpandida {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
 }
 

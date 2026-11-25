@@ -142,7 +142,12 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
   const manejarCambioInput = (
     eventoCambio: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const { name: nombreCampo, value: valorCampo } = eventoCambio.target;
+    const { name: nombreCampo, value: valorRaw } = eventoCambio.target;
+    const valorCampo = nombreCampo === "legajo"
+      ? (valorRaw.replace(/\D/g, "").length > 1 && valorRaw.replace(/\D/g, "").startsWith("0")
+          ? valorRaw.replace(/\D/g, "").replace(/^0+/, "")
+          : valorRaw.replace(/\D/g, ""))
+      : valorRaw;
     setDatosFormulario((prev) => ({
       ...prev,
       [nombreCampo]: valorCampo,
@@ -155,6 +160,13 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
         return nuevos;
       });
     }
+  };
+
+  const manejarBlurLegajo = () => {
+    setDatosFormulario((prev) => ({
+      ...prev,
+      legajo: prev.legajo.replace(/\D/g, "").replace(/^0+/, ""),
+    }));
   };
 
   const seleccionarTipo = (nuevoTipo: RolUsuario) => {
@@ -218,20 +230,25 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       nuevosErrores.correo = "Inválido.";
     }
 
+    const legajoLimpio = datosFormulario.legajo.trim().replace(/^0+/, "");
     if (!datosFormulario.legajo.trim()) {
       nuevosErrores.legajo = "Campo obligatorio.";
     } else if (!/^\d+$/.test(datosFormulario.legajo.trim())) {
       nuevosErrores.legajo = "Solo números.";
+    } else if (!legajoLimpio) {
+      nuevosErrores.legajo = "El legajo debe ser mayor a 0.";
     }
 
-    const legajoActualEdicion = esEdicion ? datosFormulario.legajo.trim() : null;
+    const legajoActualEdicion = esEdicion && datosIniciales?.legajo
+      ? datosIniciales.legajo.trim().replace(/^0+/, "")
+      : (esEdicion ? legajoLimpio : null);
     if (
       !nuevosErrores.legajo &&
-      datosFormulario.legajo.trim() &&
+      legajoLimpio &&
       usuariosExistentes.some(
         (usuario) =>
-          usuario.legajo !== legajoActualEdicion &&
-          usuario.legajo === datosFormulario.legajo.trim(),
+          usuario.legajo.trim().replace(/^0+/, "") !== legajoActualEdicion &&
+          usuario.legajo.trim().replace(/^0+/, "") === legajoLimpio,
       )
     ) {
       nuevosErrores.legajo = "Ya existe ese legajo.";
@@ -242,7 +259,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       datosFormulario.correo.trim() &&
       usuariosExistentes.some(
         (usuario) =>
-          usuario.legajo !== legajoActualEdicion &&
+          usuario.legajo.trim().replace(/^0+/, "") !== legajoActualEdicion &&
           sonTextosIguales(usuario.correo, datosFormulario.correo),
       )
     ) {
@@ -267,7 +284,10 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
       return;
     }
 
-    await alGuardar(datosFormulario);
+    await alGuardar({
+      ...datosFormulario,
+      legajo: legajoLimpio,
+    });
   };
 
   const renderizarErrorCampo = (campo: keyof FormularioNuevoUsuario) => {
@@ -311,6 +331,8 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               placeholder="000000"
               value={datosFormulario.legajo}
               onChange={manejarCambioInput}
+
+              onBlur={manejarBlurLegajo}
               disabled={estaGuardando || esEdicion} // El legajo no debería cambiarse idealmente si es PK
             />
           </div>
@@ -334,6 +356,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               placeholder="Nombre Apellido"
               value={datosFormulario.nombre}
               onChange={manejarCambioInput}
+
               disabled={estaGuardando}
             />
           </div>
@@ -382,6 +405,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
               placeholder="3790 00000"
               value={datosFormulario.telefono}
               onChange={manejarCambioInput}
+
               disabled={estaGuardando}
             />
           </div>
@@ -435,7 +459,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
 
       {datosFormulario.tipo === "Técnico" && (
         <div className={esEdicion ? estilos.fieldRow : estilos.field}>
-          <div className={esEdicion ? estilos.halfField : ""} style={esEdicion ? { flex: '0 0 68%' } : { width: '100%', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+          <div className={esEdicion ? estilos.campoEspecialidadesEdicion : estilos.campoEspecialidadesAlta}>
             <p className={esEdicion ? estilos.halfLabel : estilos.label}>
               <span className={estilos.labelText}>Especialidades </span>
               <span className={estilos.required}>*</span>
@@ -522,7 +546,7 @@ export const FormularioUsuario: React.FC<PropiedadesFormularioUsuario> = ({
           </div>
 
           {esEdicion && (
-            <div className={estilos.halfField} style={{ flex: '1' }}>
+            <div className={estilos.campoDisponibilidadEdicion}>
               <p className={estilos.halfLabel}>
                 <span className={estilos.labelText}>Disponibilidad</span>
               </p>

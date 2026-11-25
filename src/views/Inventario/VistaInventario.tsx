@@ -54,7 +54,7 @@ export const VistaInventario: React.FC<VistaInventarioProps> = ({
         <div className={estilos.contenidoTab}>
           {tabActivo === 'equipos_gestion' && <TabEquipos alNavegarAOR={alNavegarAOR} />}
           {!esTecnico && tabActivo === 'equipos' && <TabTipos />}
-          {!esTecnico && tabActivo === 'edificios' && <VistaUbicaciones />}
+          {!esTecnico && tabActivo === 'edificios' && <VistaUbicaciones alCambiarSeccion={alCambiarSeccion} />}
           {!esTecnico && tabActivo === 'proveedores' && <TabProveedores />}
         </div>
       </div>

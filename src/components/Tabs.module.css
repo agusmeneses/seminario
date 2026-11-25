@@ -4,11 +4,21 @@
   border-bottom: 1px solid var(--color-borde-principal, #124549);
   padding-left: 2px;
   margin-bottom: var(--espacio-sm);
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.contenedorTabs::-webkit-scrollbar {
+  display: none;
 }
 
 .botonTab {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--espacio-xs, 7px);
   padding: var(--espacio-sm, 10px) var(--espacio-md, 16px);
   font-size: 13.5px;
@@ -20,6 +30,16 @@
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease;
   font-family: var(--fuente-cuerpo);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.iconoTab {
+  flex-shrink: 0;
+}
+
+.textoTab {
+  display: inline;
 }
 
 .botonTab:hover {
@@ -29,4 +49,41 @@
 .tabActivo {
   color: var(--color-texto-principal, #fff);
   border-bottom: 2px solid var(--color-secundario-claro, #4fa89f);
+}
+
+@media (max-width: 768px) {
+  .botonTab {
+    padding: 8px 10px;
+    font-size: 12.5px;
+    gap: 6px;
+    min-height: 38px;
+    box-sizing: border-box;
+  }
+
+  /* En celular: oculta el texto en las pestañas inactivas para mostrar solo el icono */
+  .textoTab {
+    display: none;
+  }
+
+  /* Solo la pestaña actual muestra su texto */
+  .tabActivo .textoTab,
+  .botonTabSinIcono .textoTab {
+    display: inline;
+  }
+
+  .tabActivo {
+    padding: 8px 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .botonTab {
+    padding: 8px 9px;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .tabActivo {
+    padding: 8px 12px;
+  }
 }

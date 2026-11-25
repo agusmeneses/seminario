@@ -15,6 +15,46 @@ import { useNotificacionesOperativas } from '../context/ContextoNotificacionesOp
 import { AlertaOperativa, TipoAlertaOperativa } from '../types/notificacionOperativa';
 import estilos from './CampanaNotificaciones.module.css';
 
+const formatearFechaNotificacion = (fechaISO?: string): string => {
+  if (!fechaISO) return '';
+  const fecha = new Date(fechaISO);
+  if (isNaN(fecha.getTime())) return '';
+
+  const ahora = new Date();
+  const esMismoDia =
+    fecha.getDate() === ahora.getDate() &&
+    fecha.getMonth() === ahora.getMonth() &&
+    fecha.getFullYear() === ahora.getFullYear();
+
+  const horaStr = fecha.toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
+  if (esMismoDia) {
+    return `Hoy · ${horaStr} hs`;
+  }
+
+  const ayer = new Date(ahora.getTime() - 24 * 60 * 60 * 1000);
+  const esAyer =
+    fecha.getDate() === ayer.getDate() &&
+    fecha.getMonth() === ayer.getMonth() &&
+    fecha.getFullYear() === ayer.getFullYear();
+
+  if (esAyer) {
+    return `Ayer · ${horaStr} hs`;
+  }
+
+  const diaStr = fecha.toLocaleDateString('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+
+  return `${diaStr} · ${horaStr} hs`;
+};
+
 export const CampanaNotificaciones: React.FC = () => {
   const {
     alertas,
@@ -244,6 +284,11 @@ export const CampanaNotificaciones: React.FC = () => {
                   <div className={estilos.contenidoAlerta}>
                     <span className={estilos.tituloAlerta}>{alerta.titulo}</span>
                     <span className={estilos.mensajeAlerta}>{alerta.mensaje}</span>
+                    {alerta.fechaReferencia && (
+                      <span className={estilos.fechaAlerta}>
+                        {formatearFechaNotificacion(alerta.fechaReferencia)}
+                      </span>
+                    )}
                   </div>
                 </button>
               ))

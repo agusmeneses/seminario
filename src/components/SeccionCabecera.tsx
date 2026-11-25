@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { User, Moon, LogOut } from "lucide-react";
+import { User, LogOut } from "lucide-react";
 import { useAutenticacion } from "../context/ContextoAutenticacion";
-import { useNotificacion } from "../context/ContextoNotificacion";
 import { obtenerIniciales } from "./Avatar";
 import { CampanaNotificaciones } from "./CampanaNotificaciones";
 import estilos from "./SeccionCabecera.module.css";
@@ -11,6 +10,7 @@ interface PropiedadesSeccionCabecera {
   nombreUsuario?: string;
   rolUsuario?: string;
   inicialesUsuario?: string;
+  alNavegarAPerfil?: () => void;
 }
 
 export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
@@ -18,9 +18,9 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
   nombreUsuario: nombreProp,
   rolUsuario: rolProp,
   inicialesUsuario: inicialesProp,
+  alNavegarAPerfil,
 }) => {
   const { usuario, cerrarSesion } = useAutenticacion();
-  const { mostrarNotificacion } = useNotificacion();
 
   const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
@@ -29,6 +29,7 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
   const rolMostrar = usuario?.rol || rolProp || "Administrador";
   const inicialesMostrar =
     inicialesProp || obtenerIniciales(nombreMostrar, "PR");
+  const urlFotoMostrar = usuario?.urlFoto ?? null;
 
   useEffect(() => {
     const manejarClicFuera = (e: MouseEvent) => {
@@ -46,19 +47,15 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
   }, []);
 
   const manejarPerfil = () => {
-    mostrarNotificacion(
-      "La visualización y edición del perfil estará disponible en una versión posterior.",
-      "info"
-    );
     setMenuAbierto(false);
-  };
-
-  const manejarModoOscuro = () => {
-    mostrarNotificacion(
-      "El modo oscuro está activo como tema base por defecto.",
-      "info"
+    if (alNavegarAPerfil) {
+      alNavegarAPerfil();
+    }
+    window.dispatchEvent(
+      new CustomEvent("prisma:navegar", {
+        detail: { seccion: "perfil" },
+      })
     );
-    setMenuAbierto(false);
   };
 
   const manejarCerrarSesion = async () => {
@@ -89,7 +86,15 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
             <span className={estilos.rolUsuario}>{rolMostrar}</span>
           </div>
           <div className={estilos.avatar} aria-hidden="true">
-            {inicialesMostrar}
+            {urlFotoMostrar ? (
+              <img
+                src={urlFotoMostrar}
+                alt=""
+                className={estilos.avatarImagen}
+              />
+            ) : (
+              inicialesMostrar
+            )}
           </div>
         </div>
 
@@ -105,22 +110,11 @@ export const SeccionCabecera: React.FC<PropiedadesSeccionCabecera> = ({
 
             <button
               type="button"
-              className={`${estilos.opcionMenu} ${estilos.opcionMenuDeshabilitada}`}
+              className={estilos.opcionMenu}
               onClick={manejarPerfil}
             >
               <User size={15} />
               <span>Perfil</span>
-              <span className={estilos.etiquetaProximamente}>Próximamente</span>
-            </button>
-
-            <button
-              type="button"
-              className={`${estilos.opcionMenu} ${estilos.opcionMenuDeshabilitada}`}
-              onClick={manejarModoOscuro}
-            >
-              <Moon size={15} />
-              <span>Modo oscuro</span>
-              <span className={estilos.etiquetaProximamente}>Base</span>
             </button>
 
             <button

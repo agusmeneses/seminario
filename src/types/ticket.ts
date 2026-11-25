@@ -35,12 +35,12 @@ export interface Ticket {
   eqpId: number;
   eqpNombre: string;
   eqpTipoNombre: string;
-  eqpCodigo: string | null;
   ubiDescripcion: string;
   edificioNombre: string;
   edificioDireccion: string;
   usrautLeg: number;
   usrautNombre: string;
+  usrautFoto?: string | null;
   empCuit: number;
   fechaCreado: string;
   estado: EstadoTicket;

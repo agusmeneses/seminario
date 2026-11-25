@@ -111,7 +111,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
   const progressPct = tareasTotal ? Math.round((tareasHechas / tareasTotal) * 100) : 0;
 
   // Extraer asignados para los avatares
-  const asignadosUnicos: { id: string; nombre: string; tipo: "tecnico" | "empresa" }[] = [];
+  const asignadosUnicos: { id: string; nombre: string; tipo: "tecnico" | "empresa"; urlFoto: string | null }[] = [];
   tareasActivas.forEach((t) => {
     if (t.TEC_LEG) {
       if (!asignadosUnicos.some(a => a.id === `TEC_${t.TEC_LEG}`)) {
@@ -119,7 +119,8 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
         asignadosUnicos.push({
           id: `TEC_${t.TEC_LEG}`,
           nombre: nombreTec,
-          tipo: "tecnico"
+          tipo: "tecnico",
+          urlFoto: t.Tecnico?.url_foto ?? null,
         });
       }
     } else if (t.EMPEX_CUIT) {
@@ -134,7 +135,8 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
         asignadosUnicos.push({
           id: `EMP_${t.EMPEX_CUIT}`,
           nombre: nombreEmp,
-          tipo: "empresa"
+          tipo: "empresa",
+          urlFoto: null,
         });
       }
     }
@@ -177,7 +179,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
 
   return (
     <div
-      className={`${estilos.tarjeta} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""} ${orden.plmn_id ? estilos.tarjetaPreventivo : ""}`}
+      className={`${estilos.tarjeta} ${estilos.tarjetaOR} ${tarjetaInactiva ? estilos.tarjetaInactiva : ""} ${orden.plmn_id ? estilos.tarjetaPreventivo : ""}`}
       onClick={() => alHacerClic(orden)}
     >
       {/* Stub / Sección izquierda */}
@@ -195,6 +197,9 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
             {pMeta.etiqueta}
           </div>
         )}
+        <div className={`${estilos.badgeEstado} ${estilos.badgeEstadoStubMovil} ${eMeta.clase}`}>
+          {eMeta.etiqueta}
+        </div>
       </div>
 
       {/* Perforación visual */}
@@ -256,7 +261,7 @@ export const TarjetaOR: React.FC<PropiedadesTarjetaOR> = ({
               <div className={estilos.avatarList}>
                 {asignadosFull.map((a, i) => (
                   <div key={i} className={estilos.avatarWrapper}>
-                    <Avatar initials={a.initials} size={28} tipo={a.tipo} title={a.nombre} />
+                    <Avatar initials={a.initials} size={28} tipo={a.tipo} title={a.nombre} urlImagen={a.urlFoto} />
                   </div>
                 ))}
               </div>

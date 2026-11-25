@@ -127,76 +127,79 @@ export const FormularioEspecialidad: React.FC<PropiedadesFormularioEspecialidad>
       estaGuardando={estaGuardando}
       textoBotonConfirmar={esEdicion ? 'Guardar cambios' : 'Crear'}
     >
-      <div className={estilos.field}>
+      <div className={estilos.field} ref={panelRef}>
         <p className={estilos.label}>
           <span className={estilos.labelText}>Nombre de la especialidad </span>
           <span className={estilos.required}>*</span>
         </p>
-        <div className={estilosLocales.flexNombreInput}>
-          <div className={estilosLocales.iconoSelectorContenedor} ref={panelRef}>
-            <button
-              type="button"
-              className={estilosLocales.botonIconoSeleccionado}
-              onClick={() => setMostrarIconos(!mostrarIconos)}
-              disabled={estaGuardando}
-            >
-              {(() => {
-                const IconComponent = datosFormulario.icono && MAPA_ICONOS_ESPECIALIDADES[datosFormulario.icono] ? MAPA_ICONOS_ESPECIALIDADES[datosFormulario.icono] : Briefcase;
-                return <IconComponent size={18} />;
-              })()}
-            </button>
-            {mostrarIconos && (
-              <div className={estilosLocales.panelIconos}>
-                <button
-                  type="button"
-                  className={`${estilosLocales.opcionSinIcono} ${
-                    !datosFormulario.icono ? estilosLocales.opcionIconoActivo : ''
-                  }`}
-                  onClick={() => {
-                    setDatosFormulario((prev) => ({ ...prev, icono: null }));
-                    setMostrarIconos(false);
-                  }}
-                  title="Sin ícono"
-                >
-                  <Briefcase size={16} className={estilosLocales.iconoMargen} /> Sin ícono
-                </button>
-                {ICONOS_ESPECIALIDADES_DISPONIBLES.map((nombreIcono) => {
-                  const IconoRenderizar = MAPA_ICONOS_ESPECIALIDADES[nombreIcono];
-                  const estaEnUso = iconosUsados.includes(nombreIcono);
-                  return (
-                    <button
-                      key={nombreIcono}
-                      type="button"
-                      className={`${estilosLocales.opcionIcono} ${
-                        datosFormulario.icono === nombreIcono ? estilosLocales.opcionIconoActivo : ''
-                      } ${estaEnUso && datosFormulario.icono !== nombreIcono ? estilosLocales.opcionIconoDeshabilitado : ''}`}
-                      onClick={() => {
-                        setDatosFormulario((prev) => ({ ...prev, icono: nombreIcono }));
-                        setMostrarIconos(false);
-                      }}
-                      title={estaEnUso ? `${nombreIcono} (En uso)` : nombreIcono}
-                    >
-                      <IconoRenderizar size={16} />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+        <div className={estilosLocales.contenedorNombreYSelector}>
+          <div className={estilosLocales.flexNombreInput}>
+            <div className={estilosLocales.iconoSelectorContenedor}>
+              <button
+                type="button"
+                className={estilosLocales.botonIconoSeleccionado}
+                onClick={() => setMostrarIconos(!mostrarIconos)}
+                disabled={estaGuardando}
+                aria-label="Seleccionar ícono de especialidad"
+              >
+                {(() => {
+                  const IconComponent = datosFormulario.icono && MAPA_ICONOS_ESPECIALIDADES[datosFormulario.icono] ? MAPA_ICONOS_ESPECIALIDADES[datosFormulario.icono] : Briefcase;
+                  return <IconComponent size={18} />;
+                })()}
+              </button>
+            </div>
+
+            <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''} ${estilosLocales.inputNombre}`}>
+              <Tag size={14} className={estilos.iconoInput} />
+              <input
+                name="nombre"
+                type="text"
+                maxLength={60}
+                className={estilos.inputElemento}
+                placeholder="Ej. Redes, Software, etc."
+                value={datosFormulario.nombre}
+                onChange={manejarCambio}
+                disabled={estaGuardando}
+              />
+            </div>
           </div>
-          
-          <div className={`${estilos.input} ${erroresValidacion.nombre ? estilos.inputConError : ''} ${estilosLocales.inputNombre}`}>
-            <Tag size={14} className={estilos.iconoInput} />
-            <input
-              name="nombre"
-              type="text"
-              maxLength={60}
-              className={estilos.inputElemento}
-              placeholder="Ej. Redes, Software, etc."
-              value={datosFormulario.nombre}
-              onChange={manejarCambio}
-              disabled={estaGuardando}
-            />
-          </div>
+          {mostrarIconos && (
+            <div className={estilosLocales.panelIconos}>
+              <button
+                type="button"
+                className={`${estilosLocales.opcionSinIcono} ${
+                  !datosFormulario.icono ? estilosLocales.opcionIconoActivo : ''
+                }`}
+                onClick={() => {
+                  setDatosFormulario((prev) => ({ ...prev, icono: null }));
+                  setMostrarIconos(false);
+                }}
+                title="Sin ícono"
+              >
+                <Briefcase size={16} className={estilosLocales.iconoMargen} /> Sin ícono
+              </button>
+              {ICONOS_ESPECIALIDADES_DISPONIBLES.map((nombreIcono) => {
+                const IconoRenderizar = MAPA_ICONOS_ESPECIALIDADES[nombreIcono];
+                const estaEnUso = iconosUsados.includes(nombreIcono);
+                return (
+                  <button
+                    key={nombreIcono}
+                    type="button"
+                    className={`${estilosLocales.opcionIcono} ${
+                      datosFormulario.icono === nombreIcono ? estilosLocales.opcionIconoActivo : ''
+                    } ${estaEnUso && datosFormulario.icono !== nombreIcono ? estilosLocales.opcionIconoDeshabilitado : ''}`}
+                    onClick={() => {
+                      setDatosFormulario((prev) => ({ ...prev, icono: nombreIcono }));
+                      setMostrarIconos(false);
+                    }}
+                    title={estaEnUso ? `${nombreIcono} (En uso)` : nombreIcono}
+                  >
+                    <IconoRenderizar size={16} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
         {renderizarErrorCampo('nombre')}
       </div>

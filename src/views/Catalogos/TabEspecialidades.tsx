@@ -3,6 +3,8 @@ import { RotateCcw, Briefcase, Pencil, Trash2 } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioEspecialidad } from "./FormularioEspecialidad";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { ModalDetalleCatalogo } from "../../components/ModalDetalleCatalogo";
+import { useEsMovil } from "../../hooks/useEsMovil";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 
@@ -30,11 +32,15 @@ const formatearNombreEspecialidad = (especialidad: Especialidad): string => {
 
 const FilaEspecialidad = ({ 
   especialidad, 
+  esMovil,
+  alVerDetalle,
   alEditar, 
   alEliminar,
   alRestaurar
 }: { 
   especialidad: Especialidad, 
+  esMovil: boolean,
+  alVerDetalle: (e: Especialidad) => void,
   alEditar: (e: Especialidad) => void,
   alEliminar: (e: Especialidad) => void,
   alRestaurar: (e: Especialidad) => void
@@ -47,7 +53,8 @@ const FilaEspecialidad = ({
       titulo={especialidad.nombre}
       subtitulo={especialidad.descripcion || "Sin descripción"}
       inhabilitado={especialidad.activo === false}
-      acciones={[
+      onClick={esMovil ? () => alVerDetalle(especialidad) : undefined}
+      acciones={esMovil ? [] : [
         {
           icono: Pencil,
           onClick: () => alEditar(especialidad),
@@ -71,6 +78,7 @@ const FilaEspecialidad = ({
 
 export const TabEspecialidades: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
+  const esMovil = useEsMovil();
 
   const [listaEspecialidades, setListaEspecialidades] = useState<Especialidad[]>([]);
   const [estaCargando, setEstaCargando] = useState<boolean>(true);
@@ -88,6 +96,7 @@ export const TabEspecialidades: React.FC = () => {
 
   const [especialidadEditando, setEspecialidadEditando] = useState<Especialidad | null>(null);
   const [especialidadAEliminar, setEspecialidadAEliminar] = useState<Especialidad | null>(null);
+  const [especialidadDetalleMovil, setEspecialidadDetalleMovil] = useState<Especialidad | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const cargarEspecialidadesDesdeSupabase = useCallback(async () => {
@@ -353,6 +362,8 @@ export const TabEspecialidades: React.FC = () => {
             <FilaEspecialidad
               key={especialidad.id}
               especialidad={especialidad}
+              esMovil={esMovil}
+              alVerDetalle={(e) => setEspecialidadDetalleMovil(e)}
               alEditar={abrirModalEditar}
               alEliminar={(e) => setEspecialidadAEliminar(e)}
               alRestaurar={restaurarEspecialidad}
@@ -389,6 +400,40 @@ export const TabEspecialidades: React.FC = () => {
         variante="peligro"
         estaCargando={estaEliminando}
       />
+
+      {especialidadDetalleMovil && (
+        <ModalDetalleCatalogo
+          estaAbierto={true}
+          alCerrar={() => setEspecialidadDetalleMovil(null)}
+          numeroId={especialidadDetalleMovil.id}
+          etiquetaNumero="ESP. N.º"
+          titulo={especialidadDetalleMovil.nombre}
+          etiquetaTipo="ESPECIALIDAD"
+          Icono={
+            especialidadDetalleMovil.icono && MAPA_ICONOS_ESPECIALIDADES[especialidadDetalleMovil.icono]
+              ? MAPA_ICONOS_ESPECIALIDADES[especialidadDetalleMovil.icono]
+              : Briefcase
+          }
+          inhabilitado={especialidadDetalleMovil.activo === false}
+          descripcion={especialidadDetalleMovil.descripcion}
+          alEditar={() => {
+            const e = especialidadDetalleMovil;
+            setEspecialidadDetalleMovil(null);
+            abrirModalEditar(e);
+          }}
+          tituloEditar={especialidadDetalleMovil.activo === false ? "No se puede editar una especialidad inhabilitada" : "Editar"}
+          alEliminar={() => {
+            const e = especialidadDetalleMovil;
+            setEspecialidadDetalleMovil(null);
+            setEspecialidadAEliminar(e);
+          }}
+          alRestaurar={() => {
+            const e = especialidadDetalleMovil;
+            setEspecialidadDetalleMovil(null);
+            restaurarEspecialidad(e);
+          }}
+        />
+      )}
 
     </>
   );

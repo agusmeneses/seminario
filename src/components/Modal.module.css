@@ -44,16 +44,30 @@
   animation: animacionSubir 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Modificadores de ancho máximo para escritorio */
+.contenidoModal.ancho380 { max-width: 380px; }
+.contenidoModal.ancho418 { max-width: 418px; }
+.contenidoModal.ancho420 { max-width: 420px; }
+.contenidoModal.ancho460 { max-width: 460px; }
+.contenidoModal.ancho480 { max-width: 480px; }
+.contenidoModal.ancho520 { max-width: 520px; }
+.contenidoModal.ancho610 { max-width: 610px; }
+.contenidoModal.ancho620 { max-width: 620px; }
+.contenidoModal.ancho640 { max-width: 640px; }
+.contenidoModal.ancho680 { max-width: 680px; }
+.contenidoModal.ancho720 { max-width: 720px; }
+.contenidoModal.ancho820 { max-width: min(820px, calc(100vw - 24px)); }
+
 /* Scrollbar para el overlay */
 .overlayBackdrop::-webkit-scrollbar {
   width: 14px;
-  background: transparent !important;
+  background: transparent;
 }
 .overlayBackdrop::-webkit-scrollbar-track {
-  background: transparent !important;
-  background-color: transparent !important;
-  box-shadow: none !important;
-  border: none !important;
+  background: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  border: none;
 }
 .overlayBackdrop::-webkit-scrollbar-thumb {
   background-color: var(--color-primario-activo, #246566);
@@ -73,5 +87,53 @@
   to {
     transform: translateY(0) scale(1);
     opacity: 1;
+  }
+}
+
+@keyframes animacionSheetMovil {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* En móvil todos los modales se comportan como Bottom Sheet */
+@media (max-width: 768px) {
+  .overlayBackdrop {
+    padding: 0;
+    justify-content: flex-end;
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .contenidoModal,
+  .contenidoModal.ancho380,
+  .contenidoModal.ancho418,
+  .contenidoModal.ancho420,
+  .contenidoModal.ancho460,
+  .contenidoModal.ancho480,
+  .contenidoModal.ancho520,
+  .contenidoModal.ancho610,
+  .contenidoModal.ancho620,
+  .contenidoModal.ancho640,
+  .contenidoModal.ancho680,
+  .contenidoModal.ancho720,
+  .contenidoModal.ancho820 {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: 0;
+    gap: 6px;
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    border-left: none;
+    border-right: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.65);
+    animation: animacionSheetMovil 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }

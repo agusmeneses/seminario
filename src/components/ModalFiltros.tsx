@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Search,
   X,
@@ -10,6 +11,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { BotonAccion } from "./BotonAccion";
+import { OpcionOrden } from "./BarraFiltros";
+import { useEsMovil } from "../hooks/useEsMovil";
 import {
   GrupoFiltro,
   ValoresFiltro,
@@ -25,6 +28,10 @@ interface PropiedadesModalFiltros {
   valoresIniciales?: ValoresFiltro;
   alCerrar: () => void;
   alAplicar: (valores: ValoresFiltro) => void;
+  opcionesOrden?: OpcionOrden[];
+  ordenActivo?: string;
+  ordenInicial?: string;
+  alCambiarOrden?: (ordenId: string) => void;
 }
 
 interface PropiedadesSelectMultiseleccion {
@@ -258,13 +265,14 @@ interface PropiedadesSelectorRangoFecha {
   alCambiar: (nuevosValores: string[]) => void;
 }
 
-const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
+export const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
   grupo,
   valores,
   estaAbierto,
   alAlternar,
   alCambiar,
 }) => {
+  const refPanel = useRef<HTMLDivElement>(null);
   const [mesVisible, setMesVisible] = useState<Date>(() => {
     if (valores && valores[0]) {
       const [a, m] = valores[0].split("-").map(Number);
@@ -289,6 +297,9 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
       }
       setInicioTemporal(null);
       setDiaHover(null);
+      requestAnimationFrame(() => {
+        refPanel.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
     }
   }, [estaAbierto, valores]);
 
@@ -307,7 +318,8 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
   for (let i = 0; i < primerDiaSemana; i++) celdas.push(null);
   for (let i = 1; i <= diasEnMes; i++) celdas.push(i);
 
-  const puedeAvanzarMes = anio < hoyAnio || (anio === hoyAnio && mesNumero < hoyMes);
+  const permitirFuturas = Boolean(grupo.permitirFechasFuturas);
+  const puedeAvanzarMes = permitirFuturas || anio < hoyAnio || (anio === hoyAnio && mesNumero < hoyMes);
 
   const irMesAnterior = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -348,7 +360,7 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
 
   const manejarClicDia = (dia: number) => {
     const fechaISO = `${anio}-${String(mesNumero + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
-    if (fechaISO > hoyISO) return;
+    if (!permitirFuturas && fechaISO > hoyISO) return;
 
     if (!inicioTemporal) {
       // Primer clic: define fecha de inicio
@@ -433,6 +445,7 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
 
       {estaAbierto && (
         <div
+          ref={refPanel}
           className={estilos.panelCalendarioRango}
           onClick={(e) => e.stopPropagation()}
         >
@@ -484,7 +497,7 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
               }
 
               const diaISO = `${anio}-${String(mesNumero + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
-              const esFuturo = diaISO > hoyISO;
+              const esFuturo = !permitirFuturas && diaISO > hoyISO;
               const esInicio = diaISO === desdeEfectivo;
               const esFin = diaISO === hastaEfectivo;
               const enRangoConfirmado =
@@ -550,6 +563,16 @@ const SelectorRangoFecha: React.FC<PropiedadesSelectorRangoFecha> = ({
   );
 };
 
+const GRUPOS_CHIPS_ESTATICOS = new Set([
+  "registro",
+  "estado",
+  "prioridad",
+  "garantia",
+  "tipoMantenimiento",
+  "disponibilidad",
+  "origen",
+]);
+
 export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
   estaAbierto,
   grupos,
@@ -557,19 +580,48 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
   valoresIniciales,
   alCerrar,
   alAplicar,
+  opcionesOrden,
+  ordenActivo,
+  ordenInicial,
+  alCambiarOrden,
 }) => {
+  const esMovil = useEsMovil();
   const [borrador, setBorrador] = useState<ValoresFiltro>({});
+  const [borradorOrden, setBorradorOrden] = useState<string>("");
   const [menuAbierto, setMenuAbierto] = useState<string | null>(null);
+  const [contenedorSlot, setContenedorSlot] = useState<HTMLElement | null>(null);
   const refCuerpo = useRef<HTMLDivElement>(null);
+  const refAncla = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    if (!estaAbierto || esMovil) {
+      setContenedorSlot(null);
+      return;
+    }
+    const contenedorPadre = refAncla.current?.parentElement;
+    const slot = contenedorPadre?.querySelector<HTMLElement>('[data-slot-filtros="true"]') || null;
+    setContenedorSlot(slot);
+  }, [estaAbierto, esMovil]);
 
   useEffect(() => {
     if (estaAbierto) {
       setBorrador({ ...valores });
+      setBorradorOrden(ordenActivo || opcionesOrden?.[0]?.id || "");
       setMenuAbierto(null);
     }
-  }, [estaAbierto, valores]);
+  }, [estaAbierto, valores, ordenActivo, opcionesOrden]);
 
   useEffect(() => {
+    if (esMovil && estaAbierto) {
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = "";
+      };
+    }
+  }, [esMovil, estaAbierto]);
+
+  useEffect(() => {
+    if (esMovil) return;
     const manejarClicFuera = (evento: MouseEvent) => {
       const objetivo = evento.target as HTMLElement | null;
       if (!objetivo) return;
@@ -599,25 +651,260 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
 
     document.addEventListener("mousedown", manejarClicFuera);
     return () => document.removeEventListener("mousedown", manejarClicFuera);
-  }, [alCerrar]);
+  }, [alCerrar, esMovil]);
 
   if (!estaAbierto) {
-    return null;
+    return <span ref={refAncla} className={estilos.anclaSlotFiltros} aria-hidden="true" />;
   }
 
+  const slotDestino =
+    contenedorSlot ||
+    refAncla.current?.parentElement?.querySelector<HTMLElement>('[data-slot-filtros="true"]') ||
+    null;
+
   const manejarCambioGrupo = (idGrupo: string, siguientesValores: string[]) => {
-    const nuevoBorrador = { ...borrador, [idGrupo]: siguientesValores };
+    const nuevoBorrador: ValoresFiltro = { ...borrador, [idGrupo]: siguientesValores };
+
+    // Si otros grupos dependen de este grupo padre, limpiar selecciones que ya no correspondan
+    grupos.forEach((g) => {
+      if (g.dependeDeGrupo === idGrupo && g.opciones && nuevoBorrador[g.id]?.length) {
+        if (siguientesValores.length > 0) {
+          const validos = new Set(
+            g.opciones
+              .filter((op) => op.grupoPadreValor && siguientesValores.includes(op.grupoPadreValor))
+              .map((op) => op.valor),
+          );
+          nuevoBorrador[g.id] = nuevoBorrador[g.id].filter((v) => validos.has(v));
+        }
+      }
+    });
+
     setBorrador(nuevoBorrador);
-    alAplicar(nuevoBorrador);
+    if (!esMovil) {
+      alAplicar(nuevoBorrador);
+    }
+  };
+
+  const obtenerGrupoConOpcionesFiltradas = (grupo: GrupoFiltro): GrupoFiltro => {
+    if (!grupo.dependeDeGrupo || !grupo.opciones) return grupo;
+    const seleccionPadre = borrador[grupo.dependeDeGrupo] || [];
+    if (seleccionPadre.length === 0) return grupo;
+    return {
+      ...grupo,
+      opciones: grupo.opciones.filter(
+        (op) => op.grupoPadreValor !== undefined && seleccionPadre.includes(op.grupoPadreValor),
+      ),
+    };
   };
 
   const limpiar = () => {
     const iniciales = { ...(valoresIniciales || filtrosIniciales) };
     setBorrador(iniciales);
-    alAplicar(iniciales);
+    if (esMovil) {
+      setBorradorOrden(ordenInicial || opcionesOrden?.[0]?.id || "");
+    } else {
+      alAplicar(iniciales);
+    }
   };
 
-  return (
+  const aplicarMovil = () => {
+    alAplicar(borrador);
+    if (alCambiarOrden && borradorOrden) {
+      alCambiarOrden(borradorOrden);
+    }
+    alCerrar();
+  };
+
+  if (esMovil) {
+    const tieneOrden = Boolean(opcionesOrden && opcionesOrden.length > 0 && alCambiarOrden);
+
+    const sheetMovil = (
+      <div
+        className={estilos.overlaySheet}
+        onClick={alCerrar}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Filtros y ordenamiento"
+      >
+        <div className={estilos.contenedorSheet} onClick={(e) => e.stopPropagation()}>
+          <div className={estilos.manijaArrastreContenedor}>
+            <div className={estilos.manijaArrastre} />
+          </div>
+
+          <div className={estilos.cabeceraSheet}>
+            <div>
+              <div className={estilos.kickerSheet}>
+                {tieneOrden ? "FILTRAR Y ORDENAR" : "FILTRAR"}
+              </div>
+              <h2 className={estilos.tituloSheet}>Filtros</h2>
+            </div>
+            <button
+              type="button"
+              className={estilos.botonCerrarSheet}
+              onClick={alCerrar}
+              aria-label="Cerrar filtros"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <div className={estilos.cuerpoScrollSheet}>
+            {grupos.map((grupoOriginal) => {
+              const grupo = obtenerGrupoConOpcionesFiltradas(grupoOriginal);
+              const opciones = grupo.opciones || [];
+              const seleccionados = borrador[grupo.id] || [];
+              const usarChips =
+                grupo.tipo !== "rangoFecha" &&
+                grupo.tipo !== "texto" &&
+                (grupo.tipo === "chips" || GRUPOS_CHIPS_ESTATICOS.has(grupo.id)) &&
+                opciones.length > 0 &&
+                opciones.length <= 5;
+              const esTodosActivo =
+                seleccionados.length === 0 || seleccionados.length === opciones.length;
+
+              return (
+                <div key={grupo.id} className={estilos.seccionSheet}>
+                  <div className={estilos.subtituloFiltroSheet}>{grupo.etiqueta}</div>
+
+                  {grupo.tipo === "rangoFecha" ? (
+                    <SelectorRangoFecha
+                      grupo={grupo}
+                      valores={seleccionados}
+                      estaAbierto={menuAbierto === grupo.id}
+                      alAlternar={() =>
+                        setMenuAbierto(menuAbierto === grupo.id ? null : grupo.id)
+                      }
+                      alCambiar={(nuevos) => {
+                        manejarCambioGrupo(grupo.id, nuevos);
+                        setMenuAbierto(null);
+                      }}
+                    />
+                  ) : grupo.tipo === "texto" ? (
+                    <div className={estilos.contenedorBuscador}>
+                      <input
+                        type="text"
+                        className={estilos.inputBuscador}
+                        placeholder={grupo.placeholder || "Buscar..."}
+                        value={seleccionados[0] || ""}
+                        onChange={(e) =>
+                          manejarCambioGrupo(
+                            grupo.id,
+                            e.target.value ? [e.target.value] : [],
+                          )
+                        }
+                        aria-label={grupo.etiqueta}
+                      />
+                    </div>
+                  ) : usarChips ? (
+                    <div className={estilos.filaChipsSheet}>
+                      <button
+                        type="button"
+                        className={`${estilos.chipOpcionSheet} ${
+                          esTodosActivo ? estilos.chipOpcionSheetActivo : ""
+                        }`}
+                        onClick={() => manejarCambioGrupo(grupo.id, [])}
+                      >
+                        {esTodosActivo && <Check size={14} />}
+                        <span>Todos</span>
+                      </button>
+                      {opciones.map((opcion) => {
+                        const estaActivo =
+                          !esTodosActivo && seleccionados.includes(opcion.valor);
+                        return (
+                          <button
+                            key={opcion.valor}
+                            type="button"
+                            className={`${estilos.chipOpcionSheet} ${
+                              estaActivo ? estilos.chipOpcionSheetActivo : ""
+                            }`}
+                            onClick={() => {
+                              const siguiente = seleccionados.includes(opcion.valor)
+                                ? seleccionados.filter((v) => v !== opcion.valor)
+                                : [...seleccionados, opcion.valor];
+                              manejarCambioGrupo(grupo.id, siguiente);
+                            }}
+                          >
+                            {estaActivo && <Check size={14} />}
+                            <span>{opcion.etiqueta}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <SelectMultiseleccionBuscador
+                      grupo={grupo}
+                      valores={seleccionados}
+                      estaAbierto={menuAbierto === grupo.id}
+                      alAlternar={() =>
+                        setMenuAbierto(menuAbierto === grupo.id ? null : grupo.id)
+                      }
+                      alCambiar={(nuevos) => manejarCambioGrupo(grupo.id, nuevos)}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            {tieneOrden && opcionesOrden && (
+              <div className={estilos.seccionSheet}>
+                <div className={estilos.subtituloFiltroSheet}>ORDENAR POR</div>
+                <div className={estilos.listaOpcionesOrdenSheet}>
+                  {opcionesOrden.map((opcion) => {
+                    const estaActivo = borradorOrden === opcion.id;
+                    return (
+                      <button
+                        key={opcion.id}
+                        type="button"
+                        className={`${estilos.botonOpcionOrdenSheet} ${
+                          estaActivo ? estilos.botonOpcionOrdenSheetActivo : ""
+                        }`}
+                        onClick={() => setBorradorOrden(opcion.id)}
+                      >
+                        <span>{opcion.etiqueta}</span>
+                        <div
+                          className={`${estilos.radioCirculoSheet} ${
+                            estaActivo ? estilos.radioCirculoSheetActivo : ""
+                          }`}
+                        >
+                          {estaActivo && <div className={estilos.radioPuntoInteriorSheet} />}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className={estilos.footerAccionesSheet}>
+            <button
+              type="button"
+              className={estilos.botonLimpiarSheet}
+              onClick={limpiar}
+            >
+              Limpiar
+            </button>
+            <button
+              type="button"
+              className={estilos.botonAplicarSheet}
+              onClick={aplicarMovil}
+            >
+              Aplicar
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+
+    return (
+      <>
+        <span ref={refAncla} className={estilos.anclaSlotFiltros} aria-hidden="true" />
+        {createPortal(sheetMovil, document.body)}
+      </>
+    );
+  }
+
+  const contenidoPanel = (
     <div
       ref={refCuerpo}
       className={estilos.desplegableFiltros}
@@ -626,7 +913,9 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
     >
       <div className={estilos.envoltorioContenido}>
         <div className={estilos.contenedorGrupos}>
-          {grupos.map((grupo) => (
+          {grupos.map((grupoOriginal) => {
+            const grupo = obtenerGrupoConOpcionesFiltradas(grupoOriginal);
+            return (
             <div key={grupo.id} className={estilos.grupoFiltro}>
               <div className={estilos.cabeceraGrupo}>
                 <span className={estilos.etiquetaGrupo}>{grupo.etiqueta}</span>
@@ -679,7 +968,8 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
                 />
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Divisor vertical antes de las acciones */}
@@ -698,6 +988,13 @@ export const ModalFiltros: React.FC<PropiedadesModalFiltros> = ({
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <>
+      <span ref={refAncla} className={estilos.anclaSlotFiltros} aria-hidden="true" />
+      {slotDestino ? createPortal(contenidoPanel, slotDestino) : contenidoPanel}
+    </>
   );
 };
 

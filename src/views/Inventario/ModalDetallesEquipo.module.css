@@ -4,7 +4,6 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 100%;
   box-sizing: border-box;
   max-height: min(88vh, 760px);
   background: linear-gradient(180deg, var(--color-fondo-panel, #081b1d), var(--color-fondo-principal, #041012));
@@ -177,10 +176,12 @@
 .modalBody::-webkit-scrollbar {
   width: 6px;
 }
+
 .modalBody::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.03);
   border-radius: 4px;
 }
+
 .modalBody::-webkit-scrollbar-thumb {
   background: var(--color-borde-principal, #1b383c);
   border-radius: 4px;
@@ -380,6 +381,7 @@
     opacity: 0;
     transform: translateY(-4px) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -503,24 +505,113 @@
   border-color: #3cc2c2;
 }
 
-@media (max-width: 600px) {
+.itemEstadoMovil {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .contenedorModal {
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+  }
+
   .ticketHeader {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 12px;
-    padding: 16px;
+    padding: 14px 16px;
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+  }
+
+  .estadoSoloEscritorio {
+    display: none;
+  }
+
+  .itemEstadoMovil {
+    display: flex;
+  }
+
+  .valorEstadoMovil {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .badgeEstadoEquipoCompacto {
+    font-size: 10.5px;
+    padding: 3px 10px;
   }
 
   .ticketStatusGroup {
     align-self: flex-start;
   }
 
+  .metaGrid {
+    width: 100%;
+  }
+
   .metaGridFila {
-    grid-template-columns: 1fr;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  .metaGridFilaPrincipal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px 16px;
+    width: 100%;
+  }
+
+  .itemUbicacionMovil {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+
+  .metaGridFila:not(.metaGridFilaPrincipal)>.itemMetadato:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .seccionMediaCabecera {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .seccionMediaTitulo {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .accionesCabeceraOR {
+    flex-shrink: 0;
+  }
+
+  .contadorOrdenes {
+    display: none;
   }
 
   .modalBody {
     padding: 16px;
     gap: 16px;
+  }
+
+  .pie {
+    padding: 12px 16px;
+  }
+
+  .pie>button {
+    flex: 1;
+    min-height: 40px;
+    justify-content: center;
+  }
+
+  .pie>button.botonCodigoBarras {
+    flex: 0 0 auto;
+    width: 40px;
+    padding: 0;
   }
 }

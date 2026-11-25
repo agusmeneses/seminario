@@ -54,7 +54,7 @@ export interface OR {
   fecha_alta: string;
   fecha_programada?: string | null;
   fecha_fin: string | null;
-  activo: boolean;
+  activo?: boolean;
   adm_leg?: number | null;
   admin_nya?: string | null;
   emp_cuit?: number | null;
@@ -100,7 +100,7 @@ export interface OR {
         ESP_icono?: string | null;
       }[] | null;
     }[] | null;
-    Tecnico?: { TEC_nya: string } | null;
+    Tecnico?: { TEC_nya: string; url_foto?: string | null } | null;
     Empresa_Externa?: { EMPEX_nombre: string } | null;
   }[];
   FallaOR?: {

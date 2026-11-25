@@ -1,4 +1,5 @@
 import { supabaseCliente } from './supabaseCliente';
+import { optimizarImagen, esArchivoImagen } from '../utils/optimizarImagen';
 
 // Bucket de Supabase Storage para las fotos de fallas (creado por migración)
 export const BUCKET_EVIDENCIAS = 'ticket-evidencias';
@@ -16,12 +17,12 @@ const EXTENSIONES_IMAGEN: Record<string, string> = {
   'image/gif': 'gif',
 };
 
-// Valida que el archivo sea una imagen apta para subir
+// Valida que un archivo ya procesado sea una imagen apta para subir
 export function validarFoto(archivo: File): string | null {
-  if (!archivo.type.startsWith('image/')) {
+  if (!esArchivoImagen(archivo)) {
     return 'Solo se permiten imágenes.';
   }
-  if (!(archivo.type in EXTENSIONES_IMAGEN)) {
+  if (archivo.type && !(archivo.type in EXTENSIONES_IMAGEN)) {
     return 'Formato no soportado (usa JPG, PNG, WEBP o GIF).';
   }
   if (archivo.size > MAX_BYTES_POR_FOTO) {
@@ -30,19 +31,37 @@ export function validarFoto(archivo: File): string | null {
   return null;
 }
 
+/**
+ * Optimiza y achica cualquier foto (por ejemplo, de la cámara del móvil que supere los 5 MB)
+ * para que quede siempre por debajo de `MAX_BYTES_POR_FOTO` y en un formato soportado.
+ */
+export async function prepararFotoEvidencia(archivo: File): Promise<File> {
+  if (!esArchivoImagen(archivo)) {
+    throw new Error('Solo se permiten imágenes.');
+  }
+
+  const archivoOptimizado = await optimizarImagen(archivo, {
+    maxBytes: MAX_BYTES_POR_FOTO,
+  });
+
+  const errorValidacion = validarFoto(archivoOptimizado);
+  if (errorValidacion) {
+    throw new Error(errorValidacion);
+  }
+
+  return archivoOptimizado;
+}
+
 // Sube las fotos del ticket al bucket y devuelve sus URLs públicas
 export async function subirEvidencias(ticketId: number, archivos: File[]): Promise<string[]> {
   const urls: string[] = [];
   for (const archivo of archivos) {
-    const errorValidacion = validarFoto(archivo);
-    if (errorValidacion) {
-      throw new Error(errorValidacion);
-    }
-    const extension = EXTENSIONES_IMAGEN[archivo.type] || 'jpg';
+    const archivoOptimizado = await prepararFotoEvidencia(archivo);
+    const extension = EXTENSIONES_IMAGEN[archivoOptimizado.type] || 'webp';
     const nombreUnico = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
     const ruta = `${ticketId}/${nombreUnico}`;
-    const { error } = await supabaseCliente.storage.from(BUCKET_EVIDENCIAS).upload(ruta, archivo, {
-      contentType: archivo.type,
+    const { error } = await supabaseCliente.storage.from(BUCKET_EVIDENCIAS).upload(ruta, archivoOptimizado, {
+      contentType: archivoOptimizado.type,
       upsert: false,
     });
     if (error) {

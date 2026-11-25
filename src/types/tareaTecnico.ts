@@ -13,7 +13,6 @@ export interface UbicacionEquipoItem {
 export interface EquipoItemOR {
   EQP_ID: number;
   EQP_nombre: string;
-  EQP_codigo?: string | null;
   EQP_modelo?: string;
   EQP_marca?: string | null;
   TEQ_ID?: number;
@@ -85,7 +84,6 @@ export interface TareaTecnico {
   especialidadIcono?: string | null;
   equipoId: number;
   equipoNombre: string;
-  equipoCodigo?: string | null;
   equipoModelo?: string | null;
   equipoMarca?: string | null;
   tipoEquipoId?: number | null;

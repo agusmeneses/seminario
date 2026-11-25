@@ -4,3 +4,9 @@
   gap: var(--espacio-md, 16px);
   height: 100%;
 }
+
+@media (max-width: 768px) {
+  .contenedorFiltrosYLista {
+    gap: var(--espacio-sm, 12px);
+  }
+}

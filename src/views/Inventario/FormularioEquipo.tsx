@@ -17,6 +17,7 @@ import { ModalFormulario } from "../../components/ModalFormulario";
 import { SelectorFecha } from "../../components/SelectorFecha";
 import { MAPA_ICONOS } from "./TabTipos";
 import { sonTextosIguales, normalizarTexto } from "../../lib/utilsBusqueda";
+import { obtenerFechaLocalISO } from "../../lib/utilsFechas";
 import estilos from "../../components/ModalFormulario.module.css";
 
 interface PropiedadesFormularioEquipo {
@@ -33,7 +34,6 @@ interface PropiedadesFormularioEquipo {
 
 const estadoInicial: FormularioNuevoEquipo = {
   nombre: "",
-  codigo: "",
   modelo: "",
   marca: "",
   ubiId: "",
@@ -95,7 +95,6 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       if (equipoAEditar) {
         setDatosFormulario({
           nombre: equipoAEditar.nombre,
-          codigo: equipoAEditar.codigo || "",
           modelo: equipoAEditar.modelo || "",
           marca: equipoAEditar.marca || "",
           ubiId: String(equipoAEditar.ubiId),
@@ -128,7 +127,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
         setDatosFormulario({
           ...estadoInicial,
           estado: "0",
-          fechaCompra: new Date().toISOString().split("T")[0],
+          fechaCompra: obtenerFechaLocalISO(),
         });
         setBusquedas({});
       }
@@ -711,7 +710,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
       </div>
 
       <div className={estilos.fieldRow}>
-        <div style={{ flex: 4, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' }}>
+        <div className={estilos.campoProveedorEquipo}>
           <p className={estilos.label}>
             <span className={estilos.labelText}>Proveedor </span>
             <span className={estilos.required}>*</span>
@@ -801,7 +800,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           {renderizarErrorCampo("provCuit")}
         </div>
 
-        <div style={{ flex: 3, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' }}>
+        <div className={estilos.campoFechaEquipo}>
           <p className={estilos.label}>
             <span className={estilos.labelText}>Fecha de compra </span>
             <span className={estilos.required}>*</span>
@@ -816,7 +815,7 @@ export const FormularioEquipo: React.FC<PropiedadesFormularioEquipo> = ({
           {renderizarErrorCampo("fechaCompra")}
         </div>
 
-        <div style={{ flex: 3, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' }}>
+        <div className={estilos.campoFechaEquipo}>
           <p className={estilos.halfLabel}>
             <span className={estilos.labelText}>Tipo de garantía </span>
             <span className={estilos.required}>*</span>

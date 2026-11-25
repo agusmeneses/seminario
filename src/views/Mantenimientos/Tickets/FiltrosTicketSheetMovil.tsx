@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { X, Check } from 'lucide-react';
+import { SelectorRangoFecha } from '../../../components/ModalFiltros';
+import type { GrupoFiltro } from '../../../lib/utilsFiltros';
 import estilos from './FiltrosTicketSheetMovil.module.css';
 
 interface PropiedadesFiltrosTicketSheetMovil {
   estadosSeleccionados: string[];
+  periodoSeleccionado: string[];
   ordenSeleccionado: string;
   alCerrar: () => void;
-  alAplicar: (estados: string[], orden: string) => void;
+  alAplicar: (estados: string[], periodo: string[], orden: string) => void;
 }
 
 const OPCIONES_ESTADOS = [
@@ -16,21 +19,40 @@ const OPCIONES_ESTADOS = [
   { valor: '3', etiqueta: 'Anulado', claseActiva: estilos.chipOpcionAnuladoActivo },
 ];
 
+const GRUPO_PERIODO: GrupoFiltro = {
+  id: 'periodo',
+  etiqueta: 'Período',
+  tipo: 'rangoFecha',
+  placeholder: 'Período',
+};
+
 const OPCIONES_ORDEN = [
-  { valor: 'fecha_desc', etiqueta: 'Más recientes primero' },
-  { valor: 'fecha_asc', etiqueta: 'Más antiguos primero' },
-  { valor: 'estado', etiqueta: 'Por estado' },
-  { valor: 'nombre_asc', etiqueta: 'Por equipo (A - Z)' },
+  { valor: 'fecha_desc', etiqueta: 'Fecha (Más recientes)' },
+  { valor: 'fecha_asc', etiqueta: 'Fecha (Más antiguos)' },
+  { valor: 'id_desc', etiqueta: 'ID (Mayor a menor)' },
+  { valor: 'id_asc', etiqueta: 'ID (Menor a mayor)' },
+  { valor: 'nombre_asc', etiqueta: 'Equipo (A - Z)' },
+  { valor: 'nombre_desc', etiqueta: 'Equipo (Z - A)' },
 ];
 
 export const FiltrosTicketSheetMovil: React.FC<PropiedadesFiltrosTicketSheetMovil> = ({
   estadosSeleccionados: estadosIniciales,
+  periodoSeleccionado: periodoInicial,
   ordenSeleccionado: ordenInicial,
   alCerrar,
   alAplicar,
 }) => {
   const [estados, setEstados] = useState<string[]>(estadosIniciales);
+  const [periodo, setPeriodo] = useState<string[]>(periodoInicial);
+  const [calendarioAbierto, setCalendarioAbierto] = useState<boolean>(false);
   const [orden, setOrden] = useState<string>(ordenInicial);
+
+  const esTodosActivo =
+    estados.length === 0 || estados.length === OPCIONES_ESTADOS.length;
+
+  const seleccionarTodos = () => {
+    setEstados([]);
+  };
 
   const alternarEstado = (valor: string) => {
     setEstados((prev) =>
@@ -39,12 +61,14 @@ export const FiltrosTicketSheetMovil: React.FC<PropiedadesFiltrosTicketSheetMovi
   };
 
   const limpiar = () => {
-    setEstados([]);
+    setEstados(['0', '1']);
+    setPeriodo([]);
+    setCalendarioAbierto(false);
     setOrden('fecha_desc');
   };
 
   const aplicar = () => {
-    alAplicar(estados, orden);
+    alAplicar(estados, periodo, orden);
     alCerrar();
   };
 
@@ -76,8 +100,18 @@ export const FiltrosTicketSheetMovil: React.FC<PropiedadesFiltrosTicketSheetMovi
         <div className={estilos.cuerpoScroll}>
           <div className={estilos.subtituloFiltro}>ESTADO</div>
           <div className={estilos.filaChipsEstado}>
+            <button
+              type="button"
+              className={`${estilos.chipOpcionEstado} ${
+                esTodosActivo ? estilos.chipOpcionTodosActivo : ''
+              }`}
+              onClick={seleccionarTodos}
+            >
+              {esTodosActivo && <Check size={14} />}
+              <span>Todos</span>
+            </button>
             {OPCIONES_ESTADOS.map((opcion) => {
-              const estaActivo = estados.includes(opcion.valor);
+              const estaActivo = !esTodosActivo && estados.includes(opcion.valor);
               return (
                 <button
                   key={opcion.valor}
@@ -91,6 +125,20 @@ export const FiltrosTicketSheetMovil: React.FC<PropiedadesFiltrosTicketSheetMovi
               );
             })}
           </div>
+
+          <div className={`${estilos.subtituloFiltro} ${estilos.espaciadorSeccion}`}>
+            PERÍODO
+          </div>
+          <SelectorRangoFecha
+            grupo={GRUPO_PERIODO}
+            valores={periodo}
+            estaAbierto={calendarioAbierto}
+            alAlternar={() => setCalendarioAbierto((prev) => !prev)}
+            alCambiar={(nuevos) => {
+              setPeriodo(nuevos);
+              setCalendarioAbierto(false);
+            }}
+          />
 
           <div className={`${estilos.subtituloFiltro} ${estilos.espaciadorSeccion}`}>
             ORDENAR POR

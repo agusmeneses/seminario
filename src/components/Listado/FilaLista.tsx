@@ -15,7 +15,7 @@ export interface AccionFila {
 export interface FilaListaProps {
   icono?: React.ReactNode;
   iconoLucide?: React.FC<any> | LucideIcon;
-  avatarProps?: { nombre: string; correo: string; tipo?: "administrador" | "tecnico" | "autorizado" | "empresa" };
+  avatarProps?: { nombre: string; correo: string; tipo?: "administrador" | "tecnico" | "autorizado" | "empresa"; urlFoto?: string | null };
   titulo: string;
   prefijoTitulo?: string;
   subtitulo?: React.ReactNode;
@@ -26,6 +26,7 @@ export interface FilaListaProps {
   onClick?: () => void;
   contenidoExtraSinBorde?: boolean;
   claseFila?: string;
+  accionesEnLineaMovil?: boolean;
   inhabilitado?: boolean;
   children?: React.ReactNode;
 }
@@ -44,13 +45,22 @@ export const FilaLista: React.FC<FilaListaProps> = ({
   onClick,
   contenidoExtraSinBorde,
   claseFila,
+  accionesEnLineaMovil = false,
   inhabilitado = false,
   children,
 }) => {
+  const tieneSeccionSecundaria = Boolean(
+    (badges && badges.length > 0) || (acciones && acciones.length > 0)
+  );
+
   return (
     <div className={`${estilos.filaContenedorWrapper}`}>
       <div 
-        className={`${estilos.filaContenedor} ${onClick ? estilos.filaClicleable : ''} ${claseFila || ''} ${inhabilitado ? estilos.filaInhabilitada : ''}`} 
+        className={`${estilos.filaContenedor} ${onClick ? estilos.filaClicleable : ''} ${
+          accionesEnLineaMovil ? estilos.filaContenedorEnLineaMovil : ''
+        } ${!tieneSeccionSecundaria ? estilos.filaContenedorSinSecundaria : ''} ${
+          claseFila || ''
+        } ${inhabilitado ? estilos.filaInhabilitada : ''}`} 
         onClick={onClick}
       >
         <div className={estilos.seccionPrincipal}>
@@ -60,6 +70,7 @@ export const FilaLista: React.FC<FilaListaProps> = ({
             title={avatarProps.correo}
             size={32}
             tipo={avatarProps.tipo || "tecnico"}
+            urlImagen={avatarProps.urlFoto}
           />
         ) : icono ? (
           <div className={estilos.iconoContenedor}>{icono}</div>
@@ -95,48 +106,52 @@ export const FilaLista: React.FC<FilaListaProps> = ({
         </div>
       </div>
 
-      <div className={estilos.seccionSecundaria}>
-        {badges && badges.length > 0 && (
-          <div className={estilos.badgesContenedor}>
-            {badges.map((badge, index) => (
-              <React.Fragment key={index}>{badge}</React.Fragment>
-            ))}
-          </div>
-        )}
+      {tieneSeccionSecundaria && (
+        <div className={estilos.seccionSecundaria}>
+          {badges && badges.length > 0 && (
+            <div className={estilos.badgesContenedor}>
+              {badges.map((badge, index) => (
+                <React.Fragment key={index}>{badge}</React.Fragment>
+              ))}
+            </div>
+          )}
 
-        {acciones && acciones.length > 0 && (
-          <div className={estilos.accionesFila}>
-            {acciones.map((accion, index) => {
-              const Icon = accion.icono;
-              const esRestaurar = accion.variante === 'restaurar';
-              const clases = [
-                estilos.botonAccion,
-                esRestaurar ? estilos.botonAccionRestaurar : '',
-                accion.deshabilitado ? estilos.botonAccionDeshabilitado : '',
-              ]
-                .filter(Boolean)
-                .join(' ');
-              return (
-                <button
-                  key={index}
-                  className={clases}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (!accion.deshabilitado) accion.onClick();
-                  }}
-                  disabled={accion.deshabilitado}
-                  title={accion.titulo}
-                  aria-label={accion.titulo}
-                  style={accion.texto ? { width: 'auto', padding: '0 8px', gap: '6px' } : undefined}
-                >
-                  {accion.texto && <span style={{ fontSize: '13px', fontWeight: 500 }}>{accion.texto}</span>}
-                  <Icon size={14} />
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+          {acciones && acciones.length > 0 && (
+            <div className={estilos.accionesFila}>
+              {acciones.map((accion, index) => {
+                const Icon = accion.icono;
+                const esRestaurar = accion.variante === 'restaurar';
+                const clases = [
+                  estilos.botonAccion,
+                  accion.texto ? estilos.botonAccionConTexto : '',
+                  esRestaurar ? estilos.botonAccionRestaurar : '',
+                  accion.deshabilitado ? estilos.botonAccionDeshabilitado : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ');
+                return (
+                  <button
+                    key={index}
+                    className={clases}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!accion.deshabilitado) accion.onClick();
+                    }}
+                    disabled={accion.deshabilitado}
+                    title={accion.titulo}
+                    aria-label={accion.titulo}
+                  >
+                    {accion.texto && (
+                      <span className={estilos.textoBotonAccion}>{accion.texto}</span>
+                    )}
+                    <Icon size={14} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
       </div>
       {children && (
         <div

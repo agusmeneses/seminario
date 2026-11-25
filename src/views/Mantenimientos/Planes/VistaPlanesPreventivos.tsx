@@ -35,6 +35,7 @@ import {
 } from '../../../lib/utilsFiltros';
 import { coincideBusqueda } from '../../../lib/utilsBusqueda';
 import { supabaseCliente } from '../../../lib/supabaseCliente';
+import { obtenerFechaLocalISO } from '../../../lib/utilsFechas';
 import { useNotificacion } from '../../../context/ContextoNotificacion';
 import { useFiltrosSesion } from '../../../lib/cacheFiltrosSesion';
 import {
@@ -52,7 +53,7 @@ import {
 import { TarjetaPlan } from './TarjetaPlan';
 import { DetallePlan } from './DetallePlan';
 import { CalendarioPlanes } from './CalendarioPlanes';
-import { calcularProximoEquipoPlan } from './utilsPlanes';
+import { calcularProximoEquipoPlan, calcularProximaFechaFlotante } from './utilsPlanes';
 import { ModalTareasOR } from '../OR/ModalTareasOR';
 import type {
   TecnicoOpcion as TecnicoOpcionOR,
@@ -72,7 +73,6 @@ interface RegistroORConsultaDetalle {
   OR_fecha_alta: string | null;
   OR_fecha_programada: string | null;
   OR_fecha_fin: string | null;
-  OR_activo: boolean | null;
   ADM_LEG: number | null;
   EMP_CUIT: number | null;
   Admin?: { ADM_LEG: number; ADM_nya: string } | { ADM_LEG: number; ADM_nya: string }[] | null;
@@ -197,7 +197,6 @@ interface FilaEquipoConsulta {
   TEQ_ID: number;
   EQP_nombre: string;
   EQP_modelo?: string | null;
-  EQP_codigo?: string | null;
   EQP_fecha_compra?: string | null;
   EQP_activo: boolean;
   EQP_estado?: number | null;
@@ -219,26 +218,6 @@ interface FilaORSupabase {
   OR_fecha_programada?: string | null;
   OR_fecha_alta?: string;
   OR_fecha_fin?: string | null;
-  OR_activo: boolean;
-}
-
-function calcularProximaFechaFlotante(fechaBaseStr: string, periodoMeses: number): string {
-  if (!periodoMeses || periodoMeses <= 0) return fechaBaseStr.split('T')[0];
-  const partes = fechaBaseStr.split('T')[0].split('-');
-  if (partes.length !== 3) return fechaBaseStr;
-
-  const anio = parseInt(partes[0], 10);
-  const mes = parseInt(partes[1], 10) - 1;
-  const dia = parseInt(partes[2], 10);
-
-  const mesObjetivoTotal = mes + periodoMeses;
-  const nuevoAnio = anio + Math.floor(mesObjetivoTotal / 12);
-  const nuevoMes = ((mesObjetivoTotal % 12) + 12) % 12;
-
-  const maxDias = new Date(nuevoAnio, nuevoMes + 1, 0).getDate();
-  const nuevoDia = Math.min(dia, maxDias);
-
-  return `${nuevoAnio}-${String(nuevoMes + 1).padStart(2, '0')}-${String(nuevoDia).padStart(2, '0')}`;
 }
 
 function construirEventosCalendario(
@@ -265,13 +244,18 @@ function construirEventosCalendario(
 
   // 1. Procesar ORs preventivas reales no canceladas (OR_estado !== 3)
   filasOR.forEach((ord) => {
-    if (!ord.OR_activo || ord.OR_estado === 3) return;
+    if (ord.OR_estado === 3) return;
 
     const clave = `${ord.PLMNTPR_ID}-${ord.EQUIPO_ID}`;
     const plan = mapaPlanes.get(ord.PLMNTPR_ID);
     const equipo = mapaEquipos.get(ord.EQUIPO_ID);
 
-    if (ord.OR_estado === 0 || ord.OR_estado === 4 || ord.OR_estado === 5) {
+    if (
+      ord.OR_estado === 0 ||
+      ord.OR_estado === 2 ||
+      ord.OR_estado === 4 ||
+      ord.OR_estado === 5
+    ) {
       planesConORAbierta.add(clave);
     } else if (ord.OR_estado === 1 && ord.OR_fecha_fin) {
       const fechaFin = ord.OR_fecha_fin.split('T')[0];
@@ -292,7 +276,6 @@ function construirEventosCalendario(
       fecha: fechaOR,
       equipoId: equipo.EQP_ID,
       equipoNombre: equipo.EQP_nombre,
-      equipoCodigo: equipo.EQP_codigo,
       equipoModelo: equipo.EQP_modelo,
       tipoEquipoId: plan ? plan.teqId : equipo.TEQ_ID,
       tipoEquipoNombre: plan ? plan.tipoEquipoNombre : '',
@@ -324,7 +307,6 @@ function construirEventosCalendario(
       fecha: eqp.HMP_proxima_fecha.split('T')[0],
       equipoId: equipo.EQP_ID,
       equipoNombre: equipo.EQP_nombre,
-      equipoCodigo: equipo.EQP_codigo,
       equipoModelo: equipo.EQP_modelo,
       tipoEquipoId: plan.teqId,
       tipoEquipoNombre: plan.tipoEquipoNombre,
@@ -348,10 +330,11 @@ function construirEventosCalendario(
 
       const clave = `${plan.id}-${equipo.EQP_ID}`;
 
-      // Si el equipo no está en estado Funcional (0) (ej: 1 En mantenimiento, 2 Fuera de servicio, 3 Retirado),
-      // o ya tiene órdenes abiertas o hitos registrados, no proyectar preventivo inmediato
+      // Si el equipo está fuera de servicio (2) o retirado (3),
+      // o ya tiene órdenes abiertas de este plan o hitos registrados, no proyectar preventivo inmediato
       if (
-        (equipo.EQP_estado !== 0 && equipo.EQP_estado !== null && equipo.EQP_estado !== undefined) ||
+        equipo.EQP_estado === 2 ||
+        equipo.EQP_estado === 3 ||
         planesConORAbierta.has(clave) ||
         equiposConHitoProgramado.has(clave)
       ) {
@@ -359,7 +342,7 @@ function construirEventosCalendario(
       }
 
       const fechaUltimoCierre = mapaUltimoCierreOR.get(clave);
-      const hoyStr = new Date().toISOString().split('T')[0];
+      const hoyStr = obtenerFechaLocalISO();
       const fechaBase = fechaUltimoCierre || equipo.EQP_fecha_compra || hoyStr;
 
       const proximaFecha = calcularProximaFechaFlotante(fechaBase, plan.periodoMeses);
@@ -370,7 +353,6 @@ function construirEventosCalendario(
         fecha: proximaFecha,
         equipoId: equipo.EQP_ID,
         equipoNombre: equipo.EQP_nombre,
-        equipoCodigo: equipo.EQP_codigo,
         equipoModelo: equipo.EQP_modelo,
         tipoEquipoId: plan.teqId,
         tipoEquipoNombre: plan.tipoEquipoNombre,
@@ -482,7 +464,7 @@ interface BloqueoEdicionPlanEstado {
 
         supabaseCliente
           .from('Equipo')
-          .select('EQP_ID, TEQ_ID, EQP_nombre, EQP_modelo, EQP_codigo, EQP_fecha_compra, EQP_activo, EQP_estado')
+          .select('EQP_ID, TEQ_ID, EQP_nombre, EQP_modelo, EQP_fecha_compra, EQP_activo, EQP_estado')
           .eq('EQP_activo', true),
 
         supabaseCliente
@@ -492,9 +474,8 @@ interface BloqueoEdicionPlanEstado {
 
         supabaseCliente
           .from('OR')
-          .select('OR_ID, EQUIPO_ID, PLMNTPR_ID, OR_estado, OR_fecha_programada, OR_fecha_alta, OR_fecha_fin, OR_activo')
-          .not('PLMNTPR_ID', 'is', null)
-          .eq('OR_activo', true),
+          .select('OR_ID, EQUIPO_ID, PLMNTPR_ID, OR_estado, OR_fecha_programada, OR_fecha_alta, OR_fecha_fin')
+          .not('PLMNTPR_ID', 'is', null),
 
         supabaseCliente
           .from('Tarea_Generica')
@@ -504,7 +485,7 @@ interface BloqueoEdicionPlanEstado {
 
         supabaseCliente
           .from('Tecnico')
-          .select('TEC_LEG, TEC_nya, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID)')
+          .select('TEC_LEG, TEC_nya, TEC_estaDisponible, Especialidades_Tecnicos(ESP_ID), url_foto')
           .eq('TEC_activo', true)
           .order('TEC_nya'),
 
@@ -538,9 +519,11 @@ interface BloqueoEdicionPlanEstado {
       }
 
       const mapaTecnicos = new Map<number, string>();
+      const mapaFotosTecnicos = new Map<number, string | null>();
       if (respTecnicos.data) {
-        (respTecnicos.data as { TEC_LEG: number; TEC_nya: string }[]).forEach((t) => {
+        (respTecnicos.data as { TEC_LEG: number; TEC_nya: string; url_foto?: string | null }[]).forEach((t) => {
           mapaTecnicos.set(t.TEC_LEG, t.TEC_nya);
+          mapaFotosTecnicos.set(t.TEC_LEG, t.url_foto ?? null);
         });
       }
 
@@ -578,6 +561,10 @@ interface BloqueoEdicionPlanEstado {
             ? (tp.EMPEX_CUIT ? mapaEmpresas.get(tp.EMPEX_CUIT) : null) || `Empresa #${tp.EMPEX_CUIT}`
             : 'Sin asignar';
 
+          const asignadoFoto = tieneTecnico && tp.TEC_LEG
+            ? mapaFotosTecnicos.get(tp.TEC_LEG) ?? null
+            : null;
+
           tareasPorPlan[planId].push({
             targenplanId: tp.TARGENPLAN_ID,
             tarId: tp.TAR_ID,
@@ -588,6 +575,7 @@ interface BloqueoEdicionPlanEstado {
             tecLeg: tp.TEC_LEG,
             empexCuit: tp.EMPEX_CUIT,
             asignadoNombre,
+            asignadoFoto,
             activo: tp.TARGENPLAN_activo,
           });
         });
@@ -624,7 +612,7 @@ interface BloqueoEdicionPlanEstado {
           descripcion,
           periodoMeses: p.PLMNTPR_periodo,
           fechaInicio:
-            p.PLMNTPR_fecha_inicio || new Date().toISOString().split('T')[0],
+            p.PLMNTPR_fecha_inicio || obtenerFechaLocalISO(),
           activo: p.PLMNTPR_activo,
           admLeg: p.ADM_LEG,
           creadoPor: nombreAdmin || 'admin',
@@ -681,6 +669,7 @@ interface BloqueoEdicionPlanEstado {
             TEC_LEG: number;
             TEC_nya: string;
             TEC_estaDisponible?: boolean | null;
+            url_foto?: string | null;
             Especialidades_Tecnicos?: { ESP_ID: number }[];
           }[]) || []
         ).map((tec) => ({
@@ -688,6 +677,7 @@ interface BloqueoEdicionPlanEstado {
           nombre: tec.TEC_nya,
           estaDisponible: tec.TEC_estaDisponible ?? true,
           especialidadesIds: (tec.Especialidades_Tecnicos || []).map((x) => x.ESP_ID),
+          urlFoto: tec.url_foto ?? null,
         }))
       );
 
@@ -731,9 +721,10 @@ interface BloqueoEdicionPlanEstado {
       },
       {
         id: 'periodo',
-        etiqueta: 'Período',
+        etiqueta: 'Próxima aplicación',
         tipo: 'rangoFecha',
-        placeholder: 'Período',
+        placeholder: 'Período de próxima aplicación',
+        permitirFechasFuturas: true,
       },
     ],
     [tiposEquipo]
@@ -755,13 +746,12 @@ interface BloqueoEdicionPlanEstado {
         return false;
       }
 
-      // 3. Período (compara fecha de ejecución programada, de inicio o de creación)
-      const fechaReferencia =
-        plan.proximoEquipoAfectado?.fecha ||
-        plan.fechaInicio ||
-        plan.creadoEl;
-      if (!coincideRangoFecha(fechaReferencia, valoresFiltros['periodo'])) {
-        return false;
+      // 3. Período de próxima aplicación (debe afectar a la fecha de próximo equipo afectado)
+      if (valoresFiltros['periodo'] && valoresFiltros['periodo'].length > 0) {
+        const fechaProxima = plan.proximoEquipoAfectado?.fecha;
+        if (!fechaProxima || !coincideRangoFecha(fechaProxima, valoresFiltros['periodo'])) {
+          return false;
+        }
       }
 
       // 4. Búsqueda por texto (título, descripción, nombre de tipo o ID de plan)
@@ -803,7 +793,6 @@ interface BloqueoEdicionPlanEstado {
       return coincideBusqueda(
         [
           ev.equipoNombre,
-          ev.equipoCodigo,
           ev.equipoModelo,
           ev.planTitulo,
           ev.tipoEquipoNombre,
@@ -890,8 +879,7 @@ interface BloqueoEdicionPlanEstado {
         .from('OR')
         .select('OR_ID')
         .eq('PLMNTPR_ID', plan.id)
-        .eq('OR_activo', true)
-        .in('OR_estado', [0, 2, 4]);
+        .in('OR_estado', [0, 2, 4, 5]);
 
       if (error) throw new Error(error.message);
 
@@ -918,8 +906,7 @@ interface BloqueoEdicionPlanEstado {
         .from('OR')
         .select('OR_ID')
         .eq('PLMNTPR_ID', plan.id)
-        .eq('OR_activo', true)
-        .in('OR_estado', [0, 2, 4]);
+        .in('OR_estado', [0, 2, 4, 5]);
 
       if (error) throw new Error(error.message);
 
@@ -956,8 +943,7 @@ interface BloqueoEdicionPlanEstado {
           .from('OR')
           .select('OR_ID, OR_estado, Linea_Tarea(LINTAR_estado, LINTAR_activo)')
           .eq('PLMNTPR_ID', plan.id)
-          .eq('OR_activo', true)
-          .in('OR_estado', [0, 2, 4]);
+          .in('OR_estado', [0, 2, 4, 5]);
 
         interface FilaORPlan {
           OR_ID: number;
@@ -1065,7 +1051,6 @@ interface BloqueoEdicionPlanEstado {
             OR_fecha_alta,
             OR_fecha_programada,
             OR_fecha_fin,
-            OR_activo,
             ADM_LEG,
             EMP_CUIT,
             Admin (
@@ -1113,7 +1098,7 @@ interface BloqueoEdicionPlanEstado {
           fecha_alta: reg.OR_fecha_alta || '',
           fecha_programada: reg.OR_fecha_programada || null,
           fecha_fin: reg.OR_fecha_fin || null,
-          activo: reg.OR_activo ?? true,
+          activo: true,
           adm_leg: reg.ADM_LEG ? Number(reg.ADM_LEG) : null,
           admin_nya: adminObj?.ADM_nya || null,
           emp_cuit: reg.EMP_CUIT ? Number(reg.EMP_CUIT) : null,
@@ -1195,6 +1180,10 @@ interface BloqueoEdicionPlanEstado {
         valoresIniciales={filtrosIniciales}
         alCerrar={() => setModalFiltrosAbierto(false)}
         alAplicar={setValoresFiltros}
+        opcionesOrden={OPCIONES_ORDEN_PLANES}
+        ordenActivo={criterioOrden}
+        ordenInicial={OPCIONES_ORDEN_PLANES[0]?.id}
+        alCambiarOrden={setCriterioOrden}
       />
 
       {/* Contenido principal: Cargando / Lista agrupada con tickets / Calendario / Vacío */}

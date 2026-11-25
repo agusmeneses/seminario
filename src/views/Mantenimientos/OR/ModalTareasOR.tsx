@@ -31,6 +31,7 @@ import estilos from "./ModalTareasOR.module.css";
 
 interface LineaTareaConEmpresa extends LineaTareaTabla {
   Empresa_Externa?: { EMPEX_nombre: string } | { EMPEX_nombre: string }[] | null;
+  Tecnico?: { TEC_nya: string; url_foto?: string | null } | { TEC_nya: string; url_foto?: string | null }[] | null;
 }
 
 interface FallaORConDetalle {
@@ -238,7 +239,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
       const [resTareas, resOR] = await Promise.all([
         supabaseCliente
           .from("Linea_Tarea")
-          .select("*, Empresa_Externa(EMPEX_nombre)")
+          .select("*, Empresa_Externa(EMPEX_nombre), Tecnico(TEC_nya, url_foto)")
           .eq("OR_ID", Number(idORActual))
           .eq("LINTAR_activo", true),
         supabaseCliente
@@ -428,6 +429,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
       })} ${ahora.toLocaleTimeString("es-AR", {
         hour: "2-digit",
         minute: "2-digit",
+        hour12: false,
       })}`;
       const nuevaEntrada = `[${fechaHoraStr}] ${motivoLimpio}`;
 
@@ -539,7 +541,6 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
           <div className={estilos.columnaDerechaHeader}>
             <div className={estilos.ticketStatusGroup}>
-              {/* Prioridad Badge (solo para correctivas) */}
               {!orden.plmn_id && (
                 <div
                   className={`${estilos.badgePriority} ${
@@ -550,7 +551,6 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 </div>
               )}
 
-              {/* Estado Badge */}
               <div
                 className={`${estilos.badgeStatus} ${
                   CLASE_BADGE_ESTADO[estadoOR] || estilos.estadoBadgeAbierta
@@ -572,6 +572,27 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
         </div>
 
         <div className={estilos.modalBody}>
+          {/* Estado y Prioridad de la orden */}
+          <div className={`${estilos.filaBadgesCuerpo} ${orden.plmn_id ? estilos.filaBadgesOcultaMovil : ""}`}>
+            <div
+              className={`${estilos.badgeStatus} ${estilos.badgeStatusDesktop} ${
+                CLASE_BADGE_ESTADO[estadoOR] || estilos.estadoBadgeAbierta
+              }`}
+            >
+              {MAPA_ESTADO_OR[estadoOR] || "Abierta"}
+            </div>
+
+            {!orden.plmn_id && (
+              <div
+                className={`${estilos.badgePriority} ${
+                  CLASE_BADGE_PRIORIDAD[orden.prioridad] || estilos.prioridadBadgeMedia
+                }`}
+              >
+                PRIORIDAD {prioridadLabel.toUpperCase()}
+              </div>
+            )}
+          </div>
+
           {/* Descripción */}
           <div className={estilos.seccionDescripcionFila}>
             <div className={estilos.columnaDescripcion}>
@@ -586,7 +607,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
 
           {/* Meta grid */}
           <div className={estilos.metaGrid}>
-            <div>
+            <div className={estilos.metaCeldaVinculo}>
               <div className={estilos.metaLabel}>
                 {orden.plmn_id ? "PLAN VINCULADO" : "ORDEN ASOCIADA"}
               </div>
@@ -597,27 +618,39 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 {referenciaVinculada}
               </div>
             </div>
-            <div>
+            <div className={estilos.metaCeldaEstadoMovil}>
+              <div className={estilos.metaLabel}>ESTADO</div>
+              <div className={estilos.metaValorBadge}>
+                <div
+                  className={`${estilos.badgeStatus} ${
+                    CLASE_BADGE_ESTADO[estadoOR] || estilos.estadoBadgeAbierta
+                  }`}
+                >
+                  {MAPA_ESTADO_OR[estadoOR] || "Abierta"}
+                </div>
+              </div>
+            </div>
+            <div className={estilos.metaCeldaTipo}>
               <div className={estilos.metaLabel}>TIPO DE MANTENIMIENTO</div>
               <div className={estilos.metaValue}>
                 {orden.plmn_id ? "Preventivo" : "Correctivo"}
               </div>
             </div>
-            <div>
+            <div className={estilos.metaCeldaFechaAlta}>
               <div className={estilos.metaLabel}>FECHA ALTA</div>
               <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
                 {orden.fecha_alta ? new Date(orden.fecha_alta).toLocaleDateString("es-AR") : "-"}
               </div>
             </div>
             {orden.fecha_programada && (
-              <div>
+              <div className={estilos.metaCeldaFechaProgramada}>
                 <div className={estilos.metaLabel}>FECHA PROGRAMADA</div>
                 <div className={`${estilos.metaValue} ${estilos.metaValueMono}`}>
                   {new Date(`${orden.fecha_programada}T12:00:00`).toLocaleDateString("es-AR")}
                 </div>
               </div>
             )}
-            <div>
+            <div className={estilos.metaCeldaFechaFin}>
               <div className={estilos.metaLabel}>FECHA FIN</div>
               <div className={`${estilos.metaValue} ${orden.fecha_fin ? estilos.metaValueMono : estilos.metaValueFaint}`}>
                 {orden.fecha_fin
@@ -671,8 +704,12 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                 const sinAsignar = !l.TEC_LEG && !l.EMPEX_CUIT;
                 let nombreAsignado = "Sin asignar";
                 let tipoAsig: "tecnico" | "empresa" = "tecnico";
+                let urlFotoAsig: string | null = null;
                 if (l.TEC_LEG) {
-                  nombreAsignado = tecnicos.find((t) => t.legajo === l.TEC_LEG)?.nombre || `Técnico #${l.TEC_LEG}`;
+                  const tec = tecnicos.find((t) => t.legajo === l.TEC_LEG);
+                  const tecObj = Array.isArray(l.Tecnico) ? l.Tecnico[0] : l.Tecnico;
+                  nombreAsignado = tec?.nombre || tecObj?.TEC_nya || `Técnico #${l.TEC_LEG}`;
+                  urlFotoAsig = tec?.urlFoto ?? tecObj?.url_foto ?? null;
                   tipoAsig = "tecnico";
                 } else if (l.EMPEX_CUIT) {
                   const empexObj = l.Empresa_Externa;
@@ -774,7 +811,7 @@ export const ModalTareasOR: React.FC<PropiedadesModalTareasOR> = ({
                         <span className={estilos.sinAsignarBadge}>Sin asignar</span>
                       ) : (
                         <>
-                          <Avatar initials={inicialesAsig} size={20} tipo={tipoAsig} title={nombreAsignado} />
+                          <Avatar initials={inicialesAsig} size={20} tipo={tipoAsig} title={nombreAsignado} urlImagen={urlFotoAsig} />
                           <span className={estilos.asignadoTexto} title={nombreAsignado}>
                             {nombreAsignado}
                           </span>

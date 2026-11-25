@@ -15,6 +15,8 @@ import {
   Check,
   ScanBarcode,
   Plus,
+  Activity,
+  RotateCcw,
 } from 'lucide-react';
 import { ModalCodigoBarrasEquipo } from './ModalCodigoBarrasEquipo';
 import { Modal } from '../../components/Modal';
@@ -32,6 +34,7 @@ import {
 import { supabaseCliente } from '../../lib/supabaseCliente';
 import { TarjetaHistorialOREquipo } from '../../components/TarjetaHistorialOREquipo';
 import { MAPA_ICONOS } from './TabTipos';
+import { useEsMovil } from '../../hooks/useEsMovil';
 import estilos from './ModalDetallesEquipo.module.css';
 
 interface PropiedadesModalDetallesEquipo {
@@ -44,6 +47,7 @@ interface PropiedadesModalDetallesEquipo {
   alCerrar: () => void;
   alEditar?: (equipo: Equipo) => void;
   alInhabilitar?: (equipo: Equipo) => void;
+  alRestaurar?: (equipo: Equipo) => void;
   modoUsuarioAutorizado?: boolean;
   alLevantarTicket?: (equipo: Equipo) => void;
 }
@@ -100,7 +104,6 @@ interface RegistroORBD {
   OR_fecha_alta?: string | null;
   OR_fecha_fin?: string | null;
   OR_fecha_programada?: string | null;
-  OR_activo?: boolean | null;
   ADM_LEG?: number | null;
   EMP_CUIT?: number | null;
   Admin?: AdminRelacion | AdminRelacion[] | null;
@@ -143,12 +146,12 @@ const formatoFecha = (f?: string | null): string => {
 };
 
 const OPCIONES_MINI_FILTRO_OR = [
+  { valor: 'todos', etiqueta: 'Todos' },
   { valor: '0', etiqueta: 'Abiertas' },
   { valor: '4', etiqueta: 'Pendientes' },
   { valor: '1', etiqueta: 'Cerradas' },
   { valor: '2', etiqueta: 'Suspendidas' },
   { valor: '3', etiqueta: 'Canceladas' },
-  { valor: 'todos', etiqueta: 'Todos los estados' },
 ];
 
 export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
@@ -161,14 +164,16 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
   alCerrar,
   alEditar,
   alInhabilitar,
+  alRestaurar,
   modoUsuarioAutorizado = false,
   alLevantarTicket,
 }) => {
+  const esMovil = useEsMovil();
   const [listaOR, setListaOR] = useState<OR[]>([]);
   const [orsDesplegadas, setOrsDesplegadas] = useState<Set<string>>(new Set());
   const [estaCargandoOR, setEstaCargandoOR] = useState<boolean>(false);
   const [errorOR, setErrorOR] = useState<string | null>(null);
-  const [filtroEstadoOR, setFiltroEstadoOR] = useState<string>('0');
+  const [filtroEstadoOR, setFiltroEstadoOR] = useState<string>('todos');
   const [menuFiltroAbierto, setMenuFiltroAbierto] = useState<boolean>(false);
   const [modalCodigoBarrasAbierto, setModalCodigoBarrasAbierto] = useState<boolean>(false);
   const menuFiltroRef = useRef<HTMLDivElement>(null);
@@ -261,7 +266,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
       return;
     }
 
-    setFiltroEstadoOR('0');
+    setFiltroEstadoOR('todos');
     setOrsDesplegadas(new Set());
     let cancelado = false;
 
@@ -283,7 +288,6 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
               OR_fecha_alta,
               OR_fecha_fin,
               OR_fecha_programada,
-              OR_activo,
               ADM_LEG,
               EMP_CUIT,
               Admin (
@@ -405,7 +409,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             fecha_alta: reg.OR_fecha_alta || '',
             fecha_fin: reg.OR_fecha_fin || null,
             fecha_programada: reg.OR_fecha_programada || null,
-            activo: reg.OR_activo ?? true,
+            activo: true,
             adm_leg: reg.ADM_LEG ? Number(reg.ADM_LEG) : null,
             admin_nya: adminObj?.ADM_nya || null,
             emp_cuit: reg.EMP_CUIT ? Number(reg.EMP_CUIT) : null,
@@ -496,7 +500,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
           </div>
 
           <div className={estilos.columnaDerechaHeader}>
-            <div className={estilos.ticketStatusGroup}>
+            <div className={`${estilos.ticketStatusGroup} ${estilos.estadoSoloEscritorio}`}>
               {estadoEquipoMeta && (
                 <div className={`${estilos.badgeEstadoEquipo} ${estadoEquipoMeta.clase}`}>
                   {estadoEquipoMeta.etiqueta}
@@ -519,7 +523,7 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
         <div className={estilos.modalBody}>
           {/* Grilla de metadatos (Fila 1: Marca, Modelo, Ubicación / Divisor / Fila 2: Proveedor, Fecha compra, Venc. garantía) */}
           <div className={estilos.metaGrid}>
-            <div className={estilos.metaGridFila}>
+            <div className={`${estilos.metaGridFila} ${estilos.metaGridFilaPrincipal}`}>
               <div className={estilos.itemMetadato}>
                 <div className={estilos.etiquetaMetadato}>
                   <Tag size={11} strokeWidth={2} />
@@ -540,7 +544,21 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
                 </div>
               </div>
 
-              <div className={estilos.itemMetadato}>
+              {estadoEquipoMeta && (
+                <div className={`${estilos.itemMetadato} ${estilos.itemEstadoMovil}`}>
+                  <div className={estilos.etiquetaMetadato}>
+                    <Activity size={11} strokeWidth={2} />
+                    <span>ESTADO</span>
+                  </div>
+                  <div className={estilos.valorEstadoMovil}>
+                    <span className={`${estilos.badgeEstadoEquipo} ${estilos.badgeEstadoEquipoCompacto} ${estadoEquipoMeta.clase}`}>
+                      {estadoEquipoMeta.etiqueta}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className={`${estilos.itemMetadato} ${estilos.itemUbicacionMovil}`}>
                 <div className={estilos.etiquetaMetadato}>
                   <MapPin size={11} strokeWidth={2} />
                   <span>UBICACIÓN</span>
@@ -716,13 +734,36 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
           <div className={estilos.pie}>
             <BotonAccion
               variante="confirmar"
-              texto="Crear ticket"
+              texto={
+                !equipo
+                  ? "Crear ticket"
+                  : equipo.activo === false
+                  ? "No disponible (Equipo inactivo)"
+                  : equipo.estado === 2
+                  ? "No disponible (Equipo fuera de servicio)"
+                  : equipo.estado === 3
+                  ? "No disponible (Equipo retirado)"
+                  : "Crear ticket"
+              }
               icono={<Plus size={14} />}
               posicionIcono="derecha"
+              disabled={!equipo || equipo.activo === false || equipo.estado === 2 || equipo.estado === 3}
               onClick={() => {
-                if (equipo && alLevantarTicket) alLevantarTicket(equipo);
+                if (equipo && alLevantarTicket && equipo.activo !== false && equipo.estado !== 2 && equipo.estado !== 3) {
+                  alLevantarTicket(equipo);
+                }
               }}
-              title="Crear ticket"
+              title={
+                !equipo
+                  ? 'Crear ticket'
+                  : equipo.activo === false
+                  ? 'No se puede crear un ticket para un equipo inhabilitado'
+                  : equipo.estado === 2
+                  ? 'No se pueden levantar tickets sobre un equipo fuera de servicio'
+                  : equipo.estado === 3
+                  ? 'No se pueden levantar tickets sobre un equipo retirado'
+                  : 'Crear ticket'
+              }
             />
           </div>
         ) : (
@@ -730,16 +771,50 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             {alLevantarTicket && (
               <BotonAccion
                 variante="confirmar"
-                texto="Crear ticket"
+                texto={
+                  !equipo
+                    ? "Crear ticket"
+                    : equipo.activo === false
+                    ? "No disponible (Equipo inactivo)"
+                    : equipo.estado === 2
+                    ? "No disponible (Equipo fuera de servicio)"
+                    : equipo.estado === 3
+                    ? "No disponible (Equipo retirado)"
+                    : "Crear ticket"
+                }
                 icono={<Plus size={14} />}
                 posicionIcono="derecha"
+                disabled={!equipo || equipo.activo === false || equipo.estado === 2 || equipo.estado === 3}
                 onClick={() => {
-                  if (equipo && alLevantarTicket) alLevantarTicket(equipo);
+                  if (equipo && alLevantarTicket && equipo.activo !== false && equipo.estado !== 2 && equipo.estado !== 3) {
+                    alLevantarTicket(equipo);
+                  }
                 }}
-                title="Crear ticket"
+                title={
+                  !equipo
+                    ? 'Crear ticket'
+                    : equipo.activo === false
+                    ? 'No se puede crear un ticket para un equipo inhabilitado'
+                    : equipo.estado === 2
+                    ? 'No se pueden levantar tickets sobre un equipo fuera de servicio'
+                    : equipo.estado === 3
+                    ? 'No se pueden levantar tickets sobre un equipo retirado'
+                    : 'Crear ticket'
+                }
               />
             )}
-            {alInhabilitar && (
+            {equipo?.activo === false && alRestaurar ? (
+              <BotonAccion
+                variante="confirmar"
+                texto="Restaurar Equipo"
+                icono={<RotateCcw size={14} />}
+                posicionIcono="derecha"
+                onClick={() => {
+                  if (equipo) alRestaurar(equipo);
+                }}
+                title="Restaurar equipo"
+              />
+            ) : alInhabilitar && (
               <BotonAccion
                 variante="peligro"
                 texto="Inhabilitar Equipo"
@@ -767,11 +842,13 @@ export const ModalDetallesEquipo: React.FC<PropiedadesModalDetallesEquipo> = ({
             )}
             <BotonAccion
               variante="cancelar"
-              texto="Código de barras"
+              className={estilos.botonCodigoBarras}
+              texto={esMovil ? undefined : "Código de barras"}
               icono={<ScanBarcode size={14} />}
               posicionIcono="derecha"
               onClick={() => setModalCodigoBarrasAbierto(true)}
               title="Mostrar código de barras del equipo"
+              aria-label="Código de barras"
             />
           </div>
         )}

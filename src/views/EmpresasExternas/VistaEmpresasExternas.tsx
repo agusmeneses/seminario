@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Building, RotateCcw, Pencil, Trash2, Mail, Phone, BookOpenText } from "lucide-react";
+import { Building, RotateCcw, Pencil, Trash2, Mail, Phone, BookOpenText, MoreVertical } from "lucide-react";
 import { SeccionCabecera } from "../../components/SeccionCabecera";
 import { ListaGenerica, TablaDatos } from "../../components/Listado";
 import { BotonIconoFila, AccionCelda } from "../../components/Listado/BotonIconoFila";
@@ -249,13 +249,13 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
             .map((emp) =>
               emp.cuit === cuitNumerico
                 ? {
-                    ...emp,
-                    nombre: datos.nombre.trim(),
-                    correo: datos.correo.trim(),
-                    telefono: datos.telefono.trim(),
-                    especialidades: nombresEspecialidades,
-                    especialidadesIds: datos.especialidadesIds || [],
-                  }
+                  ...emp,
+                  nombre: datos.nombre.trim(),
+                  correo: datos.correo.trim(),
+                  telefono: datos.telefono.trim(),
+                  especialidades: nombresEspecialidades,
+                  especialidadesIds: datos.especialidadesIds || [],
+                }
                 : emp,
             )
             .sort((a, b) => a.nombre.localeCompare(b.nombre)),
@@ -446,16 +446,16 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
   const datosFormularioIniciales:
     | Partial<FormularioNuevaEmpresaExterna>
     | undefined = useMemo(() => {
-    return empresaEditando
-      ? {
+      return empresaEditando
+        ? {
           cuit: String(empresaEditando.cuit),
           nombre: empresaEditando.nombre,
           correo: empresaEditando.correo,
           telefono: empresaEditando.telefono,
           especialidadesIds: empresaEditando.especialidadesIds || [],
         }
-      : undefined;
-  }, [empresaEditando]);
+        : undefined;
+    }, [empresaEditando]);
 
   return (
     <>
@@ -492,6 +492,12 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
             iconoVacio={<Building size={32} />}
           >
             <TablaDatos
+              claseContenedor={estilos.tablaEmpresasCompactaMovil}
+              alHacerClicFila={(e) => {
+                if (window.matchMedia('(max-width: 768px)').matches) {
+                  setEmpresaFichaLaboral(e);
+                }
+              }}
               columnas={[
                 {
                   id: 'cuit',
@@ -506,20 +512,28 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
                   direccionInicial: 'asc',
                   obtenerValorOrden: (e) => e.nombre,
                   renderCelda: (e) => (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div className={estilos.celdaEntidad}>
                       <Avatar initials={e.nombre.substring(0, 2).toUpperCase()} title={e.nombre} size={28} tipo="empresa" />
-                      <span style={{ fontSize: '12.5px' }}>{e.nombre}</span>
+                      <div className={estilos.infoEntidad}>
+                        <span className={estilos.nombreEntidad}>{e.nombre}</span>
+                        <span className={estilos.cuitSecundarioMovil}>
+                          <Mail size={12} className={estilos.iconoSecundarioMovil} aria-hidden="true" />
+                          <span className={estilos.textoSecundarioMovil}>{e.correo}</span>
+                        </span>
+                      </div>
+                      <MoreVertical size={16} className={estilos.iconoChevronMovil} aria-hidden="true" />
                     </div>
                   )
                 },
                 {
                   id: 'correo',
                   cabecera: 'Correo electrónico',
+                  etiquetaMovil: 'Correo',
                   direccionInicial: 'asc',
                   obtenerValorOrden: (e) => e.correo,
                   renderCelda: (e) => (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Mail size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                    <div className={estilos.celdaConIcono}>
+                      <Mail size={14} className={estilos.iconoCelda} />
                       <span>{e.correo}</span>
                     </div>
                   )
@@ -530,8 +544,8 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
                   direccionInicial: 'asc',
                   obtenerValorOrden: (e) => e.telefono,
                   renderCelda: (e) => (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Phone size={14} style={{ color: 'var(--color-texto-secundario)' }} />
+                    <div className={estilos.celdaConIcono}>
+                      <Phone size={14} className={estilos.iconoCelda} />
                       <span>{e.telefono || '-'}</span>
                     </div>
                   )
@@ -607,9 +621,8 @@ export const VistaEmpresasExternas: React.FC<PropiedadesVistaEmpresasExternas> =
       <ModalConfirmacion
         estaAbierto={empresaAEliminar !== null}
         titulo="Inhabilitar empresa externa"
-        mensaje={`¿Estás seguro de que deseas inhabilitar la empresa externa "${
-          empresaAEliminar?.nombre || ""
-        }"?`}
+        mensaje={`¿Estás seguro de que deseas inhabilitar la empresa externa "${empresaAEliminar?.nombre || ""
+          }"?`}
         textoConfirmar="Inhabilitar"
         textoCancelar="Cancelar"
         alConfirmar={confirmarEliminarEmpresa}

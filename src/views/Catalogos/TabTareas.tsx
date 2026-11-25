@@ -3,6 +3,8 @@ import { ClipboardList, RotateCcw, Pencil, Trash2, Layers } from "lucide-react";
 import { BarraFiltros } from "../../components/BarraFiltros";
 import { FormularioTareaGenerica } from "./FormularioTareaGenerica";
 import { ModalConfirmacion } from "../../components/ModalConfirmacion";
+import { ModalDetalleCatalogo } from "../../components/ModalDetalleCatalogo";
+import { useEsMovil } from "../../hooks/useEsMovil";
 import { useNotificacion } from "../../context/ContextoNotificacion";
 import { supabaseCliente } from "../../lib/supabaseCliente";
 import { TareaGenericaTabla } from "../../types/database";
@@ -38,12 +40,16 @@ const formatearNombreTarea = (tarea: TareaGenerica): string => {
 const FilaTarea = ({ 
   tarea,
   listaEspecialidades,
+  esMovil,
+  alVerDetalle,
   alEditar, 
   alEliminar,
   alRestaurar
 }: { 
   tarea: TareaGenerica,
   listaEspecialidades: OpcionEspecialidad[],
+  esMovil: boolean,
+  alVerDetalle: (t: TareaGenerica) => void,
   alEditar: (t: TareaGenerica) => void,
   alEliminar: (t: TareaGenerica) => void,
   alRestaurar: (t: TareaGenerica) => void
@@ -57,13 +63,14 @@ const FilaTarea = ({
       titulo={tarea.nombre}
       subtitulo={tarea.descripcion || "Sin descripción"}
       inhabilitado={tarea.activo === false}
-      badges={especialidad ? [
+      onClick={esMovil ? () => alVerDetalle(tarea) : undefined}
+      badges={!esMovil && especialidad ? [
         <div className={`${estilosLocales.badgeGenerico} ${estilosLocales.badgeEspecialidad}`}>
           <IconoEsp size={12} />
           {tarea.especialidadNombre}
         </div>
       ] : []}
-      acciones={[
+      acciones={esMovil ? [] : [
         {
           icono: Pencil,
           onClick: () => alEditar(tarea),
@@ -87,6 +94,7 @@ const FilaTarea = ({
 
 export const TabTareas: React.FC = () => {
   const { mostrarNotificacion } = useNotificacion();
+  const esMovil = useEsMovil();
 
   const [listaTareas, setListaTareas] = useState<TareaGenerica[]>([]);
   const [listaEspecialidades, setListaEspecialidades] = useState<OpcionEspecialidad[]>([]);
@@ -105,6 +113,7 @@ export const TabTareas: React.FC = () => {
 
   const [tareaEditando, setTareaEditando] = useState<TareaGenerica | null>(null);
   const [tareaAEliminar, setTareaAEliminar] = useState<TareaGenerica | null>(null);
+  const [tareaDetalleMovil, setTareaDetalleMovil] = useState<TareaGenerica | null>(null);
   const [estaEliminando, setEstaEliminando] = useState<boolean>(false);
 
   const cargarTareasDesdeSupabase = useCallback(async () => {
@@ -394,6 +403,8 @@ export const TabTareas: React.FC = () => {
               key={tarea.id}
               tarea={tarea}
               listaEspecialidades={listaEspecialidades}
+              esMovil={esMovil}
+              alVerDetalle={(t) => setTareaDetalleMovil(t)}
               alEditar={abrirModalEditar}
               alEliminar={(t) => setTareaAEliminar(t)}
               alRestaurar={restaurarTarea}
@@ -431,6 +442,51 @@ export const TabTareas: React.FC = () => {
         variante="peligro"
         estaCargando={estaEliminando}
       />
+
+      {tareaDetalleMovil && (() => {
+        const esp = listaEspecialidades.find(e => e.id === tareaDetalleMovil.especialidadId);
+        const IconoEsp = esp?.icono && MAPA_ICONOS_ESPECIALIDADES[esp.icono]
+          ? MAPA_ICONOS_ESPECIALIDADES[esp.icono]
+          : Layers;
+        return (
+          <ModalDetalleCatalogo
+            estaAbierto={true}
+            alCerrar={() => setTareaDetalleMovil(null)}
+            numeroId={tareaDetalleMovil.id}
+            etiquetaNumero="TAREA N.º"
+            titulo={tareaDetalleMovil.nombre}
+            etiquetaTipo="TAREA GENÉRICA"
+            Icono={ClipboardList}
+            inhabilitado={tareaDetalleMovil.activo === false}
+            descripcion={tareaDetalleMovil.descripcion}
+            camposExtra={esp ? [{
+              etiqueta: "ESPECIALIDAD",
+              valor: (
+                <div className={`${estilosLocales.badgeGenerico} ${estilosLocales.badgeEspecialidad}`}>
+                  <IconoEsp size={12} />
+                  {tareaDetalleMovil.especialidadNombre}
+                </div>
+              ),
+            }] : []}
+            alEditar={() => {
+              const t = tareaDetalleMovil;
+              setTareaDetalleMovil(null);
+              abrirModalEditar(t);
+            }}
+            tituloEditar={tareaDetalleMovil.activo === false ? "No se puede editar una tarea genérica inhabilitada" : "Editar"}
+            alEliminar={() => {
+              const t = tareaDetalleMovil;
+              setTareaDetalleMovil(null);
+              setTareaAEliminar(t);
+            }}
+            alRestaurar={() => {
+              const t = tareaDetalleMovil;
+              setTareaDetalleMovil(null);
+              restaurarTarea(t);
+            }}
+          />
+        );
+      })()}
 
     </>
   );

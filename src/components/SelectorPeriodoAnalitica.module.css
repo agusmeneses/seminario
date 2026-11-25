@@ -1,0 +1,239 @@
+/* Selector de período con opción de rango personalizado (calendario) */
+.segmentadoPeriodo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--color-fondo-superficie);
+  border: 1px solid var(--color-borde-principal);
+}
+
+.botonSegmentado {
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--color-texto-secundario);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all var(--transicion-rapida);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.botonSegmentado:hover {
+  color: var(--color-texto-principal);
+}
+
+.botonSegmentadoActivo {
+  color: var(--color-texto-principal);
+  background: var(--color-primario);
+  font-weight: 600;
+}
+
+.envoltorioBotonPersonalizado {
+  position: relative;
+  display: inline-flex;
+}
+
+.panelCalendarioRango {
+  animation: aparecerMenu 0.15s ease-out;
+  background: var(--color-fondo-superficie);
+  border: 1px solid var(--color-borde-activo);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-modal);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  left: 0;
+  min-width: 260px;
+  padding: 10px;
+  position: absolute;
+  top: calc(100% + 10px);
+  z-index: 140;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .segmentadoPeriodo {
+    flex: 1;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    box-sizing: border-box;
+  }
+
+  .botonSegmentado {
+    flex: 1;
+    justify-content: center;
+    padding: 5px 4px;
+    font-size: 11.5px;
+    gap: 4px;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .envoltorioBotonPersonalizado {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .envoltorioBotonPersonalizado > .botonSegmentado {
+    width: 100%;
+  }
+
+  .panelCalendarioRango {
+    left: auto;
+    right: 0;
+    max-width: calc(100vw - 24px);
+  }
+}
+
+@keyframes aparecerMenu {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cabeceraCalendario {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.tituloCalendario {
+  color: var(--color-texto-principal);
+  font-family: var(--fuente-cuerpo);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.botonNavCalendario {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--color-borde-principal);
+  border-radius: var(--radio-sm);
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  display: flex;
+  height: 24px;
+  justify-content: center;
+  padding: 0;
+  transition: all var(--transicion-rapida);
+  width: 24px;
+}
+
+.botonNavCalendario:hover {
+  background: var(--color-fondo-superficie-hover);
+  color: var(--color-texto-principal);
+  border-color: var(--color-borde-activo);
+}
+
+.botonNavCalendario:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.indicadorGuiaRango {
+  color: var(--color-texto-secundario);
+  font-family: var(--fuente-cuerpo);
+  font-size: 10.5px;
+  text-align: center;
+}
+
+.gridCalendario {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.celdaDiaSemana {
+  color: var(--color-texto-atenuado);
+  font-family: var(--fuente-cuerpo);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 3px 0;
+  text-align: center;
+}
+
+.celdaDia {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radio-sm);
+  color: var(--color-texto-principal);
+  cursor: pointer;
+  display: flex;
+  font-family: var(--fuente-cuerpo);
+  font-size: 11px;
+  height: 26px;
+  justify-content: center;
+  padding: 0;
+  transition: all var(--transicion-rapida);
+  width: 100%;
+}
+
+.celdaDia:hover {
+  background: var(--color-fondo-superficie-hover);
+}
+
+.celdaDiaFuturo {
+  opacity: 0.25;
+  cursor: not-allowed;
+  color: var(--color-texto-atenuado);
+}
+
+.celdaDiaFuturo:hover {
+  background: transparent;
+}
+
+.celdaDiaExtremo {
+  background: var(--color-primario-brillante);
+  color: var(--color-fondo-principal);
+  font-weight: 600;
+}
+
+.celdaDiaEnRango {
+  background: var(--color-borde-sutil);
+  color: var(--color-primario-brillante);
+  border-radius: 0;
+}
+
+.pieCalendario {
+  align-items: center;
+  border-top: 1px solid var(--color-borde-principal);
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.btnAccionCalendario {
+  background: transparent;
+  border: none;
+  color: var(--color-primario-brillante);
+  cursor: pointer;
+  font-family: var(--fuente-cuerpo);
+  font-size: 10.5px;
+  padding: 2px 4px;
+  transition: opacity var(--transicion-rapida);
+}
+
+.btnAccionCalendario:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}

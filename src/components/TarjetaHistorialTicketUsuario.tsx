@@ -14,7 +14,6 @@ export interface HistorialTicketItem {
   id: number;
   eqpId: number;
   eqpNombre: string;
-  equipoCodigo?: string | null;
   fechaCreado: string;
   estado: EstadoTicket;
   activo: boolean;
@@ -67,6 +66,7 @@ export const TarjetaHistorialTicketUsuario: React.FC<PropiedadesTarjetaHistorial
 
   const nroTicket = String(ticket.id).padStart(3, '0');
   const tituloCard = `Ticket #${nroTicket}: ${ticket.eqpNombre}`;
+  const tituloCardMovil = `Ticket #${nroTicket}`;
 
   const descripcionFalla = (() => {
     if (ticket.lineas && ticket.lineas.length > 0) {
@@ -129,7 +129,12 @@ export const TarjetaHistorialTicketUsuario: React.FC<PropiedadesTarjetaHistorial
               onClick={manejarClicLinkTicket}
               title={`Ir al Ticket #${nroTicket} en la vista de Tickets`}
             >
-              <span className={estilos.textoTituloLink}>{tituloCard}</span>
+              <span className={`${estilos.textoTituloLink} ${estilos.tituloSoloEscritorio}`}>
+                {tituloCard}
+              </span>
+              <span className={`${estilos.textoTituloLink} ${estilos.tituloSoloMovil}`}>
+                {tituloCardMovil}
+              </span>
               <ExternalLink size={13} className={estilos.iconoLinkTicket} />
             </button>
 
@@ -141,9 +146,9 @@ export const TarjetaHistorialTicketUsuario: React.FC<PropiedadesTarjetaHistorial
 
               {ticket.orId && (
                 <>
-                  <span className={estilos.separadorPunto}>·</span>
+                  <span className={`${estilos.separadorPunto} ${estilos.soloEscritorioOR}`}>·</span>
                   <span
-                    className={estilos.chipORAsociada}
+                    className={`${estilos.chipORAsociada} ${estilos.soloEscritorioOR}`}
                     title={`Asociado a Orden de Reparación #${ticket.orId}`}
                   >
                     <Wrench size={10} />
@@ -159,6 +164,15 @@ export const TarjetaHistorialTicketUsuario: React.FC<PropiedadesTarjetaHistorial
               <span className={`${estilos.badgeEstado} ${estadoClase}`}>
                 <span>{estadoEtiqueta}</span>
               </span>
+              {ticket.orId && (
+                <span
+                  className={`${estilos.chipORAsociada} ${estilos.soloMovilOR}`}
+                  title={`Asociado a Orden de Reparación #${ticket.orId}`}
+                >
+                  <Wrench size={10} />
+                  <span>OR #{ticket.orId}</span>
+                </span>
+              )}
             </div>
 
             <span

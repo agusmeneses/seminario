@@ -319,3 +319,23 @@
   color: var(--color-texto-secundario, #94a3b8);
   margin: 0;
 }
+
+.fechaAlerta {
+  font-family: var(--fuente-mono, 'JetBrains Mono', monospace);
+  font-size: 10.5px;
+  color: var(--color-primario, #3cc2c2);
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+@media (max-width: 768px) {
+  .menuDesplegable {
+    position: fixed;
+    top: calc(var(--altura-barra-movil, 58px) + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    max-height: 75dvh;
+  }
+}

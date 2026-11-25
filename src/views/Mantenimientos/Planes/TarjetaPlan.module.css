@@ -6,7 +6,9 @@
   background: var(--color-fondo-superficie);
   position: relative;
   cursor: pointer;
-  transition: transform var(--transicion-rapida), border-color var(--transicion-rapida);
+  transition:
+    transform var(--transicion-rapida),
+    border-color var(--transicion-rapida);
   width: 100%;
 }
 
@@ -29,12 +31,16 @@
   justify-content: center;
   gap: var(--espacio-xs);
   padding: 18px var(--espacio-sm);
-  background: linear-gradient(160deg, rgba(45, 122, 122, 0.18), var(--color-fondo-principal));
+  background: linear-gradient(
+    160deg,
+    rgba(45, 122, 122, 0.18),
+    var(--color-fondo-principal)
+  );
   border-right: 1px solid var(--color-borde-principal);
 }
 
 .stubEtiqueta {
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   font-size: 10px;
   letter-spacing: 1.5px;
   color: var(--color-texto-atenuado);
@@ -51,7 +57,7 @@
 .stubEstado {
   margin-top: 6px;
   font-size: 9.5px;
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   letter-spacing: 1px;
   border-radius: var(--radio-redondo);
   padding: 3px 9px;
@@ -115,7 +121,7 @@
 .etiquetaDetalle {
   font-size: 10px;
   color: var(--color-texto-atenuado);
-  font-family: 'JetBrains Mono', monospace, sans-serif;
+  font-family: "JetBrains Mono", monospace, sans-serif;
   letter-spacing: 1px;
 }
 
@@ -164,4 +170,54 @@
   background: rgba(239, 68, 68, 0.12);
   color: var(--color-texto-error);
   border-color: rgba(239, 68, 68, 0.35);
+}
+
+@media (max-width: 768px) {
+  .tarjeta {
+    flex-direction: column;
+  }
+
+  .stub {
+    width: 100%;
+    min-height: 54px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 13px 16px;
+    border-right: none;
+    border-bottom: 1px solid var(--color-borde-principal);
+    box-sizing: border-box;
+  }
+
+  .stubNumero {
+    font-size: 18px;
+  }
+
+  .stubEstado {
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  .cuerpo {
+    padding: 14px 16px;
+  }
+
+  .filaInferior {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .detalles {
+    gap: 12px 18px;
+  }
+
+  .valorDetalle {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .acciones {
+    display: none;
+  }
 }

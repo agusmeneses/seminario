@@ -1,10 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { Ticket, Plus, Download, LogOut, Share, X, User } from 'lucide-react';
+import {
+  Ticket,
+  Plus,
+  Download,
+  LogOut,
+  Share,
+  X,
+  User,
+  Menu,
+  ClipboardList,
+  Monitor,
+  TrendingUp,
+} from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import { CampanaNotificaciones } from './CampanaNotificaciones';
-import { Avatar, obtenerIniciales } from './Avatar';
+import { Avatar, obtenerIniciales, TipoAvatar } from './Avatar';
 import { Modal } from './Modal';
 import { BotonAccion } from './BotonAccion';
+import { TipoSeccionBarraLateral } from './BarraLateral';
 import { useAutenticacion } from '../context/ContextoAutenticacion';
 import {
   consumirPedidoInstalacion,
@@ -14,8 +27,16 @@ import {
 } from '../lib/pwaInstalacion';
 import estilos from './BarraMovilUsuario.module.css';
 
-// Barra superior móvil con Logo y botón de notificaciones
-export const BarraSuperiorMovil: React.FC = () => {
+interface PropiedadesBarraSuperiorMovil {
+  alAbrirMenu?: () => void;
+  mostrarBotonPerfil?: boolean;
+}
+
+// Barra superior móvil con Logo, menú opcional y notificaciones/perfil
+export const BarraSuperiorMovil: React.FC<PropiedadesBarraSuperiorMovil> = ({
+  alAbrirMenu,
+  mostrarBotonPerfil = false,
+}) => {
   const { usuario, cerrarSesion } = useAutenticacion();
   const [perfilAbierto, setPerfilAbierto] = useState<boolean>(false);
   const [mostrarAyuda, setMostrarAyuda] = useState<boolean>(false);
@@ -36,6 +57,12 @@ export const BarraSuperiorMovil: React.FC = () => {
 
   const nombreCompleto = usuario?.nombre || 'Usuario';
   const iniciales = obtenerIniciales(nombreCompleto, 'US');
+  const tipoAvatar: TipoAvatar =
+    usuario?.rol === 'Administrador'
+      ? 'administrador'
+      : usuario?.rol === 'Técnico'
+      ? 'tecnico'
+      : 'autorizado';
 
   const manejarInstalar = async () => {
     const pedido = consumirPedidoInstalacion();
@@ -50,8 +77,37 @@ export const BarraSuperiorMovil: React.FC = () => {
   return (
     <>
       <header className={estilos.barraSuperior}>
-        <LogoPrisma tamano="mediano" mostrarTexto={true} />
-        <CampanaNotificaciones />
+        <div className={estilos.grupoIzquierdoBarra}>
+          {alAbrirMenu && (
+            <button
+              type="button"
+              className={estilos.botonMenuMovil}
+              onClick={alAbrirMenu}
+              aria-label="Abrir menú de navegación"
+            >
+              <Menu size={22} />
+            </button>
+          )}
+          <LogoPrisma tamano="mediano" mostrarTexto={true} />
+        </div>
+        <div className={estilos.grupoDerechoBarra}>
+          <CampanaNotificaciones />
+          {mostrarBotonPerfil && (
+            <button
+              type="button"
+              className={estilos.botonPerfilSuperior}
+              onClick={() => setPerfilAbierto(true)}
+              aria-label="Abrir mi perfil"
+            >
+              <Avatar
+                initials={iniciales}
+                size={30}
+                tipo={tipoAvatar}
+                urlImagen={usuario?.urlFoto}
+              />
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Sheet de Perfil en Móvil */}
@@ -74,7 +130,12 @@ export const BarraSuperiorMovil: React.FC = () => {
               <div className={estilos.infoUsuarioCabecera}>
                 <span className={estilos.kickerPerfil}>MI CUENTA</span>
                 <div className={estilos.filaDatosUsuario}>
-                  <Avatar initials={iniciales} size={46} tipo="autorizado" />
+                  <Avatar
+                    initials={iniciales}
+                    size={46}
+                    tipo={tipoAvatar}
+                    urlImagen={usuario?.urlFoto}
+                  />
                   <div className={estilos.textosUsuario}>
                     <h3 className={estilos.nombreUsuarioGrande}>{nombreCompleto}</h3>
                     <div className={estilos.rolUsuarioSubtexto}>
@@ -95,6 +156,26 @@ export const BarraSuperiorMovil: React.FC = () => {
 
             <div className={estilos.cuerpoSheetPerfil}>
               <div className={estilos.listaOpcionesPerfil}>
+                <button
+                  type="button"
+                  className={estilos.botonFilaPerfil}
+                  onClick={() => {
+                    setPerfilAbierto(false);
+                    window.dispatchEvent(
+                      new CustomEvent('prisma:navegar', {
+                        detail: { seccion: 'perfil' },
+                      })
+                    );
+                  }}
+                >
+                  <User size={18} color="var(--color-primario-brillante, #4fa89f)" />
+                  <div className={estilos.textosFilaPerfil}>
+                    <span>Ver mi perfil</span>
+                    <span className={estilos.subtextoFilaPerfil}>
+                      Datos de cuenta y contraseña
+                    </span>
+                  </div>
+                </button>
                 {!instalada && (
                   <button
                     type="button"
@@ -168,14 +249,30 @@ export const BarraSuperiorMovil: React.FC = () => {
   );
 };
 
+interface PropiedadesPieMovilUsuario {
+  seccionActiva: TipoSeccionBarraLateral;
+  alCambiarSeccion: (seccion: TipoSeccionBarraLateral) => void;
+}
+
 // Pie móvil con dock flotante idéntico al mock (Tickets, Botón central +, Perfil)
-export const PieMovilUsuario: React.FC = () => {
+export const PieMovilUsuario: React.FC<PropiedadesPieMovilUsuario> = ({
+  seccionActiva,
+  alCambiarSeccion,
+}) => {
+  const esPerfilActivo = seccionActiva === 'perfil';
+  const esTicketsActivo = !esPerfilActivo;
+
   const nuevoTicket = () => {
+    if (esPerfilActivo) {
+      sessionStorage.setItem('prisma_nuevo_ticket_pendiente', '1');
+      alCambiarSeccion('tickets');
+      return;
+    }
     window.dispatchEvent(new CustomEvent('prisma:nuevo-ticket'));
   };
 
-  const abrirPerfil = () => {
-    window.dispatchEvent(new CustomEvent('prisma:abrir-perfil'));
+  const irAPerfil = () => {
+    alCambiarSeccion('perfil');
   };
 
   return (
@@ -183,9 +280,12 @@ export const PieMovilUsuario: React.FC = () => {
       <div className={estilos.dockContenedor}>
         <button
           type="button"
-          className={`${estilos.botonDock} ${estilos.botonDockActivo}`}
+          className={`${estilos.botonDock} ${
+            esTicketsActivo ? estilos.botonDockActivo : ''
+          }`}
+          onClick={() => alCambiarSeccion('tickets')}
           aria-label="Mis tickets"
-          aria-current="page"
+          aria-current={esTicketsActivo ? 'page' : undefined}
         >
           <Ticket size={22} />
           <span>Tickets</span>
@@ -195,9 +295,12 @@ export const PieMovilUsuario: React.FC = () => {
 
         <button
           type="button"
-          className={estilos.botonDock}
-          onClick={abrirPerfil}
+          className={`${estilos.botonDock} ${
+            esPerfilActivo ? estilos.botonDockActivo : ''
+          }`}
+          onClick={irAPerfil}
           aria-label="Mi perfil"
+          aria-current={esPerfilActivo ? 'page' : undefined}
         >
           <User size={22} />
           <span>Perfil</span>
@@ -210,6 +313,86 @@ export const PieMovilUsuario: React.FC = () => {
           aria-label="Crear nuevo ticket"
         >
           <Plus size={30} strokeWidth={2.4} />
+        </button>
+      </div>
+    </nav>
+  );
+};
+
+interface PropiedadesPieMovilTecnico {
+  seccionActiva: TipoSeccionBarraLateral;
+  alCambiarSeccion: (seccion: TipoSeccionBarraLateral) => void;
+}
+
+// Dock inferior móvil para Técnico (Mis tareas, Desempeño, Equipos, Perfil)
+export const PieMovilTecnico: React.FC<PropiedadesPieMovilTecnico> = ({
+  seccionActiva,
+  alCambiarSeccion,
+}) => {
+  const esTareasActiva = seccionActiva === 'tareas_tecnico';
+  const esDesempenoActiva = seccionActiva === 'desempeno_tecnico';
+  const esEquiposActiva =
+    seccionActiva === 'equipos_gestion' ||
+    seccionActiva === 'equipos' ||
+    seccionActiva === 'ordenes_reparacion';
+  const esPerfilActivo = seccionActiva === 'perfil';
+
+  return (
+    <nav
+      className={estilos.navDockFlotante}
+      aria-label="Navegación principal del técnico"
+    >
+      <div className={estilos.dockContenedorTecnico}>
+        <button
+          type="button"
+          className={`${estilos.botonDock} ${
+            esTareasActiva ? estilos.botonDockActivo : ''
+          }`}
+          onClick={() => alCambiarSeccion('tareas_tecnico')}
+          aria-label="Mis tareas"
+          aria-current={esTareasActiva ? 'page' : undefined}
+        >
+          <ClipboardList size={21} />
+          <span>Mis tareas</span>
+        </button>
+
+        <button
+          type="button"
+          className={`${estilos.botonDock} ${
+            esDesempenoActiva ? estilos.botonDockActivo : ''
+          }`}
+          onClick={() => alCambiarSeccion('desempeno_tecnico')}
+          aria-label="Mi desempeño"
+          aria-current={esDesempenoActiva ? 'page' : undefined}
+        >
+          <TrendingUp size={21} />
+          <span>Desempeño</span>
+        </button>
+
+        <button
+          type="button"
+          className={`${estilos.botonDock} ${
+            esEquiposActiva ? estilos.botonDockActivo : ''
+          }`}
+          onClick={() => alCambiarSeccion('equipos_gestion')}
+          aria-label="Equipos"
+          aria-current={esEquiposActiva ? 'page' : undefined}
+        >
+          <Monitor size={21} />
+          <span>Equipos</span>
+        </button>
+
+        <button
+          type="button"
+          className={`${estilos.botonDock} ${
+            esPerfilActivo ? estilos.botonDockActivo : ''
+          }`}
+          onClick={() => alCambiarSeccion('perfil')}
+          aria-label="Mi perfil"
+          aria-current={esPerfilActivo ? 'page' : undefined}
+        >
+          <User size={21} />
+          <span>Perfil</span>
         </button>
       </div>
     </nav>

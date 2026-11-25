@@ -16,7 +16,7 @@
 .contenedorSheet {
   position: relative;
   width: 100%;
-  max-width: 480px;
+  max-width: 600px;
   max-height: 92dvh;
   display: flex;
   flex-direction: column;
@@ -407,9 +407,15 @@
   transition: transform 0.12s ease, opacity 0.15s ease;
 }
 
-.botonCrearTicket:active {
+.botonCrearTicket:active:not(:disabled) {
   transform: scale(0.985);
   opacity: 0.92;
+}
+
+.botonCrearTicket:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
 @keyframes fadeIn {
@@ -428,4 +434,10 @@
   to {
     transform: translateY(0);
   }
+}
+
+.botonDeshabilitado {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
 }

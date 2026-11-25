@@ -52,7 +52,6 @@ export function obtenerIconoTipoEquipo(tipoNombre?: string): LucideIcon {
 export interface IdentificableEquipo {
   id: number;
   nombre: string;
-  codigo?: string | null;
 }
 
 /**
@@ -65,35 +64,22 @@ export function buscarEquipoPorCodigo<T extends IdentificableEquipo>(
   const texto = codigoEscaneado.trim();
   if (!texto) return undefined;
 
-  const textoLower = texto.toLowerCase();
 
-  // 1. Coincidencia directa por código exacto o ID exacto como string
-  let encontrado = equipos.find(
-    (eq) =>
-      (eq.codigo && eq.codigo.trim().toLowerCase() === textoLower) ||
-      String(eq.id) === texto
-  );
+  // 1. Coincidencia directa por ID exacto como string
+  let encontrado = equipos.find((eq) => String(eq.id) === texto);
   if (encontrado) return encontrado;
 
   // 2. Coincidencia con relleno de ceros (ej. código "001", "042" de las etiquetas de inventario)
   encontrado = equipos.find((eq) => String(eq.id).padStart(3, '0') === texto);
   if (encontrado) return encontrado;
 
-  // 3. Si el texto leído es JSON (ej. { "id": 1 } o { "codigo": "..." })
+  // 3. Si el texto leído es JSON (ej. { "id": 1 })
   if (texto.startsWith('{') && texto.endsWith('}')) {
     try {
       const parsed = JSON.parse(texto) as Record<string, unknown>;
       const idJson = parsed.id ?? parsed.eqpId ?? parsed.EQP_ID;
-      const codJson = parsed.codigo ?? parsed.EQP_codigo;
       if (idJson !== undefined && idJson !== null) {
         encontrado = equipos.find((eq) => eq.id === Number(idJson));
-        if (encontrado) return encontrado;
-      }
-      if (codJson && typeof codJson === 'string') {
-        const codNormalizado = codJson.trim().toLowerCase();
-        encontrado = equipos.find(
-          (eq) => eq.codigo && eq.codigo.trim().toLowerCase() === codNormalizado
-        );
         if (encontrado) return encontrado;
       }
     } catch {
@@ -113,7 +99,6 @@ export function buscarEquipoPorCodigo<T extends IdentificableEquipo>(
         url.searchParams.get('equipo') ||
         url.searchParams.get('eqpId') ||
         url.searchParams.get('eqp_id');
-      const paramCod = url.searchParams.get('codigo');
 
       if (paramId) {
         const num = Number(paramId);
@@ -121,13 +106,6 @@ export function buscarEquipoPorCodigo<T extends IdentificableEquipo>(
           encontrado = equipos.find((eq) => eq.id === num);
           if (encontrado) return encontrado;
         }
-      }
-      if (paramCod) {
-        const codNormalizado = paramCod.trim().toLowerCase();
-        encontrado = equipos.find(
-          (eq) => eq.codigo && eq.codigo.trim().toLowerCase() === codNormalizado
-        );
-        if (encontrado) return encontrado;
       }
       const partesRuta = url.pathname.split('/').filter(Boolean);
       const ultimoSegmento = partesRuta[partesRuta.length - 1];
@@ -152,7 +130,7 @@ export function buscarEquipoPorCodigo<T extends IdentificableEquipo>(
   }
 
   // 6. Coincidencia por nombre exacto
-  encontrado = equipos.find((eq) => eq.nombre.trim().toLowerCase() === textoLower);
+  encontrado = equipos.find((eq) => eq.nombre.trim().toLowerCase() === texto.toLowerCase());
   if (encontrado) return encontrado;
 
   return undefined;

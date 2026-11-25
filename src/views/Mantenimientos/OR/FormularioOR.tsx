@@ -29,7 +29,6 @@ import estilosModal from "../../../components/ModalFormulario.module.css";
 export interface EquipoOpcion {
   id: number;
   nombre: string;
-  codigo?: string | null;
   modelo?: string;
   marca?: string | null;
 }
@@ -40,6 +39,7 @@ export interface TecnicoOpcion {
   cuitEmpresa?: number;
   especialidades: number[];
   estaDisponible?: boolean;
+  urlFoto?: string | null;
 }
 
 export interface EmpresaExternaOpcion {
@@ -142,10 +142,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
 
   const [descripcion, setDescripcion] = useState("");
 
-  // --- Estados de Secciones Colapsables ---
-  const [seccionFallasAbierta, setSeccionFallasAbierta] = useState(true);
-  const [seccionTareasAbierta, setSeccionTareasAbierta] = useState(true);
-
   // --- Estados de las Líneas de Tarea ---
   const [lineaEnEdicionUiId, setLineaEnEdicionUiId] = useState<string | null>(null);
 
@@ -244,8 +240,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
         cancelarInline();
         cancelarInlineFalla();
       }
-      setSeccionFallasAbierta(true);
-      setSeccionTareasAbierta(true);
       setErrores({});
     }
     estaAbiertoPrevio.current = estaAbierto;
@@ -288,7 +282,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
       (e) =>
         normalizarTexto(e.nombre).includes(texto) ||
         String(e.id).includes(texto) ||
-        normalizarTexto(e.codigo).includes(texto)
+        String(e.id).padStart(3, "0").includes(texto)
     );
   }, [equipos, equipoBuscado]);
 
@@ -348,6 +342,12 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
       };
     });
   }, [lineasGuardadas, tareasGenericas]);
+
+  // Tareas ya presentes en la OR que coinciden con el texto buscado (para modificar su asignación)
+  const tareasDelPlanFiltradas = useMemo(() => {
+    const texto = normalizarTexto(tareaBuscada);
+    return tareasDelPlan.filter((tp) => normalizarTexto(tp.nombre).includes(texto));
+  }, [tareasDelPlan, tareaBuscada]);
 
   const tareaObj = useMemo(() => {
     return tareasGenericas.find((t) => t.id === tareaSeleccionadaId);
@@ -544,12 +544,10 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
 
     if (!esPreventivo && fallasGuardadas.length === 0) {
       nuevosErrores.fallas = "Debe agregar al menos una falla a la orden.";
-      setSeccionFallasAbierta(true);
     }
 
     if (lineasGuardadas.length === 0) {
       nuevosErrores.tareas = "Debe agregar al menos una línea de tarea.";
-      setSeccionTareasAbierta(true);
     }
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -629,7 +627,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   <input
                     type="text"
                     className={`${estilosModal.inputElemento} ${hayEquipoSeleccionado && !equipoBloqueado && !esPreventivo ? estilos.inputConIconoYClear : estilos.inputConIcono}`}
-                    placeholder="Buscar por nombre, ID o código..."
+                    placeholder="Buscar por nombre o ID..."
                     value={equipoBuscado}
                     onChange={(e) => {
                       setEquipoBuscado(e.target.value);
@@ -676,7 +674,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                     {equiposFiltrados.length > 0 ? (
                       equiposFiltrados.map((eq) => (
                         <div key={eq.id} className={estilosModal.opcionPersonalizada} onClick={() => seleccionarEquipo(eq)}>
-                          {eq.nombre}{eq.codigo ? ` · ${eq.codigo}` : ""} (#{eq.id})
+                          {eq.nombre} (#{eq.id})
                         </div>
                       ))
                     ) : (
@@ -742,32 +740,16 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
               </div>
             </div>
 
-            {/* SECCIÓN 1 (Colapsable): Fallas genéricas identificadas (solo correctivo) */}
+            {/* SECCIÓN 1: Fallas genéricas identificadas (solo correctivo) */}
             {!esPreventivo && (
-              <div className={`${estilos.seccionColapsable} ${dropdownFallaAbierto ? estilos.seccionColapsableElevada : ""}`}>
-                <button
-                  type="button"
-                  className={`${estilos.cabeceraColapsable} ${seccionFallasAbierta ? estilos.cabeceraColapsableAbierta : ""}`}
-                  onClick={() => setSeccionFallasAbierta((prev) => !prev)}
-                  aria-expanded={seccionFallasAbierta}
-                >
-                  <span className={estilos.cabeceraColapsableTitulo}>
-                    <AlertTriangle size={14} className={estilos.iconoCabeceraFallas} />
-                    <span className={estilos.textoCabecera}>Fallas identificadas</span>
-                    <span className={estilosModal.required}>*</span>
-                    <span className={`${estilos.contadorBadge} ${estilos.contadorBadgeFalla}`}>
-                      {fallasGuardadas.length} {fallasGuardadas.length === 1 ? "falla" : "fallas"}
-                    </span>
-                  </span>
-                  <span className={`${estilos.iconoChevron} ${seccionFallasAbierta ? estilos.iconoChevronAbierto : ""}`}>
-                    <ChevronDown size={14} />
-                  </span>
-                </button>
+              <div className={`${estilosModal.field} ${dropdownFallaAbierto ? estilos.seccionColapsableElevada : ""}`}>
+                <p className={estilosModal.label}>
+                  <span className={estilosModal.labelText}>Fallas identificadas </span>
+                  <span className={estilosModal.required}>*</span>
+                </p>
 
-                {seccionFallasAbierta && (
-                  <div className={estilos.cuerpoColapsable}>
-                    <div className={estilos.fallasSection}>
-                      {/* Selector de Fallas con lista desplegable y búsqueda continua */}
+                <div className={estilos.fallasSection}>
+                  {/* Selector de Fallas con lista desplegable y búsqueda continua */}
                       <div className={estilos.inlineComposerFallas}>
                         <div className={estilos.inlineComposerInputs}>
                           <div
@@ -901,37 +883,19 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                     {errores.fallas && (
                       <span className={estilosModal.etiquetaErrorFormato}>{errores.fallas}</span>
                     )}
-                  </div>
-                )}
               </div>
             )}
 
-            {/* SECCIÓN 2 (Colapsable): Líneas de tarea */}
-            <div className={`${estilos.seccionColapsable} ${(dropdownTareaAbierto || dropdownAsignadoAbierto) ? estilos.seccionColapsableElevada : ""}`}>
-              <button
-                type="button"
-                className={`${estilos.cabeceraColapsable} ${seccionTareasAbierta ? estilos.cabeceraColapsableAbierta : ""}`}
-                onClick={() => setSeccionTareasAbierta((prev) => !prev)}
-                aria-expanded={seccionTareasAbierta}
-              >
-                <span className={estilos.cabeceraColapsableTitulo}>
-                  <Wrench size={14} className={estilos.iconoCabeceraTareas} />
-                  <span className={estilos.textoCabecera}>
-                    {esPreventivo ? "Asignación de tareas del plan" : "Líneas de tarea"}
-                  </span>
-                  <span className={estilosModal.required}>*</span>
-                  <span className={`${estilos.contadorBadge} ${estilos.contadorBadgeTarea}`}>
-                    {lineasGuardadas.length} {lineasGuardadas.length === 1 ? "tarea" : "tareas"}
-                  </span>
+            {/* SECCIÓN 2: Líneas de tarea */}
+            <div className={`${estilosModal.field} ${(dropdownTareaAbierto || dropdownAsignadoAbierto) ? estilos.seccionColapsableElevada : ""}`}>
+              <p className={estilosModal.label}>
+                <span className={estilosModal.labelText}>
+                  {esPreventivo ? "Asignación de tareas del plan " : "Líneas de tarea "}
                 </span>
-                <span className={`${estilos.iconoChevron} ${seccionTareasAbierta ? estilos.iconoChevronAbierto : ""}`}>
-                  <ChevronDown size={14} />
-                </span>
-              </button>
+                <span className={estilosModal.required}>*</span>
+              </p>
 
-              {seccionTareasAbierta && (
-                <div className={estilos.cuerpoColapsable}>
-                  {/* Pestañas de asignación: Técnico vs Empresa Externa */}
+              {/* Pestañas de asignación: Técnico vs Empresa Externa */}
                   <div className={estilos.contenedorTabsAsignacion}>
                     <button
                       type="button"
@@ -970,29 +934,33 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                             <ListChecks size={14} className={estilosModal.iconoInput} />
                             <input
                               type="text"
-                              className={`${estilosModal.inputElemento} ${(tareaBuscada || tareaSeleccionadaId !== null) && !esPreventivo ? estilos.inputElementoConClear : ""}`}
-                              placeholder={esPreventivo ? "Seleccionar tarea del plan..." : "Buscar tarea genérica..."}
+                              className={`${estilosModal.inputElemento} ${(tareaBuscada || tareaSeleccionadaId !== null) ? estilos.inputElementoConClear : ""}`}
+                              placeholder={esPreventivo ? "Modificar una tarea del plan o agregar otra..." : "Buscar tarea genérica..."}
                               value={tareaBuscada}
                               onChange={(e) => {
-                                if (!esPreventivo) {
+                                if (!lineaEnEdicionUiId) {
                                   setTareaBuscada(e.target.value);
                                   setTareaSeleccionadaId(null);
                                   setDropdownTareaAbierto(true);
                                 }
                               }}
-                              onFocus={() => setDropdownTareaAbierto(true)}
-                              onClick={() => setDropdownTareaAbierto(true)}
-                              readOnly={esPreventivo}
+                              onFocus={() => { if (!lineaEnEdicionUiId) setDropdownTareaAbierto(true); }}
+                              onClick={() => { if (!lineaEnEdicionUiId) setDropdownTareaAbierto(true); }}
+                              readOnly={Boolean(lineaEnEdicionUiId)}
                             />
-                            {(tareaBuscada || tareaSeleccionadaId !== null) && !esPreventivo && (
+                            {(tareaBuscada || tareaSeleccionadaId !== null) && (
                               <button
                                 type="button"
                                 className={estilos.btnClearInput}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   e.preventDefault();
-                                  setTareaBuscada("");
-                                  setTareaSeleccionadaId(null);
+                                  if (lineaEnEdicionUiId) {
+                                    cancelarEdicionTarea();
+                                  } else {
+                                    setTareaBuscada("");
+                                    setTareaSeleccionadaId(null);
+                                  }
                                   setDropdownTareaAbierto(false);
                                 }}
                                 title="Borrar selección de tarea"
@@ -1005,9 +973,10 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
 
                           {dropdownTareaAbierto && (
                             <div className={`${estilosModal.listaOpcionesPersonalizada} ${estilos.listaOpcionesFlotante}`}>
-                              {esPreventivo ? (
-                                tareasDelPlan.length > 0 ? (
-                                  tareasDelPlan.map((tp) => (
+                              {esPreventivo && tareasDelPlanFiltradas.length > 0 && (
+                                <>
+                                  <div className={estilos.encabezadoGrupoDropdown}>Tareas de la orden (modificar asignación)</div>
+                                  {tareasDelPlanFiltradas.map((tp) => (
                                     <div
                                       key={tp.uiId}
                                       className={`${estilosModal.opcionPersonalizada} ${estilos.opcionTareaDropdown}`}
@@ -1021,27 +990,29 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                                         {tp.especialidadNombre} · {tp.linea.tec_leg ? (tecnicos.find(t => String(t.legajo) === tp.linea.tec_leg)?.nombre || `Técnico #${tp.linea.tec_leg}`) : tp.linea.empex_cuit ? (empresasExternas.find(e => String(e.cuit) === tp.linea.empex_cuit)?.nombre || `Empresa #${tp.linea.empex_cuit}`) : "Sin asignar"}
                                       </span>
                                     </div>
-                                  ))
-                                ) : (
-                                  <div className={estilosModal.opcionVacia}>No hay tareas en esta orden</div>
-                                )
+                                  ))}
+                                </>
+                              )}
+                              {esPreventivo && tareasFiltradas.length > 0 && (
+                                <div className={estilos.encabezadoGrupoDropdown}>Agregar otra tarea a la orden</div>
+                              )}
+                              {tareasFiltradas.length > 0 ? (
+                                tareasFiltradas.map((t) => (
+                                  <div
+                                    key={t.id}
+                                    className={`${estilosModal.opcionPersonalizada} ${estilos.opcionTareaDropdown}`}
+                                    onClick={(e) => { e.stopPropagation(); seleccionarTarea(t); }}
+                                  >
+                                    <span className={estilos.nombreTareaDropdown}>{t.nombre}</span>
+                                    {t.especialidadNombre && (
+                                      <span className={estilos.especialidadTareaDropdown}>
+                                        {t.especialidadNombre}
+                                      </span>
+                                    )}
+                                  </div>
+                                ))
                               ) : (
-                                tareasFiltradas.length > 0 ? (
-                                  tareasFiltradas.map((t) => (
-                                    <div
-                                      key={t.id}
-                                      className={`${estilosModal.opcionPersonalizada} ${estilos.opcionTareaDropdown}`}
-                                      onClick={(e) => { e.stopPropagation(); seleccionarTarea(t); }}
-                                    >
-                                      <span className={estilos.nombreTareaDropdown}>{t.nombre}</span>
-                                      {t.especialidadNombre && (
-                                        <span className={estilos.especialidadTareaDropdown}>
-                                          {t.especialidadNombre}
-                                        </span>
-                                      )}
-                                    </div>
-                                  ))
-                                ) : (
+                                (!esPreventivo || tareasDelPlanFiltradas.length === 0) && (
                                   <div className={estilosModal.opcionVacia}>
                                     {tipoAsignacionInline === "tecnico" && tecnicoSeleccionadoLeg
                                       ? "No hay tareas asociadas a las especialidades de este técnico"
@@ -1082,7 +1053,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") {
                                   e.preventDefault();
-                                  if (esPreventivo) {
+                                  if (lineaEnEdicionUiId) {
                                     guardarAsignacionPreventiva();
                                   } else {
                                     guardarLineaInline();
@@ -1122,7 +1093,7 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                                         className={`${estilosModal.opcionPersonalizada} ${estilos.opcionConAvatar} ${noDisponible ? estilos.opcionInhabilitada : ""}`}
                                         onClick={(e) => { e.stopPropagation(); if (!noDisponible) seleccionarTecnico(t); }}
                                       >
-                                        <Avatar initials={initials} size={20} tipo="tecnico" title={t.nombre} />
+                                        <Avatar initials={initials} size={20} tipo="tecnico" title={t.nombre} urlImagen={t.urlFoto} />
                                         <span className={noDisponible ? estilos.textoTecnicoInhabilitado : ""}>
                                           {t.nombre}
                                           {noDisponible && " (No disponible)"}
@@ -1156,29 +1127,26 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                           )}
                         </div>
 
-                        {esPreventivo ? (
+                        {lineaEnEdicionUiId ? (
                           <>
                             <button
                               type="button"
                               className={estilos.btnSaveInline}
                               onClick={guardarAsignacionPreventiva}
-                              disabled={!lineaEnEdicionUiId}
                               title="Guardar asignación de la tarea"
                               aria-label="Guardar asignación de la tarea"
                             >
                               <Check size={14} />
                             </button>
-                            {lineaEnEdicionUiId && (
-                              <button
-                                type="button"
-                                className={estilos.btnCancelInline}
-                                onClick={cancelarEdicionTarea}
-                                title="Cancelar asignación"
-                                aria-label="Cancelar asignación"
-                              >
-                                <X size={14} />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              className={estilos.btnCancelInline}
+                              onClick={cancelarEdicionTarea}
+                              title="Cancelar asignación"
+                              aria-label="Cancelar asignación"
+                            >
+                              <X size={14} />
+                            </button>
                           </>
                         ) : (
                           <button
@@ -1221,8 +1189,11 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                         const sinAsignar = !l.tec_leg && !l.empex_cuit;
 
                         let asignado = "Sin asignar";
+                        let asignadoFoto: string | null = null;
                         if (l.tec_leg) {
-                          asignado = tecnicos.find((t) => String(t.legajo) === l.tec_leg)?.nombre || `Técnico #${l.tec_leg}`;
+                          const tec = tecnicos.find((t) => String(t.legajo) === l.tec_leg);
+                          asignado = tec?.nombre || `Técnico #${l.tec_leg}`;
+                          asignadoFoto = tec?.urlFoto ?? null;
                         } else if (l.empex_cuit) {
                           asignado = empresasExternas.find((e) => String(e.cuit) === l.empex_cuit)?.nombre || `Empresa #${l.empex_cuit}`;
                         }
@@ -1254,14 +1225,14 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                                 <span className={estilos.sinAsignarBadge}>Sin asignar</span>
                               ) : (
                                 <>
-                                  <Avatar initials={iniciales} size={20} tipo={l.tipoAsignacion} title={asignado} />
+                                  <Avatar initials={iniciales} size={20} tipo={l.tipoAsignacion} title={asignado} urlImagen={asignadoFoto} />
                                   <span className={estilos.asignadoTexto} title={asignado}>
                                     {asignado}
                                   </span>
                                 </>
                               )}
 
-                              {esPreventivo ? (
+                              {esPreventivo && (Boolean(l.lintarNro) || !esEdicion) ? (
                                 <button
                                   type="button"
                                   onClick={() => iniciarEdicionTarea(l)}
@@ -1292,8 +1263,6 @@ export const FormularioOR: React.FC<PropiedadesFormularioOR> = ({
                   {errores.tareas && (
                     <span className={estilosModal.etiquetaErrorFormato}>{errores.tareas}</span>
                   )}
-                </div>
-              )}
             </div>
           </div>
 

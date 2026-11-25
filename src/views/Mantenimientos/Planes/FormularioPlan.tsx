@@ -19,6 +19,7 @@ import { supabaseCliente } from '../../../lib/supabaseCliente';
 import { useAutenticacion } from '../../../context/ContextoAutenticacion';
 import { useNotificacion } from '../../../context/ContextoNotificacion';
 import { normalizarTexto } from '../../../lib/utilsBusqueda';
+import { obtenerFechaLocalISO } from '../../../lib/utilsFechas';
 import { MAPA_ICONOS } from '../../Inventario/TabTipos';
 import estilos from './FormularioPlan.module.css';
 import estilosModal from '../../../components/ModalFormulario.module.css';
@@ -41,6 +42,7 @@ export interface TecnicoOpcion {
   nombre: string;
   especialidadesIds: number[];
   estaDisponible?: boolean;
+  urlFoto?: string | null;
 }
 
 export interface EmpresaExternaOpcion {
@@ -127,7 +129,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       setTeqId(planAEditar.teqId);
       setTitulo(planAEditar.titulo || planAEditar.descripcion || '');
       setDescripcion(planAEditar.descripcion || '');
-      setFechaInicio(planAEditar.fechaInicio || new Date().toISOString().split('T')[0]);
+      setFechaInicio(planAEditar.fechaInicio || obtenerFechaLocalISO());
       setPeriodoMeses(planAEditar.periodoMeses);
       setTareas(
         planAEditar.tareas.map((t, idx) => ({
@@ -139,13 +141,14 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
           tecLeg: t.tecLeg,
           empexCuit: t.empexCuit,
           asignadoNombre: t.asignadoNombre,
+          asignadoFoto: t.asignadoFoto ?? null,
         }))
       );
     } else {
       setTeqId('');
       setTitulo('');
       setDescripcion('');
-      setFechaInicio(new Date().toISOString().split('T')[0]);
+      setFechaInicio(obtenerFechaLocalISO());
       setPeriodoMeses(1);
       setTareas([]);
     }
@@ -242,6 +245,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
     }
 
     let asignadoNombre = 'Sin asignar';
+    let asignadoFoto: string | null = null;
     let tecLeg: number | null = null;
     let empexCuit: number | null = null;
     let tipoEfectivo: 'Técnico' | 'Empresa externa' | 'Sin asignar' = 'Sin asignar';
@@ -250,6 +254,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       const tec = tecnicos.find((t) => t.legajo === tecnicoSeleccionadoLeg);
       if (tec) {
         asignadoNombre = tec.nombre;
+        asignadoFoto = tec.urlFoto ?? null;
         tecLeg = tec.legajo;
         tipoEfectivo = 'Técnico';
       }
@@ -271,6 +276,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
       tecLeg,
       empexCuit,
       asignadoNombre,
+      asignadoFoto,
     };
 
     setTareas((prev) => [...prev, nuevaLinea]);
@@ -324,8 +330,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
           .from('OR')
           .select('OR_ID')
           .eq('PLMNTPR_ID', planAEditar.id)
-          .eq('OR_activo', true)
-          .in('OR_estado', [0, 2]);
+          .in('OR_estado', [0, 2, 4, 5]);
 
         if (!errorVerif && orsAbiertas && orsAbiertas.length > 0) {
           mostrarNotificacion(
@@ -831,6 +836,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
                               size={20}
                               tipo="tecnico"
                               title={tec.nombre}
+                              urlImagen={tec.urlFoto}
                             />
                             <span className={noDisponible ? estilos.textoTecnicoInhabilitado : ''}>
                               {tec.nombre}
@@ -928,6 +934,7 @@ export const FormularioPlan: React.FC<FormularioPlanProps> = ({
                             size={20}
                             tipo={l.tipo === 'Técnico' ? 'tecnico' : 'empresa'}
                             title={l.asignadoNombre}
+                            urlImagen={l.asignadoFoto}
                           />
                           <span className={estilos.asignadoTexto}>{l.asignadoNombre}</span>
                         </>

@@ -21,6 +21,9 @@ import {
   Ticket,
   Repeat,
   LayoutDashboard,
+  Activity,
+  X,
+  TrendingUp,
 } from 'lucide-react';
 import { LogoPrisma } from './LogoPrisma';
 import { BotonInstalarApp } from './BotonInstalarApp';
@@ -29,6 +32,9 @@ import estilos from './BarraLateral.module.css';
 
 export type TipoSeccionBarraLateral =
   | 'analitica'
+  | 'analitica_mantenimientos'
+  | 'analitica_tecnicos'
+  | 'desempeno_tecnico'
   | 'usuarios'
   | 'usuarios_administradores'
   | 'usuarios_tecnicos'
@@ -44,11 +50,14 @@ export type TipoSeccionBarraLateral =
   | 'empresas_externas'
   | 'fallas_genericas'
   | 'tareas_genericas'
-  | 'tareas_tecnico';
+  | 'tareas_tecnico'
+  | 'perfil';
 
 interface PropiedadesBarraLateral {
   seccionActiva: TipoSeccionBarraLateral;
   alCambiarSeccion: (seccionSeleccionada: TipoSeccionBarraLateral) => void;
+  abiertoEnMovil?: boolean;
+  alCerrarMovil?: () => void;
 }
 
 const CLAVE_ANCLADA = 'prisma_barra_anclada';
@@ -61,6 +70,8 @@ function leerEstadoAnclada(): boolean {
 export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
   seccionActiva,
   alCambiarSeccion,
+  abiertoEnMovil = false,
+  alCerrarMovil,
 }) => {
   const { usuario } = useAutenticacion();
   const [estaAnclada, setEstaAnclada] = useState<boolean>(leerEstadoAnclada);
@@ -88,10 +99,14 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
 
   const todosElementos: ElementoNav[] = [
     {
-      tipo: 'simple',
-      id: 'analitica',
+      tipo: 'grupo',
+      idGrupo: 'analitica',
       etiqueta: 'Panel de Análisis',
       Icono: LayoutDashboard,
+      items: [
+        { id: 'analitica_mantenimientos', etiqueta: 'Mantenimientos y Equipos', Icono: Activity },
+        { id: 'analitica_tecnicos', etiqueta: 'Desempeño de Técnicos', Icono: Wrench },
+      ],
     },
     {
       tipo: 'grupo',
@@ -157,6 +172,12 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
         },
         {
           tipo: 'simple',
+          id: 'desempeno_tecnico',
+          etiqueta: 'Mi desempeño',
+          Icono: TrendingUp,
+        },
+        {
+          tipo: 'simple',
           id: 'equipos_gestion',
           etiqueta: 'Equipos',
           Icono: Monitor,
@@ -192,6 +213,13 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
     setGruposAbiertos((prev) => ({ ...prev, [idGrupo]: !prev[idGrupo] }));
   };
 
+  const manejarSeleccionSeccion = (id: TipoSeccionBarraLateral) => {
+    alCambiarSeccion(id);
+    if (alCerrarMovil) {
+      alCerrarMovil();
+    }
+  };
+
   return (
     <>
       <div
@@ -200,10 +228,18 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
         }`}
       />
 
+      {abiertoEnMovil && (
+        <div
+          className={estilos.overlayDrawerMovil}
+          onClick={alCerrarMovil}
+          aria-hidden="true"
+        />
+      )}
+
       <aside
         className={`${estilos.BarraLateral} ${
           !estaAnclada ? estilos.barraContraida : ''
-        }`}
+        } ${abiertoEnMovil ? estilos.barraAbiertaMovil : ''}`}
         aria-label="Navegación principal"
       >
         <div className={estilos.cabeceraLogo}>
@@ -216,6 +252,16 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
           >
             {estaAnclada ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
           </button>
+          {alCerrarMovil && (
+            <button
+              type="button"
+              className={estilos.botonCerrarDrawerMovil}
+              onClick={alCerrarMovil}
+              aria-label="Cerrar menú"
+            >
+              <X size={20} />
+            </button>
+          )}
         </div>
 
         <nav className={estilos.navegacion}>
@@ -232,7 +278,7 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
                       className={`${estilos.botonNavegacion} ${
                         estaActivo ? estilos.botonActivo : ''
                       }`}
-                      onClick={() => alCambiarSeccion(elemento.id)}
+                      onClick={() => manejarSeleccionSeccion(elemento.id)}
                       aria-current={estaActivo ? 'page' : undefined}
                     >
                       <ComponenteIcono size={20} className={estilos.iconoNav} />
@@ -247,7 +293,9 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
               // Es un grupo
               const estaAbierto = Boolean(gruposAbiertos[elemento.idGrupo]);
               const GrupoIcono = elemento.Icono;
-              const tieneHijoActivo = elemento.items.some(i => i.id === seccionActiva);
+              const tieneHijoActivo =
+                elemento.items.some((i) => i.id === seccionActiva) ||
+                (elemento.idGrupo === 'analitica' && seccionActiva === 'analitica');
 
               return (
                 <li key={elemento.idGrupo} className={estilos.itemNavegacion}>
@@ -264,13 +312,15 @@ export const BarraLateral: React.FC<PropiedadesBarraLateral> = ({
                   {estaAbierto && (
                     <ul className={estilos.listaSubItems}>
                       {elemento.items.map((subItem) => {
-                        const estaActivo = seccionActiva === subItem.id;
+                        const estaActivo =
+                          seccionActiva === subItem.id ||
+                          (seccionActiva === 'analitica' && subItem.id === 'analitica_mantenimientos');
                         return (
                           <li key={subItem.id} className={estilos.subItemNavegacion}>
                             <button
                               type="button"
                               className={`${estilos.botonSubNavegacion} ${estaActivo ? estilos.botonSubActivo : ''}`}
-                              onClick={() => alCambiarSeccion(subItem.id)}
+                              onClick={() => manejarSeleccionSeccion(subItem.id)}
                             >
                               <span className={estilos.etiquetaSubNav}>{subItem.etiqueta}</span>
                             </button>

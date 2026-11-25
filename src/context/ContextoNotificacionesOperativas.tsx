@@ -73,7 +73,7 @@ const parsearFechaDeTexto = (texto?: string | null): string | null => {
   if (!texto) return null;
   const ordenado = ordenarMotivosDescendente(texto);
   const primeraEntrada = ordenado.split('\n')[0] || '';
-  const match = primeraEntrada.match(/^\[(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(.*?)\]/);
+  const match = primeraEntrada.match(/\[(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(.*?)\]/);
   if (!match) return null;
 
   const dia = parseInt(match[1], 10);
@@ -162,7 +162,6 @@ export const ProveedorNotificacionesOperativas: React.FC<{
               )
             `)
             .eq('OR_estado', 5)
-            .eq('OR_activo', true)
             .order('OR_ID', { ascending: false }),
           supabaseCliente
             .from('Linea_Tarea')
@@ -351,7 +350,8 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             LINTAR_estado,
             LINTAR_motivo_reapertura,
             OR:OR_ID (
-              OR_fecha_fin
+              OR_fecha_fin,
+              OR_fecha_alta
             ),
             Tarea_Generica (
               TAR_nombre
@@ -367,7 +367,7 @@ export const ProveedorNotificacionesOperativas: React.FC<{
             LINTAR_NRO: string | number;
             LINTAR_estado: number;
             LINTAR_motivo_reapertura?: string | null;
-            OR?: { OR_fecha_fin?: string | null } | { OR_fecha_fin?: string | null }[] | null;
+            OR?: { OR_fecha_fin?: string | null; OR_fecha_alta?: string | null } | { OR_fecha_fin?: string | null; OR_fecha_alta?: string | null }[] | null;
             Tarea_Generica?: { TAR_nombre?: string } | { TAR_nombre?: string }[] | null;
           }
 
@@ -403,11 +403,17 @@ export const ProveedorNotificacionesOperativas: React.FC<{
               // Alerta de Nueva Tarea asignada
               const idAlerta = `tarea_asig_${item.OR_ID}_${item.LINTAR_NRO}`;
               if (!descartadas.has(idAlerta)) {
+                const orObj = Array.isArray(item.OR) ? item.OR[0] : item.OR;
+                const lintarStr = String(item.LINTAR_NRO || '');
+                const esIsoValido = lintarStr.includes('-') && !isNaN(Date.parse(lintarStr));
+                const fechaReferencia = esIsoValido ? lintarStr : (orObj?.OR_fecha_alta || undefined);
+
                 listaResultante.push({
                   id: idAlerta,
                   tipo: 'tarea_asignada',
                   titulo: `Nueva tarea en OR #${item.OR_ID}`,
                   mensaje: `Se te ha asignado la tarea "${nombreTar}".`,
+                  fechaReferencia,
                   entidadTipo: 'tarea',
                   entidadId: `${item.OR_ID}_${item.LINTAR_NRO}`,
                   orId: item.OR_ID,

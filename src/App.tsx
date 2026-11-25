@@ -19,7 +19,12 @@ import { VistaEmpresasExternas } from './views/EmpresasExternas/VistaEmpresasExt
 import { VistaCatalogos } from './views/Catalogos/VistaCatalogos';
 import { VistaMisTickets } from './views/Mantenimientos/Tickets/VistaMisTickets';
 import { VistaTareasTecnico } from './views/TareasTecnico/VistaTareasTecnico';
-import { BarraSuperiorMovil, PieMovilUsuario } from './components/BarraMovilUsuario';
+import { VistaPerfil } from './views/Perfil/VistaPerfil';
+import {
+  BarraSuperiorMovil,
+  PieMovilUsuario,
+  PieMovilTecnico,
+} from './components/BarraMovilUsuario';
 import { useEsMovil } from './hooks/useEsMovil';
 import { TipoFiltroRol } from './types/usuario';
 import { LimiteError } from './components/LimiteError';
@@ -30,8 +35,17 @@ const VistaAnalitica = React.lazy(() =>
   import('./views/Analitica/VistaAnalitica').then((mod) => ({ default: mod.VistaAnalitica }))
 );
 
+const VistaDesempenoTecnico = React.lazy(() =>
+  import('./views/Analitica/VistaDesempenoTecnico').then((mod) => ({
+    default: mod.VistaDesempenoTecnico,
+  }))
+);
+
 const SECCIONES_VALIDAS: Set<TipoSeccionBarraLateral> = new Set([
   'analitica',
+  'analitica_mantenimientos',
+  'analitica_tecnicos',
+  'desempeno_tecnico',
   'usuarios',
   'usuarios_administradores',
   'usuarios_tecnicos',
@@ -48,16 +62,19 @@ const SECCIONES_VALIDAS: Set<TipoSeccionBarraLateral> = new Set([
   'fallas_genericas',
   'tareas_genericas',
   'tareas_tecnico',
+  'perfil',
 ]);
 
 const esSeccionPermitidaParaRol = (
   seccion: TipoSeccionBarraLateral,
   rol?: string
 ): boolean => {
+  if (seccion === 'perfil') return true;
   if (!rol || rol === 'Administrador') return true;
   if (rol === 'Técnico') {
     return (
       seccion === 'tareas_tecnico' ||
+      seccion === 'desempeno_tecnico' ||
       seccion === 'ordenes_reparacion' ||
       seccion === 'equipos_gestion' ||
       seccion === 'equipos'
@@ -105,9 +122,11 @@ const ContenidoPrincipal: React.FC = () => {
   );
   const [esInvitacion, setEsInvitacion] = useState<boolean>(false);
   const [idORInicial, setIdORInicial] = useState<string | null>(null);
+  const [drawerMovilAbierto, setDrawerMovilAbierto] = useState<boolean>(false);
 
   const cambiarSeccion = React.useCallback((nuevaSeccion: TipoSeccionBarraLateral) => {
     setSeccionActiva(nuevaSeccion);
+    setDrawerMovilAbierto(false);
     sessionStorage.setItem('prisma_seccion_activa', nuevaSeccion);
     if (window.location.hash !== `#${nuevaSeccion}`) {
       window.history.replaceState(null, '', `#${nuevaSeccion}`);
@@ -254,37 +273,72 @@ const ContenidoPrincipal: React.FC = () => {
     if (esMovil) {
       return (
         <div className={estilosMovil.contenedorMovil}>
-          <BarraSuperiorMovil />
+          <BarraSuperiorMovil mostrarBotonPerfil={true} />
           <div className={estilosMovil.contenidoMovil}>
-            <VistaMisTickets />
+            {seccionActiva === 'perfil' ? (
+              <VistaPerfil alCambiarSeccion={cambiarSeccion} />
+            ) : (
+              <VistaMisTickets />
+            )}
           </div>
-          <PieMovilUsuario />
+          <PieMovilUsuario
+            seccionActiva={seccionActiva}
+            alCambiarSeccion={cambiarSeccion}
+          />
         </div>
       );
     }
     return (
       <div className={estilos.layoutPrincipal}>
         <BarraLateral
-          seccionActiva="tickets"
+          seccionActiva={seccionActiva === 'perfil' ? 'perfil' : 'tickets'}
           alCambiarSeccion={cambiarSeccion}
         />
         <div className={estilos.areaContenidoPrincipal}>
-          <VistaMisTickets />
+          {seccionActiva === 'perfil' ? (
+            <VistaPerfil alCambiarSeccion={cambiarSeccion} />
+          ) : (
+            <VistaMisTickets />
+          )}
         </div>
       </div>
     );
   }
 
-  // Vista para Técnico (acceso prioritario a Tareas, y acceso a Equipos y a Órdenes de reparación)
+  // Vista para Técnico (acceso prioritario a Tareas, Mi desempeño, Equipos y Órdenes de reparación)
   const seccionActual =
+    seccionActiva === 'perfil'
+      ? 'perfil'
+      :
     usuario.rol === 'Técnico'
-      ? (seccionActiva === 'equipos_gestion' || seccionActiva === 'ordenes_reparacion'
+      ? (seccionActiva === 'equipos_gestion' ||
+         seccionActiva === 'ordenes_reparacion' ||
+         seccionActiva === 'desempeno_tecnico'
           ? seccionActiva
           : 'tareas_tecnico')
-      : (seccionActiva === 'tareas_tecnico' ? 'ordenes_reparacion' : seccionActiva);
+      : (seccionActiva === 'tareas_tecnico' || seccionActiva === 'desempeno_tecnico'
+          ? 'ordenes_reparacion'
+          : seccionActiva);
 
   const renderizarVista = () => {
+    if (seccionActual === 'perfil') {
+      return <VistaPerfil alCambiarSeccion={cambiarSeccion} />;
+    }
     if (usuario.rol === 'Técnico') {
+      if (seccionActual === 'desempeno_tecnico') {
+        return (
+          <React.Suspense
+            fallback={
+              <div className={estilos.contenedorCargando}>
+                <CuboAnimado size={48} modo="cargando" />
+                <span className={estilos.textoCargando}>Cargando mi desempeño...</span>
+              </div>
+            }
+          >
+            <VistaDesempenoTecnico />
+          </React.Suspense>
+        );
+      }
       if (seccionActual === 'ordenes_reparacion') {
         return (
           <VistaMantenimientos
@@ -315,6 +369,8 @@ const ContenidoPrincipal: React.FC = () => {
 
     switch (seccionActual) {
       case 'analitica':
+      case 'analitica_mantenimientos':
+      case 'analitica_tecnicos':
         return (
           <React.Suspense
             fallback={
@@ -324,7 +380,11 @@ const ContenidoPrincipal: React.FC = () => {
               </div>
             }
           >
-            <VistaAnalitica alCambiarSeccion={cambiarSeccion} alNavegarAOR={manejarNavegarAOR} />
+            <VistaAnalitica
+              seccionActiva={seccionActual}
+              alCambiarSeccion={cambiarSeccion}
+              alNavegarAOR={manejarNavegarAOR}
+            />
           </React.Suspense>
         );
       case 'equipos':
@@ -375,11 +435,36 @@ const ContenidoPrincipal: React.FC = () => {
     }
   };
 
+  if (esMovil && usuario.rol === 'Técnico') {
+    return (
+      <div className={estilosMovil.contenedorMovil}>
+        <BarraSuperiorMovil mostrarBotonPerfil={true} />
+        <div className={estilosMovil.contenidoMovil}>
+          <LimiteError key={seccionActual}>
+            {renderizarVista()}
+          </LimiteError>
+        </div>
+        <PieMovilTecnico
+          seccionActiva={seccionActual}
+          alCambiarSeccion={cambiarSeccion}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={estilos.layoutPrincipal}>
+      {esMovil && (
+        <BarraSuperiorMovil
+          alAbrirMenu={() => setDrawerMovilAbierto(true)}
+          mostrarBotonPerfil={true}
+        />
+      )}
       <BarraLateral
         seccionActiva={seccionActual}
         alCambiarSeccion={cambiarSeccion}
+        abiertoEnMovil={drawerMovilAbierto}
+        alCerrarMovil={() => setDrawerMovilAbierto(false)}
       />
       <div className={estilos.areaContenidoPrincipal}>
         <LimiteError key={seccionActual}>

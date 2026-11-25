@@ -81,11 +81,6 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
         </div>
 
         <div className={estilos.columnaDerechaHeader}>
-          <div className={estilos.ticketStatusGroup}>
-            <div className={estilos.badgePeriodo}>
-              {formatearPeriodo(plan.periodoMeses).toUpperCase()}
-            </div>
-          </div>
           <button
             type="button"
             className={estilos.botonCerrarHeader}
@@ -100,6 +95,13 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
 
       {/* Cuerpo del modal con descripción, grilla y tareas */}
       <div className={estilos.modalBody}>
+        {/* Duración del plan */}
+        <div className={estilos.filaBadgesCuerpo}>
+          <div className={estilos.badgePeriodo}>
+            {formatearPeriodo(plan.periodoMeses).toUpperCase()}
+          </div>
+        </div>
+
         {/* Descripción */}
         <div className={estilos.seccionDescripcionFila}>
           <div className={estilos.columnaDescripcion}>
@@ -199,6 +201,7 @@ export const DetallePlan: React.FC<DetallePlanProps> = ({
                             size={20}
                             tipo={esTecnico ? 'tecnico' : 'empresa'}
                             title={tarea.asignadoNombre}
+                            urlImagen={tarea.asignadoFoto}
                           />
                           <span
                             className={estilos.asignadoTexto}

@@ -17,8 +17,11 @@ import {
   RotateCcw,
   Pencil,
   Trash2,
+  ZoomIn,
+  Hash,
 } from 'lucide-react';
 import { Modal } from './Modal';
+import { VisorImagen } from './VisorImagen';
 import { Avatar, obtenerIniciales } from './Avatar';
 import { BotonAccion } from './BotonAccion';
 import { TarjetaHistorialOREquipo } from './TarjetaHistorialOREquipo';
@@ -82,7 +85,6 @@ interface RegistroORQueryBD {
   OR_fecha_alta?: string | null;
   OR_fecha_fin?: string | null;
   OR_fecha_programada?: string | null;
-  OR_activo?: boolean | null;
   ADM_LEG?: number | null;
   EMP_CUIT?: number | null;
   Admin?: {
@@ -96,7 +98,6 @@ interface RegistroORQueryBD {
 interface RegistroEquipoBD {
   EQP_ID: number;
   EQP_nombre: string;
-  EQP_codigo?: string | null;
 }
 
 
@@ -137,6 +138,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
   const [ticketsDesplegados, setTicketsDesplegados] = useState<Set<number>>(new Set());
   const [estaCargando, setEstaCargando] = useState<boolean>(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [fotoAmpliada, setFotoAmpliada] = useState<string | null>(null);
 
   const alternarDespliegueTicket = (tckId: number) => {
     setTicketsDesplegados((prev) => {
@@ -185,12 +187,16 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
     if (!estaAbierto) return;
     const manejarTeclaEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        alCerrar();
+        if (fotoAmpliada) {
+          setFotoAmpliada(null);
+        } else {
+          alCerrar();
+        }
       }
     };
     window.addEventListener('keydown', manejarTeclaEscape);
     return () => window.removeEventListener('keydown', manejarTeclaEscape);
-  }, [estaAbierto, alCerrar]);
+  }, [estaAbierto, alCerrar, fotoAmpliada]);
 
   // Normalizar datos de la entidad activa (Técnico, Empresa Externa, Autorizado o Administrador)
   const datosEntidad = useMemo(() => {
@@ -206,6 +212,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: uTecnico.activo ?? true,
         estaDisponible: uTecnico.estaDisponible,
         especialidades: uTecnico.especialidades || [],
+        urlFoto: uTecnico.urlFoto ?? null,
         tipoAvatar: 'tecnico' as const,
         subtituloTipo: 'Técnico',
       };
@@ -223,6 +230,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: uAutorizado.activo ?? true,
         estaDisponible: undefined,
         especialidades: [],
+        urlFoto: uAutorizado.urlFoto ?? null,
         tipoAvatar: 'autorizado' as const,
         subtituloTipo: 'Usuario autorizado',
       };
@@ -240,6 +248,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: uAdmin.activo ?? true,
         estaDisponible: undefined,
         especialidades: [],
+        urlFoto: uAdmin.urlFoto ?? null,
         tipoAvatar: 'administrador' as const,
         subtituloTipo: 'Administrador',
       };
@@ -256,6 +265,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         activo: empresa.activo ?? true,
         estaDisponible: undefined,
         especialidades: empresa.especialidades || [],
+        urlFoto: null,
         tipoAvatar: 'empresa' as const,
         subtituloTipo: 'Empresa externa',
       };
@@ -337,17 +347,16 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
             new Set(registrosTickets.map((t) => t.EQP_ID))
           ).filter((id): id is number => typeof id === 'number' && id > 0);
 
-          const mapaEquipos = new Map<number, { nombre: string; codigo?: string | null }>();
+          const mapaEquipos = new Map<number, { nombre: string }>();
           if (eqpIds.length > 0) {
             const { data: equiposData } = await supabaseCliente
               .from('Equipo')
-              .select('EQP_ID, EQP_nombre, EQP_codigo')
+              .select('EQP_ID, EQP_nombre')
               .in('EQP_ID', eqpIds);
 
             ((equiposData as unknown as RegistroEquipoBD[]) || []).forEach((eq) => {
               mapaEquipos.set(eq.EQP_ID, {
                 nombre: eq.EQP_nombre,
-                codigo: eq.EQP_codigo,
               });
             });
           }
@@ -376,7 +385,6 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
                 id: t.TCK_ID,
                 eqpId: t.EQP_ID,
                 eqpNombre: eqInfo?.nombre || `Equipo #${t.EQP_ID}`,
-                equipoCodigo: eqInfo?.codigo || null,
                 fechaCreado: t.TCK_fecha_Hora_creado,
                 estado: (t.TCK_estado ?? 0) as EstadoTicket,
                 activo: t.TCK_activo ?? true,
@@ -441,7 +449,6 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
               OR_fecha_alta,
               OR_fecha_fin,
               OR_fecha_programada,
-              OR_activo,
               ADM_LEG,
               EMP_CUIT,
               Admin (
@@ -537,7 +544,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
               fecha_alta: item.OR_fecha_alta || '',
               fecha_programada: item.OR_fecha_programada || null,
               fecha_fin: item.OR_fecha_fin || null,
-              activo: item.OR_activo ?? true,
+              activo: true,
               adm_leg: item.ADM_LEG,
               admin_nya: item.Admin?.ADM_nya || null,
               emp_cuit: item.EMP_CUIT,
@@ -626,17 +633,18 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
     : estilos.ticketHeaderActivo;
 
   return (
-    <Modal
-      estaAbierto={estaAbierto}
-      alCerrar={alCerrar}
-      anchoMaximo="720px"
-      cerrarAlClicFuera
-      ariaLabelledby="tituloModalFichaLaboral"
-      className={estilos.contenedorModal}
-    >
+    <>
+      <Modal
+        estaAbierto={estaAbierto}
+        alCerrar={alCerrar}
+        anchoMaximo="720px"
+        cerrarAlClicFuera
+        ariaLabelledby="tituloModalFichaLaboral"
+        className={estilos.contenedorModal}
+      >
       {/* Cabecera estilo talón con degrade de color */}
       <div className={`${estilos.ticketHeader} ${claseHeaderTone}`}>
-        <div className={estilos.ticketNumberBlock}>
+        <div className={`${estilos.ticketNumberBlock} ${tipo === 'empresa' ? estilos.cuitSoloEscritorio : ''}`.trim()}>
           <div className={estilos.ticketNumberLabel}>
             {datosEntidad.identificadorEtiqueta}
           </div>
@@ -647,15 +655,37 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
           </div>
         </div>
 
-        <div className={estilos.ticketDivider} />
+        <div className={`${estilos.ticketDivider} ${tipo === 'empresa' ? estilos.cuitSoloEscritorio : ''}`.trim()} />
 
         <div className={estilos.ticketAvatarWrapper}>
-          <Avatar
-            initials={iniciales}
-            size={40}
-            tipo={datosEntidad.tipoAvatar}
-            title={datosEntidad.nombre}
-          />
+          {datosEntidad.urlFoto ? (
+            <button
+              type="button"
+              className={estilos.botonAvatarInteractivo}
+              onClick={() => setFotoAmpliada(datosEntidad.urlFoto)}
+              title="Click para ampliar foto de perfil"
+              aria-label={`Ver foto de perfil de ${datosEntidad.nombre} en tamaño completo`}
+            >
+              <Avatar
+                initials={iniciales}
+                size={40}
+                tipo={datosEntidad.tipoAvatar}
+                title={datosEntidad.nombre}
+                urlImagen={datosEntidad.urlFoto}
+              />
+              <span className={estilos.overlayZoomAvatar} aria-hidden="true">
+                <ZoomIn size={14} strokeWidth={2.4} />
+              </span>
+            </button>
+          ) : (
+            <Avatar
+              initials={iniciales}
+              size={40}
+              tipo={datosEntidad.tipoAvatar}
+              title={datosEntidad.nombre}
+              urlImagen={datosEntidad.urlFoto}
+            />
+          )}
         </div>
 
         <div className={estilos.ticketInfo}>
@@ -670,7 +700,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
 
         <div className={estilos.columnaDerechaHeader}>
           {tipo === 'tecnico' && (
-            <div className={estilos.ticketStatusGroup}>
+            <div className={`${estilos.ticketStatusGroup} ${estilos.estadoSoloEscritorio}`}>
               {datosEntidad.estaDisponible === false ? (
                 <span className={estilos.badgeNoDisponible}>
                   <Clock size={11} />
@@ -699,9 +729,40 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
 
       {/* Cuerpo del modal con grilla de datos e historial */}
       <div className={estilos.modalBody}>
+        {tipo === 'tecnico' && (
+          <div className={estilos.filaBadgeMovil}>
+            {datosEntidad.estaDisponible === false ? (
+              <span className={estilos.badgeNoDisponible}>
+                <Clock size={11} />
+                No disponible
+              </span>
+            ) : (
+              <span className={estilos.badgeDisponible}>
+                <CheckCircle2 size={11} />
+                Disponible
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Grilla de metadatos de contacto */}
         <div className={estilos.metaGrid}>
           <div className={estilos.metaGridFila}>
+            {tipo === 'empresa' && (
+              <div className={`${estilos.itemMetadato} ${estilos.itemMetadatoCuitMovil}`}>
+                <div className={estilos.etiquetaMetadato}>
+                  <Hash size={11} strokeWidth={2} />
+                  <span>CUIT</span>
+                </div>
+                <div
+                  className={estilos.valorMetadato}
+                  title={String(datosEntidad.identificadorValor)}
+                >
+                  {datosEntidad.identificadorValor}
+                </div>
+              </div>
+            )}
+
             <div className={estilos.itemMetadato}>
               <div className={estilos.etiquetaMetadato}>
                 <Mail size={11} strokeWidth={2} />
@@ -763,7 +824,7 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         {/* Sección de Métricas / KPI Stats */}
         <div className={estilos.lineaSeparadoraMeta} />
         <div className={estilos.seccionStats}>
-          <div className={estilos.cardStat}>
+          <div className={`${estilos.cardStat} ${estilos.cardStatOcultaMovil}`}>
             <div className={estilos.valorStat}>
               {tipo === 'autorizado' ? statsTickets.total : statsOR.total}
             </div>
@@ -1058,6 +1119,16 @@ export const ModalFichaLaboral: React.FC<PropiedadesModalFichaLaboral> = ({
         </div>
       )}
     </Modal>
+
+    {fotoAmpliada && (
+      <VisorImagen
+        url={fotoAmpliada}
+        alCerrar={() => setFotoAmpliada(null)}
+        alt={`Foto de perfil de ${datosEntidad.nombre}`}
+        textoVolver="Volver a la ficha"
+      />
+    )}
+  </>
   );
 };
 
