@@ -68,8 +68,10 @@ export const CampanaNotificaciones: React.FC = () => {
   const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
 
-  // Cerrar al hacer clic fuera
+  // Cerrar al hacer clic fuera (solo cuando el menú está abierto)
   useEffect(() => {
+    if (!menuAbierto) return;
+
     const manejarClicFuera = (e: MouseEvent) => {
       if (
         contenedorRef.current &&
@@ -83,7 +85,7 @@ export const CampanaNotificaciones: React.FC = () => {
     return () => {
       document.removeEventListener('mousedown', manejarClicFuera);
     };
-  }, [marcarAlertasVisualesComoLeidas]);
+  }, [menuAbierto, marcarAlertasVisualesComoLeidas]);
 
   const manejarAlternarMenu = () => {
     const nuevoEstado = !menuAbierto;
@@ -98,6 +100,7 @@ export const CampanaNotificaciones: React.FC = () => {
   const manejarClicAlerta = (alerta: AlertaOperativa) => {
     // 1. Descarta la alerta de inmediato (desaparece de la lista y se guarda en localStorage)
     descartarAlerta(alerta.id);
+    marcarAlertasVisualesComoLeidas();
     setMenuAbierto(false);
 
     // 2. Redirección y apertura del modal correspondiente
