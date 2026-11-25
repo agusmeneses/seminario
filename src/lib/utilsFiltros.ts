@@ -84,8 +84,8 @@ export const coincideRangoFecha = (
 };
 
 /**
- * Filtro de período para tareas que "vivieron" durante un período:
- * Evalúa que la tarea se haya iniciado Y finalizado dentro del rango [desde, hasta].
+ * Filtro de período para tareas:
+ * Coincide si su fecha de inicio/alta o su fecha de finalización cae dentro del rango [desde, hasta].
  */
 export const coincideIntervaloFechas = (
   fechaInicioISO: string | null | undefined,
@@ -96,24 +96,10 @@ export const coincideIntervaloFechas = (
   const [desde, hasta] = valores;
   if (!desde && !hasta) return true;
 
-  // Si no tiene fecha de fin, no finalizó dentro del período
-  if (!fechaFinISO) return false;
+  const coincideInicio = coincideRangoFecha(fechaInicioISO, valores);
+  const coincideFin = Boolean(fechaFinISO && coincideRangoFecha(fechaFinISO, valores));
 
-  const fechaBaseInicio = fechaInicioISO || fechaFinISO;
-  if (!fechaBaseInicio) return false;
-
-  const inicio = fechaBaseInicio.slice(0, 10);
-  const fin = fechaFinISO.slice(0, 10);
-
-  // 1. Debe haberse iniciado dentro del período
-  if (desde && inicio < desde) return false;
-  if (hasta && inicio > hasta) return false;
-
-  // 2. Debe haberse finalizado dentro del período
-  if (desde && fin < desde) return false;
-  if (hasta && fin > hasta) return false;
-
-  return true;
+  return coincideInicio || coincideFin;
 };
 
 /** Cantidad de filtros aplicados distintos de su valor por defecto. */

@@ -708,7 +708,7 @@ export const VistaTareasTecnico: React.FC = () => {
         return false;
       }
 
-      // 5. Filtro de Período (tareas que estuvieron en curso durante el período hasta que se cerraron)
+      // 5. Filtro de Período (tareas cuya fecha de inicio/alta o finalización cae dentro del período)
       const fechaInicio = tarea.fechaInicioReal || tarea.orFechaAlta;
       if (
         !coincideIntervaloFechas(
